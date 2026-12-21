@@ -9,15 +9,38 @@
 - Le schéma communautaire `dat-schema` (version du 17/12/2026) décode correctement **1 000 tables**. Les 94 tables
   « schéma trop long » sont toutes **vides** (reliquats de PoE1) ; seules 2 tables réelles (épingles de la carte) ont
   des colonnes de fin non décrites, sans intérêt pour nous.
+  **Attention** : 10 des tables marquées « ok » ont une colonne de type `array` **sans type d'élément** que la
+  bibliothèque ne sait pas lire (erreur « fn is not a function ») — par exemple `WorldAreas._c53`, `Chests`,
+  `MonsterVarieties`, `NPCAudio`. Le reste de ces tables est lisible ; le pipeline (S1) doit sauter ces colonnes
+  proprement.
 - **Les textes FR officiels sont dans les fichiers** : noms d'objets, de passifs, d'aptitudes, de zones, d'affixes,
   glossaire du jeu avec ses définitions, et descriptions de statistiques (le texte de chaque modificateur) pour
   ~96 % des statistiques.
-- **Décision D2 (proposée)** : les fichiers du jeu deviennent la source principale, en anglais comme en français.
+- **Décision D2 (prise le 21/12)** : les fichiers du jeu deviennent la source principale, en anglais comme en français.
   poe2db et l'API d'échange ne servent plus qu'en secours.
 
 ## Procédure
 
-Les scripts sont dans [`outils/`](outils/) (copie de travail dans `sources/outils-dat/`, non publiée).
+Les scripts sont dans [`outils/`](outils/) (copie de travail dans `sources/outils-dat/`, non publiée) :
+
+| Script | Rôle |
+|---|---|
+| `exporter.mjs` | toutes les tables EN + FR → JSON, `schema.json`, `resume.json` |
+| `fichiers.mjs` | extrait des fichiers bruts (dossiers ou fichiers) de l'index du jeu |
+| `tables.cjs` | accès rapide aux tables exportées (`T('Mods')`, `T('Mods','French')`) |
+| `csd-prototype.cjs` | **prototype du lecteur des descriptions de stats** (voir § suivant) : chaîne d'`include`, conditions, ~40 fonctions de format, balises retirées ; repli sur l'anglais |
+| `infobulle-gemme.cjs` | infobulle d'une gemme à un niveau donné, EN/FR, avec le prototype |
+| `verif-objet.mjs` | recoupement de la copie d'objet « Scie de ronces » avec les tables |
+
+Les autres scripts jetables des étapes 1.2 à 1.8 (comparaisons 0.5 → 1.0, couverture FR, essais fengari…) sont
+archivés **en local seulement** dans `sources/outils-dat/recherche-acte1/` : ils contiennent des chemins de la
+machine, ne pas les publier tels quels.
+
+**Version du jeu installée** : `buildid` dans `<Steam>/steamapps/appmanifest_2694490.acf` (27491293 pour 1.0.0c ;
+mise à jour en attente si `TargetBuildID` diffère). Libellé « 1.0.0c » : ligne « User agent: … poe2_production/tags/
+1.0.0c » de `<jeu>/logs/LatestClient.txt`, présente seulement si le jeu a été lancé depuis la mise à jour.
+Seule l'installation **Steam** (`Bundles2/_.index.bin`) est prise en charge ; le client autonome (`Content.ggpk`)
+n'a pas été étudié.
 
 ```bash
 # une fois : installer l'extracteur (bibliothèque de SnosMe, auteur d'Awakened PoE Trade)
@@ -28,8 +51,10 @@ cp ../../docs/plan-1.0/recherche/outils/*.mjs .
 JEU="C:/Program Files (x86)/Steam/steamapps/common/Path of Exile 2"
 # toutes les tables, EN + FR, + schema.json + resume.json (contrôle de cohérence table par table)
 node exporter.mjs "$JEU" ../jeu-1.0.0c
-# fichiers bruts : descriptions de statistiques, graphe de l'arbre
-node fichiers.mjs "$JEU" ../jeu-1.0.0c/fichiers data/statdescriptions metadata/passiveskillgraph.psg
+# fichiers bruts : descriptions de statistiques, graphe de l'arbre et ses réglages, distances des joyaux,
+# fichiers .it des objets (étiquettes héritées, châsses, qualité max — voir 06 § 1.6)
+node fichiers.mjs "$JEU" ../jeu-1.0.0c/fichiers data/statdescriptions metadata/passiveskillgraph.psg \
+  metadata/passiveskillgraphguidesettings.json data/passivejeweldistancelist.pjd metadata/items
 ```
 
 Résultat dans `sources/jeu-1.0.0c/` : `tables/English/*.json` (230 Mo), `tables/French/*.json` (104 Mo),
@@ -41,6 +66,39 @@ nommées par le schéma s'appellent `_c<n>` ; les références vers d'autres tab
 - Les tables PoE2 sont dans `data/balance/` (anglais) et `data/balance/french/` (français). Une table absente en
   français n'a pas de texte à traduire.
 - Chaque table existe aussi en `.datcl64` (même nombre de lignes, zone de texte différente) : inutile pour nous.
+
+### Descriptions de stats (`.csd`) : syntaxe
+
+Fichiers `data/statdescriptions/*.csd`, en **UTF-16LE avec BOM**, toutes les langues dans le même fichier. Le texte
+d'une stat se cherche dans le fichier de l'aptitude ou de l'objet, puis dans les fichiers cités par `include`.
+
+```
+include "Data/StatDescriptions/stat_descriptions.csd"         ← fichier parent (chaîne ; chemin à mettre en minuscules)
+no_description stat_x                                          ← stat sans texte
+description [identifiant facultatif]
+	2 stat_a stat_b                                            ← nombre de stats, puis leurs identifiants
+	3                                                          ← nombre de variantes (anglais)
+		1|# 0 "{0}% d'[Attack|attaque]…" canonical_line          ← une condition par stat, texte, fonctions
+		#|-1 0 "{0}% …" negate 1                                 ← « negate 1 » s'applique à la valeur n° 1
+		# # "…" reminderstring ReminderTextX
+	lang "French"                                              ← mêmes variantes dans une autre langue
+	3
+		…
+```
+
+- **Conditions** (une par stat, dans l'ordre) : `#` = toute valeur ; `a|b` = de a à b ; `a|#` = a ou plus ;
+  `#|b` = b ou moins ; `n` = exactement n ; `!n` = tout sauf n. On prend la **première** variante dont toutes les
+  conditions sont vraies.
+- **Valeurs** : `{0}`, `{1}`… (n° de stat), `{}` (= `{0}`), `{0:+d}` et `{:+d}` (signe + affiché ; la forme sans
+  numéro, 212 fois dans `stat_descriptions.csd`, n'est **pas** gérée par le prototype). Les textes sur plusieurs
+  lignes contiennent `\n` (plus de 4 000 fois) : une ligne de stat peut donner plusieurs lignes affichées.
+- **Fonctions** : nom suivi du n° de valeur (`negate 1`, `divide_by_one_hundred 2`, `per_minute_to_per_second 1`,
+  `milliseconds_to_seconds_2dp 1`…) ; sans n° : `canonical_line`, `table_only` ; `reminderstring X` ajoute un
+  texte de rappel.
+- **Balises** : `[Id|texte affiché]` ou `[Id]` (lien vers le glossaire, `KeywordPopups`) — garder `Id` pour les liens.
+- Décimales affichées avec un **point**, même en français (vérifié en jeu, 06 § 7.1).
+- Référence : PoB `src/Export/statdesc.lua` (lecture) et `src/Modules/StatDescriber.lua` (rendu) ; prototype dans
+  [`outils/csd-prototype.cjs`](outils/csd-prototype.cjs).
 
 ## Ce qu'on trouve, par domaine
 
@@ -161,6 +219,7 @@ entrées internes `[DNT]` ; la couverture réelle est donc plus haute.
 
 - Volume : l'export complet pèse ~400 Mo ; le site n'embarquera que des extraits construits par `npm run data`
   (Acte 2), découpés en fichiers de moins de 25 Mio.
-- Toujours télécharger le schéma au moment de l'export et en garder la copie (`schema.json`) avec les données.
+- Schéma : une copie versionnée sert par défaut (`scripts/data/jeu/schema.json` à partir de S1) ; on ne télécharge
+  le dernier qu'à la demande (`npm run jeu -- --schema-recent`), après un patch. Voir [SESSIONS S1](../SESSIONS.md).
 - Étape suivante : **1.2** — comparer avec Path of Building 0.27 / poe2db / API d'échange, lire les notes de
   version 1.0 et trancher la source de référence par domaine.

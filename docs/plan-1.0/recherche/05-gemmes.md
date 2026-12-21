@@ -742,7 +742,7 @@ Fonctions de format rencontrées et non gérées par le test : `one_hundred_divi
 - **Description** avec balises du glossaire ; **effets de Qualité** (`GrantedEffectQualityStats`).
 - **Jeux de stats** : titre FR via `GrantedEffectLabels` (« Caché » à masquer), lignes `table_only` à écarter, stats
   des Créatures (pour les squelettes, Adjonction spectrale…), pièges.
-- **Format des nombres** : le test produit « 3.2 mètres » ; le client FR affiche-t-il une virgule ? À vérifier en jeu.
+- **Format des nombres** : le test produit « 3.2 mètres » ; le client FR affiche bien un **point** (vérifié en jeu le 21/12, [06 § 7.1](06-objets.md)).
 - Pour les 7 % de lignes sans texte FR et les 29 gemmes vides, garder poe2db en secours (ou l'anglais) jusqu'à un
   correctif du client.
 
@@ -779,7 +779,7 @@ Fonctions de format rencontrées et non gérées par le test : `one_hundred_divi
    Cerveau de Brutus et Brillance de Catha (retirés selon les notes, toujours Lignage).
 6. **Soutiens à plusieurs niveaux** (15) : PoB les force à 1 niveau ; suivent-ils le niveau de l'aptitude modifiée
    (« Stats scale to parent gem level ») ?
-7. **Format des nombres** en FR (point ou virgule décimale) et rendu exact des 3 fonctions de format non gérées.
+7. ~~Format des nombres en FR~~ (point, vérifié en jeu) ; reste : rendu exact des 3 fonctions de format non gérées.
 8. **PoB v0.27.0 incomplet** : Adjonction spectrale, Briser et Endurer, Brise posture absents ; ne plus dépendre de PoB
    pour la liste.
 9. **Termes FR à venir** : remodelage des gemmes, 16 noms de gemmes, 7 aptitudes d'ascendance, ~50 Catégories ; à

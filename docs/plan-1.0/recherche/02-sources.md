@@ -31,7 +31,7 @@
 | Glossaire | Jeu : `KeywordPopups` | poe2db Keywords (méthode actuelle) | même contenu, à la source |
 | Zones, actes, niveaux, quêtes | Jeu : `WorldAreas`, `Acts`, `Quest*` | — | |
 | Formules (dégâts, défenses…) | PoB `Modules/Calc*.lua`, `Data/Global.lua`, `Data/Misc.lua` | notes de version, wiki | pas dans les données (étape 1.6) |
-| Suivi des versions | schéma `dat-schema`, `version.txt` de RePoE, versions de PoB | | à noter dans `data/meta.json` |
+| Suivi des versions | version du jeu (`buildid`, libellé), schéma `dat-schema`, PoB (version + commit) | | à noter dans `data/meta.json` (RePoE n'étant qu'un contrôle, sa version n'est notée que si on s'en sert) |
 
 ## État de chaque source (21/12/2026)
 
@@ -85,7 +85,7 @@
 
 ## Conséquences pour l'Acte 2
 
-1. Le pipeline `npm run data` lira directement les fichiers du jeu (via `pathofexile-dat`, à ajouter aux dépendances
+1. Le pipeline (`npm run jeu` à partir de la session S1, puis les générateurs de `data/`) lira directement les fichiers du jeu (via `pathofexile-dat`, à ajouter aux dépendances
    de développement) ; PoB reste nécessaire pour l'arbre, les uniques et le calcul.
 2. La francisation actuelle (poe2db + API d'échange + `traductions-manuelles.json`) sera remplacée par les textes FR
    du jeu, avec poe2db et l'API en secours ; un rapport listera les textes sans traduction officielle.

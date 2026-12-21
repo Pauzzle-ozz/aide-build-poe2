@@ -35,7 +35,7 @@ l'Acte 2.*
 | `glossary.json` | glossaire du jeu, liens `[Id|texte]` | `KeywordPopups` | ~0,7 Mo |
 | `areas.json` | actes, zones, niveaux, boss, pénalité de résistance | `WorldAreas`, `Acts`, `ResistancePenaltyPerAreaLevel` | < 0,5 Mo |
 | `calc/*.json` (Acte 3) | stat → modificateurs, nœud → modificateurs, constantes | PoB hors ligne | quelques Mo |
-| `traductions-maison.json` | textes sans FR officiel, traduits à la main, marqués « non officiel » | — | petit |
+| `scripts/data/traductions-manuelles.json` (existant, gardé) | textes sans FR officiel, traduits à la main, marqués « non officiel » | — | petit |
 
 Règles communes : filtrer `[DNT]`, `[UNUSED]`, `PoEM_*` (Path of Exile Mobile), zones de test et contenus PoE1 ;
 relier tout par **identifiant interne**, jamais par nom ; chaque fichier < 25 Mio (limite Cloudflare Pages).
@@ -48,13 +48,13 @@ garde au passage, et l'étape 2.7 traite ce qui manque (traductions maison, rapp
 
 | Étape | Contenu | Fichiers touchés | Dépend de |
 |---|---|---|---|
-| **2.1 Pipeline du jeu** | ajouter `pathofexile-dat` (dépendance de dev) ; module `scripts/data/jeu/` : lecture de l'index Steam, schéma (copie gardée), tables, **lecteur des `.csd`** (descriptions de stats EN/FR + fonctions de format) ; filtres communs ; `meta.json` ; commande de mise à jour documentée | `scripts/`, `package.json`, `README.md` | — |
+| **2.1 Pipeline du jeu** | ajouter `pathofexile-dat` (dépendance de dev) ; commande `npm run jeu` → export dans `sources/jeu-<version>/` ; module `scripts/data/jeu/` : lecture de l'index Steam, schéma (copie gardée), tables, **lecteur des `.csd`** (descriptions de stats EN/FR + fonctions de format dans `src/core/stat-format.mjs`) ; filtres communs ; `meta.json` repris en 2.2 ; détail dans [SESSIONS S1](../SESSIONS.md) | `scripts/`, `package.json`, `README.md` | — |
 | **2.2 Arbre 1.0** | arbre `1_0` ; textes du jeu ; nœuds commutables par classe, de quête (avec choix), d'ensemble d'armes, variantes, liaisons cachées ; 10 classes (portraits Duelliste, Ombre) ; 3 ensembles d'armes ; rayons de joyaux 1.0 | `scripts/data/tree.mjs`, `src/core/tree-logic.mjs`, `TreeView.jsx`, `build-model.mjs`, images | 2.1 |
 | **2.3 Gemmes 1.0** | gemmes depuis les tables (palier = `CraftingLevel`, familles multiples) ; règles complètes (`canSupport` avec Créatures et types ajoutés, restriction d'arme, Lignage unique, limite kalguurienne, +5 d'attribut par soutien) ; infobulles depuis les `.csd` | `scripts/data/gems.mjs`, `gems-logic.mjs`, `gem-classes.js`, `library-sections.js`, `SkillsPanel.jsx` | 2.1 |
 | **2.4 Objets 1.0** | 39 classes et libellés officiels ; bases, mods, augmentations, uniques ; nouveaux emplacements (Bague 3, ensemble 3, Charmes 4-6, membres, Pièces) ; **objet stocké en structure** (base, niveau, Id des mods) en gardant la lecture de l'ancien format | `scripts/data/items.mjs` (+ `mods.mjs`, `stat-texts.mjs`), `items-text.mjs`, `build-model.mjs`, `ops.mjs`, `ItemsPanel.jsx` | 2.1 |
 | **2.5 Le reste** | glossaire depuis `KeywordPopups` ; bibliothèque ; outils MCP (recherche/équipement selon le nouveau modèle) ; import/export PoB 0.27 ; skill expert (fiches régénérées, valeurs 1.0 : Saignement, Poison, Embrasement, Exposition…, études de cas revues) | `scripts/data/glossary.mjs`, `src/mcp/`, `src/core/pob.mjs`, `.claude/skills/expert-build-poe2/` | 2.2-2.4 |
 | **2.6 Migration des builds 0.5** | nœuds : même identifiant + même nom → gardés, sinon listés « à replacer » ; gemmes par identifiant interne (renommées gardées, supprimées signalées) ; bases et uniques renommés ; rapport affiché à l'ouverture d'un ancien build | `src/core/` (nouveau `migration.mjs`), interface | 2.2-2.4 |
-| **2.7 Français** | couverture FR officielle mesurée ; traductions maison des manques (vocabulaire officiel) marquées « non officiel » dans l'interface ; vérification des termes (glossaire, `verifier_texte`) ; rapport | `scripts/data/`, `data/traductions-maison.json`, interface | 2.2-2.5 |
+| **2.7 Français** | couverture FR officielle mesurée ; traductions maison des manques (vocabulaire officiel) marquées « non officiel » dans l'interface ; vérification des termes (glossaire, `verifier_texte`) ; rapport | `scripts/data/`, `scripts/data/traductions-manuelles.json`, interface | 2.2-2.5 |
 | **2.8 Recette et mise en ligne** | tests (arbre, gemmes, objets, migration, MCP local et en ligne) ; build web < 25 Mio par fichier ; commit + push (accord de l'utilisateur) | — | tout |
 
 Découpage en sessions : voir le [plan de sessions](../SESSIONS.md) (S1 à S11 pour l'Acte 2 ; les étapes les plus

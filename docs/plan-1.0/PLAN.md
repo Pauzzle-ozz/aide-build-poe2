@@ -16,7 +16,8 @@ fin). Ce fichier-ci garde la vue d'ensemble, les règles, les décisions et le j
 - **Sources 1.0 déjà disponibles** :
   - fichiers du jeu (installation Steam), lisibles avec `pathofexile-dat` (v16.1.1, 12/12) et le schéma communautaire
     `poe-tool-dev/dat-schema` (mis à jour pour la 1.0 du 11 au 17/12) — les fichiers contiennent aussi les textes **FR** ;
-  - Path of Building PoE2 **v0.27.0** (20/12), arbre `1_0` ;
+  - Path of Building PoE2 **v0.27.0** (20/12) et la branche `dev` jusqu'au commit `4ca8cb2` (21/12, clone dans
+    `sources/PathOfBuilding-PoE2`), arbre `1_0` ;
   - poe2db : arbre `1.0` en FR (`/data/passive-skill-tree/1.0/data_fr.json`, 5,8 Mo contre 2 Mo en 0.5) ;
   - API d'échange `trade2` (EN/FR), export RePoE (fork PoE2).
 
@@ -102,8 +103,9 @@ Les exports bruts (volumineux) vont dans `sources/` (non publié).
 
 Détail (fichiers touchés, dépendances, regroupement en sessions) : [synthèse, § Plan détaillé de l'Acte 2](recherche/09-synthese.md#plan-détaillé-de-lacte-2).
 
-- [ ] **2.1 Pipeline de données** : `npm run data` lit les fichiers du jeu (+ PoB pour ce qui manque) ; versions
-      notées dans `data/meta.json` ; procédure de mise à jour à chaque patch.
+- [ ] **2.1 Pipeline de données** : `npm run jeu` exporte les fichiers du jeu dans `sources/jeu-<version>/` ;
+      les générateurs de `data/` (2.2 à 2.4) le lisent ; versions dans `data/meta.json` à partir de 2.2 ; procédure
+      de mise à jour à chaque patch (voir [SESSIONS S1](SESSIONS.md)).
 - [ ] **2.2 Arbre 1.0** : données, images, ascendances, nouvelles classes dans l'interface (portraits, ordre).
 - [ ] **2.3 Gemmes 1.0** : données et règles (`src/core/gems-logic.mjs`).
 - [ ] **2.4 Objets 1.0** : bases, uniques, affixes avec paliers (format prêt pour l'éditeur d'objets de l'Acte 3).
@@ -161,3 +163,4 @@ Détail (fichiers touchés, dépendances, regroupement en sessions) : [synthèse
 | 21/12/2026 | 1.2 → 1.8 | Acte 1 terminé : notes de version 1.0, sources, arbre, gemmes, objets, mécaniques, données du wiki, synthèse (livrables 02 à 09). D2 décidée (fichiers du jeu = source officielle). Corrections : le −30 % de l'Acte 3 est un reste de PoE Mobile ; 4 libellés FR d'objets faux dans l'outil actuel. |
 | 21/12/2026 | Vérif. en jeu | Copie d'un vrai objet (rare à runes) : format FR relevé, dégâts et paliers confirmés, qualité = multiplicateur à part ; l'import actuel ne lit pas ce format (à refaire en 2.4) ; prérequis affichés modifiés par le personnage (source à trouver). Voir [06 § 7](recherche/06-objets.md). |
 | 21/12/2026 | Décisions, sessions | D1 et D3 décidées par l'utilisateur ; [plan de sessions](SESSIONS.md) écrit (S1 → S28) ; documents de l'Acte 1 envoyés sur GitHub. |
+| 21/12/2026 | Test de reprise | Une session neuve simulée (agent sans contexte) a relu le plan : trous comblés — scripts de recherche sauvés (`recherche/outils/`, archive locale `sources/outils-dat/recherche-acte1/`), syntaxe des `.csd` et lecture de la version du jeu documentées (01), protocole « changer de branche avant de lire le ▶ », pièges (`npm run data` à ne pas lancer), choix techniques de S1 fixés, contradictions corrigées (05, 09, 02, mémoire). |

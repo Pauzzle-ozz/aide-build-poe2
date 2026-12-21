@@ -1,6 +1,9 @@
 # Sessions de travail — passage à la 1.0
 
 > ▶ **Prochaine session : S1 — Pipeline des fichiers du jeu** (Acte 2, étape 2.1)
+>
+> ⚠ À partir de S1, ce fichier n'est tenu à jour que sur la branche **`passage-1.0`** : sur `main`, le ▶ reste sur
+> S1 jusqu'à la fusion (S11). Toujours changer de branche **avant** de lire la suite.
 
 **Pour l'utilisateur** : au début d'une session, dis simplement « **Session suivante** » (ou « lis le plan et fais la
 suite »). Claude lit ce fichier, fait la session marquée ▶, puis te dit à la fin ce qui a été fait, ce que tu peux
@@ -15,13 +18,15 @@ Plan général et décisions : [PLAN.md](PLAN.md). Recherche : [recherche/](rech
 ## Protocole (pour Claude, à chaque session)
 
 **Début**
-1. Lire ce fichier → session marquée ▶ ; lire les règles de [PLAN.md](PLAN.md#règles-valables-pour-toutes-les-sessions)
-   et les documents de la ligne « À lire » de la session (pas plus : le reste à la demande).
-2. `git status` : se placer sur la branche de travail **`passage-1.0`** (la créer depuis `main` à S1). Le site en
-   ligne reste en 0.5 sur `main` jusqu'à la fin de l'Acte 2 (S11). Si des fichiers ne sont pas commités, comprendre
-   d'où ils viennent avant de toucher à quoi que ce soit.
-3. À partir de S2 : comparer la version du jeu installé avec `data/meta.json`. Si le jeu a été mis à jour, relancer
-   d'abord le pipeline (S1) et noter les différences dans le journal.
+1. `git status`. Si la branche **`passage-1.0`** existe, `git switch passage-1.0` ; sinon on est avant S1 (elle sera
+   créée depuis `main`). Si des fichiers ne sont pas commités, comprendre d'où ils viennent avant de changer de
+   branche ou de toucher à quoi que ce soit (l'utilisateur a parfois une autre session ouverte).
+2. **Ensuite seulement**, relire ce fichier → session marquée ▶ ; lire les règles de
+   [PLAN.md](PLAN.md#règles-valables-pour-toutes-les-sessions), les [pièges](#pièges-à-connaître) ci-dessous et les
+   documents de la ligne « À lire » de la session (pas plus : le reste à la demande).
+3. À partir de S2 : comparer la version du jeu installé (`buildid`, voir [01](recherche/01-fichiers-du-jeu.md#procédure))
+   avec celle de l'export. Si le jeu a été mis à jour, relancer d'abord `npm run jeu` et noter les différences dans
+   le journal.
 
 **Pendant**
 - Données = fichiers du jeu (D2). Moteur de calcul maison, **fidèle aux données du jeu**, vérifié contre PoB (D1).
@@ -38,25 +43,73 @@ Plan général et décisions : [PLAN.md](PLAN.md). Recherche : [recherche/](rech
 3. Commit sur `passage-1.0` (message en français). Push : seulement avec l'accord de l'utilisateur.
 4. Dernier message à l'utilisateur : ce qui est fait, 1 à 3 choses simples à vérifier, la session suivante.
 
+### Pièges à connaître
+
+- **Ne pas lancer `npm run data` ni `npm run setup -- --update`** tant que la chaîne n'a pas été refaite (S2 à S5) :
+  le clone de PoB est déjà en 0.27 mais l'outil vise encore l'arbre `0_5` et poe2db « 4.5 », et `build-data.mjs`
+  relance toujours `francise()`, qui **réécrit** `data/tree.json`, `gems.json`, `items.json`, `a-traduire.json` et
+  `meta.json` (fichiers suivis par git et publiés). Résultat : un mélange 0.5 / 1.0. Pour régénérer seulement le
+  glossaire 0.5 : importer `buildGlossary()`.
+- Tout fichier `data/*.json` est **copié dans le site** (`vite.config.mjs`, `copyGameData`) : les données brutes du
+  jeu vont dans `sources/` (non publié), jamais à la racine de `data/`.
+- Les exports bruts (`sources/jeu-1.0.0c/`), le clone de PoB et les scripts de recherche archivés
+  (`sources/outils-dat/recherche-acte1/`) n'existent **que sur cette machine** (`sources/` est ignoré par git).
+
 ---
 
 ## Acte 2 — Mise à jour de l'outil (anglais d'abord, français gardé au passage, puis complété)
 
 ### S1 — Pipeline des fichiers du jeu (2.1)
-- **À lire** : [01-fichiers-du-jeu.md](recherche/01-fichiers-du-jeu.md), [09-synthese.md](recherche/09-synthese.md)
-  (modèle de données), scripts de [recherche/outils/](recherche/outils/).
+- **À lire** : [01-fichiers-du-jeu.md](recherche/01-fichiers-du-jeu.md) (procédure, syntaxe des `.csd`, pièges),
+  [09-synthese.md](recherche/09-synthese.md) (modèle de données), scripts de [recherche/outils/](recherche/outils/)
+  (surtout `exporter.mjs`, `fichiers.mjs`, `csd-prototype.cjs`).
+- **Choix déjà faits** (ne pas les rediscuter)
+  - Commande **`npm run jeu`** (nouveau `scripts/jeu.mjs`), **séparée de `npm run data`** pendant toute la
+    transition : elle exporte le jeu vers **`sources/jeu-<version>/`** (`<version>` = libellé du jeu, par exemple
+    `1.0.0c`, sinon `build<buildid>`) (`tables/English`, `tables/French`,
+    `fichiers/`, `schema.json`, `resume.json`, `meta.json`), même forme de rangées que l'export de recherche (`_i`,
+    noms du schéma, `_c<n>`) pour que les notes 04 à 08 restent valables. Les générateurs de `data/` (S2 à S5)
+    liront cet export via `scripts/data/jeu/` : dossier donné par `POE2_EXPORT`, sinon celui noté dans
+    `sources/jeu-courant.txt` (écrit par `npm run jeu`).
+  - Fichiers extraits : `data/statdescriptions/`, `metadata/passiveskillgraph.psg`,
+    `metadata/passiveskillgraphguidesettings.json`, `data/passivejeweldistancelist.pjd`, `metadata/items/`.
+  - **Schéma** : copie versionnée dans le dépôt, `scripts/data/jeu/schema.json` (2,7 Mo, depuis
+    `sources/jeu-1.0.0c/schema.json`, v7 du 17/12/2026), utilisée par défaut (reproductible, hors ligne).
+    `npm run jeu -- --schema-recent` télécharge le dernier, vérifie que toutes les tables utilisées se lisent, puis
+    remplace la copie.
+  - **Version du jeu** : `buildid` lu dans `appmanifest_2694490.acf`, libellé dans `logs/LatestClient.txt` (voir 01).
+  - Lecteur `.csd` dans `scripts/data/jeu/` ; **fonctions de format dans `src/core/stat-format.mjs`** (sans module
+    Node), car le navigateur s'en servira pour afficher les objets (S5, S6, éditeur d'objets).
+  - `data/meta.json` n'est pas touché en S1 (la version va dans l'export) ; il sera réécrit par la nouvelle chaîne
+    à partir de S2, avec le vrai commit de PoB (`git rev-parse HEAD`, l'ancien code lit `.git/HEAD` et obtient
+    « ref: refs/heads/dev »). PoB est noté « 0.27.0 + commit ».
+  - Tests : `npm test` = `node --test "test/**/*.test.mjs"` (**pas** `node --test test/` : sous Node 24 un dossier
+    en argument échoue) ; les tests qui ont besoin du jeu ou de
+    l'export sont **sautés** (pas en échec) s'ils sont absents.
 - **À faire**
-  - [ ] Créer la branche `passage-1.0`.
-  - [ ] `pathofexile-dat` en dépendance de développement ; module `scripts/data/jeu/` : dossier du jeu (Steam par
-        défaut, variable `POE2_DIR` sinon), index, schéma (copie gardée dans le dépôt), lecture des tables EN/FR.
-  - [ ] Lecteur des descriptions de stats (`.csd`) : gabarits EN/FR, plages, fonctions de format (`negate`,
-        `divide_by_one_hundred`, `per_minute_to_per_second`…).
-  - [ ] Filtres communs (`[DNT]`, `[UNUSED]`, `PoEM_*`, zones de test) ; `data/meta.json` (version du jeu, du schéma,
-        de PoB, date).
-  - [ ] `npm test` (avec `node --test`) : tables lues, nombres de lignes, 10 descriptions de stats EN/FR comparées au
-        jeu (dont celles de l'objet [Scie de ronces](recherche/exemples/objet-scie-de-ronces.txt)).
-  - [ ] README : « mettre à jour les données après un patch » en une commande.
-- **Terminé quand** : une commande régénère les données brutes du jeu, et les tests passent.
+  - [ ] Créer la branche `passage-1.0` depuis `main`.
+  - [ ] `pathofexile-dat@16.1.1` et `pathofexile-dat-schema@8.0.0` en dépendances de développement (versions
+        exactes).
+  - [ ] `scripts/data/jeu/` : dossier du jeu (Steam par défaut, variable `POE2_DIR` sinon ; vérifier
+        `Bundles2/_.index.bin`), index (chemins en minuscules), schéma, tables EN/FR (colonnes `array` sans type :
+        sauter la colonne, pas la table), extraction des fichiers, `table(nom, langue)` avec cache.
+  - [ ] Lecteur `.csd` (en partant de `csd-prototype.cjs`) + `src/core/stat-format.mjs` ; gérer aussi `{:+d}`
+        (sans numéro) et les textes sur plusieurs lignes (`\n`), que le prototype ignore.
+  - [ ] Filtres communs, sur les champs `Id`, `Name` et `Text` : `[DNT]`, `[DNT-UNUSED]`, `[UNUSED]`, identifiants
+        `PoEM_*`, zones de test de `WorldAreas` (`BlackTest`, `Design`, `Programming`…), textes « Coming Soon » et
+        « Playtest ». Le tri des contenus PoE1 se fait domaine par domaine dans les sessions suivantes.
+  - [ ] Tests sans le jeu : lecteur `.csd` sur un petit fichier d'essai (conditions, `negate`, `{0:+d}`, `{:+d}`, `\n`, balises,
+        `include`, repli sur l'anglais).
+  - [ ] Tests avec l'export : tables clés non vides, autant de lignes en FR qu'en EN, identifiants connus présents
+        (mod `Strength1`, base `FourTwoHandSword15` « Dread Longsword », 12 `Characters`) — **pas** de nombres de
+        lignes figés (ils changent à chaque patch).
+  - [ ] Tests de descriptions : les 7 lignes FR de la [Scie de ronces](recherche/exemples/objet-scie-de-ronces.txt)
+        (attendu = la copie du jeu, point décimal compris), l'implicite sans FR (→ texte anglais), et en anglais les
+        mêmes mods (attendu = textes de PoB `src/Data/ModItem.lua`) ; plus `base_maximum_life` et une stat
+        `per_minute_to_per_second`.
+  - [ ] README : partie « Mettre à jour les données du jeu après un patch » (`npm run jeu`) + l'avertissement sur
+        `npm run data` (voir Pièges).
+- **Terminé quand** : `npm run jeu` régénère l'export en une commande (~1 min) et `npm test` passe.
 - **Ce que tu vérifies** : rien de visible sur le site ; je te montre le résumé de la commande.
 
 ### S2 — Arbre 1.0 : données et règles (2.2)
