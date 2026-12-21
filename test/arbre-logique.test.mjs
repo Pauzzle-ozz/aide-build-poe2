@@ -116,9 +116,10 @@ test('Ensembles d\'armes : nœuds par ensemble, coût = communs + max des ensemb
   assert.equal(p.passive, 2 + 2, 'un point d\'ensemble paie un nœud dans chaque ensemble');
   // l'ensemble II ne passe pas par les nœuds de l'ensemble I
   assert.equal(g.findPath(b, 5, 2), null);
-  assert.throws(() => g.allocate(b, 7, { mode: 2 }), /Aucun chemin/);
+  assert.throws(() => g.allocate(b, 7, { mode: 2 }), /déjà attribué à l'Ensemble d'armes n°1/);
+  assert.throws(() => g.allocate(b, 7), /déjà attribué/, 'pas de conversion silencieuse vers l\'arbre commun');
   // sans le Titan, pas d'Ensemble III
-  assert.throws(() => g.allocate(b, 8, { mode: 3 }), /Ensemble d'armes III/);
+  assert.throws(() => g.allocate(b, 8, { mode: 3 }), /Ensemble d'armes n°3/);
 });
 
 test('clés de voûte et châsses : communes, jamais en mode ensemble', () => {
@@ -151,8 +152,8 @@ test('Maîtrises d\'arme : seulement en mode ensemble, gratuites, une par parent
   assert.deepEqual(r.removed, [12], 'une seule Maîtrise par ensemble');
   g.allocate(b, 12, { mode: 2 });
   // un nœud n'appartient qu'à un ensemble (comme dans PoB) : déjà pris par l'ensemble II
-  assert.throws(() => g.allocate(b, 12, { mode: 3 }), /Aucun chemin/);
-  assert.throws(() => g.allocate(b, 13, { mode: 3 }), /Aucun chemin/);
+  assert.throws(() => g.allocate(b, 12, { mode: 3 }), /déjà attribué à l'Ensemble d'armes n°2/);
+  assert.throws(() => g.allocate(b, 13, { mode: 3 }), /déjà attribué à l'Ensemble d'armes n°1/);
   assert.deepEqual(b.tree.weaponSet1, [13]);
   assert.deepEqual(b.tree.weaponSet2, [12]);
   assert.deepEqual(g.pointsUsed(b).weaponSets, [0, 0, 0], 'Maîtrises gratuites');
@@ -188,7 +189,10 @@ test('récompenses de quête : allouées seules, gratuites, communes, gardées q
   assert.equal(b.tree.variants[21], 1);
   g.chooseVariant(b, 21, 2);
   assert.deepEqual(g.nodeStats(g.node(21), b), ['b']);
-  assert.throws(() => g.allocate(b, 20, { mode: 1 }), /commun/);
+  // en mode Ensemble d'armes, une récompense de quête reste commune (comme les nœuds d'ascendance)
+  assert.equal(g.modeFor(g.node(20), b, 1), 0);
+  assert.deepEqual(g.allocate(b, 20, { mode: 1 }), { added: [], removed: [], mode: 0 });
+  assert.equal(g.modeOf(b, 20), 0);
   g.allocate(b, 4);
   g.deallocate(b, 2);
   assert.deepEqual(trie(b.tree.nodes), [20, 21]);
@@ -251,4 +255,38 @@ test('nettoyage : nœuds inconnus, ensembles impossibles, variantes invalides', 
   assert.deepEqual(trie(b.tree.nodes), [2, 3, 4, 14]);
   assert.deepEqual(trie(b.tree.weaponSet1), [2, 3, 4]);
   assert.equal(b.tree.variants[14], 100, 'variante inconnue → première option');
+});
+
+test('affichage : nœuds montrés selon la classe et la variante, icône et cadre propres à la classe', () => {
+  const b = guerrier();
+  const alloc = g.allocatedSet(b);
+  assert.ok(g.isShown(g.node(2), b, alloc));
+  assert.ok(!g.isShown(g.node(1), b, alloc), 'départ de classe : dessiné à part');
+  assert.ok(!g.isShown(g.node(99), b, alloc), 'image');
+  assert.ok(!g.isShown(g.node(61), b, alloc), 'nœud de la Liche : pas pour le Guerrier');
+  assert.ok(g.isShown(g.node(20), b, alloc), 'récompense de quête sans liaison : montrée');
+  assert.ok(!g.isShown(g.node(15), b, alloc), 'caché tant que la variante n\'est pas choisie');
+  g.allocate(b, 14);
+  g.chooseVariant(b, 14, 200);
+  assert.ok(g.isShown(g.node(15), b));
+  const s = normalizeBuild(createBuild({ class: 'Witch', ascendancy: 'Abyssal Lich' }));
+  assert.ok(g.isShown(g.node(61), s, g.allocatedSet(s)));
+  // icône et cadre : variante, option de classe
+  const tree2 = arbre();
+  tree2.nodes[14].variants[1].icon = 'bleu.dds';
+  tree2.nodes[61].classOptions['Abyssal Lich'].overlay = { alloc: 'cadre-abyssal' };
+  tree2.nodes[61].overlay = { alloc: 'cadre-liche' };
+  const g2 = new TreeGraph(tree2);
+  assert.equal(g2.iconOf(g2.node(14), b), 'bleu.dds');
+  assert.equal(g2.overlayOf(g2.node(61), s).alloc, 'cadre-abyssal');
+  assert.equal(g2.overlayOf(g2.node(61), normalizeBuild(createBuild({ class: 'Witch', ascendancy: 'Lich' }))).alloc, 'cadre-liche');
+});
+
+test('mode d\'allocation réel : ascendance et quêtes toujours communes, Maîtrises dans l\'ensemble choisi', () => {
+  const b = guerrier();
+  assert.equal(g.modeFor(g.node(4), b, 2), 2);
+  assert.equal(g.modeFor(g.node(4), b, 0), 0);
+  assert.equal(g.modeFor(g.node(11), b, 2), 0, 'nœud d\'ascendance');
+  assert.equal(g.modeFor(g.node(12), b, 2), 2, 'Maîtrise d\'arme');
+  assert.equal(g.modeFor(g.node(20), b, 3), 0, 'récompense de quête');
 });

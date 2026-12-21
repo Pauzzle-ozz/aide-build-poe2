@@ -161,7 +161,7 @@ export default function App() {
       }
       const ids = msg.highlight || msg.preview || (msg.node ? [msg.node] : null);
       if (ids?.length) setHighlight({ ids: ids.map(Number), until: Date.now() + 9000 });
-      if (msg.node || ids?.length) setFocusCmd({ node: msg.node, highlight: ids, zoom: msg.zoom, t: Date.now() });
+      if (msg.node || ids?.length || msg.weaponSet != null) setFocusCmd({ node: msg.node, highlight: ids, zoom: msg.zoom, weaponSet: msg.weaponSet, t: Date.now() });
     }
   }
 
@@ -272,9 +272,12 @@ export default function App() {
           focusCmd={focusCmd}
           search={search}
           highlight={highlight}
-          onAllocate={(id, attribute) => doOps(attribute ? [{ op: 'allocate', nodes: [id] }, { op: 'setAttribute', node: id, attribute }] : [{ op: 'allocate', nodes: [id] }])}
+          onAllocate={(id, { attribute, variant, mode } = {}) =>
+            doOps([{ op: 'allocate', nodes: [id], weaponSet: mode || 0, variant }, ...(attribute ? [{ op: 'setAttribute', node: id, attribute }] : [])])
+          }
           onDeallocate={(id) => doOps({ op: 'deallocate', nodes: [id] })}
           onSetAttribute={(id, attribute) => doOps({ op: 'setAttribute', node: id, attribute })}
+          onChooseVariant={(id, variant) => doOps({ op: 'chooseVariant', node: id, variant })}
         />
         <div className="tree-search">
           <input
@@ -301,7 +304,7 @@ export default function App() {
             ))}
           </nav>
         )}
-        {!mobile && <div className="tree-legend">Glisser : déplacer · Molette : zoom · Clic : allouer / retirer · Clic droit (attribut) : changer</div>}
+        {!mobile && <div className="tree-legend">Glisser : déplacer · Molette : zoom · Clic : allouer / retirer · Clic droit (attribut, variante) : changer</div>}
         {panels.left && renderPanel(panels.left)}
         {panels.right && renderPanel(panels.right)}
         {panels.center && renderPanel(panels.center)}

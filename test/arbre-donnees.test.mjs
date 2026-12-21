@@ -152,3 +152,15 @@ test('Ensembles d\'armes sur le vrai arbre : coût = communs + le plus grand ens
   const cle = [...g.distances(b)].find(([id]) => g.node(id).type === 'keystone')[0];
   assert.throws(() => g.allocate(b, cle, { mode: 1 }), /commun/);
 });
+
+test('classes dans l\'ordre du jeu (table Characters), index de PoB gardé pour l\'export ; rayons des châsses', () => {
+  assert.deepEqual(tree.classes.map((c) => c.id), ['Witch', 'Ranger', 'Duelist', 'Shadow', 'Warrior', 'Sorceress', 'Huntress', 'Mercenary', 'Monk', 'Druid']);
+  assert.deepEqual([...tree.classes.map((c) => c.pobIndex)].sort((a, b) => a - b), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  const r = Object.fromEntries(tree.jewelRadii.map((x) => [x.id, x]));
+  // PassiveJewelRadii.Radius × PassiveTreeJewelDistanceMultiplier (0,84), noms officiels du jeu
+  assert.equal(r.Small.radius, 840);
+  assert.equal(r.Medium.radius, 966);
+  assert.equal(r.Large.radius, 1092);
+  assert.equal(r.VeryLarge.radius, 1260);
+  assert.deepEqual([r.Small.name, r.Medium.name, r.Large.name, r.VeryLarge.name], ['Petit', 'Moyen', 'Grand', 'Très grand']);
+});

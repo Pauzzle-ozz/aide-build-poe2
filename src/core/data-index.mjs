@@ -27,8 +27,11 @@ export function indexData({ tree, gems = [], items = { bases: [], uniques: [], c
   }
   const nodesByName = new Map();
   for (const n of Object.values(tree.nodes)) {
-    if (n.type === 'normal' || n.type === 'image') continue;
-    for (const k of [norm(n.name), norm(n.nameEn)]) {
+    // passifs ordinaires : trop de noms identiques ; les récompenses de quête, elles, ont un nom propre
+    if ((n.type === 'normal' && !n.isQuestReward) || n.type === 'image') continue;
+    // noms propres à une classe (nœuds commutables) compris
+    const names = [n.name, n.nameEn, ...Object.values(n.classOptions || {}).flatMap((o) => [o.name, o.nameEn])].filter(Boolean);
+    for (const k of new Set(names.map(norm))) {
       if (!nodesByName.has(k)) nodesByName.set(k, []);
       nodesByName.get(k).push(n);
     }

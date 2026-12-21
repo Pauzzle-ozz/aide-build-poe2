@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
-import { PassiveTooltip } from './Tooltips.jsx';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { PassiveTooltip, blockedHint } from './Tooltips.jsx';
 import { useHoverCard } from './HoverCard.jsx';
 import { useIsMobile, isTouchInput } from '../mobile.js';
+import { WEAPON_SET_COLOR, weaponSetLabel, weaponSetBanner, jewelRadiiShown } from '../tree-style.js';
 
 // Taille des sprites dans le repère de l'arbre (PoB dessine 2 × la taille de texture)
 const NODE_SCALE = 0.62;
@@ -17,6 +18,8 @@ const ATTRS = [
 ];
 
 const TYPE_OVERLAY = { normal: 'Normal', notable: 'Notable', keystone: 'Keystone', jewel: 'Socket' };
+// rayon (repère de l'arbre) de la zone cliquable et de l'anneau d'Ensemble d'armes
+const nodeRadius = (n) => (n.isQuestReward ? 100 : n.type === 'keystone' ? 140 : n.type === 'notable' || n.type === 'jewel' ? 95 : n.type === 'ascendancyStart' ? 60 : 70);
 
 function loadImage(src) {
   const im = new Image();
@@ -25,7 +28,12 @@ function loadImage(src) {
   return im;
 }
 
-export default function TreeView({ tree, graph, sprites, build, onAllocate, onDeallocate, onSetAttribute, focusCmd, search, highlight, onHoverNode }) {
+/** Coût en points d'un chemin (les nœuds gratuits ne coûtent rien) */
+export function pathCost(graph, path) {
+  return path ? path.filter((id) => !graph.node(id)?.isFreeAllocate).length : null;
+}
+
+export default function TreeView({ tree, graph, sprites, build, onAllocate, onDeallocate, onSetAttribute, onChooseVariant, focusCmd, search, highlight, onHoverNode }) {
   const canvasRef = useRef(null);
   const wrapRef = useRef(null);
   const view = useRef({ s: 0.08, ox: 0, oy: 0, init: false });
@@ -37,12 +45,15 @@ export default function TreeView({ tree, graph, sprites, build, onAllocate, onDe
   const [hover, setHover] = useState(null);
   const hc = useHoverCard(); // infobulle du passif survolé (bloquable d'un clic)
   const [attrPick, setAttrPick] = useState(null);
+  const [variantPick, setVariantPick] = useState(null);
   const [cursor, setCursor] = useState('');
   // Au doigt : passif touché (fiche en bas d'écran avec « Allouer » / « Retirer »), gestes en cours
   const [picked, setPicked] = useState(null);
   const touches = useRef(new Map());
   const gesture = useRef(null);
   const mobile = useIsMobile();
+  // Mode d'allocation : 0 = arbre commun, 1 à 3 = Points de Talent de l'Ensemble d'armes n°N
+  const [mode, setMode] = useState(0);
 
   // --- Images (atlas + fonds)
   useEffect(() => {
@@ -62,45 +73,56 @@ export default function TreeView({ tree, graph, sprites, build, onAllocate, onDe
     return im.complete && im.naturalWidth ? im : null;
   };
 
-  // --- Index spatial + nœuds visibles pour la classe courante
+  // --- Index spatial + nœuds visibles pour la classe et l'ascendance courantes
+  // (les nœuds de la Liche deviennent ceux de la Liche abyssale : l'ascendance compte aussi)
   const cls = graph.classById[build.class];
-  const classAsc = new Set(cls?.ascendancies.map((a) => a.id) || []);
-  const visKey = `${build.class}`;
-  const vis = useRef({ key: null, nodes: [], grid: new Map(), edges: [] });
+  const visKey = `${build.class}|${build.ascendancy || ''}`;
+  const vis = useRef({ key: null, nodes: [], grid: new Map(), edges: [], conditional: [] });
   if (vis.current.key !== visKey || vis.current.tree !== tree) {
     const nodes = [];
     const grid = new Map();
+    const conditional = [];
+    const shown = new Set();
+    const none = new Set();
     for (const n of Object.values(tree.nodes)) {
-      if (n.type === 'image') continue;
-      if (n.ascendancy && !classAsc.has(n.ascendancy)) continue;
-      if (n.type === 'classStart') continue;
-      if (!n.links.length) continue; // emplacements « fantômes » non reliés
+      // les nœuds révélés par une variante sont gardés ici ; leur révélation est vérifiée à chaque rendu
+      if (!graph.isShown(n.variantRequirement ? { ...n, variantRequirement: null } : n, build, none)) continue;
       nodes.push(n);
+      shown.add(n.id);
+      if (n.variantRequirement) conditional.push(n);
       const k = `${Math.floor(n.x / CELL)},${Math.floor(n.y / CELL)}`;
       if (!grid.has(k)) grid.set(k, []);
       grid.get(k).push(n);
     }
-    const edges = tree.edges.filter((e) => {
-      const a = tree.nodes[e.a];
-      const b = tree.nodes[e.b];
-      return a && b && (!a.ascendancy || classAsc.has(a.ascendancy)) && (!b.ascendancy || classAsc.has(b.ascendancy));
-    });
-    vis.current = { key: visKey, tree, nodes, grid, edges };
+    const edges = tree.edges.filter((e) => shown.has(e.a) && shown.has(e.b));
+    vis.current = { key: visKey, tree, nodes, grid, edges, conditional };
   }
+
+  // --- Mode d'allocation : revient à l'arbre commun en changeant de build, ou si l'ensemble n'existe plus
+  const setCount = graph.weaponSetCount(build);
+  useEffect(() => setMode(0), [build.id]);
+  useEffect(() => {
+    if (mode > setCount) setMode(0);
+  }, [mode, setCount]);
 
   // --- État partagé avec la boucle de rendu
   const alloc = new Set(build.tree.nodes);
+  const modes = graph.modes(build);
+  const hidden = new Set(vis.current.conditional.filter((n) => !graph.isRevealed(n, build, alloc)).map((n) => n.id));
   const searchSet = new Set();
   if (search && search.trim().length >= 2) {
     const q = search.trim().toLowerCase();
     for (const n of vis.current.nodes) {
-      if (n.name.toLowerCase().includes(q) || n.nameEn.toLowerCase().includes(q) || n.stats.some((s) => s.toLowerCase().includes(q))) searchSet.add(n.id);
+      if (hidden.has(n.id)) continue;
+      const label = graph.nodeLabel(n, build) || '';
+      if (label.toLowerCase().includes(q) || (n.nameEn || '').toLowerCase().includes(q) || graph.nodeStats(n, build).some((s) => s.toLowerCase().includes(q))) searchSet.add(n.id);
     }
   }
   const pickedNode = picked && tree.nodes[picked.id] === picked ? picked : null;
   const focusNode = hover?.node || pickedNode; // survolé à la souris, ou touché au doigt
-  const hoverPath = focusNode && !alloc.has(focusNode.id) ? graph.findPath(build, focusNode.id) : null;
-  state.current = { alloc, searchSet, hoverPath: new Set(hoverPath || []), hoverId: focusNode?.id, highlight, build, cls };
+  const focusMode = focusNode ? graph.modeFor(focusNode, build, mode) : 0;
+  const hoverPath = focusNode && !alloc.has(focusNode.id) ? graph.findPath(build, focusNode.id, focusMode) : null;
+  state.current = { alloc, modes, hidden, searchSet, hoverPath: new Set(hoverPath || []), hoverMode: focusMode, hoverId: focusNode?.id, highlight, build, cls, mode };
   useEffect(() => {
     dirty.current = true;
   });
@@ -108,6 +130,7 @@ export default function TreeView({ tree, graph, sprites, build, onAllocate, onDe
   // --- Commandes de focus (Claude / bibliothèque)
   useEffect(() => {
     if (!focusCmd) return;
+    if (focusCmd.weaponSet != null) setMode(Number(focusCmd.weaponSet) || 0);
     const c = canvasRef.current;
     if (!c) return;
     const W = c.clientWidth;
@@ -217,9 +240,15 @@ export default function TreeView({ tree, graph, sprites, build, onAllocate, onDe
     }
     const cbg = st.cls?.background && ascImg(st.cls.background.image);
     if (cbg) ctx.drawImage(cbg, -1500, -1500, 3000, 3000);
-    for (const a of st.cls?.ascendancies || []) {
+    const drawnAt = new Set();
+    const ascList = [...(st.cls?.ascendancies || [])].sort((a, b) => (b.id === st.build.ascendancy) - (a.id === st.build.ascendancy));
+    for (const a of ascList) {
       if (!a.background) continue;
       const { x, y } = a.background;
+      // deux ascendances au même endroit (Liche et Liche abyssale) : une seule image, celle du build d'abord
+      const spot = `${Math.round(x)},${Math.round(y)}`;
+      if (drawnAt.has(spot)) continue;
+      drawnAt.add(spot);
       if (!inView(x, y, 1600)) continue;
       const im = ascImg(a.background.image);
       if (!im) continue;
@@ -229,17 +258,22 @@ export default function TreeView({ tree, graph, sprites, build, onAllocate, onDe
     }
 
     // Liens
+    // départ de l'ascendance du build (celui de la Liche sert aussi à la Liche abyssale)
+    const isAscStart = (n) => n.type === 'ascendancyStart' && graph.ascendancyOf(n, st.build) === st.build.ascendancy;
     ctx.lineCap = 'round';
-    const batches = { normal: [], path: [], active: [] };
+    const batches = { normal: [], path: [], active: [], set1: [], set2: [], set3: [] };
     for (const e of vis.current.edges) {
+      if (st.hidden.has(e.a) || st.hidden.has(e.b)) continue;
       const a = tree.nodes[e.a];
       const b = tree.nodes[e.b];
       if (!inView(a.x, a.y) && !inView(b.x, b.y)) continue;
-      const aOn = st.alloc.has(a.id) || isStart(a, st);
-      const bOn = st.alloc.has(b.id) || isStart(b, st);
+      const aOn = st.alloc.has(a.id) || isAscStart(a);
+      const bOn = st.alloc.has(b.id) || isAscStart(b);
       let kind = 'normal';
-      if (aOn && bOn) kind = 'active';
-      else if ((aOn || st.hoverPath.has(a.id)) && (bOn || st.hoverPath.has(b.id)) && (st.hoverPath.has(a.id) || st.hoverPath.has(b.id))) kind = 'path';
+      if (aOn && bOn) {
+        const m = st.modes.get(a.id) || st.modes.get(b.id) || 0;
+        kind = m ? `set${m}` : 'active';
+      } else if ((aOn || st.hoverPath.has(a.id)) && (bOn || st.hoverPath.has(b.id)) && (st.hoverPath.has(a.id) || st.hoverPath.has(b.id))) kind = 'path';
       batches[kind].push(e);
     }
     const strokeBatch = (list, color, width) => {
@@ -262,17 +296,22 @@ export default function TreeView({ tree, graph, sprites, build, onAllocate, onDe
       ctx.stroke();
     };
     strokeBatch(batches.normal, '#3a3024', 9);
-    strokeBatch(batches.path, '#d8ccb0', 13);
-    ctx.shadowColor = '#e0b85a';
-    ctx.shadowBlur = 0;
+    strokeBatch(batches.path, st.hoverMode ? WEAPON_SET_COLOR[st.hoverMode] : '#d8ccb0', 13);
     strokeBatch(batches.active, '#c79a45', 15);
     strokeBatch(batches.active, '#f3d58f', 6);
+    for (const m of [1, 2, 3]) {
+      strokeBatch(batches[`set${m}`], WEAPON_SET_COLOR[m], 15);
+      strokeBatch(batches[`set${m}`], '#ffffffaa', 4);
+    }
 
     // Nœuds
     const ov = tree.nodeOverlay;
+    const rings = { 1: [], 2: [], 3: [] };
     for (const n of vis.current.nodes) {
+      if (st.hidden.has(n.id)) continue;
       if (!inView(n.x, n.y, 300)) continue;
-      const otherAsc = n.ascendancy && n.ascendancy !== st.build.ascendancy;
+      const asc = graph.ascendancyOf(n, st.build);
+      const otherAsc = asc && asc !== st.build.ascendancy;
       const on = st.alloc.has(n.id);
       const state2 = on || st.hoverId === n.id ? 'alloc' : st.hoverPath.has(n.id) ? 'path' : 'unalloc';
       if (otherAsc) ctx.globalAlpha = 0.45;
@@ -281,13 +320,13 @@ export default function TreeView({ tree, graph, sprites, build, onAllocate, onDe
         ctx.globalAlpha = 1;
         continue;
       }
-      // icône
-      let icon = n.icon;
-      if (n.isAttribute) {
-        const ch = st.build.tree.attributes?.[n.id];
-        const opt = ch && n.options?.find((o) => o.attr === ch);
-        if (opt) icon = opt.icon;
-      }
+      const overlay = graph.overlayOf(n, st.build);
+      const frameName = overlay?.[state2] || ov[TYPE_OVERLAY[n.type]]?.[state2];
+      const drawFrame = () => frameName && (drawSprite(ctx, `group-background:${frameName}`, n.x, n.y) || drawSprite(ctx, `jewel-sockets:${frameName}`, n.x, n.y));
+      // récompense de quête : le « cadre » du jeu est un fond rond, dessiné sous l'icône
+      if (n.isQuestReward) drawFrame();
+      // icône (attribut choisi, variante choisie, option de la classe)
+      const icon = graph.iconOf(n, st.build);
       if (n.type !== 'jewel') {
         const iconScale = n.type === 'keystone' ? NODE_SCALE * 1.05 : n.type === 'notable' ? NODE_SCALE * 0.98 : NODE_SCALE;
         if (!drawSprite(ctx, `${state2 === 'unalloc' ? 'skills-dim' : 'skills'}:${icon}`, n.x, n.y, iconScale)) {
@@ -298,9 +337,23 @@ export default function TreeView({ tree, graph, sprites, build, onAllocate, onDe
         }
       }
       // cadre
-      const frameName = n.overlay?.[state2] || ov[TYPE_OVERLAY[n.type]]?.[state2];
-      if (frameName) drawSprite(ctx, `group-background:${frameName}`, n.x, n.y) || drawSprite(ctx, `jewel-sockets:${frameName}`, n.x, n.y);
+      if (!n.isQuestReward) drawFrame();
       ctx.globalAlpha = 1;
+      const m = on ? st.modes.get(n.id) : 0;
+      if (m) rings[m].push(n);
+    }
+    // Ensembles d'armes : anneau de la couleur de l'ensemble autour des passifs qui lui sont attribués
+    for (const m of [1, 2, 3]) {
+      if (!rings[m].length) continue;
+      ctx.strokeStyle = WEAPON_SET_COLOR[m];
+      ctx.lineWidth = Math.max(9, 2.2 * px);
+      ctx.beginPath();
+      for (const n of rings[m]) {
+        const r = nodeRadius(n) * 0.78;
+        ctx.moveTo(n.x + r, n.y);
+        ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+      }
+      ctx.stroke();
     }
 
     // Départ de classe
@@ -314,6 +367,26 @@ export default function TreeView({ tree, graph, sprites, build, onAllocate, onDe
       ctx.beginPath();
       ctx.arc(start.x, start.y, 160, 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    // Châsse de joyau survolée : ses rayons (fichiers du jeu), avec leur nom
+    const hovered = st.hoverId != null ? tree.nodes[st.hoverId] : null;
+    if (hovered?.type === 'jewel') {
+      ctx.save();
+      ctx.lineWidth = Math.max(6, 1.6 * px);
+      ctx.setLineDash([28 * Math.max(1, px / 4), 18 * Math.max(1, px / 4)]);
+      ctx.font = `${Math.max(46, 13 * px)}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      for (const r of jewelRadiiShown(tree)) {
+        ctx.strokeStyle = r.color;
+        ctx.beginPath();
+        ctx.arc(hovered.x, hovered.y, r.radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = r.color;
+        ctx.fillText(r.name, hovered.x, hovered.y - r.radius - 6 * px);
+      }
+      ctx.restore();
     }
 
     // Recherche (anneaux jaunes, comme en jeu)
@@ -359,14 +432,15 @@ export default function TreeView({ tree, graph, sprites, build, onAllocate, onDe
   function hitTest(wx, wy, minPx = 6) {
     const cx = Math.floor(wx / CELL);
     const cy = Math.floor(wy / CELL);
+    const hiddenNow = state.current.hidden || new Set();
     let best = null;
     let bestD = Infinity;
     for (let dx = -1; dx <= 1; dx++) {
       for (let dy = -1; dy <= 1; dy++) {
         for (const n of vis.current.grid.get(`${cx + dx},${cy + dy}`) || []) {
+          if (hiddenNow.has(n.id)) continue;
           const d = Math.hypot(n.x - wx, n.y - wy);
-          const r = n.type === 'keystone' ? 140 : n.type === 'notable' || n.type === 'jewel' ? 95 : n.type === 'ascendancyStart' ? 60 : 70;
-          if (d < Math.max(r, minPx / view.current.s) && d < bestD) {
+          if (d < Math.max(nodeRadius(n), minPx / view.current.s) && d < bestD) {
             best = n;
             bestD = d;
           }
@@ -376,6 +450,14 @@ export default function TreeView({ tree, graph, sprites, build, onAllocate, onDe
     return best;
   }
 
+  /** Choix d'un passif non alloué : attribut ou variante d'abord si besoin, sinon allocation directe. */
+  function startAllocate(n, x, y) {
+    const m = graph.modeFor(n, build, mode);
+    if (n.isAttribute) setAttrPick({ node: n, x, y, allocate: true, mode: m });
+    else if (n.isMultipleChoiceVariant && n.variants?.length > 1) setVariantPick({ node: n, x, y, allocate: true, mode: m });
+    else onAllocate(n.id, { mode: m });
+  }
+
   // --- Souris (ordinateur). Au doigt, ce sont les gestes plus bas qui répondent
   // (le navigateur simule aussi des évènements souris après un toucher : on les ignore).
   function onMouseDown(ev) {
@@ -383,6 +465,7 @@ export default function TreeView({ tree, graph, sprites, build, onAllocate, onDe
     if (ev.button !== 0 && ev.button !== 1) return;
     drag.current = { x: ev.clientX, y: ev.clientY, ox: view.current.ox, oy: view.current.oy, moved: false };
     setAttrPick(null);
+    setVariantPick(null);
   }
   function onMouseMove(ev) {
     if (isTouchInput()) return;
@@ -425,9 +508,11 @@ export default function TreeView({ tree, graph, sprites, build, onAllocate, onDe
     if (state.current.alloc.has(n.id)) {
       if (n.isAttribute && ev.shiftKey) setAttrPick({ node: n, x: ev.clientX, y: ev.clientY });
       else onDeallocate(n.id);
-    } else if (graph.isAllocatable(n, build)) {
-      if (n.isAttribute) setAttrPick({ node: n, x: ev.clientX, y: ev.clientY, allocate: true });
-      else onAllocate(n.id);
+    } else if (graph.isAllocatable(n, build, graph.modeFor(n, build, mode)) || n.isOnlyWeaponSet) {
+      // (une Maîtrise d'arme hors mode Ensemble d'armes : l'opération explique pourquoi elle est refusée)
+      startAllocate(n, ev.clientX, ev.clientY);
+    } else if (mode > 0 && (n.type === 'keystone' || n.type === 'jewel')) {
+      onAllocate(n.id, { mode }); // refusé avec l'explication (commun à tous les ensembles)
     }
   }
   function onContextMenu(ev) {
@@ -435,7 +520,9 @@ export default function TreeView({ tree, graph, sprites, build, onAllocate, onDe
     if (isTouchInput()) return;
     const w = toWorld(ev);
     const n = hitTest(w.x, w.y);
-    if (n?.isAttribute && state.current.alloc.has(n.id)) setAttrPick({ node: n, x: ev.clientX, y: ev.clientY });
+    if (!n || !state.current.alloc.has(n.id)) return;
+    if (n.isAttribute) setAttrPick({ node: n, x: ev.clientX, y: ev.clientY });
+    else if (n.isMultipleChoiceVariant && n.variants?.length > 1) setVariantPick({ node: n, x: ev.clientX, y: ev.clientY });
   }
   /** Zoom de facteur f autour d'un point de l'écran (sx, sy : coordonnées dans le canevas) */
   function zoomAround(sx, sy, f) {
@@ -540,12 +627,21 @@ export default function TreeView({ tree, graph, sprites, build, onAllocate, onDe
   const pickAttr = (attr) => {
     const p = attrPick;
     setAttrPick(null);
-    if (p.allocate) onAllocate(p.node.id, attr);
+    if (p.allocate) onAllocate(p.node.id, { attribute: attr, mode: p.mode });
     else onSetAttribute(p.node.id, attr);
   };
+  const pickVariant = (effectId) => {
+    const p = variantPick;
+    setVariantPick(null);
+    if (p.allocate) onAllocate(p.node.id, { variant: effectId, mode: p.mode });
+    else onChooseVariant(p.node.id, effectId);
+  };
+
+  const used = graph.pointsUsed(build);
+  const avail = graph.pointsAvailable(build);
 
   return (
-    <div className="tree-wrap" ref={wrapRef}>
+    <div className={`tree-wrap ${mode ? 'set-mode' : ''}`} ref={wrapRef} style={mode ? { '--set': WEAPON_SET_COLOR[mode] } : undefined}>
       <canvas
         ref={canvasRef}
         className={cursor}
@@ -565,6 +661,7 @@ export default function TreeView({ tree, graph, sprites, build, onAllocate, onDe
         onPointerUp={onPointerEnd}
         onPointerCancel={onPointerEnd}
       />
+      <WeaponSetBar mode={mode} setMode={setMode} count={setCount} used={used.weaponSets} available={avail.weaponSet} />
       {mobile && (
         <div className="tree-zoom" role="group" aria-label="Zoom de l'arbre">
           <button className="btn" aria-label="Zoomer" onClick={() => zoomCenter(1.5)}>+</button>
@@ -583,27 +680,31 @@ export default function TreeView({ tree, graph, sprites, build, onAllocate, onDe
           node={pickedNode}
           graph={graph}
           build={build}
+          mode={mode}
           allocated={alloc.has(pickedNode.id)}
-          path={focusNode === pickedNode ? hoverPath : graph.findPath(build, pickedNode.id)}
+          path={focusNode === pickedNode ? hoverPath : graph.findPath(build, pickedNode.id, graph.modeFor(pickedNode, build, mode))}
           onClose={() => setPicked(null)}
           onAllocate={onAllocate}
           onDeallocate={onDeallocate}
           onSetAttribute={onSetAttribute}
+          onChooseVariant={onChooseVariant}
         />
       )}
-      {hc.card && !attrPick && tree.nodes[hc.card.key] && (() => {
+      {hc.card && !attrPick && !variantPick && tree.nodes[hc.card.key] && (() => {
         const cn = tree.nodes[hc.card.key];
-        const cPath = alloc.has(cn.id) ? null : cn.id === hover?.node.id ? hoverPath : graph.findPath(build, cn.id);
+        const cMode = graph.modeFor(cn, build, mode);
+        const cPath = alloc.has(cn.id) ? null : cn.id === hover?.node.id ? hoverPath : graph.findPath(build, cn.id, cMode);
         return (
           <PassiveTooltip
             key={cn.id}
             node={cn}
             graph={graph}
             build={build}
+            mode={mode}
             x={hc.card.x}
             y={hc.card.y}
             allocated={alloc.has(cn.id)}
-            pathLen={cPath ? cPath.length : null}
+            pathLen={pathCost(graph, cPath)}
             card={hc.cardProps}
           />
         );
@@ -614,19 +715,94 @@ export default function TreeView({ tree, graph, sprites, build, onAllocate, onDe
           <button className="btn str" onClick={() => pickAttr('Strength')}>Force</button>
           <button className="btn dex" onClick={() => pickAttr('Dexterity')}>Dextérité</button>
           <button className="btn int" onClick={() => pickAttr('Intelligence')}>Intelligence</button>
-          <button className="btn ghost small" onClick={() => setAttrPick(null)}>✕</button>
+          <button className="btn ghost small" aria-label="Fermer" onClick={() => setAttrPick(null)}>✕</button>
         </div>
       )}
+      {variantPick && <VariantPick pick={variantPick} graph={graph} build={build} onPick={pickVariant} onClose={() => setVariantPick(null)} />}
+    </div>
+  );
+}
+
+/** Choix du mode d'allocation : arbre commun ou Ensemble d'armes n°1 / n°2 (/ n°3), avec les points utilisés */
+function WeaponSetBar({ mode, setMode, count, used, available }) {
+  const sets = [1, 2, 3].slice(0, count);
+  return (
+    <div className="tree-modes-box">
+    <div className="tree-modes" role="group" aria-label="Points attribués à">
+      <button
+        className={`btn small ${mode === 0 ? 'active' : ''}`}
+        aria-pressed={mode === 0}
+        onClick={() => setMode(0)}
+        title="Les passifs attribués ici agissent avec tous les Ensembles d'armes"
+      >
+        Arbre commun
+      </button>
+      {sets.map((m) => (
+        <button
+          key={m}
+          className={`btn small set-btn ${mode === m ? 'active' : ''} ${used[m - 1] > available ? 'over' : ''}`}
+          style={{ '--set': WEAPON_SET_COLOR[m] }}
+          aria-pressed={mode === m}
+          onClick={() => setMode(mode === m ? 0 : m)}
+          title={`${weaponSetLabel(m)} : ${used[m - 1]} point${used[m - 1] > 1 ? 's' : ''} d'Ensemble d'armes utilisé${used[m - 1] > 1 ? 's' : ''} sur ${available}. Les passifs attribués à cet ensemble n'agissent que quand il est équipé. Chaque Point de Talent d'Ensemble d'armes paie un passif dans chaque ensemble.`}
+        >
+          <i className="set-dot" aria-hidden="true" />
+          <span className="m-hide">Ensemble d'armes </span>n°{m} <b>{used[m - 1]}</b>/{available}
+        </button>
+      ))}
+    </div>
+    {mode > 0 && (
+      <div className="tree-mode-banner" style={{ '--set': WEAPON_SET_COLOR[mode] }} role="status">
+        {weaponSetBanner(mode)}
+      </div>
+    )}
+    </div>
+  );
+}
+
+/** Choix de la variante d'un passif à variantes (souris : près du curseur) */
+function VariantPick({ pick, graph, build, onPick, onClose }) {
+  const ref = useRef(null);
+  const [pos, setPos] = useState({ left: pick.x + 12, top: pick.y + 12 });
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let left = pick.x + 12;
+    let top = pick.y + 12;
+    if (left + el.offsetWidth > window.innerWidth - 8) left = Math.max(8, pick.x - el.offsetWidth - 12);
+    if (top + el.offsetHeight > window.innerHeight - 8) top = Math.max(8, window.innerHeight - el.offsetHeight - 8);
+    setPos({ left, top });
+  }, [pick]);
+  const chosen = graph.variantOf(pick.node, build)?.effectId;
+  return (
+    <div ref={ref} className="variant-pick" style={pos} role="dialog" aria-label={`Variantes de ${graph.nodeLabel(pick.node, build)}`}>
+      <div className="variant-pick-head">
+        <span>{pick.allocate ? 'Allouer avec la variante :' : 'Changer de variante :'}</span>
+        <button className="btn ghost small" aria-label="Fermer" onClick={onClose}>✕</button>
+      </div>
+      {pick.node.variants.map((v) => (
+        <button key={v.effectId} className={`variant-opt ${chosen === v.effectId ? 'on' : ''}`} aria-pressed={chosen === v.effectId} onClick={() => onPick(v.effectId)}>
+          <b>{v.name}</b>
+          {(v.stats || []).map((s, i) => (
+            <span key={i}>{s}</span>
+          ))}
+        </button>
+      ))}
     </div>
   );
 }
 
 /** Fiche d'un passif touché au doigt : sa carte et les actions (rien n'est alloué sans appui sur un bouton) */
-function NodeSheet({ node, graph, build, allocated, path, onClose, onAllocate, onDeallocate, onSetAttribute }) {
-  const asc = node.ascendancy ? graph.ascById[node.ascendancy] : null;
+function NodeSheet({ node, graph, build, mode, allocated, path, onClose, onAllocate, onDeallocate, onSetAttribute, onChooseVariant }) {
+  const asc = graph.ascendancyOf(node, build);
+  const ascInfo = asc ? graph.ascById[asc] : null;
   const chosen = build.tree.attributes?.[node.id];
-  const n = path?.length || 1;
-  const pts = `${n} point${n > 1 ? 's' : ''}`;
+  const chosenVariant = graph.variantOf(node, build)?.effectId;
+  const hasVariants = node.isMultipleChoiceVariant && node.variants?.length > 1;
+  const m = graph.modeFor(node, build, mode);
+  const n = pathCost(graph, path) ?? 0;
+  const pts = n ? `${n} point${n > 1 ? 's' : ''}` : 'gratuit';
+  const where = m ? ` · ${weaponSetLabel(m)}` : '';
   let actions;
   if (allocated) {
     actions = (
@@ -637,39 +813,49 @@ function NodeSheet({ node, graph, build, allocated, path, onClose, onAllocate, o
               {label}
             </button>
           ))}
+        {hasVariants &&
+          node.variants.map((v) => (
+            <button key={v.effectId} className={`btn ${chosenVariant === v.effectId ? 'active' : ''}`} aria-pressed={chosenVariant === v.effectId} onClick={() => onChooseVariant(node.id, v.effectId)}>
+              {v.name}
+            </button>
+          ))}
         <button className="btn danger" onClick={() => onDeallocate(node.id)}>Retirer</button>
       </>
     );
   } else if (path) {
-    actions = node.isAttribute ? (
-      <>
-        <span className="small muted">Allouer ({pts}) avec :</span>
-        {ATTRS.map(([a, label, c]) => (
-          <button key={a} className={`btn ${c}`} onClick={() => onAllocate(node.id, a)}>{label}</button>
-        ))}
-      </>
-    ) : (
-      <button className="btn validate" onClick={() => onAllocate(node.id)}>Allouer ({pts})</button>
-    );
+    if (node.isAttribute) {
+      actions = (
+        <>
+          <span className="small muted">Allouer ({pts}{where}) avec :</span>
+          {ATTRS.map(([a, label, c]) => (
+            <button key={a} className={`btn ${c}`} onClick={() => onAllocate(node.id, { attribute: a, mode: m })}>{label}</button>
+          ))}
+        </>
+      );
+    } else if (hasVariants) {
+      actions = (
+        <>
+          <span className="small muted">Allouer ({pts}{where}) avec la variante :</span>
+          {node.variants.map((v) => (
+            <button key={v.effectId} className="btn" onClick={() => onAllocate(node.id, { variant: v.effectId, mode: m })}>{v.name}</button>
+          ))}
+        </>
+      );
+    } else {
+      actions = <button className="btn validate" onClick={() => onAllocate(node.id, { mode: m })}>Allouer ({pts}{where})</button>;
+    }
   } else {
-    actions = (
-      <span className="small muted">
-        {asc && build.ascendancy !== node.ascendancy ? `Appartient à l'ascendance ${asc.name}` : 'Inaccessible depuis votre arbre actuel'}
-      </span>
-    );
+    actions = <span className="small muted">{blockedHint(node, graph, build, mode, ascInfo)}</span>;
   }
   return (
-    <div className="node-sheet" role="dialog" aria-label={node.name}>
+    <div className="node-sheet" role="dialog" aria-label={graph.nodeLabel(node, build)}>
       <button className="sheet-close" aria-label="Fermer la fiche" onClick={onClose}>✕</button>
       <div className="node-sheet-body">
-        <PassiveTooltip node={node} graph={graph} build={build} floating={false} />
+        <PassiveTooltip node={node} graph={graph} build={build} mode={mode} allocated={allocated} floating={false} />
       </div>
       <div className="node-sheet-actions">{actions}</div>
     </div>
   );
 }
 
-function isStart(n, st) {
-  if (n.type === 'ascendancyStart') return n.ascendancy === st.build.ascendancy;
-  return false;
-}
+

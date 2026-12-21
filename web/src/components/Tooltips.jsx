@@ -4,6 +4,7 @@ import { useTerms, Lk } from './Terms.jsx';
 import { useLang, englishItem } from '../lang.jsx';
 import { CardChrome, cardRootProps } from './HoverCard.jsx';
 import { CardTerms } from './CardDefs.jsx';
+import { WEAPON_SET_COLOR, weaponSetLabel, jewelRadiiShown } from '../tree-style.js';
 
 const U = (f) => `url(/assets/ui/${f})`;
 
@@ -97,20 +98,37 @@ export function HtmlTerms({ html, className }) {
 
 const PASSIVE_HEADER = { normal: 'normal', notable: 'notable', keystone: 'keystone', jewel: 'jewel' };
 
-export function PassiveTooltip({ node, graph, build, x, y, allocated, pathLen, floating = true, card }) {
+export function PassiveTooltip({ node, graph, build, mode = 0, x, y, allocated, pathLen, floating = true, card }) {
   const [ref, pos] = useFloating(x, y, card);
-  const { L } = useLang();
-  const asc = node.ascendancy ? graph.ascById[node.ascendancy] : null;
+  const { L, lang } = useLang();
+  const ascId = graph.ascendancyOf(node, build);
+  const asc = ascId ? graph.ascById[ascId] : null;
   const prefix = asc ? 'ascendancypassiveheader' : `${PASSIVE_HEADER[node.type] || 'normal'}passiveheader`;
   const stats = graph.nodeStats(node, build, 'fr');
   const label = graph.nodeLabel(node, build, 'fr');
-  const typeFr = { normal: 'Passif', notable: 'Passif notable', keystone: 'Clé de voûte', jewel: 'Emplacement de joyau', ascendancyStart: "Départ d'ascendance" }[node.type];
+  const labelOther = graph.nodeLabel(node, build, 'en');
+  const typeFr = node.isQuestReward
+    ? 'Récompense de quête'
+    : { normal: 'Passif', notable: 'Passif notable', keystone: 'Clé de voûte', jewel: 'Châsse de joyau', ascendancyStart: "Départ d'ascendance" }[node.type];
+  const variants = node.isMultipleChoiceVariant && node.variants?.length > 1 ? node.variants : null;
+  const chosen = graph.variantOf(node, build);
+  const set = allocated ? graph.modeOf(build, node.id) : 0;
+  const m = graph.modeFor(node, build, mode);
+  const radii = node.type === 'jewel' ? jewelRadiiShown(graph.tree) : null;
+  let reveal = null;
+  if (node.variantRequirement) {
+    const parent = graph.node(node.variantRequirement.nodeId);
+    const v = parent?.variants?.find((x) => x.effectId === node.variantRequirement.effectId);
+    if (parent && v) reveal = `Révélé par la variante « ${lang === 'fr' ? v.name : v.nameEn || v.name} » de « ${graph.baseLabel(parent, build, lang)} »`;
+  }
   let hint = null;
   if (floating) {
-    if (allocated) hint = node.isAttribute ? 'Clic : retirer · Clic droit : changer d\'attribut' : 'Clic : retirer ce passif (et ceux qui en dépendent)';
-    else if (asc && build.ascendancy !== node.ascendancy) hint = `Appartient à l'ascendance ${asc.name}`;
-    else if (pathLen != null) hint = `Clic : allouer (${pathLen} point${pathLen > 1 ? 's' : ''})`;
-    else if (node.type !== 'ascendancyStart') hint = 'Inaccessible depuis votre arbre actuel';
+    if (allocated) {
+      hint = node.isAttribute ? "Clic : retirer · Clic droit : changer d'attribut" : variants ? 'Clic : retirer · Clic droit : changer de variante' : 'Clic : retirer ce passif (et ceux qui en dépendent)';
+    } else if (pathLen != null) {
+      const cost = pathLen ? `${pathLen} point${pathLen > 1 ? 's' : ''}` : 'gratuit';
+      hint = `Clic : allouer (${cost}${m ? ` · ${weaponSetLabel(m)}` : ''})${variants ? ', puis choisir la variante' : ''}`;
+    } else if (node.type !== 'ascendancyStart') hint = blockedHint(node, graph, build, mode, asc);
   }
   return (
     <Frame floating={floating} card={card} setRef={ref} pos={pos} className={`tt-${node.type === 'keystone' ? 'keystone' : node.type === 'notable' ? 'notable' : 'passive'}`}>
@@ -119,6 +137,12 @@ export function PassiveTooltip({ node, graph, build, x, y, allocated, pathLen, f
       </Header>
       <div className="tt-body">
         <div className="prop">{asc ? `${typeFr} — ${asc.name}` : typeFr}</div>
+        {set > 0 && (
+          <div className="prop tt-set" style={{ '--set': WEAPON_SET_COLOR[set] }}>
+            <i className="set-dot" aria-hidden="true" /> Attribué à l'{weaponSetLabel(set)} : n'agit que quand cet ensemble est équipé
+          </div>
+        )}
+        {node.isOnlyWeaponSet && !set && <div className="prop">S'attribue seulement avec des Points de Talent d'Ensemble d'armes</div>}
         {stats.length > 0 && <Sep kind="white" />}
         {stats.map((s, i) => (
           <div key={i} className="line"><Lk>{s}</Lk></div>
@@ -126,13 +150,47 @@ export function PassiveTooltip({ node, graph, build, x, y, allocated, pathLen, f
         {node.isAttribute && !build.tree.attributes?.[node.id] && (
           <div className="prop" style={{ marginTop: 4 }}>Choix : <Lk>Force, Dextérité ou Intelligence</Lk></div>
         )}
+        {variants && (
+          <div className="tt-variants">
+            <div className="prop">{chosen ? 'Autres variantes :' : 'Au choix :'}</div>
+            {variants
+              .filter((v) => v.effectId !== chosen?.effectId)
+              .map((v) => (
+                <div key={v.effectId} className="tt-variant">
+                  <b>{v.name}</b>
+                  {(v.stats || []).map((s, i) => (
+                    <div key={i} className="line"><Lk>{s}</Lk></div>
+                  ))}
+                </div>
+              ))}
+          </div>
+        )}
+        {radii && (
+          <div className="tt-radii">
+            <span className="prop">Rayons :</span>
+            {radii.map((r) => (
+              <span key={r.id} style={{ color: r.color }}>● {r.name}</span>
+            ))}
+          </div>
+        )}
+        {node.isQuestReward && node.quest?.name && <div className="prop" style={{ marginTop: 4 }}>Quête : {node.quest.name}</div>}
+        {reveal && <div className="prop" style={{ marginTop: 4 }}>{reveal}</div>}
         {node.flavour && <div className="flavour">{node.flavour}</div>}
-        {node.nameEn && node.nameEn !== label && <div className="en" style={{ marginTop: 6 }}>{L.otherName} : {node.nameEn}</div>}
+        {labelOther && labelOther !== label && <div className="en" style={{ marginTop: 6 }}>{L.otherName} : {labelOther}</div>}
+        {lang === 'fr' && node.frManquant && <div className="unofficial">Texte anglais du jeu : pas encore traduit en français dans le jeu</div>}
         {node.unofficial && <div className="unofficial">Traduction non officielle (pas encore traduite dans le jeu)</div>}
         {hint && <div className="hint">{hint}</div>}
       </div>
     </Frame>
   );
+}
+
+/** Pourquoi un passif ne peut pas être alloué maintenant */
+export function blockedHint(node, graph, build, mode, asc) {
+  if (asc && build.ascendancy !== asc.id) return `Appartient à l'ascendance ${asc.name}`;
+  if (node.isOnlyWeaponSet && graph.modeFor(node, build, mode) === 0) return "Choisissez un Ensemble d'armes (en haut de l'arbre) pour l'attribuer";
+  if (mode > 0 && (node.type === 'keystone' || node.type === 'jewel')) return "Commun à tous les Ensembles d'armes : revenez à « Arbre commun » pour l'attribuer";
+  return 'Inaccessible depuis votre arbre actuel';
 }
 
 const RARITY_CLASS = { NORMAL: 'normal', MAGIC: 'magic', RARE: 'rare', UNIQUE: 'unique' };

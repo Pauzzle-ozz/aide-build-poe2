@@ -84,6 +84,43 @@ export class TreeGraph {
     return lang === 'fr' ? v.name : v.nameEn;
   }
 
+  /** Nom du nœud lui-même (option de classe comprise), sans la variante ni l'attribut choisis. */
+  baseLabel(node, build, lang = 'fr') {
+    const c = this.classOption(node, build);
+    const v = c?.name ? c : node;
+    return lang === 'fr' ? v.name : v.nameEn;
+  }
+
+  /** Icône affichée (attribut choisi, variante, option de classe, sinon celle du nœud). */
+  iconOf(node, build) {
+    return this.view(node, build).icon || node.icon;
+  }
+
+  /** Cadre affiché : celui de l'option de classe (ascendance de la Liche abyssale…), sinon celui du nœud. */
+  overlayOf(node, build) {
+    return this.classOption(node, build)?.overlay || node.overlay || null;
+  }
+
+  /** Le nœud se montre-t-il pour ce build ? (pas d'une autre classe, révélé par sa variante) */
+  isShown(node, build, alloc = this.allocatedSet(build)) {
+    if (!node || node.type === 'image' || node.type === 'classStart') return false;
+    const asc = this.ascendancyOf(node, build);
+    if (asc && this.ascById[asc]?.classId !== build.class) return false;
+    if (!node.links.length && !node.isQuestReward) return false; // emplacements « fantômes » non reliés
+    return this.isRevealed(node, build, alloc);
+  }
+
+  /**
+   * Mode d'allocation réel quand on choisit `node` dans le mode `mode` : les nœuds d'ascendance (hors Maîtrises
+   * d'arme) et les récompenses de quête sont toujours communs.
+   */
+  modeFor(node, build, mode = 0) {
+    mode = Number(mode) || 0;
+    if (!mode || !node) return 0;
+    if (node.isQuestReward || (this.ascendancyOf(node, build) && !node.isOnlyWeaponSet)) return 0;
+    return mode;
+  }
+
   // --- État du build -------------------------------------------------------------------------------------
 
   allocatedSet(build) {
@@ -326,8 +363,12 @@ export class TreeGraph {
   allocate(build, targetId, { mode = 0 } = {}) {
     const target = this.node(targetId);
     if (!target) throw new Error(`Nœud inconnu : ${targetId}`);
-    mode = Number(mode) || 0;
-    if (mode > this.weaponSetCount(build)) throw new Error(`L'Ensemble d'armes ${'I'.repeat(mode)} n'est pas disponible pour ce build.`);
+    mode = this.modeFor(target, build, mode);
+    if (mode > this.weaponSetCount(build)) throw new Error(`L'Ensemble d'armes n°${mode} n'est pas disponible pour ce build (le n°3 vient de « Maître polyvalent », Maître d'armes).`);
+    const deja = this.modeOf(build, target.id);
+    if (deja && deja !== mode && this.allocatedSet(build).has(target.id)) {
+      throw new Error(`« ${target.name} » est déjà attribué à l'Ensemble d'armes n°${deja} : un passif n'appartient qu'à un seul ensemble.`);
+    }
     if (!this.isAllocatable(target, build, mode)) {
       const asc = this.ascendancyOf(target, build);
       if (asc && asc !== build.ascendancy) {

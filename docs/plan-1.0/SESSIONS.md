@@ -1,6 +1,6 @@
 # Sessions de travail — passage à la 1.0
 
-> ▶ **Prochaine session : S3 — Arbre 1.0 : interface** (Acte 2, étape 2.2)
+> ▶ **Prochaine session : S4 — Gemmes 1.0** (Acte 2, étape 2.3)
 >
 > ⚠ À partir de S1, ce fichier n'est tenu à jour que sur la branche **`passage-1.0`** : sur `main`, le ▶ reste sur
 > S1 jusqu'à la fusion (S11). Toujours changer de branche **avant** de lire la suite.
@@ -182,13 +182,40 @@ Plan général et décisions : [PLAN.md](PLAN.md). Recherche : [recherche/](rech
   `TREE_VERSION` de `scripts/lib/paths.mjs` (utilisé par `extract-assets.mjs`) vaut encore `0_5`.
   ⚠ Ne pas modifier un ancien build 0.5 sur cette branche avant S9 : `sanitize()` retirerait les nœuds disparus.
 - **À faire**
-  - [ ] 10 classes et 26 ascendances (portraits Duelliste et Ombre, ordre du jeu) ; images de l'arbre 1.0.
-  - [ ] Affichage des nœuds de quête et d'Ensemble d'armes ; choix de l'Ensemble d'armes I / II / III.
-  - [ ] Variantes (choix et nœuds révélés), nœuds commutables par classe, compteur des points d'ensemble ; mode
+  - [x] 10 classes et 26 ascendances (portraits Duelliste et Ombre, ordre du jeu) ; images de l'arbre 1.0.
+  - [x] Affichage des nœuds de quête et d'Ensemble d'armes ; choix de l'Ensemble d'armes I / II / III.
+  - [x] Variantes (choix et nœuds révélés), nœuds commutables par classe, compteur des points d'ensemble ; mode
         ensemble et choix de variante aussi dans `src/core/ops.mjs` (et donc pour Claude).
-  - [ ] Rayons des châsses de joyaux 1.0.
+  - [x] Rayons des châsses de joyaux 1.0.
 - **Terminé quand** : on peut faire un arbre 1.0 complet dans l'interface, sur ordinateur et téléphone.
 - **Ce que tu vérifies** : créer un Duelliste Maître d'armes, poser quelques passifs, changer d'Ensemble d'armes.
+- ✅ **Fait le 21/12/2026**. Classes dans l'ordre de la table `Characters` du jeu (Sorcière, Rôdeuse, Duelliste,
+  Ombre, Guerrier, Magicienne, Chasseresse, Mercenaire, Moine, Druide ; `pobIndex` garde le numéro de PoB pour
+  l'export) ; **27** ascendances gardées (la Liche abyssale n'est pas désactivée dans les données du jeu). Images de
+  l'arbre 1.0 (`TREE_VERSION` = `1_0`, `npm run assets` : portraits Duelliste et Ombre, Assassin, Infiltrateur,
+  Chevalier, Maître d'armes, icônes des récompenses de quête). Interface (`TreeView.jsx`, nouveau
+  `web/src/tree-style.js`) : barre « Arbre commun / Ensemble d'armes n°1, n°2 (n°3) » avec points utilisés /
+  disponibles, bandeau du jeu « Attribuer des Points à l'Ensemble d'armes n°N », couleurs de PoB (rouge, vert,
+  bleu) sur les chemins et les anneaux ; récompenses de quête (gratuites, toujours communes) ; variantes (choix à
+  l'allocation, clic droit pour changer, nœuds révélés) ; options par classe (icône, cadre, nom, effets) ; rayons
+  des châsses au survol (cercles et noms officiels « Petit, Moyen, Grand, Très grand », valeurs du jeu
+  `PassiveJewelRadii` × `PassiveTreeJewelDistanceMultiplier` = 0,84) ; fiche téléphone selon l'ensemble choisi.
+  Opérations (`ops.mjs`) : `allocate` avec `weaponSet` (1 à 3, « I / II / III ») et `variant`, nouvelle opération
+  `chooseVariant` ; MCP : `allouer_passifs` (`ensemble`, `variante`), nouvel outil `choisir_variante`, résumé avec
+  points d'ensemble, récompenses de quête et variantes ; recherche de passifs : noms par classe, textes des
+  variantes, quêtes. 9 tests de plus (`npm test` = 69). Vérifié dans la version en ligne construite, sur ordinateur
+  et sur téléphone tactile : Maître d'armes, ensembles I / II / III, Maîtrise d'arme dans l'ensemble n°3,
+  « Lessons in War » et ses nœuds révélés, « Clan Relics », rayons des châsses.
+  **Choix faits** :
+  - Textes officiels repris de `ClientStrings` (« Attribuer des Points à l'Ensemble d'armes n°1 », « Points de
+    Talent d'Ensemble d'armes », noms des rayons). Noms sans FR officiel (19 récompenses de quête,
+    « Lessons in War »…) affichés en anglais avec « Texte anglais du jeu : pas encore traduit en français dans le
+    jeu » (une récompense de quête dont le nom FR = le nom EN est marquée `frManquant`).
+  - Un passif déjà dans un ensemble n'est pas repris dans un autre (message clair) ; nœuds d'ascendance (sauf
+    Maîtrises d'arme) et récompenses de quête restent communs même si un ensemble est sélectionné
+    (`graph.modeFor`) ; clés de voûte et châsses refusées en mode ensemble avec l'explication.
+  - Points ouverts : ordre des classes à confirmer sur l'écran du jeu (voir « Quand tu joues ») ; l'ensemble
+    « utilisé en Métamorphose » du Druide (texte présent dans `ClientStrings`) n'est pas géré.
 
 ### S4 — Gemmes 1.0 (2.3)
 - **À lire** : [05-gemmes.md](recherche/05-gemmes.md).
@@ -358,6 +385,8 @@ Les ajouter ici sous forme de sessions S29, S30… quand tu les donnes.
 ## Quand tu joues (vérifications utiles, à me donner à n'importe quelle session)
 
 - Qualité maximale d'un objet : 20 % ou 50 % ?
+- L'ordre des classes sur l'écran de création de personnage (l'outil suit la table `Characters` du jeu :
+  Sorcière, Rôdeuse, Duelliste, Ombre, Guerrier, Magicienne, Chasseresse, Mercenaire, Moine, Druide).
 - Total des Points de Talent d'Ensemble d'armes en fin de campagne (l'outil compte **26** d'après les données du
   jeu, Path of Building 24 ; et peut-on prendre le **même** passif dans les deux ensembles ? PoB dit non).
 - Ta classe et ton ascendance : pour comprendre pourquoi ton épée demande 109 Force (voir

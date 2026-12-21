@@ -5,6 +5,28 @@ import { norm, matchScore } from './text.mjs';
 import { resolveNode, resolveGem, resolveClass } from './ops.mjs';
 import { canSupport } from './gems-logic.mjs';
 
+/** Particularités 1.0 d'un passif, pour Claude : quête, Ensemble d'armes, variantes, nœud caché. */
+function passiveFlags(g, b, n) {
+  const out = {};
+  if (n.isQuestReward) out.recompenseDeQuete = n.quest?.name || true;
+  if (n.isOnlyWeaponSet) out.seulementEnsembleDArmes = true;
+  const set = g.modeOf(b, n.id);
+  if (set) out.ensembleDArmes = set;
+  if (n.variants?.length) {
+    const chosen = g.variantOf(n, b);
+    out.variantes = n.variants.map((v, i) => ({ numero: i + 1, effectId: v.effectId, name: v.name, nameEn: v.nameEn, stats: v.stats }));
+    if (chosen) out.varianteChoisie = chosen.effectId;
+  }
+  if (n.variantRequirement) {
+    const parent = g.node(n.variantRequirement.nodeId);
+    const v = parent?.variants?.find((x) => x.effectId === n.variantRequirement.effectId);
+    out.revelePar = { noeud: n.variantRequirement.nodeId, nom: parent ? g.baseLabel(parent, b) : null, variante: v?.name ?? null };
+    out.revele = g.isRevealed(n, b);
+  }
+  if (n.frManquant) out.texteAnglaisSeulement = true;
+  return out;
+}
+
 export function searchRoutes({ store, data, glossary }) {
   const query = (req) => req.query || {};
   return [
@@ -19,37 +41,56 @@ export function searchRoutes({ store, data, glossary }) {
       const type = String(qs.type || 'any');
       const limit = Math.min(200, Number(qs.limit) || 25);
       const b = qs.build ? store.resolve(qs.build) : store.resolve(null);
-      const dist = data.graph.distances(b);
+      const g = data.graph;
+      const dist = g.distances(b);
       const alloc = new Set(b.tree.nodes);
       const res = [];
-      for (const n of Object.values(data.graph.nodes)) {
+      for (const n of Object.values(g.nodes)) {
         if (n.type === 'image' || n.type === 'classStart' || n.type === 'ascendancyStart') continue;
         if (type !== 'any' && n.type !== type) continue;
-        if (qs.ascendancy === 'only' && !n.ascendancy) continue;
-        if (qs.ascendancy === 'none' && n.ascendancy) continue;
-        if (n.ascendancy && qs.ascendancy !== 'all' && n.ascendancy !== b.ascendancy && qs.ascendancy !== 'only') continue;
-        const s = q ? matchScore(q, n.name, n.nameEn, n.stats.join(' '), n.statsEn.join(' ')) : 1;
+        const asc = g.ascendancyOf(n, b);
+        if (qs.ascendancy === 'only' && !asc) continue;
+        if (qs.ascendancy === 'none' && asc) continue;
+        if (asc && qs.ascendancy !== 'all' && asc !== b.ascendancy && qs.ascendancy !== 'only') continue;
+        // textes propres à la classe du build (nœuds commutables) et des variantes
+        const label = g.nodeLabel(n, b, 'fr');
+        const labelEn = g.nodeLabel(n, b, 'en');
+        const stats = g.nodeStats(n, b, 'fr');
+        const statsEn = g.nodeStats(n, b, 'en');
+        const extra = (n.variants || []).flatMap((v) => [v.name, v.nameEn, ...(v.stats || []), ...(v.statsEn || [])]);
+        const s = q ? matchScore(q, label, labelEn, stats.join(' '), statsEn.join(' '), n.name, n.nameEn, extra.join(' ')) : 1;
         if (!s) continue;
         const bonus = n.type === 'keystone' ? 3 : n.type === 'notable' ? 2 : 0;
-        res.push([s + bonus, n]);
+        res.push([s + bonus, n, { label, labelEn, stats, statsEn, asc }]);
       }
       res.sort((a, b2) => b2[0] - a[0] || (dist.get(a[1].id) ?? 999) - (dist.get(b2[1].id) ?? 999));
-      return res.slice(0, limit).map(([, n]) => ({
-        id: n.id, name: n.name, nameEn: n.nameEn, type: n.type, ascendancy: n.ascendancy || null,
-        stats: n.stats, statsEn: n.statsEn,
+      return res.slice(0, limit).map(([, n, v]) => ({
+        id: n.id, name: v.label, nameEn: v.labelEn, type: n.type, ascendancy: v.asc || null,
+        stats: v.stats, statsEn: v.statsEn,
+        ...passiveFlags(g, b, n),
         allocated: alloc.has(n.id),
         pointsToReach: alloc.has(n.id) ? 0 : dist.get(n.id) ?? null,
       }));
     }],
     ['get', '/api/passives/:ref', (req) => {
       const b = store.resolve(query(req).build || null);
-      const n = resolveNode(data, b, req.params.ref);
-      const path = data.graph.findPath(b, n.id);
+      const g = data.graph;
+      const n = resolveNode(data, b, req.params.ref, 'any');
+      const path = g.findPath(b, n.id, g.modeFor(n, b, n.isOnlyWeaponSet ? 1 : 0));
+      const { classOptions, overlay, icon, ...rest } = n;
       return {
-        ...n,
+        ...rest,
+        // nom et effets pour la classe du build (nœud commutable) ; options des autres classes à part
+        name: g.nodeLabel(n, b, 'fr'),
+        nameEn: g.nodeLabel(n, b, 'en'),
+        stats: g.nodeStats(n, b, 'fr'),
+        statsEn: g.nodeStats(n, b, 'en'),
+        ascendancy: g.ascendancyOf(n, b),
+        ...(classOptions ? { effetsSelonLaClasse: Object.fromEntries(Object.entries(classOptions).filter(([, o]) => o.stats).map(([k, o]) => [k, { name: o.name, stats: o.stats }])) } : {}),
+        ...passiveFlags(g, b, n),
         allocated: b.tree.nodes.includes(n.id),
-        pathFromTree: path ? path.map((id) => ({ id, name: data.graph.node(id).name })) : null,
-        neighbors: n.links.map((id) => ({ id, name: data.graph.node(id)?.name, type: data.graph.node(id)?.type })),
+        pathFromTree: path ? path.map((id) => ({ id, name: g.nodeLabel(g.node(id), b) })) : null,
+        neighbors: n.links.map((id) => ({ id, name: g.node(id) ? g.nodeLabel(g.node(id), b) : null, type: g.node(id)?.type })),
       };
     }],
     ['get', '/api/search/gems', (req) => {

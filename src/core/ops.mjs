@@ -43,8 +43,17 @@ export function resolveClass(data, ref) {
   throw new Error(`Classe ou ascendance inconnue : ${ref}. Classes : ${data.graph.classes.map((c) => `${c.name} (${c.nameEn})`).join(', ')}`);
 }
 
-/** Trouve un nœud de l'arbre par id ou par nom (FR/EN), en privilégiant le plus proche du build */
-export function resolveNode(data, build, ref) {
+/** Ensemble d'armes demandé : 0 = arbre commun, 1 à 3 (accepte aussi « I », « II », « III », « n°2 »). */
+export function resolveWeaponSet(v) {
+  if (v === undefined || v === null || v === '' || v === false) return 0;
+  const t = String(v).trim().toUpperCase().replace(/^(N°|NO|ENSEMBLE|SET)\s*/, '');
+  const m = { 0: 0, 1: 1, 2: 2, 3: 3, I: 1, II: 2, III: 3, COMMUN: 0 }[t];
+  if (m === undefined) throw new Error(`Ensemble d'armes inconnu : ${v} (1, 2 ou 3 ; rien = arbre commun).`);
+  return m;
+}
+
+/** Trouve un nœud de l'arbre par id ou par nom (FR/EN, nom propre à la classe compris), le plus proche du build */
+export function resolveNode(data, build, ref, mode = 0) {
   const { graph } = data;
   if (typeof ref === 'number' || /^\d+$/.test(String(ref).trim())) {
     const n = graph.node(Number(ref));
@@ -52,22 +61,51 @@ export function resolveNode(data, build, ref) {
     return n;
   }
   const key = norm(ref);
-  let cands = (data.nodesByName.get(key) || []).filter((n) => graph.isAllocatable(n, build));
+  // mode 'any' : tout passif attribuable, en commun ou en Ensemble d'armes (recherche, détails)
+  const allocatable = (n) => (mode === 'any' ? [0, 1].some((m) => graph.isAllocatable(n, build, graph.modeFor(n, build, m))) : graph.isAllocatable(n, build, graph.modeFor(n, build, mode)));
+  const ok = (n) => allocatable(n) && graph.isShown(n, build);
+  const labels = (n) => [graph.nodeLabel(n, build, 'fr'), graph.nodeLabel(n, build, 'en')];
+  let cands = (data.nodesByName.get(key) || []).filter(ok);
+  // le nom affiché pour cette classe d'abord (un nœud commutable change de nom selon la classe)
+  const exact = cands.filter((n) => labels(n).some((l) => norm(l) === key));
+  if (exact.length) cands = exact;
   if (!cands.length) {
-    const all = Object.values(graph.nodes).filter((n) => graph.isAllocatable(n, build) && n.type !== 'normal');
-    const scored = all.map((n) => [matchScore(ref, n.name, n.nameEn), n]).filter(([s]) => s > 0).sort((a, b) => b[0] - a[0]);
+    const all = Object.values(graph.nodes).filter((n) => (n.type !== 'normal' || n.isQuestReward) && ok(n));
+    const scored = all.map((n) => [matchScore(ref, ...labels(n)), n]).filter(([s]) => s > 0).sort((a, b) => b[0] - a[0]);
     if (!scored.length) throw new Error(`Aucun passif nommé « ${ref} » (cherchez avec rechercher_passifs).`);
     const best = scored[0][0];
     cands = scored.filter(([s]) => s === best).map(([, n]) => n);
-    const names = new Set(cands.map((n) => n.name));
+    const names = new Set(cands.map((n) => graph.nodeLabel(n, build)));
     if (names.size > 1) {
       throw new Error(`« ${ref} » est ambigu : ${[...names].slice(0, 10).join(', ')}. Précisez le nom exact ou l'identifiant.`);
     }
   }
   if (cands.length === 1) return cands[0];
-  const dist = graph.distances(build);
+  const dist = graph.distances(build, mode === 'any' ? 0 : mode);
   cands.sort((a, b) => (dist.get(a.id) ?? 1e9) - (dist.get(b.id) ?? 1e9));
   return cands[0];
+}
+
+/** Variante d'un nœud à variantes : identifiant d'effet, numéro (1, 2…) ou nom FR / EN. */
+export function resolveVariant(node, ref) {
+  const list = node.variants || [];
+  if (!list.length) throw new Error(`« ${node.name} » n'a pas de variantes.`);
+  const choix = () => list.map((v, i) => `${i + 1}. ${v.name}${v.nameEn && v.nameEn !== v.name ? ` (${v.nameEn})` : ''} [${v.effectId}]`).join(' ; ');
+  const s = String(ref ?? '').trim();
+  if (/^\d+$/.test(s)) {
+    const byId = list.find((v) => v.effectId === Number(s));
+    if (byId) return byId;
+    if (Number(s) >= 1 && Number(s) <= list.length) return list[Number(s) - 1];
+  }
+  const key = norm(s);
+  const hit =
+    list.find((v) => norm(v.name) === key || norm(v.nameEn) === key) ||
+    list
+      .map((v) => [matchScore(s, v.name, v.nameEn, ...(v.stats || []), ...(v.statsEn || [])), v])
+      .filter(([x]) => x > 0)
+      .sort((a, b) => b[0] - a[0])[0]?.[1];
+  if (!hit) throw new Error(`Variante « ${ref} » inconnue pour « ${node.name} ». Choix : ${choix()}`);
+  return hit;
 }
 
 export function resolveGem(data, ref) {
@@ -81,7 +119,11 @@ export function resolveGem(data, ref) {
 
 function nodeInfo(graph, build, id) {
   const n = graph.node(id);
-  return n ? { id: n.id, name: graph.nodeLabel(n, build), type: n.type } : { id };
+  if (!n) return { id };
+  const out = { id: n.id, name: graph.nodeLabel(n, build), type: n.type };
+  const set = graph.modeOf(build, n.id);
+  if (set) out.weaponSet = set;
+  return out;
 }
 
 export function applyOp(data, build, op) {
@@ -121,14 +163,22 @@ export function applyOp(data, build, op) {
       break;
     }
     case 'allocate': {
+      // weaponSet : absent ou 0 = arbre commun ; 1 à 3 = Points de Talent de cet Ensemble d'armes
+      const mode = resolveWeaponSet(op.weaponSet ?? op.mode);
       const refs = Array.isArray(op.nodes) ? op.nodes : [op.node ?? op.nodes];
       result.added = [];
       result.errors = [];
       for (const ref of refs) {
         try {
-          const n = resolveNode(data, build, ref);
-          const r = graph.allocate(build, n.id);
-          result.added.push({ target: nodeInfo(graph, build, n.id), path: r.added.map((id) => nodeInfo(graph, build, id)) });
+          const n = resolveNode(data, build, ref, mode);
+          const r = graph.allocate(build, n.id, { mode });
+          if (n.isMultipleChoiceVariant && op.variant != null) graph.chooseVariant(build, n.id, resolveVariant(n, op.variant).effectId);
+          result.added.push({
+            target: nodeInfo(graph, build, n.id),
+            path: r.added.map((id) => nodeInfo(graph, build, id)),
+            weaponSet: r.mode,
+            removed: r.removed.map((id) => nodeInfo(graph, build, id)),
+          });
           if (n.isAttribute && op.attribute) build.tree.attributes[n.id] = ATTR_ALIASES[norm(op.attribute)] || op.attribute;
         } catch (e) {
           result.errors.push(String(e.message));
@@ -150,9 +200,21 @@ export function applyOp(data, build, op) {
     case 'resetTree':
       build.tree.nodes = [];
       build.tree.attributes = {};
+      build.tree.variants = {};
       build.tree.weaponSet1 = [];
       build.tree.weaponSet2 = [];
+      build.tree.weaponSet3 = [];
       break;
+    case 'chooseVariant': {
+      // variante d'un nœud à variantes déjà alloué (Maître d'armes, Acolyte de Chayula, récompenses de quête…)
+      const n = resolveAllocated(data, build, op.node);
+      const v = resolveVariant(n, op.variant);
+      const r = graph.chooseVariant(build, n.id, v.effectId);
+      result.node = nodeInfo(graph, build, n.id);
+      result.variant = { effectId: v.effectId, name: v.name, nameEn: v.nameEn, stats: v.stats };
+      result.removed = r.removed.map((id) => nodeInfo(graph, build, id));
+      break;
+    }
     case 'setAttribute': {
       const n = /^\d+$/.test(String(op.node)) ? graph.node(Number(op.node)) : null;
       if (!n?.isAttribute) throw new Error(`Le nœud ${op.node} n'est pas un nœud d'attribut.`);
@@ -242,9 +304,21 @@ export function applyOp(data, build, op) {
 
 function resolveAllocatedByName(data, build, ref) {
   const key = norm(ref);
-  const hit = build.tree.nodes.map((id) => data.graph.node(id)).find((n) => n && (norm(n.name) === key || norm(n.nameEn) === key));
+  const { graph } = data;
+  const hit = build.tree.nodes
+    .map((id) => graph.node(id))
+    .find((n) => n && [n.name, n.nameEn, graph.nodeLabel(n, build, 'fr'), graph.nodeLabel(n, build, 'en')].some((l) => norm(l) === key));
   if (!hit) throw new Error(`Aucun passif alloué nommé « ${ref} »`);
   return hit.id;
+}
+
+/** Nœud alloué (par id ou par nom). */
+function resolveAllocated(data, build, ref) {
+  const id = /^\d+$/.test(String(ref).trim()) ? Number(ref) : resolveAllocatedByName(data, build, ref);
+  const n = data.graph.node(id);
+  if (!n) throw new Error(`Nœud inconnu : ${ref}`);
+  if (!build.tree.nodes.includes(n.id)) throw new Error(`« ${data.graph.nodeLabel(n, build)} » n'est pas alloué.`);
+  return n;
 }
 
 /** Crée un objet à partir d'un unique, d'une base + mods, ou d'un texte d'objet */

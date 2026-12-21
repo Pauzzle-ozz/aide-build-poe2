@@ -34,6 +34,16 @@ function formatSummary(s) {
   if (s.pending) L.push(`⚠ MODIFICATIONS NON VALIDÉES (brouillon) : ${s.pendingChanges.join(', ')}. L'utilisateur doit cliquer sur « Valider » pour les enregistrer.`);
   L.push(`Classe : ${s.class?.name || '?'}${s.ascendancy ? ` — Ascendance : ${s.ascendancy.name}` : ' — pas d\'ascendance'} — Niveau ${s.level}`);
   L.push(`Points passifs : ${s.points.passiveUsed} utilisés (≈ ${s.points.passiveAvailableAtLevel} disponibles au niveau ${s.level}, max ${s.points.passiveMax}) — Ascendance : ${s.points.ascendancyUsed}/${s.points.ascendancyMax}`);
+  if (s.points.weaponSetUsed) {
+    L.push(`Points d'Ensemble d'armes (≈ ${s.points.weaponSetAvailable} disponibles) : ${s.points.weaponSetUsed.map((u, i) => `n°${i + 1} ${u}`).join(' · ')} (un point d'ensemble paie un passif dans chaque ensemble)`);
+  }
+  if (s.weaponSetNodes?.length) {
+    const parSet = {};
+    for (const n of s.weaponSetNodes) (parSet[n.weaponSet] ||= []).push(n.name);
+    L.push(`Passifs d'Ensemble d'armes (n'agissent qu'avec cet ensemble) : ${Object.entries(parSet).map(([k, v]) => `n°${k} : ${v.join(', ')}`).join(' — ')}`);
+  }
+  if (s.questRewards?.length) L.push(`Récompenses de quête allouées : ${s.questRewards.map((k) => k.name).join(', ')}`);
+  if (s.variants?.length) L.push(`Variantes choisies : ${s.variants.map((v) => `${v.node} → ${v.variant}`).join(' ; ')}`);
   if (s.attributes) L.push(`Attributs : Force ${s.attributes.str} · Dextérité ${s.attributes.dex} · Intelligence ${s.attributes.int}`);
   if (s.keystones.length) L.push(`\n## Clés de voûte\n${s.keystones.map((k) => `- ${k.name} : ${k.stats.join(' / ')}`).join('\n')}`);
   if (s.ascendancyNodes.length) L.push(`\n## Passifs d'ascendance\n${s.ascendancyNodes.map((k) => `- ${k.name} : ${k.stats.join(' / ')}`).join('\n')}`);
@@ -263,22 +273,54 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
 
   server.registerTool('allouer_passifs', {
     title: 'Allouer des passifs',
-    description: "Alloue des passifs (ids ou noms FR/EN) en ajoutant automatiquement le chemin le plus court depuis l'arbre actuel. L'interface se met à jour et montre les nœuds ajoutés.",
+    description: "Alloue des passifs (ids ou noms FR/EN) en ajoutant automatiquement le chemin le plus court depuis l'arbre actuel. L'interface se met à jour et montre les nœuds ajoutés. Avec « ensemble » (1, 2 ou 3), les passifs sont payés en Points de Talent d'Ensemble d'armes et n'agissent qu'avec cet Ensemble d'armes (les Maîtrises d'arme du Maître d'armes ne s'attribuent que comme ça) ; les clés de voûte et châsses de joyau restent dans l'arbre commun, les passifs d'ascendance et les récompenses de quête sont toujours communs. Récompense de quête (nœud gratuit au centre de l'arbre) : s'alloue seule, sans chemin.",
     inputSchema: {
       passifs: z.array(z.union([z.string(), z.number()])).describe('Ids ou noms, dans l\'ordre souhaité'),
       attribut: z.enum(['Force', 'Dextérité', 'Intelligence']).optional().describe("Choix pour les nœuds d'attribut alloués"),
+      ensemble: z.number().int().min(1).max(3).optional().describe("Ensemble d'armes n°1, 2 ou 3 (le n°3 seulement pour le Maître d'armes avec « Maître polyvalent ») ; absent = arbre commun"),
+      variante: z.union([z.string(), z.number()]).optional().describe("Pour un nœud à variantes : variante à choisir (numéro, identifiant ou nom) ; sinon la première est choisie"),
       build: z.string().optional(),
       montrer: z.boolean().optional().describe("Centrer l'interface sur le dernier passif (défaut : oui)"),
     },
-  }, tool(async ({ passifs, attribut, build, montrer }) => {
-    const r = await ops(build, [{ op: 'allocate', nodes: passifs, attribute: attribut }, ...(attribut ? [{ op: 'setAllAttributes', attribute: attribut }] : [])]);
+  }, tool(async ({ passifs, attribut, ensemble, variante, build, montrer }) => {
+    const r = await ops(build, [{ op: 'allocate', nodes: passifs, attribute: attribut, weaponSet: ensemble, variant: variante }, ...(attribut ? [{ op: 'setAllAttributes', attribute: attribut }] : [])]);
     const res = r.results[0];
     const added = res.added.flatMap((a) => a.path.map((p) => p.id));
     if (montrer !== false && res.added.length) {
-      await ui({ action: 'focus', panel: 'tree', node: res.added[res.added.length - 1].target.id, highlight: added });
+      await ui({ action: 'focus', panel: 'tree', node: res.added[res.added.length - 1].target.id, highlight: added, weaponSet: ensemble || 0 });
     }
     const used = r.build.tree.nodes.length;
-    return { alloues: res.added.map((a) => ({ cible: a.target, pointsAjoutes: a.path.length, chemin: a.path.map((p) => p.name) })), erreurs: res.errors, totalNoeudsAlloues: used };
+    return {
+      alloues: res.added.map((a) => ({
+        cible: a.target,
+        pointsAjoutes: a.path.length,
+        chemin: a.path.map((p) => p.name),
+        ...(a.weaponSet ? { ensembleDArmes: a.weaponSet } : {}),
+        ...(a.removed?.length ? { remplaces: a.removed.map((p) => p.name) } : {}),
+      })),
+      erreurs: res.errors,
+      totalNoeudsAlloues: used,
+    };
+  }));
+
+  server.registerTool('choisir_variante', {
+    title: 'Choisir une variante',
+    description: "Choisit la variante d'un passif à variantes déjà alloué (ex. « Lessons in War » du Maître d'armes, pas encore traduit dans le jeu ; « Fils du chaos » de l'Acolyte de Chayula, récompenses de quête à choix comme « Clan Relics »). Changer de variante retire les passifs révélés par l'ancienne. Sans « variante » : liste les choix possibles.",
+    inputSchema: {
+      passif: z.union([z.string(), z.number()]).describe('Id ou nom du passif à variantes (alloué)'),
+      variante: z.union([z.string(), z.number()]).optional().describe('Numéro (1, 2…), identifiant ou nom de la variante'),
+      build: z.string().optional(),
+    },
+  }, tool(async ({ passif, variante, build }) => {
+    if (variante === undefined) {
+      const d = await api('GET', `/api/passives/${encodeURIComponent(passif)}${q({ build })}`);
+      if (!d.variantes) throw new Error(`« ${d.name} » n'a pas de variantes.`);
+      return { passif: { id: d.id, nom: d.name }, alloue: d.allocated, varianteChoisie: d.varianteChoisie ?? null, variantes: d.variantes };
+    }
+    const r = await ops(build, [{ op: 'chooseVariant', node: passif, variant: variante }]);
+    const res = r.results[0];
+    await ui({ action: 'focus', panel: 'tree', node: res.node.id });
+    return { passif: res.node, variante: res.variant, passifsRetires: res.removed.map((p) => p.name) };
   }));
 
   server.registerTool('retirer_passifs', {

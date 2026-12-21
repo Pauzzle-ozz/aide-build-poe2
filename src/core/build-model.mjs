@@ -93,11 +93,16 @@ export function summarizeBuild(build, ctx) {
   const notables = [];
   const ascNodes = [];
   const weaponSetNodes = [];
+  const questRewards = [];
+  const variants = [];
   for (const id of build.tree.nodes) {
     const n = graph.node(id);
     if (!n) continue;
     const label = graph.nodeLabel(n, build, lang);
     const entry = { id: n.id, name: label, nameEn: n.nameEn, stats: graph.nodeStats(n, build, lang) };
+    if (n.isQuestReward) questRewards.push(entry);
+    const v = graph.variantOf(n, build);
+    if (v) variants.push({ id: n.id, node: lang === 'fr' ? n.name : n.nameEn, variant: lang === 'fr' ? v.name : v.nameEn, effectId: v.effectId });
     const set = modes.get(n.id) || 0;
     if (set) {
       entry.weaponSet = set;
@@ -163,6 +168,8 @@ export function summarizeBuild(build, ctx) {
     notables,
     ascendancyNodes: ascNodes,
     weaponSetNodes,
+    questRewards,
+    variants,
     passiveStats: aggregateLines(passiveLines).map((l) => l.text),
     itemStats: aggregateLines(itemLinesAll).map((l) => l.text),
     skills,
@@ -186,6 +193,10 @@ export function diffBuilds(saved, draft) {
   if (added) out.push(`+${added} passif${added > 1 ? 's' : ''}`);
   if (removed) out.push(`-${removed} passif${removed > 1 ? 's' : ''}`);
   if (JSON.stringify(saved.tree?.attributes || {}) !== JSON.stringify(draft.tree?.attributes || {})) out.push('attributs');
+  const sets = (t) => JSON.stringify([1, 2, 3].map((m) => [...(t?.[`weaponSet${m}`] || [])].sort((x, y) => x - y)));
+  if (!added && !removed && sets(saved.tree) !== sets(draft.tree)) out.push("Ensembles d'armes");
+  const vars = (t) => JSON.stringify(Object.entries(t?.variants || {}).map(([k, v]) => [Number(k), Number(v)]).sort((x, y) => x[0] - y[0]));
+  if (vars(saved.tree) !== vars(draft.tree)) out.push('variantes');
   if (JSON.stringify(saved.skills || []) !== JSON.stringify(draft.skills || [])) out.push('gemmes');
   if (JSON.stringify(saved.items || {}) !== JSON.stringify(draft.items || {})) out.push('équipement');
   if ((saved.notes || '') !== (draft.notes || '')) out.push('notes');

@@ -120,6 +120,32 @@ function pointsDeQuetes() {
   return total;
 }
 
+/**
+ * Rayons des châsses de joyau : PassiveJewelRadii (Radius, et anneau RingInnerRadius / RingOuterRadius des joyaux
+ * à anneau), multipliés par la constante PassiveTreeJewelDistanceMultiplier (GameConstants) pour passer en
+ * distances de l'arbre, comme PoB. Noms : ClientStrings « JewelRadius<Id> » (anglais et français du jeu).
+ */
+function rayonsDesJoyaux() {
+  const constante = table('GameConstants').find((r) => r.Id === 'PassiveTreeJewelDistanceMultiplier');
+  if (!constante) throw new Error('GameConstants : PassiveTreeJewelDistanceMultiplier introuvable');
+  const mult = constante.Value / (constante.Divisor || 1);
+  const chaines = table('ClientStrings');
+  const chainesFr = table('ClientStrings', 'French');
+  const parId = new Map(chaines.map((r) => [r.Id, r._i]));
+  const arrondi = (v) => Math.round(v * mult * 100) / 100;
+  return table('PassiveJewelRadii').map((r) => {
+    const i = parId.get(`JewelRadius${r.ID}`);
+    const nameEn = i !== undefined ? nettoyer(chaines[i].Text) : r.ID;
+    return {
+      id: r.ID,
+      name: (i !== undefined && nettoyer(chainesFr[i]?.Text)) || nameEn,
+      nameEn,
+      radius: arrondi(r.Radius),
+      ring: [arrondi(r.RingInnerRadius), arrondi(r.RingOuterRadius)],
+    };
+  });
+}
+
 export async function buildTree() {
   const fichierPob = path.join(POB_DIR, 'src', 'TreeData', VERSION_ARBRE, 'tree.json');
   const pob = JSON.parse(fs.readFileSync(fichierPob, 'utf8'));
@@ -132,12 +158,15 @@ export async function buildTree() {
   const personnagesFr = table('Characters', 'French');
   const ascendances = table('Ascendancy');
   const ascendancesFr = table('Ascendancy', 'French');
-  const classes = pob.classes.map((c) => {
+  const classes = pob.classes.map((c, pobIndex) => {
     const p = personnages.find((x) => x.Name === c.name);
     if (!p) avertissements.push(`classe « ${c.name} » absente de Characters`);
     return {
       id: c.name,
       integerId: c.integerId,
+      // position dans l'arbre de PoB (classId des exports PoB) ; l'ordre de la liste est celui du jeu
+      pobIndex,
+      ordreJeu: p ? p._i : 99,
       name: (p && nettoyer(personnagesFr[p._i]?.Name)) || c.name,
       nameEn: c.name,
       base: p ? { str: p.BaseStrength, dex: p.BaseDexterity, int: p.BaseIntelligence } : { str: c.base_str, dex: c.base_dex, int: c.base_int },
@@ -163,6 +192,12 @@ export async function buildTree() {
       }),
     };
   });
+  // ordre du jeu : celui de la table Characters
+  classes.sort((a, b) => a.ordreJeu - b.ordreJeu);
+  for (const c of classes) delete c.ordreJeu;
+
+  // --- Rayons des châsses de joyau (PassiveJewelRadii, noms officiels dans ClientStrings « JewelRadius… »)
+  const jewelRadii = rayonsDesJoyaux();
 
   // --- Groupes (index PoB à partir de 0 => id de groupe = index + 1)
   const groups = {};
@@ -235,6 +270,9 @@ export async function buildTree() {
         const en = nettoyer(r0._c75);
         const fr = nettoyer(t.rangeeFr?._c75);
         if (en) node.quest = { name: fr || en, nameEn: en };
+        // le client 1.0.0c n'a pas traduit ces nœuds : un nom identique à l'anglais n'est pas une traduction
+        if (node.name === node.nameEn) node.frManquant = true;
+        if (en && (!fr || fr === en)) node.quest.frManquant = true;
       }
     }
 
@@ -350,6 +388,7 @@ export async function buildTree() {
     // QuestStaticRewards, à confirmer en jeu : 4 de ces quêtes portent encore « Interlude » dans leur nom)
     points: { passive: POINTS_NIVEAUX + quetes, ascendancy: POINTS_ASCENDANCE, weaponSet: quetes, quests: quetes },
     constants: { orbitRadii, skillsPerOrbit },
+    jewelRadii,
     nodeOverlay: pob.nodeOverlay,
     classes,
     groups,

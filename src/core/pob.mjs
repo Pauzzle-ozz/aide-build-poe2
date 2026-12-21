@@ -136,7 +136,7 @@ export function buildToPobXml(build, data) {
   out.push('<PathOfBuilding2>');
   out.push(`  <Build level="${build.level}" targetVersion="0_1" className="${esc(cls?.id)}" ascendClassName="${esc(asc?.id || 'None')}" mainSocketGroup="1" viewMode="TREE" characterLevelAutoMode="false"/>`);
   out.push(`  <Tree activeSpec="1">`);
-  out.push(`    <Spec title="${esc(build.name)}" treeVersion="${graph.tree.version}" classId="${graph.classes.indexOf(cls)}" ascendClassId="${ascIndex}" classInternalId="${cls?.integerId ?? 0}" ascendancyInternalId="${esc(asc?.internalId || '')}" secondaryAscendClassId="0" nodes="${nodes.join(',')}" masteryEffects="">`);
+  out.push(`    <Spec title="${esc(build.name)}" treeVersion="${graph.tree.version}" classId="${cls?.pobIndex ?? graph.classes.indexOf(cls)}" ascendClassId="${ascIndex}" classInternalId="${cls?.integerId ?? 0}" ascendancyInternalId="${esc(asc?.internalId || '')}" secondaryAscendClassId="0" nodes="${nodes.join(',')}" masteryEffects="">`);
   if (build.tree.weaponSet1?.length) out.push(`      <WeaponSet1 nodes="${build.tree.weaponSet1.join(',')}"/>`);
   if (build.tree.weaponSet2?.length) out.push(`      <WeaponSet2 nodes="${build.tree.weaponSet2.join(',')}"/>`);
   if (build.tree.weaponSet3?.length) out.push(`      <WeaponSet3 nodes="${build.tree.weaponSet3.join(',')}"/>`);
