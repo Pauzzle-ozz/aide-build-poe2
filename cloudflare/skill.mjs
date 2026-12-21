@@ -3,10 +3,12 @@
 import methode from '../.claude/skills/expert-build-poe2/SKILL.md';
 import index from '../.claude/skills/expert-build-poe2/references/ascendances/INDEX.md';
 import druid from '../.claude/skills/expert-build-poe2/references/ascendances/druid.md';
+import duelist from '../.claude/skills/expert-build-poe2/references/ascendances/duelist.md';
 import huntress from '../.claude/skills/expert-build-poe2/references/ascendances/huntress.md';
 import mercenary from '../.claude/skills/expert-build-poe2/references/ascendances/mercenary.md';
 import monk from '../.claude/skills/expert-build-poe2/references/ascendances/monk.md';
 import ranger from '../.claude/skills/expert-build-poe2/references/ascendances/ranger.md';
+import shadow from '../.claude/skills/expert-build-poe2/references/ascendances/shadow.md';
 import sorceress from '../.claude/skills/expert-build-poe2/references/ascendances/sorceress.md';
 import warrior from '../.claude/skills/expert-build-poe2/references/ascendances/warrior.md';
 import witch from '../.claude/skills/expert-build-poe2/references/ascendances/witch.md';
@@ -22,10 +24,12 @@ const FICHIERS_SKILL = {
   'SKILL.md': methode,
   'references/ascendances/INDEX.md': index,
   'references/ascendances/druid.md': druid,
+  'references/ascendances/duelist.md': duelist,
   'references/ascendances/huntress.md': huntress,
   'references/ascendances/mercenary.md': mercenary,
   'references/ascendances/monk.md': monk,
   'references/ascendances/ranger.md': ranger,
+  'references/ascendances/shadow.md': shadow,
   'references/ascendances/sorceress.md': sorceress,
   'references/ascendances/warrior.md': warrior,
   'references/ascendances/witch.md': witch,

@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 // Régénère les fiches de référence du skill (clés de voûte + ascendances, FR officiel + nom EN)
-// à partir des données de l'outil « Aide Build PoE2 » (data/tree.json).
+// à partir des données de l'outil « Aide Build PoE2 » (data/tree.json, gems.json, glossary.json),
+// elles-mêmes tirées des fichiers du jeu.
 //
 // Usage : node .claude/skills/expert-build-poe2/scripts/generer_references.mjs [chemin/vers/tree.json]
-// À relancer après chaque `npm run setup -- --update` (nouvelle ligue / nouvel arbre).
+// À relancer après chaque mise à jour des données (`npm run donnees`) ; le test « skill » vérifie que
+// les fiches sont à jour.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,95 +13,175 @@ import { fileURLToPath } from 'node:url';
 
 const skillDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const projectRoot = path.resolve(skillDir, '..', '..', '..');
-const treePath = process.argv[2] || path.join(projectRoot, 'data', 'tree.json');
-const outDir = path.join(skillDir, 'references');
+export const dossierFiches = path.join(skillDir, 'references');
 
-const tree = JSON.parse(fs.readFileSync(treePath, 'utf8'));
-const nodes = Object.values(tree.nodes);
-
-// Aptitudes octroyées (« Grants Skill: X ») : on ajoute la description FR de la gemme correspondante.
-const gemsPath = path.join(path.dirname(treePath), 'gems.json');
-const gemsByEn = new Map();
-if (fs.existsSync(gemsPath)) {
-  for (const g of JSON.parse(fs.readFileSync(gemsPath, 'utf8'))) if (g.nameEn && !gemsByEn.has(g.nameEn)) gemsByEn.set(g.nameEn, g);
-}
-// Mécaniques citées : définition officielle (data/glossary.json) des termes RARES de l'arbre
-// (Archonte, Vent porteur, Instabilité…), pour repérer les incompatibilités sans chercher ailleurs.
-const glossaryPath = path.join(path.dirname(treePath), 'glossary.json');
-let mechanics = () => '';
-if (fs.existsSync(glossaryPath)) {
-  const G = JSON.parse(fs.readFileSync(glossaryPath, 'utf8'));
-  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const forms = Object.keys(G.forms).filter((f) => f.length >= 4).sort((a, b) => b.length - a.length);
-  const re = new RegExp(`(?<![\\p{L}\\p{N}])(${forms.map(esc).join('|')})(?![\\p{L}\\p{N}])`, 'giu');
-  const keysOf = (n) => {
-    const ks = new Set();
-    for (const m of (n.stats || []).join(' · ').matchAll(re)) { const k = G.forms[m[0].toLowerCase()]; if (k) ks.add(k); }
-    return ks;
-  };
-  const freq = new Map();
-  for (const n of nodes) for (const k of keysOf(n)) freq.set(k, (freq.get(k) || 0) + 1);
-  const clean = (d) => d.replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
-  mechanics = (n) => {
-    const rare = [...keysOf(n)].filter((k) => (freq.get(k) || 0) <= 12 && G.entries[k]);
-    return rare.map((k) => {
-      const d = clean(G.entries[k].d);
-      return `  - ⓘ ${G.entries[k].t} : ${d.length > 420 ? d.slice(0, 420) + '…' : d}`;
-    }).join('\n') + (rare.length ? '\n' : '');
-  };
-}
-
-const grantedSkills = (n) => {
-  const out = [];
-  for (const s of n.statsEn || []) {
-    const m = /Grants Skill:\s*(.+)$/.exec(s);
-    const g = m && gemsByEn.get(m[1].trim());
-    if (g) out.push(`  - ↳ Aptitude « ${g.name} » (${g.nameEn}) [${(g.tags || []).join(', ')}] : ${g.description || g.descriptionEn || '?'}`);
-  }
-  return out.length ? out.join('\n') + '\n' : '';
-};
-const today = new Date().toISOString().slice(0, 10);
-const header = `<!-- Généré par scripts/generer_references.mjs le ${today} depuis data/tree.json (arbre ${tree.version || '?'}). Ne pas éditer à la main. -->\n`;
-
-const fmtStats = (n) => (n.stats || []).filter(Boolean).join(' · ');
-const fmtStatsEn = (n) => (n.statsEn || []).filter(Boolean).join(' · ');
-const nameOf = (n) => (n.name && n.nameEn && n.name !== n.nameEn ? `${n.name} (${n.nameEn})` : n.name || n.nameEn);
+const lire = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const nettoyer = (d) => d.replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
 const slug = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-// ---------- Clés de voûte ----------
-const keystones = nodes.filter((n) => n.type === 'keystone').sort((a, b) => a.name.localeCompare(b.name, 'fr'));
-let ks = header + `# Clés de voûte (${keystones.length}) — arbre ${tree.version || '?'}\n\n`;
-ks += "Texte officiel FR (poe2db) puis texte EN entre crochets. Les clés de voûte d'ascendance n'en font pas partie (voir ascendances/).\n\n";
-for (const k of keystones) {
-  ks += `## ${nameOf(k)} — id ${k.id}\n- FR : ${fmtStats(k)}\n- EN : ${fmtStatsEn(k)}\n${mechanics(k)}\n`;
-}
-fs.mkdirSync(outDir, { recursive: true });
-fs.writeFileSync(path.join(outDir, 'cles-de-voute.md'), ks);
+/** Fiches générées : { « chemin relatif à references/ » : contenu }. */
+export function genererFiches(treePath = path.join(projectRoot, 'data', 'tree.json')) {
+  const dataDir = path.dirname(treePath);
+  const tree = lire(treePath);
+  const nodes = Object.values(tree.nodes);
+  const N = tree.nodes;
+  const version = tree.jeu?.version || tree.version || '?';
+  const fiches = {};
 
-// ---------- Ascendances, par classe ----------
-const ascDir = path.join(outDir, 'ascendances');
-fs.mkdirSync(ascDir, { recursive: true });
-const index = [];
-for (const cls of tree.classes) {
-  const ascs = cls.ascendancies || [];
-  if (!ascs.length) continue;
-  let md = header + `# ${cls.name} (${cls.nameEn}) — ascendances\n\n`;
-  md += 'Notables d\'ascendance : nom FR (nom EN) — effets FR officiels, puis EN. 8 points d\'ascendance au total (4 Épreuves).\n\n';
-  for (const a of ascs) {
-    const own = nodes.filter((n) => n.ascendancy === a.id);
-    const notables = own.filter((n) => n.type === 'notable').sort((x, y) => x.y - y.y);
-    const small = own.filter((n) => n.type === 'normal');
-    md += `## ${a.name} (${a.nameEn})\n\n`;
-    for (const n of notables) {
-      md += `### ${nameOf(n)} — id ${n.id}\n- ${fmtStats(n)}\n- EN : ${fmtStatsEn(n)}\n${grantedSkills(n)}${mechanics(n)}\n`;
+  // ---------- Aptitudes octroyées : description FR de la gemme ----------
+  const gemsById = new Map();
+  const gemsByName = new Map();
+  if (fs.existsSync(path.join(dataDir, 'gems.json'))) {
+    for (const g of lire(path.join(dataDir, 'gems.json'))) {
+      gemsById.set(g.id, g);
+      for (const nom of [g.nameEn, g.name]) if (nom && !gemsByName.has(nom)) gemsByName.set(nom, g);
     }
-    const smallSet = [...new Set(small.map((n) => fmtStats(n)).filter(Boolean))];
-    if (smallSet.length) md += `Petits nœuds (2 par notable en général) : ${smallSet.join(' | ')}\n\n`;
   }
-  const file = `${slug(cls.nameEn)}.md`;
-  fs.writeFileSync(path.join(ascDir, file), md);
-  index.push(`- ${cls.name} (${cls.nameEn}) : ${ascs.map((a) => a.name + (a.name !== a.nameEn ? ` (${a.nameEn})` : '')).join(', ')} → ascendances/${file}`);
-}
-fs.writeFileSync(path.join(ascDir, 'INDEX.md'), header + `# Classes et ascendances — arbre ${tree.version || '?'}\n\n${index.join('\n')}\n`);
+  const ligneGemme = (g) => `  - ↳ Aptitude « ${g.name} »${g.name !== g.nameEn ? ` (${g.nameEn})` : ''} [${(g.tags || []).join(', ')}] : ${g.description || g.descriptionEn || '?'}`;
+  const aptitudes = (v) => {
+    const vues = new Set();
+    const out = [];
+    const ajouter = (g) => { if (g && !vues.has(g.id)) { vues.add(g.id); out.push(ligneGemme(g)); } };
+    if (v.grantedSkill) ajouter(gemsById.get(v.grantedSkill));
+    for (const s of [...(v.statsEn || []), ...(v.stats || [])]) {
+      const m = /(?:Grants Skill|Octroie l'Aptitude)\s*:\s*(.+)$/.exec(s);
+      if (m) ajouter(gemsByName.get(m[1].trim()));
+    }
+    return out;
+  };
 
-console.log(`OK : ${keystones.length} clés de voûte, ${index.length} classes → ${outDir}`);
+  // ---------- Mécaniques citées : définition officielle des termes RARES de l'arbre ----------
+  // (Archonte, Vent porteur, Furtivité…), pour repérer les incompatibilités sans chercher ailleurs.
+  let mecaniques = () => [];
+  if (fs.existsSync(path.join(dataDir, 'glossary.json'))) {
+    const G = lire(path.join(dataDir, 'glossary.json'));
+    const regex = (forms) => new RegExp(`(?<![\\p{L}\\p{N}])(${Object.keys(forms).filter((f) => f.length >= 4)
+      .sort((a, b) => b.length - a.length).map(esc).join('|')})(?![\\p{L}\\p{N}])`, 'giu');
+    const reFr = regex(G.forms);
+    const reEn = regex(G.formsEn || {});
+    const cles = (v) => {
+      const ks = new Set();
+      for (const m of (v.stats || []).join(' · ').matchAll(reFr)) { const k = G.forms[m[0].toLowerCase()]; if (k) ks.add(k); }
+      if (v.frManquant) for (const m of (v.statsEn || []).join(' · ').matchAll(reEn)) { const k = G.formsEn[m[0].toLowerCase()]; if (k) ks.add(k); }
+      return ks;
+    };
+    const freq = new Map();
+    for (const n of nodes) for (const k of cles(n)) freq.set(k, (freq.get(k) || 0) + 1);
+    mecaniques = (v) => [...cles(v)].filter((k) => (freq.get(k) || 0) <= 12 && G.entries[k]).map((k) => {
+      const d = nettoyer(G.entries[k].d);
+      return `  - ⓘ ${G.entries[k].t} : ${d.length > 420 ? d.slice(0, 420) + '…' : d}`;
+    });
+  }
+
+  const header = `<!-- Généré par scripts/generer_references.mjs depuis data/tree.json (jeu ${version}). Ne pas éditer à la main. -->\n`;
+  const nomDe = (v) => (v.name && v.nameEn && v.name !== v.nameEn ? `${v.name} (${v.nameEn})` : v.name || v.nameEn);
+  const statsFr = (v) => (v.stats || []).filter(Boolean).join(' · ');
+  const statsEn = (v) => (v.statsEn || []).filter(Boolean).join(' · ');
+  /** Effets FR puis EN (une seule ligne quand le jeu n'a pas encore traduit le texte). */
+  const effets = (v, puce = '- ') => {
+    const fr = statsFr(v);
+    const en = statsEn(v);
+    if (!en || fr === en) return [`${puce}${fr || en}${v.frManquant ? ' *(texte pas encore traduit dans le jeu)*' : ''}`];
+    return [`${puce}${fr}`, `${puce}EN : ${en}`];
+  };
+
+  // ---------- Clés de voûte ----------
+  const keystones = nodes.filter((n) => n.type === 'keystone' && !n.ascendancy).sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  let ks = header + `# Clés de voûte (${keystones.length}) — jeu ${version}\n\n`;
+  ks += "Texte officiel FR (fichiers du jeu) puis texte EN. Les clés de voûte d'ascendance n'en font pas partie (voir ascendances/).\n\n";
+  for (const k of keystones) ks += [`## ${nomDe(k)} — id ${k.id}`, ...effets(k), ...mecaniques(k)].join('\n') + '\n\n';
+  fiches['cles-de-voute.md'] = ks;
+
+  // ---------- Ascendances, par classe ----------
+  const vueAsc = (n, a) => {
+    const o = n.classOptions?.[a.id];
+    return o ? { ...n, ...o } : n;
+  };
+  // la Liche abyssale reprend les nœuds de la Liche (option « Abyssal Lich » de ces nœuds)
+  const appartient = (n, a) => n.ascendancy === a.id || n.classOptions?.[a.id]?.ascendancy === a.id;
+  const index = [];
+  for (const cls of tree.classes) {
+    const ascs = cls.ascendancies || [];
+    if (!ascs.length) continue;
+    let md = header + `# ${cls.name} (${cls.nameEn}) — ascendances\n\n`;
+    md += `Notables d'ascendance : nom FR (nom EN) — effets FR officiels, puis EN. ${tree.points?.ascendancy ?? 8} points d'ascendance au total (Épreuves d'ascendance).\n`;
+    md += '⚑ signale une règle d\'allocation propre au nœud (choix d\'une variante, nœud révélé par un choix, propre à un Ensemble d\'armes…).\n\n';
+    for (const a of ascs) {
+      const base = ascs.find((b) => b.id !== a.id && nodes.some((n) => n.ascendancy === b.id && n.classOptions?.[a.id]));
+      // emplacements « Warband: … » sans effet (remplacés par les passifs de la variante choisie) : écartés
+      const own = nodes.filter((n) => appartient(n, a) && n.type !== 'ascendancyStart'
+        && !(n.variantRequirement && n.variantRequirement.effectId == null)).map((n) => vueAsc(n, a));
+      const important = (n) => n.type === 'notable' || n.isMultipleChoiceOption || n.grantsPoints || n.variants || n.variantRequirement;
+      const parY = (x, y) => x.y - y.y || x.x - y.x;
+      const imp = own.filter(important);
+      const options = (p) => (p.isMultipleChoice ? imp.filter((n) => n.isMultipleChoiceOption && p.links.includes(n.id)) : []);
+      const rangVariante = (p, n) => p.variants.findIndex((v) => v.effectId === n.variantRequirement.effectId);
+      const reveles = (p) => (p.variants ? imp.filter((n) => n.variantRequirement?.nodeId === p.id)
+        .sort((x, y) => rangVariante(p, x) - rangVariante(p, y) || parY(x, y)) : []);
+      const racines = imp.filter((n) => !n.variantRequirement && !imp.some((p) => p.isMultipleChoice && p.links.includes(n.id) && n.isMultipleChoiceOption)).sort(parY);
+      const notables = racines.flatMap((p) => [p, ...options(p), ...reveles(p)]);
+      for (const n of imp) if (!notables.includes(n)) notables.push(n);
+      const petits = own.filter((n) => !important(n) && n.type === 'normal');
+      md += `## ${nomDe(a)}\n\n`;
+      if (a.flavour) md += `*${a.flavour.replace(/\s+/g, ' ').trim()}*\n\n`;
+      if (base) md += `Variante de la ${base.name} : mêmes nœuds, mais ${own.filter((n) => n.classOptions?.[a.id]?.stats).length} effets différents (ci-dessous, ceux de la ${a.name}).\n\n`;
+      for (const n of notables) {
+        const l = [`### ${nomDe(n)} — id ${n.id}`, ...effets(n), ...aptitudes(n)];
+        if (n.variants?.length) {
+          l.push(`- ⚑ Variante à choisir (une seule) :`);
+          for (const v of n.variants) l.push(`  - ${nomDe(v)} : ${statsFr(v) || statsEn(v)}`, ...aptitudes(v).map((s) => '  ' + s));
+        }
+        const r = n.variantRequirement;
+        if (r) {
+          const p = N[r.nodeId];
+          const v = p?.variants?.find((x) => x.effectId === r.effectId);
+          l.push(`- ⚑ Révélé par ${v ? `la variante « ${v.name} »` : 'une variante'} de « ${p?.name ?? r.nodeId} »`);
+        }
+        if (n.isMultipleChoice) {
+          const opts = (n.links || []).map((id) => N[id]).filter((o) => o?.isMultipleChoiceOption);
+          l.push(`- ⚑ Choix : une option parmi ${opts.map((o) => `« ${o.name} »`).join(', ')}`);
+        }
+        if (n.isMultipleChoiceOption) {
+          const parent = (n.links || []).map((id) => N[id]).find((o) => o?.isMultipleChoice);
+          if (parent) l.push(`- ⚑ Option du choix « ${parent.name} » (une seule option à la fois)`);
+        }
+        if (n.isOnlyWeaponSet) l.push("- ⚑ S'alloue dans un Ensemble d'armes (points d'Ensemble d'armes, effet seulement avec cet ensemble)");
+        if (n.extraWeaponSet) l.push("- ⚑ Ajoute un 3e Ensemble d'armes");
+        if (n.grantsPoints) l.push(`- ⚑ Rapporte ${n.grantsPoints} point${n.grantsPoints > 1 ? 's' : ''} de Talent supplémentaire${n.grantsPoints > 1 ? 's' : ''}`);
+        md += [...l, ...mecaniques(n)].join('\n') + '\n\n';
+      }
+      const petitsSet = [...new Set(petits.map((n) => statsFr(n) || statsEn(n)).filter(Boolean))];
+      if (petitsSet.length) md += `Petits nœuds (en général 2 avant chaque notable) : ${petitsSet.join(' | ')}\n\n`;
+    }
+    // Notables de l'arbre principal dont l'effet change pour cette classe (près de son point de départ)
+    const propres = nodes.filter((n) => !n.ascendancy && n.type === 'notable' && n.classOptions?.[cls.id])
+      .sort((x, y) => x.name.localeCompare(y.name, 'fr'));
+    if (propres.length) {
+      md += `## Notables de l'arbre propres à la classe ${cls.name}\n\n`;
+      md += `Ces nœuds de l'arbre principal ont un autre effet quand on joue ${cls.name} (nom affiché pour les autres classes entre crochets).\n\n`;
+      for (const n of propres) {
+        const v = { ...n, ...n.classOptions[cls.id] };
+        md += [`### ${nomDe(v)} — id ${n.id}${v.name !== n.name ? ` [${n.name}]` : ''}`, ...effets(v), ...aptitudes(v), ...mecaniques(v)].join('\n') + '\n\n';
+      }
+    }
+    const file = `${slug(cls.nameEn)}.md`;
+    fiches[`ascendances/${file}`] = md.replace(/\n+$/, '\n');
+    index.push(`- ${cls.name} (${cls.nameEn}) : ${ascs.map((a) => nomDe(a)).join(', ')} → ascendances/${file}`);
+  }
+  fiches['ascendances/INDEX.md'] = header + `# Classes et ascendances — jeu ${version}\n\n${index.join('\n')}\n\n`
+    + 'La Liche abyssale est une variante de la Liche (mêmes nœuds, une partie des effets change).\n';
+  for (const k of Object.keys(fiches)) fiches[k] = fiches[k].replace(/\n+$/, '\n');
+  return fiches;
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const fiches = genererFiches(process.argv[2] ? path.resolve(process.argv[2]) : undefined);
+  for (const [rel, contenu] of Object.entries(fiches)) {
+    const f = path.join(dossierFiches, rel);
+    fs.mkdirSync(path.dirname(f), { recursive: true });
+    fs.writeFileSync(f, contenu);
+  }
+  const classes = Object.keys(fiches).filter((k) => k.startsWith('ascendances/') && !k.endsWith('INDEX.md'));
+  console.log(`OK : ${Object.keys(fiches).length} fiches (${classes.length} classes) → ${dossierFiches}`);
+}

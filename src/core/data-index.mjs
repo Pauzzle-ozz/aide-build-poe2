@@ -15,8 +15,10 @@ export function indexData({ tree, gems = [], objets = null, items = { bases: [],
   if (objets10) items = vueObjets(objets10);
 
   const gemsById = new Map(gems.map((g) => [g.id, g]));
-  // à nom égal, une gemme qu'on peut obtenir passe avant une gemme retirée du jeu (obtention « indisponible »)
-  const rank = (g) => (g.obtention === 'indisponible' ? 1 : 0);
+  // à nom égal (30 noms en 1.0 : Étincelle taillable et Étincelle conférée par un objet…), la gemme qu'on taille
+  // passe avant celle d'un soutien de Lignage, d'une ascendance, d'un objet, puis d'une gemme retirée du jeu
+  const ordre = ['taillable', 'lignage', 'kalguurienne', 'ascendance', 'objet', 'indisponible'];
+  const rank = (g) => { const i = ordre.indexOf(g.obtention); return i < 0 ? ordre.length : i; };
   const gemsBySkillId = new Map();
   const gemsByName = new Map();
   for (const g of [...gems].sort((a, b) => rank(b) - rank(a))) {

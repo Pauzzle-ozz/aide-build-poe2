@@ -17,14 +17,14 @@ export const SUJETS = {
   ressources: { fichier: 'references/ressources-mecaniques.md', titre: "Esprit, mana, attributs, charges, Ensembles d'armes, méta-gemmes" },
   progression: { fichier: 'references/progression.md', titre: 'Leveling, ordre des ascendances, passage aux cartes, mid game' },
   'cles-de-voute': { fichier: 'references/cles-de-voute.md', titre: "Les clés de voûte de l'arbre (texte officiel)" },
-  'etudes-de-cas': { fichier: 'references/etudes-de-cas.md', titre: 'Builds forts du patch et pourquoi ils sont forts' },
-  glossaire: { fichier: 'references/glossaire-fr.md', titre: 'Traduction EN -> FR officiel des termes de mécanique' },
+  'etudes-de-cas': { fichier: 'references/etudes-de-cas.md', titre: 'Builds forts de la 0.5, relus pour la 1.0 : pourquoi ils étaient forts (leçons)' },
+  glossaire: { fichier: 'references/glossaire-fr.md', titre: 'Traduction EN -> FR officiel des termes de mécanique, nouveautés 1.0' },
 };
 
 /** Fichiers du skill utilisés par le guide (fiches d'ascendance comprises) */
 export const FICHIERS = [
   ...Object.values(SUJETS).map((s) => s.fichier).filter(Boolean),
-  ...['druid', 'huntress', 'mercenary', 'monk', 'ranger', 'sorceress', 'warrior', 'witch'].map((c) => `references/ascendances/${c}.md`),
+  ...['druid', 'duelist', 'huntress', 'mercenary', 'monk', 'ranger', 'shadow', 'sorceress', 'warrior', 'witch'].map((c) => `references/ascendances/${c}.md`),
 ];
 
 // Fichier du skill -> sujet du guide (pour la note en tête de la méthode)

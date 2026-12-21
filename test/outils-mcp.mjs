@@ -26,7 +26,8 @@ function disqueMemoire() {
   };
 }
 
-export async function ouvrirOutils({ pob = nodePob } = {}) {
+/** lireGuide : (fichier du skill) => texte, pour brancher aussi guide_expert (absent par défaut). */
+export async function ouvrirOutils({ pob = nodePob, lireGuide = null } = {}) {
   donnees ||= loadData();
   const data = donnees;
   const store = new BuildStore(data, disqueMemoire());
@@ -45,7 +46,7 @@ export async function ouvrirOutils({ pob = nodePob } = {}) {
     const out = await hit.handler(req);
     return out === undefined ? {} : JSON.parse(JSON.stringify(out));
   };
-  const serveur = createMcpServer({ api, interfaceUrl: 'http://localhost:4747', lireGuide: null });
+  const serveur = createMcpServer({ api, interfaceUrl: 'http://localhost:4747', lireGuide });
   const [cote1, cote2] = InMemoryTransport.createLinkedPair();
   const client = new Client({ name: 'banc-essai', version: '1.0.0' });
   await Promise.all([serveur.connect(cote1), client.connect(cote2)]);

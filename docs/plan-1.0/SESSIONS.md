@@ -1,6 +1,6 @@
 # Sessions de travail — passage à la 1.0
 
-> ▶ **Prochaine session : S8 — Skill expert en 1.0** (Acte 2, étape 2.5)
+> ▶ **Prochaine session : S9 — Migration des builds 0.5** (Acte 2, étape 2.6)
 >
 > ⚠ À partir de S1, ce fichier n'est tenu à jour que sur la branche **`passage-1.0`** : sur `main`, le ▶ reste sur
 > S1 jusqu'à la fusion (S11). Toujours changer de branche **avant** de lire la suite.
@@ -421,11 +421,41 @@ Plan général et décisions : [PLAN.md](PLAN.md). Recherche : [recherche/](rech
 - **À lire** : [03-nouveautes-1.0.md](recherche/03-nouveautes-1.0.md), [07-mecaniques.md](recherche/07-mecaniques.md)
   (valeurs 1.0).
 - **À faire**
-  - [ ] Fiches régénérées ; fiches d'ascendances du Duelliste et de l'Ombre ; valeurs 1.0 (Saignement, Poison,
+  - [x] Fiches régénérées ; fiches d'ascendances du Duelliste et de l'Ombre ; valeurs 1.0 (Saignement, Poison,
         Embrasement, Exposition…) ; études de cas 0.5 revues ou retirées.
-  - [ ] Recopier les nouvelles fiches dans `src/mcp/guide.mjs` et `cloudflare/skill.mjs`.
+  - [x] Recopier les nouvelles fiches dans `src/mcp/guide.mjs` et `cloudflare/skill.mjs`.
 - **Terminé quand** : le skill ne contient plus de valeur 0.5 fausse.
 - **Ce que tu vérifies** : poser une question de build 1.0 à Claude.
+- ✅ **Fait le 22/12/2026**.
+  - **Fiches générées** (`scripts/generer_references.mjs`, réécrit) : 12 fiches depuis `data/tree.json` 1.0.0c, dont
+    `duelist.md` et `shadow.md` ; 38 clés de voûte. Chaque nœud d'ascendance avec ses **variantes**, les **choix**
+    et les nœuds qu'ils révèlent (Maître d'armes), les nœuds « Ensemble d'armes seulement », le 3ᵉ Ensemble, les
+    points en plus ; l'aptitude conférée (texte de la gemme) ; les définitions du glossaire des mécaniques rares ;
+    Liche abyssale = variante de la Liche (13 effets différents) ; notables de l'arbre propres à chaque classe.
+    Textes non traduits par le jeu signalés. En-tête sans date (sortie identique d'une fois sur l'autre).
+  - **Références réécrites pour la 1.0** : `theorie-degats.md`, `theorie-defenses.md`, `ressources-mecaniques.md`,
+    `progression.md`, `glossaire-fr.md` (valeurs vérifiées dans le glossaire du jeu et avec `details_gemme` :
+    Saignement 30 %/s, Poison 20 %, Embrasement 20 %, Exposition −30 %, Armure Complètement brisée +25 % pendant
+    15 s, Touches critiques inévitables, Infusions 20 s, totems qui font payer le coût, soutiens retirés ou renommés,
+    26 Points de Talent d'Ensemble d'armes, 110 d'Esprit, gemme de niveau 20 à 157, 6 actes et récompenses de
+    quête). `etudes-de-cas.md` : gardé comme **builds 0.5**, avec une ligne « En 1.0 » par cas (noms renommés,
+    effets changés, noms introuvables marqués « ? »). `SKILL.md` : sources (fichiers du jeu), version 1.0.0c, ce qui
+    change le raisonnement en 1.0, nouvelles règles (variantes, passifs de quête, soutiens « ne se taille plus »).
+  - **Guide** : `duelist.md` et `shadow.md` ajoutés à `src/mcp/guide.mjs` et `cloudflare/skill.mjs` (bundle du Worker
+    essayé à blanc : les 19 fichiers y sont) ; le zip du skill du site les contient.
+  - **Corrigé** : à nom de gemme égal (30 noms en double en 1.0), `details_gemme` et la recherche donnent la gemme
+    qu'on taille avant celle d'un objet ou d'une gemme retirée (« Étincelle » donnait l'Étincelle d'un objet).
+  - **Tests** : `test/skill-expert.test.mjs` (fiches à jour, mêmes fichiers en local et en ligne, une fiche par
+    classe, valeurs 0.5 connues absentes, gemme taillable d'abord, `guide_expert` Duelliste / Ombre) ; le banc
+    `test/outils-mcp.mjs` peut brancher `guide_expert`. `npm test` = 143.
+  **Choix faits** :
+  - Études de cas **gardées** (leçons transférables) plutôt que retirées, marquées 0.5 ; la méta 1.0 n'est pas
+    écrite dans le skill (guides 1.0 non relus) : le skill demande une recherche web récente.
+  - Noms que le jeu n'a pas traduits (récompenses de quête, *Expedition Remnant*…) laissés en anglais, en italique,
+    jamais traduits « maison » dans le skill.
+  - Le vérificateur `verifier_noms.mjs` interroge le serveur du port 4747 : tant que ton outil local tourne avec
+    l'ancien code, ses propositions de vocabulaire sont celles de la 0.5 (relancer l'outil).
+  - Les évals 2 et 3 du skill utilisent les builds « Moine Foudre » 0.5 (`evals/builds/`) : à migrer avec S9.
 
 ### S9 — Migration des builds 0.5 (2.6)
 - **À lire** : [04-arbre-passif.md](recherche/04-arbre-passif.md) (correspondance des nœuds),
@@ -433,6 +463,7 @@ Plan général et décisions : [PLAN.md](PLAN.md). Recherche : [recherche/](rech
 - **À faire**
   - [ ] `src/core/migration.mjs` : nœuds gardés ou « à replacer », gemmes et objets renommés ou supprimés.
   - [ ] Rapport affiché à l'ouverture d'un ancien build (en local et en ligne).
+  - [ ] Migrer aussi les 4 builds des évals du skill (`.claude/skills/expert-build-poe2/evals/builds/`).
 - **Terminé quand** : tes builds 0.5 s'ouvrent sans erreur, avec la liste de ce qui a changé.
 - **Ce que tu vérifies** : ouvrir un de tes anciens builds.
 
@@ -448,6 +479,11 @@ Plan général et décisions : [PLAN.md](PLAN.md). Recherche : [recherche/](rech
 - **À faire**
   - [ ] Tous les tests ; outils MCP en local et en ligne ; `npm run build:web`, chaque fichier < 25 Mio.
   - [ ] Avec ton accord : fusion de `passage-1.0` dans `main` et push → le site passe en 1.0.
+  - [ ] Après la fusion (demandé le 21/12) : contrôle Cloudflare « Workers Builds » en échec sur toute branche autre
+        que `main` (« Missing entry-point » : la commande des branches non principales ne donne pas la config). Dans
+        le tableau de bord, Worker `aide-build-poe2-claude` → Settings → Build : commande des branches non
+        principales = `npx wrangler versions upload --config cloudflare/wrangler.jsonc`, ou désactiver ces
+        constructions. Réglage du tableau de bord : à faire par toi, Claude n'y a pas accès.
 - **Terminé quand** : le site en ligne est en 1.0.
 - **Ce que tu vérifies** : le site en ligne, sur ordinateur et téléphone.
 

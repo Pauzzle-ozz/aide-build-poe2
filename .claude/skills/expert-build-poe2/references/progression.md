@@ -1,151 +1,190 @@
-# Progression : campagne → premières cartes → endgame (patch 0.5 / 0.5.5)
+# Progression : campagne → premières cartes → fin de jeu (1.0)
 
-Sources : maxroll (leveling guide 0.5.5, permanent stats, trials, atlas), domistae (guides leveling/endgame
-0.5.5), mobalytics et game8 (extraits), kami-labs, poe2db (paliers de gemmes). Les seuils chiffrés de vie et
-de dégâts par seconde viennent de sites non officiels : ordres de grandeur, pas des règles. ⚠ La 1.0 (11/12/2026) remplace
-les Interludes par les Actes 5-6 : la structure de campagne ci-dessous sera à revérifier.
+Sources : fichiers du jeu 1.0.0c (niveaux des zones, récompenses de quête, paliers de gemmes), notes de patch 1.0,
+et pour les conseils de jeu, guides de leveling 0.5 (maxroll, domistae, mobalytics, game8) dont les principes
+restent valables. **Les guides 1.0 n'ont pas été relus** : pour la méta (quelle aptitude, quelle ascendance, seuils
+de dégâts), fais une recherche web récente avant d'affirmer. Les seuils chiffrés de vie et de dégâts par seconde
+sont des ordres de grandeur, pas des règles.
 
 ## Sommaire
 1. Structure de la campagne et récompenses permanentes
 2. Principes de leveling (gemmes, arme, objets, résistances, mouvement)
 3. Aptitudes de leveling par classe et transitions
-4. Ordre des Épreuves d'ascendance
-5. Premières cartes et milieu de jeu (T1 → T15)
-6. Endgame
+4. Épreuves d'ascendance
+5. Premières cartes et milieu de jeu
+6. Fin de jeu
 7. Erreurs fréquentes
 8. Gabarit de plan par paliers
 
 ---
 
-## 1. Campagne 0.5
+## 1. Campagne 1.0
 
-- 4 actes + 3 Interludes. Repères de niveau : Acte 1 : 1-14, Acte 2 : 14-29, Acte 3 : 30-42, Acte 4 : 42-52,
-  Interludes : 52-59 ; cartes à partir du niveau ~65 (zone 65 = T1).
-- **Points de passif bonus (24, = Points de Talent d'Ensemble d'armes)** — noms anglais des sources (le nom FR
-  en jeu peut différer) : Acte 1 (Crowbell, Una's Lute), Acte 2 (Kabala, Final Letter / Shambrin), Acte 3
-  (Mighty Silverfist, Sacrificial Heart), Acte 4 (Omniphobia, Yama the White), Interludes (Oswin, Clearing the
-  Way, Abominable Yeti + Hooded One à Kingsmarch). Ne pas les rater.
-- **Esprit** : +30 Acte 1 (Roi des Brumes, Freythorn), +30 Acte 3 (Ignagduk, Azak Bog), +40 Interlude 3
-  (Lythara, Kriar Village).
-- **Résistances** : +10 % froid (Acte 1), +10 % foudre (Acte 2), +10 % feu (Acte 3), +5 au choix (Halls of the
-  Dead, définitif), option +5 % toutes (Qimah, modifiable, conseillée par défaut).
-- Autres : +20 vie, +5 % vie, +5 % mana ; Valley of the Titans (+1 emplacement de Charme ou bonus de charges),
-  Venom Crypts (+25 % Seuil d'Étourdissement, +30 % Seuil d'Altération élémentaire ou +25 % régénération de
-  mana — **définitif**, choisir selon les faiblesses du build).
-- Quête Acte 4 : choix de 15 % de l'armure appliquée aux dégâts élémentaires ou 12 % de Déviation (selon PoB).
+- **6 actes, plus d'Interludes** (supprimés en 1.0, contenu « déplacé ailleurs »). Niveaux des zones (fichiers du
+  jeu) ; le niveau du personnage suit à peu près (l'expérience de campagne a été ajustée en 1.0) :
+
+| Acte | Zones | Ville | Pénalité de résistance |
+|---|---|---|---|
+| Acte 1 | 1 à 15 | Campement de la Clairière | 0 % |
+| Acte 2 | 16 à 32 | La Caravane des Arduras | −10 % |
+| Acte 3 | 33 à 45 | Campement de la Ziggourat | −20 % (−30 % dès la zone 45) |
+| Acte 4 | 46 à 53 | Marcheroi | −30 % |
+| Acte 5 | 54 à 60 | La Cachette | −40 % (−50 % dès la zone 60) |
+| Acte 6 | 61 à 64 | Tout ce qu'il reste | −50 % |
+| Fin de jeu | 65 et plus | — | **−60 %** |
+
+- **Points de Talent d'Ensemble d'armes** : **26** donnés par des quêtes (livres de compétence de boss, Le Luth perdu
+  à l'Acte 1, Le Poids des traditions à l'Acte 2…), tous obtenus vers le niveau 65 (fichiers du jeu ; PoB en compte
+  24). Ne pas les rater : l'outil les compte d'après le niveau du build.
+- **Passifs de quête de l'arbre** (1.0 : ce sont des **nœuds de l'arbre** à allouer, sans coût en point ; noms
+  encore en anglais dans le jeu). Certains demandent de **choisir une variante** — choisis selon les faiblesses du
+  build :
+
+| Acte | Récompense | Effet |
+|---|---|---|
+| 1 | *Head of the Winter Wolf* (Beira, Clearfell) | +10 % Résistance au froid |
+| 1 | *Gembloom Skull* (Roi des Brumes, Freythorn) | +30 Esprit |
+| 1 | *Candlemass' Essence* (Ogham Manor) | +20 Vie maximale |
+| 2 | *Clan Relics* (Keth ou Bone Pits) | au choix : +1 emplacement de Charme et +30 % de charges de Charme, **ou** +1 emplacement et +30 % de durée des Charmes |
+| 2 | *Sisters of Garukhan* (Spires of Deshar) | +10 % Résistance à la foudre |
+| 3 | *Venom Draught* (Venom Crypts) | au choix : +25 % Seuil d'Étourdissement, **ou** +30 % Seuil d'Altération élémentaire, **ou** +25 % Régénération de Mana |
+| 3 | *The Flame Core* (Jiquani's Machinarium) | +10 % Résistance au feu |
+| 3 | *Gemrot Skull* (Ignagduk, Azak Bog) | +30 Esprit |
+| 4 | *Karui Lesson* (Whakapanu Island) | au choix : 30 % d'Armure, d'Évasion et d'ES (*Kaom's Lesson*), **ou** 15 % de l'Armure contre l'élémentaire + Déviation à 12 % de l'Évasion + Recharge d'ES 12 % plus rapide (*Rakiata's Lesson*) |
+| 4 | *Eye of Hinekora* | +5 % Mana maximal |
+| 4 | trois *Tattoo* (Halls of the Dead : Ngamahu, Tawhoa, Tasalio) | chacun au choix : +5 d'un attribut **ou** +5 % d'une résistance (feu / foudre / froid) |
+| 4 | *Goddess of Justice* | au choix : +30 % de récupération des Flacons de Vie **ou** de Mana |
+| 4 | *Vorana's Boon*, *Uhtred's Boon*, *Medved's Boon* (*Expedition Remnant*, Marcheroi) | +5 % à toutes les Résistances élémentaires ; +10 Esprit ; +5 % Vie et Mana maximales |
+| 5 | *Mysterious Vial* (Les Citernes) | +5 % Vie maximale |
+| 5 | *Gemcrust Skull* (Crypte infestée) | +40 Esprit |
+
+  Hors arbre (bonus permanents de quête) : +10 Vie, +5 % Vie maximale, +10 Force, +10 % de zone d'effet, +5 % de
+  Résistance au Chaos. Les bénédictions de Qimah (0.5) n'existent plus.
+- **Total en fin de campagne** : 110 d'Esprit ; jusqu'à +20 % de résistance par élément (voir
+  `theorie-defenses.md`).
 
 ## 2. Principes de leveling
 
 - **Le niveau de gemme fait l'essentiel des dégâts** au début, surtout pour les sorts et les créatures. Monte
-  l'aptitude principale avec les gemmes brutes ; réserve les gemmes brutes de haut niveau à l'aptitude
-  principale. Kabala (Acte 2) lâche une gemme niv. 7 : gros saut de puissance.
-- **Attaques : l'arme avant tout.** Regarde les vendeurs à chaque passage (« 2 minutes de recherche peuvent
-  doubler tes dégâts ») ; sinon prends une base normale de ton niveau et améliore-la (orbes de Transmutation,
-  d'Augmentation, Régal, d'Alchimie) ; viser 2 châsses de rune (Iron Rune, la plus utile en leveling). Blacksmith's Whetstone (qualité d'arme) vers le niv. 30.
-- **Sorts** : +niveaux de sorts (baguette, sceptre, focaliseur, amulette), vitesse d'incantation, mana.
+  l'aptitude principale avec les Gemmes d'aptitude brutes ; réserve celles de haut niveau à l'aptitude principale.
+- **Attaques : l'arme avant tout.** Regarde les vendeurs à chaque passage ; sinon prends une base de ton niveau et
+  améliore-la (Orbe de transmutation, Orbe d'augmentation, Orbe royal, Orbe d'alchimie) ; une Rune du Fer dans une
+  châsse de rune ; Pierre à aiguiser de forgeron (qualité d'arme, jusqu'à 50 % en 1.0).
+- **Sorts** : +niveaux de sorts (Bâton, Baguette, Focus, Sceptre, Amulette ; réduits et passés en préfixes en
+  1.0), vitesse d'incantation, mana. Les préfixes de dégâts des armes de lanceur sont des **Davantage** en 1.0.
 - **Créatures** : « +1 au niveau des gemmes de Créatures » = la meilleure amélioration du début.
-- **Priorité d'objets en campagne** (maxroll) : vitesse de déplacement > résistances > vie > dégâts de base >
+- **Priorité d'objets en campagne** : vitesse de déplacement > résistances > vie > dégâts de base >
   multiplicateurs > défenses. La rareté ne compte pas : un objet magique bat souvent un rare.
-- Bottes : 10 % (niv. 1) → 15 % (16) → 20 % (33) → 25 % (46) → 30 % (65) de vitesse de déplacement.
-- Flacons à jour (Medium 4, Greater 10, Grand 16, Giant 23, Colossal 30, Gargantuan 40, Transcendent 50,
-  Ultimate 60) ; suffixes de recharge. Charmes : pierre (Étourdissement), dégel (Gel), élémentaires pour les boss.
-- **Jeu de hasard** chez les marchands (un par acte, payé en or) : bases précises (arme, bagues, amulette pour
-  +niveaux).
-- **Résistances** : ≥ 30 % en campagne, plus contre les boss d'un élément (froid pour le Comte Geonor fin
-  d'Acte 1 — Bague de saphir vers le niv. 15 ; feu et foudre en Actes 2-3).
-- **Arbre** : aller droit à la première grappe de dégâts de l'aptitude, puis alterner dégâts / vie / défense ;
-  prendre tôt les nœuds d'attributs bonus (Aguerri / Battle-hardened). Respec bon marché au début (or).
+- Bottes : la vitesse de déplacement monte par paliers avec le niveau de l'objet — en reprendre à chaque acte.
+- Flacons à jour (Flacon de vie mineur 1, moyen 4, considérable 10, immense 16, gigantesque 23, colossal 30,
+  gargantuesque 40, transcendant 50, ultime 60) ; Charmes : de pierre (niv. 8, Étourdissement), de dégel (12, Gel),
+  en rubis / saphir / topaze (5) pour les boss d'un élément.
+- **Résistances** : ≥ 30 % en campagne malgré la pénalité, plus contre les boss d'un élément (froid pour le Comte
+  Geonor en fin d'Acte 1). Alloue les passifs de quête de résistance dès qu'ils sont obtenus.
+- **Arbre** : aller droit à la première grappe de dégâts de l'aptitude, puis alterner dégâts / vie / défense.
+  Respec bon marché au début (or).
 - Mobilité : Roulade (frames d'invulnérabilité) ; un Bond percutant sur l'Ensemble 2 pour franchir les rebords.
 
-## 3. Aptitudes de leveling et transitions (0.5)
+## 3. Aptitudes de leveling et transitions
 
-Palier de gemme → niveau requis : 1→1, 3→6, 5→14, 7→22, 9→31, 11→41, 13→52. Vérifie le palier avec
-`details_gemme` ; une aptitude finale de palier élevé impose une aptitude de transition.
+Palier de gemme → niveau requis : 1→1, 3→6, 5→14, 7→22, 9→31, 11→41, 13→52, 14→58. Vérifie le palier avec
+`details_gemme` ; une aptitude finale de palier élevé impose une aptitude de transition. Le tableau donne des
+**pistes vérifiées dans les données 1.0** (existence et palier), pas une méta : confirmer par une recherche web.
 
-| Classe | Leveling | Transition / finale typique |
+| Classe | Leveling (palier) | Transition / finale (palier) |
 |---|---|---|
-| Guerrier | Fracas déferlant (Rolling Slam) + Acharnement I ; Brise-os sur cible « préparée » ; Mur de bouclier dès l'Acte 2 (bouclier niv. 16+ avec ≥ 60 armure, Cri infernal, Cri fortifiant) | Bond percutant, Pieux telluriques (7), Déferlement tellurique (9) |
-| Rôdeuse | Flèche de foudre (1) + Paratonnerre jusqu'au niv. 30 | **Tir de glace au niv. 31** (palier 9), + Tir d'élite pour les boss |
-| Chasseresse | Taillade tourbillonnante ×3 puis Trombe (1) — besoin de vitesse d'attaque ; ou Lance de foudre (3) | Trombe endgame (Gemling / Marcheuse spirituelle) |
-| Mercenaire | Carreaux à fragmentation + Grenade explosive (1) ; Éclats galvaniques au niv. 14 ; Grenade suffocante (5), Grenade à huile pour les boss | Conflagration (13 = niv. 52), grenades Tacticien / Gemling |
-| Sorcière | Contagion (1) puis Drain d'essence (3) — classique, toutes ascendances ; créatures : Tireurs d'élite squelettiques, Exhumation, Tempête d'ossements | Drain d'essence Liche, Créatures, Infernaliste |
-| Magicienne | Étincelle (1), Bombe de givre (1), Orbe des orages (3), Infusions de froid ; Mur de flammes au début | Comète (11 = niv. 41), Nova de glace, Djinns (Disciple) |
-| Moine | Paume meurtrière (1, génère des Charges de pouvoir) + Grondement de tonnerre (1, les dépense) ; Cloche tempétueuse (3) | Frappe de glace (5 = niv. 14), **Assaillement tourbillonnant au niv. 41** (11) |
-| Druide | Volcan (1), Fracas bestial, Fureur de la montagne (ours de feu) ; ou Wyverne + Barrage d'huile ; ou Plantes (Enchevêtrement) | Oracle Plantes / Totems, Chaman |
+| Guerrier | Fracas déferlant (1) + Acharnement I ; Brise-os (1) ; Cri infernal (3) | Mur de boucliers (7), Pieux telluriques (7), Déferlement tellurique (9), Cri fortifiant (9) |
+| Rôdeuse | Flèche de foudre (1), Flèche paratonnerre (1), Tir d'élite (3) pour les boss | **Tir de glace (5, niveau 14 en 1.0)** |
+| Chasseresse | Taillade tourbillonnante (1) puis Trombe (1) ; Lance de foudre (3) | Trombe |
+| Mercenaire | Carreaux à fragmentation + Grenade explosive (1) ; Grenade suffocante (5) ; Carreaux galvaniques (5) | Grenade à huile (9), Éclats électrochoquants (9), Conflagration (13) |
+| Sorcière | Contagion (1) puis Drain d'essence (3) ; Créatures : Tireurs d'élite squelettiques (1), Exhumation (1), Tempête d'ossements (5) | Drain d'essence, Créatures |
+| Magicienne | Étincelle (1), Bombe de givre (1), Mur de flammes (1), Nova de glace (1), Claquement (3) | Orbe des orages (5), Comète (11) |
+| Moine | Paume meurtrière (1) + Grondement de tonnerre (1) ; Cloche tempétueuse (3) | Frappe de glace (5), Assaut tourbillonnant (11) |
+| Druide | Volcan (1), Fracas bestial (1), Enchevêtrement (1) ; Fureur de la montagne (5) | Barrage d'huile (9), Plantes / Totems (Oracle), Chaman |
+| **Duelliste** (Épées) | Lame ensanglantée, Taillade chargée, Engagement, Balayage de sable (1) ; Hémorragie, Entaille tellurique (3) | Perforation (5), Ruée lacérante (5), Cyclone (7), Éviscération (11), Tranche-monde (11, Épée à deux mains) |
+| **Ombre** (Dagues, Pièges) | Couteaux éthérés, Linceul, Frappe de vipère, Piège gelant (1) ; Lame de la nuit, Volée pestilentielle (3) | Croc de cobra, Assaut ombreux, Piège incendiaire (5) ; Lames tourbillonnantes (7) ; Vortex de lames (11) |
 
-Le Moine démarre lentement avant la 1ʳᵉ ascendance (peu de dégâts dans ses premiers passifs) : le signaler.
+- **Noms échangés en 1.0** : l'ancienne *Galvanic Shards* s'appelle désormais Éclats électrochoquants (palier 9,
+  sans Électrocution ni ricochet) et l'ancienne *Shockburst Rounds* s'appelle Carreaux galvaniques (palier 5). Mirage
+  projeté remplace *Mirage Archer*.
+- Le Moine démarre lentement avant la 1ʳᵉ ascendance : le signaler.
+- Duelliste : les Aptitudes à l'Épée utilisent la **Posture de préparation** ; l'Ombre, la Furtivité et les
+  Embuscades (voir `ressources-mecaniques.md`).
 
 ## 4. Épreuves d'ascendance
 
-| Points | Épreuve | Moment typique |
+8 points d'ascendance, gagnés 2 par 2. **En 1.0 l'emplacement exact des 3ᵉ et 4ᵉ ascensions n'est pas décrit
+par les notes** (les Interludes ont disparu) : vérifie en jeu ou par une recherche web avant de donner un niveau.
+Repères 0.5, à confirmer :
+
+| Points | Épreuve | Moment typique (0.5) |
 |---|---|---|
-| 1-2 | Épreuve des Sekhemas (Acte 2, clé : Balbala's Barya) | Acte 2 ; attendre ~niv. 28 aide (Honneur) |
-| 3-4 | Épreuve du Chaos (Acte 3, clé : Chimeral Inscribed Ultimatum) | Acte 3 ; résistances feu/froid pour le boss |
-| 5-6 | Sekhemas niv. 60+ (3 épreuves) ou Chaos niv. 65+ (10 épreuves) | fin de campagne / premières cartes |
-| 7-8 | Sekhemas niv. 75+ (4 épreuves, boss Zarokh) ou Chaos 65+ avec boss et fragments | cartes T11+ (niv. 75-85) |
+| 1-2 | Épreuve des Sekhemas (Acte 2) | Acte 2 |
+| 3-4 | Épreuve du Chaos (Acte 3) | Acte 3 |
+| 5-6 | Sekhemas ou Chaos de plus haut niveau | fin de campagne / premières cartes |
+| 7-8 | Sekhemas ou Chaos avec boss | cartes avancées |
 
-- Depuis 0.5 on peut changer d'ascendance **au sein de la même classe** (désallouer puis refaire une épreuve
-  donnant au moins autant de points) — règles exactes de coût non vérifiées.
+- On peut changer d'ascendance **au sein de la même classe** (désallouer puis refaire une épreuve donnant au moins
+  autant de points) — règles exactes non vérifiées en 1.0.
 - **Ordre des nœuds** : prends d'abord ce qui fait avancer le personnage *maintenant* (souvent la défense ou le
-  moteur de leveling), puis le multiplicateur endgame. Exemples : Sagittaire → spécialisation de distance,
-  Munitions infinies, Vents convergents, Tireur d'élite mirage ; Artiste martial → Forme vide + Voie du Poing
-  de pierre, puis Méridiens runiques ; Disciple → Barya de Kélari + Tromperie, Barya de Ruzhan, Le Quatrième
-  enseignement, Rituels sacrés. Lis toujours `ascendances/<classe>.md` pour adapter.
-- Ascendances confortables pour débuter (tier lists « starter » 0.5) : Sagittaire, Infernaliste, Artiste
-  martial, Marcheuse spirituelle, Tacticien, Légionnaire Serti.
+  moteur de leveling), puis le multiplicateur de fin de jeu. Exemples : Sagittaire → Spécialisation de la
+  distance des projectiles, Munitions infinies, Vents convergents, Tireur d'élite mirage ; Artiste martial →
+  Forme vide + Voie du Poing-de-pierre, puis Méridiens runiques ; Disciple de Varashta → Barya de Kélari +
+  Tromperie de Kélari, Barya de Ruzhan, Le Quatrième enseignement, Rituels sacrés. Maître d'armes : choisir tôt
+  *Lessons in War* (bande de guerre) et *Formative Years*. Lis toujours `ascendances/<classe>.md` pour adapter.
 
-## 5. Premières cartes et milieu de jeu (zone 65 → 79, T1 → T15)
+## 5. Premières cartes et milieu de jeu (zone 65 → 79)
 
-- **Avant la T1** : résistances élémentaires à **75 %** (pénalité −60 %), flacons Ultimate, bottes 25-30 %,
+- **Avant les cartes** : résistances élémentaires à **75 %** (pénalité −60 %), Flacons ultimes, bottes à jour,
   3ᵉ ascendance en cours, aptitude finale en place si possible.
-- **Atlas 0.5** : Waygate à la Ziggurat, premier contrat de bête (Hilda), Precursor Tower → Fortress ; points
-  d'Atlas via les cartes de Fortress, les Towers et les pinacles ; paliers de quête T6, T11, T14 ; priorité
-  aux chances de Waystones. Les Waystones doivent être identifiées (0.5). Stationner en T11 pour s'équiper et
-  finir les niveaux est un bon plan.
-- **Repères (non officiels)** :
-  - défense : ~2 000-3 000 PV effectifs en T1-T10, ~3 000+ pour T15 ; chaos positif à partir de T11 ;
-  - dégâts par seconde mono-cible : ~100 k pour passer T15 de justesse, 200-500 k pour farmer confortablement, 1 M+ pour les
-    boss ultimes ; auto-test : un rare meurt en moins de 3 s, sinon renforcer avant de monter.
-- **Monter en puissance avec peu de monnaie** : résistances → vie → arme ; bagues et arme sont les achats les
-  plus rentables ; crafter soi-même (Essences, Runes, Arbre de la Genèse de Breach pour bijoux et ceintures,
-  Présages de Ritual).
-- **Quand passer au build « final »** : quand les pièces qui activent le moteur sont disponibles (unique clé,
-  arme à fort dégâts par seconde, assez d'Esprit pour la méta-gemme, seuil de Touche critique atteint). Avant, garder la version budget
-  plutôt que d'acheter des multiplicateurs sans défense.
+- **Atlas 1.0** : l'arbre de l'Atlas est recréé (75 points pour tout allouer, gagnés sur les cartes à icône de
+  forteresse et les objectifs de quête) ; plus de 150 cartes ; certaines cartes peuvent être « échouées » (non
+  rejouables après une mort). Le déroulé exact (premières quêtes, forteresse) est à vérifier par une recherche web.
+- **Repères (non officiels, 0.5)** :
+  - défense : ~2 000-3 000 PV effectifs en début de cartes, ~3 000+ pour les cartes avancées ; chaos positif ;
+  - dégâts par seconde mono-cible : ~100 k pour passer les cartes les plus dures de justesse, 200-500 k pour
+    farmer confortablement, 1 M+ pour les boss de pinacle ; auto-test : un rare meurt en moins de 3 s, sinon
+    renforcer avant de monter.
+- **Monter en puissance avec peu de monnaie** : résistances → vie → arme ; bagues et arme sont les achats les plus
+  rentables ; crafter soi-même (Essences, Runes, Présages).
+- **Quand passer au build « final »** : quand les pièces qui activent le moteur sont disponibles (unique clé, arme à
+  fort dégâts, assez d'Esprit pour la méta-gemme). Avant, garder la version budget plutôt que d'acheter des
+  multiplicateurs sans défense.
 
-## 6. Endgame (80+)
+## 6. Fin de jeu (80+)
 
-- 4ᵉ ascendance ; clé de voûte défensive au bon moment (Inoculation du Chaos vers 3 000-6 000 ES selon les
-  guides) ; Touche critique si le build s'y prête ; Joyaux (souvent sous-estimés, gros impact dans les builds de sorts) ;
-  soutiens de lignage ; uniques « build-enabling » ; résistance au chaos 50-75 % ; max res ; réponses à toutes
-  les altérations. Vérifier dans PoB (boss ultimes ≈ 50 % de résistances élémentaires).
+- 4ᵉ ascendance ; clé de voûte défensive au bon moment (Inoculation du Chaos quand l'ES suffit) ; Touche critique
+  seulement avec une arme et des objets qui la portent (l'arbre n'en donne presque plus en 1.0) ; Joyaux (63 châsses
+  derrière des notables en 1.0, rayon des joyaux réduit de 30 %) ; soutiens de Lignage ; uniques qui activent le
+  build ; résistance au chaos 50-75 % ; Résistance maximale ; réponses à toutes les altérations. Vérifier dans PoB
+  (boss de pinacle ≈ 50 % de résistances élémentaires).
 
 ## 7. Erreurs fréquentes
 
 - Garder un rare ou un unique moins bon qu'un objet magique ; ignorer les vendeurs (attaques).
 - Bottes et flacons pas à jour ; rester immobile.
 - 50 % de résistance au lieu de 75 % (= dégâts élémentaires subis doublés) ; affronter le Comte Geonor sans
-  résistance au froid.
-- Gaspiller les gemmes brutes de haut niveau ; monter des gemmes au-delà de son mana ; garder des soutiens
-  coûteux sans valeur (Accélération).
-- Rater des points de passif ou de l'Esprit ; faire un choix définitif (Venom Crypts, tatouages) sans
-  réfléchir au build.
-- Entrer dans les Sekhemas sans assez de vie ni de reliques.
-- Monter de palier de cartes trop vite ; négliger le seuil d'Étourdissement et les mods de Waystone ; ne pas
-  suivre le scénario de la Fortress.
-- Passer aux Touches critiques ou à l'hybride trop tôt (attendre une bonne arme).
+  résistance au froid ; oublier d'allouer les passifs de quête de résistance et d'Esprit.
+- Gaspiller les Gemmes d'aptitude brutes de haut niveau ; monter des gemmes au-delà de son mana.
+- Choisir une variante de récompense de quête (*Venom Draught*, *Karui Lesson*, *Tattoo*) sans réfléchir au build.
+- Conseiller une gemme retirée en 1.0 (Saignement I, Poison I, Volatilité…) ou un ancien nom (*Galvanic Shards*).
+- Monter de palier de cartes trop vite ; négliger le seuil d'Étourdissement.
+- Passer aux Touches critiques trop tôt (attendre une bonne arme).
 
 ## 8. Gabarit de plan par paliers (à adapter)
 
 Pour chaque palier, donne :
 - **Aptitudes** (et soutiens validés par `soutiens_compatibles`), avec ce qui change par rapport au palier
   précédent ;
-- **Passifs** à prendre dans l'ordre (coût en points), et ce qu'on respec en arrivant au palier ;
+- **Passifs** à prendre dans l'ordre (coût en points), passifs de quête à allouer, et ce qu'on respec en arrivant
+  au palier ;
 - **Ascendance** (points disponibles à ce palier) ;
 - **Objets** : 2-3 priorités ; une base / un unique accessible ;
-- **Défense** : résistances visées (pénalité de l'acte comprise), vie/ES, couche ajoutée ;
-- **Esprit** : réservations possibles avec l'Esprit disponible à ce moment ;
+- **Défense** : résistances visées (pénalité de la zone comprise), vie/ES, couche ajoutée ;
+- **Esprit** : réservations possibles avec l'Esprit disponible à ce moment (30 après l'Acte 1, 60 après l'Acte 3,
+  110 en fin de campagne, + équipement) ;
 - **Signal de passage** au palier suivant (niveau, gemme débloquée, objet obtenu, palier de cartes).
 
-Paliers suggérés : niv. 1-15 / 15-30 / 30-50 / 50-65 (fin de campagne) / cartes T1-T10 / T11-T15 / endgame.
-Dans l'outil, un build par palier (« Nom 1/4 — Niv. 1 à 15 »…) avec des notes complètes.
+Paliers suggérés : niv. 1-15 (Acte 1) / 16-32 (Acte 2) / 33-53 (Actes 3-4) / 54-65 (Actes 5-6) / premières cartes /
+cartes avancées / fin de jeu. Dans l'outil, un build par palier (« Nom 1/4 — Niv. 1 à 15 »…) avec des notes
+complètes.

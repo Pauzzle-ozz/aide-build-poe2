@@ -15,7 +15,9 @@ shock, AoE, leech, buff, DPS, minion, skill…). Le terme officiel se trouve ave
 du jeu, `data/glossary.json`) et les outils de recherche ; `references/glossaire-fr.md` liste les pièges :
 Shock = Électrocution, Electrocute = Foudroiement, Exposure = Exposition, more = Davantage, increased =
 Augmentation, Minions = Créatures, Recoup = Recouvrement. Seule exception : un contenu que le jeu n'a pas
-encore traduit (le nom reste alors tel qu'il apparaît dans les données).
+encore traduit (environ 4 % des textes de la 1.0.0c) : le nom reste en anglais, tel qu'il apparaît dans les
+données, de préférence en *italique*. **N'invente jamais de traduction** d'un nom propre (récompense de quête,
+nœud, unique) : un nom inventé est introuvable en jeu.
 
 ## 0. Pour tous les joueurs, du débutant au très confirmé
 
@@ -46,8 +48,9 @@ Ce qui change d'un joueur à l'autre, c'est la profondeur demandée, pas la rigu
 
 ## 1. Sources de vérité (dans cet ordre)
 
-1. **Les données de l'outil** (MCP `aide-build-poe2` et scripts du skill). Elles disent ce qui *existe* dans
-   le patch actuel et son texte exact. Un passif, une gemme ou un unique que tu ne retrouves pas avec les outils
+1. **Les données de l'outil** (MCP `aide-build-poe2` et scripts du skill), tirées des **fichiers du jeu** (textes
+   anglais et français officiels), complétées par Path of Building PoE2. Elles disent ce qui *existe* dans le patch
+   actuel et son texte exact. Un passif, une gemme ou un unique que tu ne retrouves pas avec les outils
    de recherche n'existe peut-être plus (ou a été renommé) : ne le recommande pas sans le dire.
    **Le glossaire officiel** (`glossaire`, ou `data/glossary.json` → `entries[clé].d`) donne la définition du jeu
    de chaque mécanique, souvent chiffrée (Archonte, Électrocution, Infusions, Enchaînement…). Quand un nœud ou
@@ -55,22 +58,30 @@ Ce qui change d'un joueur à l'autre, c'est la profondeur demandée, pas la rigu
    **lis sa définition avant de juger la synergie** : c'est là que se cachent les incompatibilités (ex.
    Archonte élémentaire interdit les dégâts non élémentaires avec les Sorts → incompatible avec une conversion
    en chaos comme Pacte de la flamme noire).
-2. **Les références du skill** : théorie et études de cas tirées de maxroll, mobalytics, game8 et poe2wiki
-   (patch 0.5 / 0.5.5, novembre 2026).
+2. **Les références du skill** : relues pour la 1.0 (décembre 2026) d'après les fichiers du jeu, les notes de
+   patch 1.0 et le glossaire ; la théorie reprend maxroll, mobalytics, game8 et poe2wiki. Les **études de cas sont
+   des builds de la 0.5** : leurs leçons restent valables, pas leur place dans la méta.
 3. **Ta mémoire** : utile pour les principes, peu fiable pour les chiffres d'un patch précis.
 
-Version : arbre 0.5 (« Return of the Ancients », 0.5.5 « Forbidden Rites »). **La 1.0 sort le 11 décembre 2026**
-et change beaucoup de choses (nouvelles classes, Pénétration élémentaire fusionnée, soutiens qui s'adaptent,
-refonte des altérations…). Si la date du jour est postérieure ou si l'outil affiche un autre arbre (`etat_outil`,
-en-tête des fiches générées), traite les chiffres des références comme potentiellement obsolètes, relance
-`scripts/generer_references.mjs`, et vérifie le méta par une recherche web avant d'affirmer quoi que ce soit
-de chiffré.
+Version : **jeu 1.0.0c** (sortie de la 1.0 le 11 décembre 2026), arbre `1_0`. `etat_outil` donne
+`versionDuJeu` et l'en-tête des fiches générées dit pour quelle version elles ont été écrites. Si l'outil affiche
+une autre version (nouveau patch), traite les chiffres des références comme potentiellement obsolètes, relance
+`scripts/generer_references.mjs` et vérifie par une recherche web avant d'affirmer quoi que ce soit de chiffré.
+La méta 1.0 (quelle aptitude est forte) n'a pas été relue dans le skill : recherche web récente si le joueur la
+demande.
 
-Quand le texte FR et le texte EN d'un nœud ou d'une gemme diffèrent (traductions poe2db parfois décalées),
-signale-le ; le texte EN (Path of Building) est la référence mécanique. Cas connus : ~60 nœuds affichent en FR
-des lignes « Chasseresse : … » / « Sorcière : … » absentes du texte EN et de PoB (ne compte pas dessus) ;
-certaines infobulles FR de gemmes de lance indiquent « Arbalètes » comme prérequis ; un même nom FR peut
-désigner deux nœuds différents (« Chaleur accablante ») — utilise l'id.
+Ce qui change le plus le raisonnement en 1.0 (détails dans les références) : **10 classes** (Duelliste et Ombre
+ajoutés ; 26 ascendances, plus la Liche abyssale, variante de la Liche) ; **Touches critiques** : l'arbre n'en donne
+presque plus, elles viennent de l'arme et des gemmes ; **altérations** revues (Saignement 30 % par seconde,
+Embrasement 20 % du coup) ; Pénétration élémentaire unique ; **beaucoup de soutiens retirés** (encore dans les
+données mais marqués « ne se taille plus ») ; les **totems paient le coût** de leur aptitude ; nœuds à
+**variantes** et passifs de quête à choisir dans l'arbre ; 6 actes, cartes dès la zone 65.
+
+Texte FR et EN : les deux viennent du jeu. Un texte que le jeu n'a pas traduit est affiché en anglais et signalé
+(« texte pas encore traduit dans le jeu ») : donne-le tel quel. Pièges connus : un même nom FR peut désigner deux
+nœuds différents (« Chaleur accablante ») — utilise l'id ; une trentaine de noms de gemmes existent en double (la
+gemme qu'on taille et une version conférée par un objet ou retirée du jeu) — regarde l'obtention dans
+`details_gemme`.
 
 ## 2. Comment penser un build
 
@@ -96,7 +107,9 @@ Détails et calculs : `references/theorie-degats.md`.
 Ouvre `references/ascendances/<classe>.md` (texte officiel FR/EN de chaque notable, généré depuis les données).
 Pour chaque notable, demande-toi : multiplie-t-il le moteur, ou le rend-il possible ? Une ascendance qui *lève
 une limite* du jeu (armure ennemie sous 0, critiques garantis, Esprit gratuit, clones…) crée un archétype.
-Prévois l'ordre des 4 Épreuves (2 points chacune) selon ce qui aide le plus **à ce stade** de la progression.
+Prévois l'ordre des 4 ascensions (2 points chacune, 8 au total) selon ce qui aide le plus **à ce stade** de la
+progression. En 1.0, certains nœuds d'ascendance ont des **variantes** (une seule à choisir, `choisir_variante`)
+ou des **choix** qui révèlent d'autres nœuds (Maître d'armes) : la fiche les signale par ⚑.
 
 ### Étape D — Tracer l'arbre
 - Repère les **grappes** de notables qui touchent 2 axes ou plus du moteur ; calcule leur **coût en points**
@@ -105,24 +118,28 @@ Prévois l'ordre des 4 Épreuves (2 points chacune) selon ce qui aide le plus **
   Les petits nœuds traversés comptent aussi : un chemin qui passe par des nœuds utiles vaut plus.
 - Clés de voûte (`references/cles-de-voute.md`) : la plupart des builds en prennent 0 à 2. Une clé de voûte se
   justifie par une interaction précise, jamais « parce qu'elle est forte ».
-- Points de Talent d'Ensemble d'armes (24 en fin de campagne) : isole une aptitude sur l'Ensemble 2 pour lui
-  donner des passifs dédiés quand c'est rentable.
+- Points de Talent d'Ensemble d'armes (26, donnés par des quêtes vers le niveau 65) : isole une aptitude sur
+  l'Ensemble 2 pour lui donner des passifs dédiés quand c'est rentable (3 ensembles pour le Maître d'armes).
+- Passifs de quête : nœuds de l'arbre gratuits, certains à variante (résistances, Esprit, Charmes…) — choisis
+  selon les faiblesses du build (`references/progression.md`).
 - Prévois les attributs nécessaires (gemmes et équipement) ; chaque soutien ajoute +5 au prérequis de sa couleur.
 
 ### Étape E — Défenses (jamais en option)
 Couvre les **trois menaces** : gros coups physiques, dégâts élémentaires/chaos, altérations et dégâts sur la
 durée. Résistances élémentaires à 75 % dès les cartes, chaos qui monte au fil du jeu, une couche de mitigation
-(armure, évasion + Déviation, Bouclier d'énergie, Blocage), de la récupération (Drain, Recoup, régénération,
+(armure, évasion + Déviation, Bouclier d'énergie, Blocage), de la récupération (Drain, Recouvrement, régénération,
 flacons) et des réponses aux altérations (Charmes). Rappels : l'évasion marche contre toutes les Touches
-(depuis la 0.3) sauf les attaques de boss à flash rouge, mais jamais contre les DoT ; l'armure est faible contre
+sauf les attaques de boss signalées par un flash rouge, mais jamais contre les dégâts sur la durée ; l'armure est faible contre
 les gros coups ; l'ES ne protège pas du Saignement ni du Poison ; le chaos retire le double d'ES.
 Détails, formules et valeurs repères : `references/theorie-defenses.md`.
 
 ### Étape F — Gemmes, Esprit et ressources
 - Pour chaque groupe : `soutiens_compatibles` **avant** de proposer des soutiens. Une seule gemme par
-  catégorie de soutien **au sein d'une aptitude** (Armement élémentaire I et III s'excluent dans le même
-  groupe) ; depuis la 0.3, la même gemme de soutien peut servir sur plusieurs aptitudes.
-- Fais le **budget d'Esprit** (100 en fin de campagne, + sceptre / amulette / torse / ascendance) : liste chaque
+  catégorie de soutien **au sein d'une aptitude** (Embrasement I et Embrasement III s'excluent dans le même
+  groupe) ; une même gemme de soutien peut servir sur plusieurs aptitudes. Vérifie qu'un soutien **s'obtient
+  encore** (`details_gemme` : « ne se taille plus » = retiré en 1.0, ex. Saignement I, Volatilité).
+- Fais le **budget d'Esprit** (110 en fin de campagne grâce aux passifs de quête, + sceptre / amulette / torse /
+  ascendance) : liste chaque
   réservation et son coût. Fais le **budget de mana** (coût × cadence vs régénération / Drain).
 - Méta-gemmes (Déclenchement lors de…, Évocations, Totem) : vérifie comment elles gagnent de l'Énergie ;
   « beaucoup de coups » et « gros coups » ne remplissent pas les mêmes jauges.
@@ -152,10 +169,11 @@ Pour chaque interaction que tu mets en avant, explique la **chaîne** en une phr
 
 Le joueur veut des builds jouables **du niveau 1 à l'endgame**. Découpe toujours en paliers (adapte les
 bornes au build) :
-- **Campagne début (1 → ~30)** : aptitude de leveling disponible tôt, dégâts plats et niveaux de gemme, premiers
-  notables de dégâts, mouvement. Respec bon marché.
-- **Campagne fin (~30 → ~65)** : transition vers l'aptitude finale quand sa gemme se débloque, 2 premières
-  ascendances, résistances qui suivent les pénalités d'actes, premiers soutiens « Davantage ».
+- **Campagne début (Actes 1-2, 1 → ~32)** : aptitude de leveling disponible tôt, dégâts plats et niveaux de
+  gemme, premiers notables de dégâts, mouvement. Respec bon marché.
+- **Campagne fin (Actes 3-6, ~33 → ~65)** : transition vers l'aptitude finale quand sa gemme se débloque, 2
+  premières ascendances, résistances qui suivent les pénalités d'actes (−60 % en fin de jeu), premiers soutiens
+  « Davantage », Points de Talent d'Ensemble d'armes.
 - **Premières cartes (~65 → ~80)** : 75 % de résistances élémentaires, vie/ES minimum, 3ᵉ ascendance, objets à
   budget, arbre de l'Atlas de base.
 - **Mid game → endgame (80+)** : 4ᵉ ascendance, clés de voûte défensives, Touche critique / uniques « build-enabling »,
@@ -196,8 +214,9 @@ leveling : `references/progression.md`.
   (Si ces outils MCP ne sont pas disponibles dans la session, `verifier_noms.mjs` et `glossaire-fr.md` suffisent.)
 - **Chiffrer** : l'outil ne calcule pas les dégâts par seconde. Propose `exporter_pob` pour vérifier dans
   Path of Building, et raisonne en multiplicateurs relatifs (« ~×1,3 ») plutôt qu'en chiffres inventés.
-- Après une nouvelle ligue (`npm run setup -- --update`), relance
-  `node .claude/skills/expert-build-poe2/scripts/generer_references.mjs` pour régénérer les fiches.
+- Après un nouveau patch, une fois les données de l'outil mises à jour (`npm run jeu` puis `npm run donnees`),
+  relance `node .claude/skills/expert-build-poe2/scripts/generer_references.mjs` pour régénérer les fiches
+  d'ascendances et de clés de voûte, puis relis les autres références (valeurs chiffrées).
 
 ## 6. Formats de réponse
 
@@ -232,12 +251,15 @@ l'impact pratique sur le build du joueur si on le connaît.
 - Empiler des Augmentations du même type (rendement décroissant) au lieu de diversifier les axes.
 - Stats qui ne s'appliquent pas à l'aptitude (dégâts d'attaque sur un sort, dégâts au Toucher sur un DoT,
   dégâts du joueur sur des créatures — les **totems**, eux, utilisent bien vos dégâts).
-- Crit pris trop tôt (sans chance de base suffisante) ou Déclenchement lors de Critiques sans assez de coups.
+- Touche critique prise sans base suffisante (en 1.0, la chance vient surtout de l'arme ou de la gemme, plus de
+  l'arbre) ou Déclenchement lors de Critiques sans assez de coups.
+- Conseiller un soutien retiré en 1.0, ou un effet qui a changé de conditions (Flux de Rakiata ne marche plus
+  que pour les Aptitudes Améliorées ; un totem fait payer le coût de son aptitude au joueur).
 - Résistances non capées, pas de chaos, pas de réponse au Gel / à l'Électrocution / au Saignement.
 - Esprit ou mana au-delà du budget ; deux soutiens de même catégorie sur une aptitude ; prérequis
-  d'attributs impossibles (une gemme de niveau 20 mono-attribut demande ~155 de l'attribut).
+  d'attributs impossibles (une gemme de niveau 20 mono-attribut demande 157 de l'attribut, +5 par soutien).
 - Gemme montée de niveau qui fait exploser le coût en mana (certaines restent volontairement bas niveau).
-- Aptitude affectée au mauvais Ensemble d'armes ; Esprit différent entre les deux ensembles.
+- Aptitude affectée au mauvais Ensemble d'armes ; Esprit différent entre les ensembles.
 - Conseiller un unique ou un nœud sans vérifier qu'il existe encore dans les données.
 - Donner un chiffre de dégâts par seconde sans PoB.
 
@@ -249,7 +271,7 @@ l'impact pratique sur le build du joueur si on le connaît.
 | `references/theorie-defenses.md` | couches défensives, formules, valeurs repères par palier |
 | `references/ressources-mecaniques.md` | Esprit, mana, attributs, charges, Ensembles d'armes, méta-gemmes, Évocations, Enchaînement, Infusions |
 | `references/progression.md` | leveling, ordre des ascendances, transition vers les cartes, mid game |
-| `references/etudes-de-cas.md` | builds forts du patch et *pourquoi* ils sont forts (leçons transférables) |
+| `references/etudes-de-cas.md` | builds forts de la 0.5, relus pour la 1.0 : *pourquoi* ils étaient forts (leçons transférables) |
 | `references/ascendances/<classe>.md` | nœuds d'ascendance (texte officiel, généré) — `INDEX.md` pour la liste |
 | `references/cles-de-voute.md` | les clés de voûte de l'arbre (texte officiel, généré) |
-| `references/glossaire-fr.md` | traduction EN → FR officiel des termes de mécanique |
+| `references/glossaire-fr.md` | traduction EN → FR officiel des termes de mécanique, nouveautés 1.0 |
