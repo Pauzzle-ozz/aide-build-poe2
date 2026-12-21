@@ -12,7 +12,9 @@
     "build": "vite build",
     "build:web": "vite build --mode web",
     "start": "node src/server/index.mjs",
-    "mcp": "node src/mcp/server.mjs"
+    "mcp": "node src/mcp/server.mjs",
+    "jeu": "node scripts/jeu.mjs",
+    "test": "node --test \"test/**/*.test.mjs\""
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
@@ -29,6 +31,8 @@
     "@fontsource/alegreya-sans": "^5.3.0",
     "@fontsource/cinzel": "^5.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "pathofexile-dat": "16.1.1",
+    "pathofexile-dat-schema": "8.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "vite": "^8.3.8"

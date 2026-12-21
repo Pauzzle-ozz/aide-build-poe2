@@ -1,6 +1,6 @@
 # Sessions de travail — passage à la 1.0
 
-> ▶ **Prochaine session : S1 — Pipeline des fichiers du jeu** (Acte 2, étape 2.1)
+> ▶ **Prochaine session : S2 — Arbre 1.0 : données et règles** (Acte 2, étape 2.2)
 >
 > ⚠ À partir de S1, ce fichier n'est tenu à jour que sur la branche **`passage-1.0`** : sur `main`, le ▶ reste sur
 > S1 jusqu'à la fusion (S11). Toujours changer de branche **avant** de lire la suite.
@@ -24,9 +24,10 @@ Plan général et décisions : [PLAN.md](PLAN.md). Recherche : [recherche/](rech
 2. **Ensuite seulement**, relire ce fichier → session marquée ▶ ; lire les règles de
    [PLAN.md](PLAN.md#règles-valables-pour-toutes-les-sessions), les [pièges](#pièges-à-connaître) ci-dessous et les
    documents de la ligne « À lire » de la session (pas plus : le reste à la demande).
-3. À partir de S2 : comparer la version du jeu installé (`buildid`, voir [01](recherche/01-fichiers-du-jeu.md#procédure))
-   avec celle de l'export. Si le jeu a été mis à jour, relancer d'abord `npm run jeu` et noter les différences dans
-   le journal.
+3. À partir de S2 : comparer la version du jeu installé (`buildid` de
+   `<Steam>/steamapps/appmanifest_2694490.acf`, voir [01](recherche/01-fichiers-du-jeu.md#procédure)) avec celle de
+   l'export (`buildid` de `meta.json` dans le dossier noté par `sources/jeu-courant.txt`). Si le jeu a été mis à
+   jour, relancer d'abord `npm run jeu` (puis `npm test`) et noter les différences dans le journal.
 
 **Pendant**
 - Données = fichiers du jeu (D2). Moteur de calcul maison, **fidèle aux données du jeu**, vérifié contre PoB (D1).
@@ -54,6 +55,15 @@ Plan général et décisions : [PLAN.md](PLAN.md). Recherche : [recherche/](rech
   jeu vont dans `sources/` (non publié), jamais à la racine de `data/`.
 - Les exports bruts (`sources/jeu-1.0.0c/`), le clone de PoB et les scripts de recherche archivés
   (`sources/outils-dat/recherche-acte1/`) n'existent **que sur cette machine** (`sources/` est ignoré par git).
+  L'export se refait avec `npm run jeu` (~1 min, jeu Steam requis) ; sans lui, `npm test` saute les tests du jeu.
+- **Lire les données du jeu** (à partir de S2) : `import { table, descriptions, garder } from './jeu/index.mjs'`
+  (depuis `scripts/data/`). `table('Mods')` = rangées anglaises `{ _i, Id, Stat1… }` (références = numéros de ligne
+  `_i`) ; `table('Mods', 'French')` = mêmes lignes, textes FR (null si la table n'a pas de version FR) ;
+  `descriptions().decrire('data/statdescriptions/stat_descriptions.csd', { base_maximum_life: 40 }, { langue: 'French' })`
+  = lignes affichées (`repliAnglais: true` si le jeu n'a pas de texte FR). `garder(rangees, nomTable)` écarte
+  `[DNT]`, PoEM, zones de test… sans toucher aux numéros de ligne. Les valeurs peuvent être des plages `{ min, max }`.
+- Ne pas utiliser `getFileInfo` / `getDirContent` de `pathofexile-dat` directement : lents et incomplets (voir
+  [01, pièges](recherche/01-fichiers-du-jeu.md#procédure)) ; passer par `scripts/data/jeu/bundles.mjs`.
 
 ---
 
@@ -87,33 +97,44 @@ Plan général et décisions : [PLAN.md](PLAN.md). Recherche : [recherche/](rech
     en argument échoue) ; les tests qui ont besoin du jeu ou de
     l'export sont **sautés** (pas en échec) s'ils sont absents.
 - **À faire**
-  - [ ] Créer la branche `passage-1.0` depuis `main`.
-  - [ ] `pathofexile-dat@16.1.1` et `pathofexile-dat-schema@8.0.0` en dépendances de développement (versions
+  - [x] Créer la branche `passage-1.0` depuis `main`.
+  - [x] `pathofexile-dat@16.1.1` et `pathofexile-dat-schema@8.0.0` en dépendances de développement (versions
         exactes).
-  - [ ] `scripts/data/jeu/` : dossier du jeu (Steam par défaut, variable `POE2_DIR` sinon ; vérifier
+  - [x] `scripts/data/jeu/` : dossier du jeu (Steam par défaut, variable `POE2_DIR` sinon ; vérifier
         `Bundles2/_.index.bin`), index (chemins en minuscules), schéma, tables EN/FR (colonnes `array` sans type :
         sauter la colonne, pas la table), extraction des fichiers, `table(nom, langue)` avec cache.
-  - [ ] Lecteur `.csd` (en partant de `csd-prototype.cjs`) + `src/core/stat-format.mjs` ; gérer aussi `{:+d}`
+  - [x] Lecteur `.csd` (en partant de `csd-prototype.cjs`) + `src/core/stat-format.mjs` ; gérer aussi `{:+d}`
         (sans numéro) et les textes sur plusieurs lignes (`\n`), que le prototype ignore.
-  - [ ] Filtres communs, sur les champs `Id`, `Name` et `Text` : `[DNT]`, `[DNT-UNUSED]`, `[UNUSED]`, identifiants
+  - [x] Filtres communs, sur les champs `Id`, `Name` et `Text` : `[DNT]`, `[DNT-UNUSED]`, `[UNUSED]`, identifiants
         `PoEM_*`, zones de test de `WorldAreas` (`BlackTest`, `Design`, `Programming`…), textes « Coming Soon » et
         « Playtest ». Le tri des contenus PoE1 se fait domaine par domaine dans les sessions suivantes.
-  - [ ] Tests sans le jeu : lecteur `.csd` sur un petit fichier d'essai (conditions, `negate`, `{0:+d}`, `{:+d}`, `\n`, balises,
+  - [x] Tests sans le jeu : lecteur `.csd` sur un petit fichier d'essai (conditions, `negate`, `{0:+d}`, `{:+d}`, `\n`, balises,
         `include`, repli sur l'anglais).
-  - [ ] Tests avec l'export : tables clés non vides, autant de lignes en FR qu'en EN, identifiants connus présents
+  - [x] Tests avec l'export : tables clés non vides, autant de lignes en FR qu'en EN, identifiants connus présents
         (mod `Strength1`, base `FourTwoHandSword15` « Dread Longsword », 12 `Characters`) — **pas** de nombres de
         lignes figés (ils changent à chaque patch).
-  - [ ] Tests de descriptions : les 7 lignes FR de la [Scie de ronces](recherche/exemples/objet-scie-de-ronces.txt)
+  - [x] Tests de descriptions : les 7 lignes FR de la [Scie de ronces](recherche/exemples/objet-scie-de-ronces.txt)
         (attendu = la copie du jeu, point décimal compris), l'implicite sans FR (→ texte anglais), et en anglais les
         mêmes mods (attendu = textes de PoB `src/Data/ModItem.lua`) ; plus `base_maximum_life` et une stat
         `per_minute_to_per_second`.
-  - [ ] README : partie « Mettre à jour les données du jeu après un patch » (`npm run jeu`) + l'avertissement sur
+  - [x] README : partie « Mettre à jour les données du jeu après un patch » (`npm run jeu`) + l'avertissement sur
         `npm run data` (voir Pièges).
 - **Terminé quand** : `npm run jeu` régénère l'export en une commande (~1 min) et `npm test` passe.
 - **Ce que tu vérifies** : rien de visible sur le site ; je te montre le résumé de la commande.
+- ✅ **Fait le 21/12/2026** : export en 30-45 s (1 105 tables EN, 237 FR, 26 087 fichiers, 457 Mo), tables
+  identiques octet pour octet à l'export de recherche ; `npm test` = 34 tests (12 sautés sans jeu ni export).
+  Découvertes (détail dans [01](recherche/01-fichiers-du-jeu.md#procédure)) : la bibliothèque est très lente pour
+  trouver un fichier (index de 4,9 millions de fichiers → table de hachage maison) et oublie des sous-dossiers
+  (18 fichiers `.it` manquaient ; ceux des équipements avaient été ajoutés à la main pendant la recherche) ; le
+  lecteur `.csd` redonne **4 062 textes anglais d'affixes sur 4 069** de PoB (les 7 écarts expliqués) et les
+  7 lignes FR de la Scie de ronces à l'identique. `--schema-recent` testé : le dernier schéma publié est encore
+  celui du 17/12. Point ouvert : arrondi de `per_minute_to_per_second` sur une valeur non ronde (voir « Quand tu
+  joues »).
 
 ### S2 — Arbre 1.0 : données et règles (2.2)
-- **À lire** : [04-arbre-passif.md](recherche/04-arbre-passif.md).
+- **À lire** : [04-arbre-passif.md](recherche/04-arbre-passif.md) ; dans les pièges ci-dessus, « Lire les données du
+  jeu » (module `scripts/data/jeu/`, fait en S1). `data/meta.json` est réécrit à partir de cette session (voir S1,
+  « Choix déjà faits »).
 - **À faire**
   - [ ] `scripts/data/tree.mjs` : arbre PoB `1_0` + textes du jeu (`PassiveSkills` EN/FR).
   - [ ] `src/core/tree-logic.mjs` : nœuds commutables par classe, nœuds de quête (avec choix), nœuds d'Ensemble
@@ -303,3 +324,5 @@ Les ajouter ici sous forme de sessions S29, S30… quand tu les donnes.
 - Ta classe et ton ascendance : pour comprendre pourquoi ton épée demande 109 Force (voir
   [06 § 7.3](recherche/06-objets.md)).
 - Une copie (Ctrl+C) d'un **unique**, d'un objet **corrompu** ou **profané**.
+- Une copie d'un objet avec de la **Régénération de Vie par seconde** : la valeur affichée a-t-elle une ou deux
+  décimales ? (le jeu stocke une valeur par minute ; on ne sait pas encore s'il arrondit ou tronque, voir S1).

@@ -33,14 +33,39 @@ pour mettre à jour.
 
 ## Régénérer les données (après une mise à jour du jeu)
 
-Les données du jeu sont déjà incluses. Pour les régénérer (nécessite Git) :
+Les données du jeu sont déjà incluses. Sans `lancer.bat` : `npm install` puis `npm start` et ouvrir
+http://localhost:4747.
 
-```bash
-npm run setup -- --update   # télécharge Path of Building PoE2, extrait les images, génère les données FR
-```
+> ⚠ **Passage à la 1.0 en cours** (branche `passage-1.0`, voir [docs/plan-1.0/](docs/plan-1.0/SESSIONS.md)) : ne
+> lancez **ni** `npm run data` **ni** `npm run setup -- --update`. Cette ancienne chaîne vise encore la 0.5 et
+> réécrirait `data/tree.json`, `gems.json`, `items.json`… avec un mélange 0.5 / 1.0. Elle sera remplacée, étape
+> par étape, par des générateurs qui lisent l'export ci-dessous.
 
-La première fois, cela télécharge environ 800 Mo (dépôt PoB) et ~1 000 infobulles de gemmes sur poe2db (mises en
-cache dans `data/cache`). Sans `lancer.bat` : `npm install` puis `npm start` et ouvrir http://localhost:4747.
+### Mettre à jour les données du jeu après un patch
+
+Les données viennent **des fichiers du jeu installé** (source officielle, textes anglais et français). Il faut
+Path of Exile 2 installé avec **Steam** (le client autonome n'est pas pris en charge).
+
+1. Laissez Steam installer la mise à jour, puis **lancez le jeu une fois** (jusqu'à l'écran de connexion suffit) :
+   c'est ce qui écrit le numéro de version (« 1.0.0c ») dans le journal du jeu.
+2. Dans le dossier de l'outil :
+
+   ```bash
+   npm run jeu    # ~1 minute : exporte toutes les tables (EN + FR) et les fichiers utiles du jeu
+   npm test       # vérifie que tout se lit
+   ```
+
+   L'export va dans `sources/jeu-<version>/` (~450 Mo, jamais publié) et son dossier est noté dans
+   `sources/jeu-courant.txt`. Un ancien export n'est remplacé qu'à la fin, si tout s'est bien passé.
+3. Si la commande signale des tables illisibles (le patch a changé leur format) :
+   `npm run jeu -- --schema-recent` télécharge le dernier schéma communautaire des tables
+   ([dat-schema](https://github.com/poe-tool-dev/dat-schema)), vérifie qu'il lit les tables utilisées, puis remplace
+   la copie gardée dans `scripts/data/jeu/schema.json`. S'il ne les lit pas encore, attendre sa mise à jour (souvent
+   quelques jours après un patch).
+
+Jeu installé ailleurs que dans la bibliothèque Steam par défaut : la commande cherche aussi dans les autres
+bibliothèques Steam ; sinon, indiquez le dossier avec la variable `POE2_DIR` (PowerShell :
+`$env:POE2_DIR = "D:\SteamLibrary\steamapps\common\Path of Exile 2"; npm run jeu`).
 
 ## Ce que fait l'interface
 
@@ -116,10 +141,13 @@ Exemples : « Crée-moi un Titan orienté Fracas niveau 70 et explique la progre
 ```
 scripts/            génération des données (PoB + poe2db + API d'échange FR) et des images
   extract-assets.mjs  textures DDS du jeu -> atlas WebP (web/public/assets)
-  build-data.mjs      data/tree.json, gems.json, items.json, translations.json
+  build-data.mjs      data/tree.json, gems.json, items.json, translations.json (chaîne 0.5)
+  jeu.mjs             npm run jeu : export des fichiers du jeu installé -> sources/jeu-<version>/
+  data/jeu/           lecture du jeu (index Steam, tables, descriptions de stats .csd, filtres) et de son export
 src/core/           logique partagée navigateur / serveur : arbre, stats, modèle de build, opérations,
                     stockage des builds (build-store), routes de l'API (build-routes, search-routes),
-                    conversion PoB, glossaire
+                    conversion PoB, glossaire, texte des statistiques du jeu (stat-format)
+test/               npm test (node --test) ; les tests qui demandent le jeu ou son export sont sautés sans eux
 src/server/         serveur local : Express, WebSocket temps réel, fichiers builds/*.json
 src/mcp/            outils MCP pour Claude (tools.mjs, guide.mjs = skill expert, partagés) ; server.mjs = serveur MCP local (stdio)
 web/                interface React (Vite) ; web/src/web/ = version en ligne (builds dans le navigateur, relais Claude)

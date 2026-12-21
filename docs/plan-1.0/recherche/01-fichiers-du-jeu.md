@@ -21,7 +21,13 @@
 
 ## Procédure
 
-Les scripts sont dans [`outils/`](outils/) (copie de travail dans `sources/outils-dat/`, non publiée) :
+**Depuis la session S1 (21/12/2026) : `npm run jeu`** (`scripts/jeu.mjs` + `scripts/data/jeu/`) fait tout en une
+commande (~30-45 s) : mêmes tables, même forme de rangées que l'export de recherche (vérifié : les 1 342 fichiers de
+tables sont identiques octet pour octet), plus de fichiers bruts (26 087 au lieu de 16 796, voir les pièges), et un
+`meta.json` (version du jeu et du schéma). Mode d'emploi : README, « Mettre à jour les données du jeu après un
+patch ». Les scripts de recherche ci-dessous restent pour mémoire.
+
+Les scripts de recherche sont dans [`outils/`](outils/) (copie de travail dans `sources/outils-dat/`, non publiée) :
 
 | Script | Rôle |
 |---|---|
@@ -66,6 +72,15 @@ nommées par le schéma s'appellent `_c<n>` ; les références vers d'autres tab
 - Les tables PoE2 sont dans `data/balance/` (anglais) et `data/balance/french/` (français). Une table absente en
   français n'a pas de texte à traduire.
 - Chaque table existe aussi en `.datcl64` (même nombre de lignes, zone de texte différente) : inutile pour nous.
+- *(trouvés en S1)* L'index compte **4,9 millions de fichiers**. `getFileInfo` de `pathofexile-dat` le parcourt en
+  entier à chaque appel (des minutes pour quelques milliers de fichiers) : `scripts/data/jeu/bundles.mjs` construit
+  une fois une table de hachage compacte (MurmurHash64A, graine `0x1337b33f`, ~0,7 s).
+- *(trouvés en S1)* `getDirContent` **oublie des sous-dossiers** (par ex. `metadata/items/sceptres`) : sa liste de
+  `metadata/items` donne 291 fichiers `.it` au lieu de **309**. L'export de recherche en avait 299 (les 8 abstraits
+  d'armes, de sceptres, de cœurs d'âme et de pièces avaient été ajoutés à la main) ; les 10 autres manquants ne sont
+  pas des équipements (présages, cartes, fragments…), donc 06 reste valable. `npm run jeu` lit le sous-arbre entier.
+- *(trouvés en S1)* Une colonne `array` sans type se lit tant que tous ses tableaux sont vides (`[]`) : on la garde
+  alors (comme l'export de recherche) ; seules 11 colonnes de 10 tables sont vraiment sautées.
 
 ### Descriptions de stats (`.csd`) : syntaxe
 
@@ -99,6 +114,17 @@ description [identifiant facultatif]
 - Décimales affichées avec un **point**, même en français (vérifié en jeu, 06 § 7.1).
 - Référence : PoB `src/Export/statdesc.lua` (lecture) et `src/Modules/StatDescriber.lua` (rendu) ; prototype dans
   [`outils/csd-prototype.cjs`](outils/csd-prototype.cjs).
+- *(S1)* Lecteur définitif : `scripts/data/jeu/csd.mjs` (lecture, `include`) + `src/core/stat-format.mjs` (rendu,
+  aussi pour le navigateur). Formes en plus de celles ci-dessus : mots placés **avant** le texte, `table_only`
+  (24 617 lignes, texte des tableaux de gemmes) et `gem_quality` (3 267, bonus de qualité), écartés par défaut comme
+  dans PoB ; `{0:d}`, `{:d}`, `{0:-d}`, `{0:+}`, `{0:+%}` ; `%%` ; balises `<enchanted>{{…}}` (contenus PoE1) ; une
+  barre oblique seule (`\s`, faute du jeu) = saut de ligne, comme PoB ; fonctions qui renvoient un nom
+  (`passive_hash`, `display_indexable_support`…) laissées en nombre tant qu'on ne leur donne pas la table.
+- *(S1)* Contrôle : les textes anglais de **4 062 affixes sur 4 069** de PoB (`Data/Mod*.lua`, plages comprises)
+  sont identiques (100 % de `ModItem.lua`, 2 672). Les 7 écarts : 5 textes que le jeu a changés depuis
+  (« … Reservation Efficiency of Skills »), 1 `{0:+%}` que PoB ne remplace pas, et `per_minute_to_per_second` sur une
+  valeur non ronde (20/min : PoB écrit « 0.333333 » dans ses fichiers mais son affichage tronque à « 0.3 », règle
+  reprise ici ; **à vérifier en jeu**).
 
 ## Ce qu'on trouve, par domaine
 

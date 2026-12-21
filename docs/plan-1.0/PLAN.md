@@ -1,7 +1,8 @@
 # Plan « Aide Build PoE2 » — passage à la 1.0
 
-> **Prochaine étape : session S1** (étape 2.1) — voir le **[plan de sessions](SESSIONS.md)**, qui dit quoi faire
-> à chaque session. Acte 1 terminé le 21/12/2026 ([synthèse](recherche/09-synthese.md)) ; décisions D1, D2, D3 prises.
+> **Prochaine étape : session S2** (étape 2.2, arbre 1.0) — voir le **[plan de sessions](SESSIONS.md)**, qui dit quoi
+> faire à chaque session. Acte 1 terminé le 21/12/2026 ([synthèse](recherche/09-synthese.md)) ; décisions D1, D2, D3
+> prises ; S1 (pipeline du jeu, `npm run jeu`) faite le 21/12 sur la branche `passage-1.0`.
 > (À mettre à jour à la fin de chaque session, avec une ligne dans le [journal](#journal-des-sessions).)
 
 **Pour reprendre une session** : suivre [SESSIONS.md](SESSIONS.md) (session marquée ▶ et protocole de début et de
@@ -103,9 +104,10 @@ Les exports bruts (volumineux) vont dans `sources/` (non publié).
 
 Détail (fichiers touchés, dépendances, regroupement en sessions) : [synthèse, § Plan détaillé de l'Acte 2](recherche/09-synthese.md#plan-détaillé-de-lacte-2).
 
-- [ ] **2.1 Pipeline de données** : `npm run jeu` exporte les fichiers du jeu dans `sources/jeu-<version>/` ;
+- [x] **2.1 Pipeline de données** : `npm run jeu` exporte les fichiers du jeu dans `sources/jeu-<version>/` ;
       les générateurs de `data/` (2.2 à 2.4) le lisent ; versions dans `data/meta.json` à partir de 2.2 ; procédure
-      de mise à jour à chaque patch (voir [SESSIONS S1](SESSIONS.md)).
+      de mise à jour à chaque patch (voir [SESSIONS S1](SESSIONS.md)). ✅ S1, 21/12/2026 (le `data/meta.json` reste
+      à faire avec 2.2).
 - [ ] **2.2 Arbre 1.0** : données, images, ascendances, nouvelles classes dans l'interface (portraits, ordre).
 - [ ] **2.3 Gemmes 1.0** : données et règles (`src/core/gems-logic.mjs`).
 - [ ] **2.4 Objets 1.0** : bases, uniques, affixes avec paliers (format prêt pour l'éditeur d'objets de l'Acte 3).
@@ -164,3 +166,4 @@ Détail (fichiers touchés, dépendances, regroupement en sessions) : [synthèse
 | 21/12/2026 | Vérif. en jeu | Copie d'un vrai objet (rare à runes) : format FR relevé, dégâts et paliers confirmés, qualité = multiplicateur à part ; l'import actuel ne lit pas ce format (à refaire en 2.4) ; prérequis affichés modifiés par le personnage (source à trouver). Voir [06 § 7](recherche/06-objets.md). |
 | 21/12/2026 | Décisions, sessions | D1 et D3 décidées par l'utilisateur ; [plan de sessions](SESSIONS.md) écrit (S1 → S28) ; documents de l'Acte 1 envoyés sur GitHub. |
 | 21/12/2026 | Test de reprise | Une session neuve simulée (agent sans contexte) a relu le plan : trous comblés — scripts de recherche sauvés (`recherche/outils/`, archive locale `sources/outils-dat/recherche-acte1/`), syntaxe des `.csd` et lecture de la version du jeu documentées (01), protocole « changer de branche avant de lire le ▶ », pièges (`npm run data` à ne pas lancer), choix techniques de S1 fixés, contradictions corrigées (05, 09, 02, mémoire). |
+| 21/12/2026 | S1 (2.1) | Branche `passage-1.0` créée. `npm run jeu` (`scripts/jeu.mjs`, `scripts/data/jeu/`) : export du jeu 1.0.0c (build 27491293) en 30-45 s, tables identiques à l'export de recherche, 26 087 fichiers bruts (la bibliothèque en oubliait : 18 `.it`), remplacement de l'ancien export seulement en fin de commande. Lecteur `.csd` + `src/core/stat-format.mjs` : 4 062 / 4 069 textes anglais d'affixes identiques à PoB, Scie de ronces FR à l'identique. Filtres communs. `npm test` créé (34 tests). Schéma : la copie du 17/12 est toujours la dernière publiée. |
