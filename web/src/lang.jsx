@@ -72,10 +72,10 @@ export function englishView(data) {
   }));
 
   const ITEM = [['name', 'nameEn'], ['properties', 'propertiesEn'], ['requirements', 'requirementsEn'], ['implicits', 'implicitsEn']];
-  const bases = data.items.bases.map((b) => ({ ...swap(b, ITEM), classFr: b.itemClass }));
+  const bases = data.items.bases.map((b) => ({ ...swap(b, ITEM), classFr: b.classEn || b.itemClass, classPluralFr: null }));
   const uniques = data.items.uniques.map((u) => ({
     ...swap(u, [...ITEM, ['base', 'baseEn'], ['explicits', 'explicitsEn']]),
-    classFr: u.itemClass,
+    classFr: u.classEn || u.itemClass,
     unofficial: false,
     unofficialName: false,
   }));
@@ -109,6 +109,8 @@ export function itemIndex(view) {
 /** Objet équipé dans un build -> textes anglais officiels quand on les a */
 export function englishItem(item, view) {
   if (!item || !view) return item;
+  // objet 1.0 : l'infobulle refait ses textes dans la langue choisie (items-model.mjs)
+  if (item.v === 2) return item;
   const idx = itemIndex(view);
   if (item.uniqueId) {
     const u = idx.uniques.get(item.uniqueId);

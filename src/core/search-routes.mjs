@@ -2,8 +2,51 @@
 // utilisées par Claude (MCP). Partagées entre le serveur local (Express) et la version en ligne,
 // où elles tournent dans le navigateur. Même format que src/core/build-routes.mjs.
 import { norm, matchScore } from './text.mjs';
-import { resolveNode, resolveGem, resolveClass } from './ops.mjs';
+import { resolveNode, resolveGem, resolveClass, resolveSlot } from './ops.mjs';
 import { canSupport } from './gems-logic.mjs';
+import { trouverBase, paliersBase, augmentationsPossibles, effetAugmentation, emplacementDeBase } from './items-model.mjs';
+import { affixesPossibles, nomAccorde, DOMAINES } from './items-logic.mjs';
+
+/**
+ * Affixes possibles sur une base (avec Palier, nom accordé, niveau, étiquettes) ou Augmentations qu'on peut y
+ * enchâsser (avec leur effet sur cette base).
+ */
+function searchItemParts(data, { kind, q, base: ref, genre, niveau, limit }) {
+  const o = data.objets;
+  if (!o) throw new Error("Données d'objets 1.0 absentes.");
+  const base = trouverBase(o, ref);
+  if (!base) throw new Error(`Indiquez la base de l'objet (nom FR ou EN) : « ${ref || ''} » est inconnue.`);
+  if (kind === 'rune') {
+    return augmentationsPossibles(o, base)
+      .map((a) => [a, effetAugmentation(o, a, base)])
+      .map(([a, e]) => [q ? matchScore(q, a.nom.fr, a.nom.en, ...(e.texte.fr || []), ...(e.texte.en || [])) : 1, a, e])
+      .filter(([s]) => s > 0)
+      .sort((x, y) => y[0] - x[0] || (x[1].niveau || 0) - (y[1].niveau || 0))
+      .slice(0, limit)
+      .map(([, a, e]) => ({ id: a.id, nom: a.nom.fr, type: a.type, niveauRequis: a.niveau || 1, effet: e.texte.fr, ...(e.texteLie ? { effetLie: e.texteLie.fr } : {}) }));
+  }
+  const genres = genre ? [genre] : ['prefixe', 'suffixe'];
+  const pal = paliersBase(o, base);
+  const liste = [
+    ...affixesPossibles(base, o.modsListe, { genres, niveau: niveau || undefined }),
+    ...(genre === 'corruption' ? [] : affixesPossibles(base, o.modsListe, { genres, niveau: niveau || undefined, domaine: DOMAINES.profane }).map((m) => ({ ...m, _profane: true }))),
+  ];
+  return liste
+    .map((m) => [q ? matchScore(q, ...(m.texte?.fr || []), ...(m.texte?.en || []), m.nom?.en || '', nomAccorde(m.nom?.fr || '', base.genre), ...(m.etiquettes || [])) : 1, m])
+    .filter(([s]) => s > 0)
+    .sort((x, y) => y[0] - x[0] || (x[1].genre > y[1].genre ? 1 : x[1].genre < y[1].genre ? -1 : 0) || (pal.get(x[1].id)?.palier ?? 0) - (pal.get(y[1].id)?.palier ?? 0))
+    .slice(0, limit)
+    .map(([, m]) => ({
+      id: m.id,
+      genre: m._profane ? `${m.genre} profané` : m.genre,
+      nom: m.nom ? nomAccorde(m.nom.fr, base.genre) : null,
+      palier: pal.get(m.id) ? `${pal.get(m.id).palier} sur ${pal.get(m.id).nombre}` : null,
+      niveau: m.niveau,
+      texte: m.texte?.fr,
+      etiquettes: (m.etiquettes || []).map((e) => o.etiquettes[e]?.fr || e),
+      ...(m.frManquant ? { sansTexteFrancaisOfficiel: true } : {}),
+    }));
+}
 
 /** Classe d'une gemme : ses classes, ou les familles de l'Artisanat de gemmes (soutiens compris). */
 const gemOfClass = (g, classId) => (g.classes || ['common']).includes(classId) || (g.families || []).some((f) => f.classId === classId);
@@ -184,18 +227,33 @@ export function searchRoutes({ store, data, glossary }) {
       const qs = query(req);
       const q = String(qs.q || '');
       const kind = String(qs.kind || 'unique');
-      const slot = qs.slot ? String(qs.slot) : null;
+      // emplacement : identifiant (« Ring 3 ») ou nom français (« Bague 3 », « charme 5 »)
+      const slot = qs.slot ? emplacementDeBase(resolveSlot(String(qs.slot))) : null;
       const cls = qs.class ? norm(qs.class) : null;
       const limit = Math.min(200, Number(qs.limit) || 25);
+      if (kind === 'affixe' || kind === 'rune') return searchItemParts(data, { kind, q, base: qs.base, genre: qs.genre, niveau: Number(qs.level) || null, limit });
       const list = kind === 'base' ? data.items.bases : data.items.uniques;
       return list
-        .filter((it) => !slot || it.slots.includes(slot) || (slot.startsWith('Ring') && it.itemClass === 'Ring') || (slot.startsWith('Charm') && it.itemClass === 'Charm'))
-        .filter((it) => !cls || norm(it.itemClass) === cls || norm(it.classFr) === cls)
+        .filter((it) => !slot || it.slots.map(emplacementDeBase).includes(slot))
+        .filter((it) => !cls || [it.itemClass, it.classFr, it.classEn, it.classPluralFr, it.classPluralEn].some((c) => c && norm(c) === cls))
         .map((it) => [q ? matchScore(q, it.name, it.nameEn, it.base || '', it.classFr, ...(it.explicits || []), ...(it.implicits || [])) : 1, it])
         .filter(([s]) => s > 0)
-        .sort((a, b) => b[0] - a[0])
+        .sort((a, b) => b[0] - a[0] || (a[1].level || 0) - (b[1].level || 0))
         .slice(0, limit)
-        .map(([, it]) => it);
+        .map(([, it]) => ({
+          id: it.id,
+          nom: it.name,
+          nomAnglais: it.nameEn,
+          ...(it.base ? { base: it.base } : {}),
+          classe: it.classFr,
+          niveauRequis: it.level,
+          emplacements: it.slots,
+          ...(it.properties?.length ? { proprietes: it.properties } : {}),
+          ...(it.implicits?.length ? { implicites: it.implicits } : {}),
+          ...(it.explicits?.length ? { modificateurs: it.explicits } : {}),
+          ...(it.variantes ? { variantes: it.variantes } : {}),
+          ...(it.unofficial || it.unofficialName ? { sansNomFrancaisOfficiel: true } : {}),
+        }));
     }],
   ];
 }

@@ -1,0 +1,605 @@
+// Modèle d'objet 1.0 (session S6) : un objet est enregistré EN STRUCTURE — base, rareté, affixes par identifiant
+// du jeu avec leurs valeurs, runes… — et ses textes (FR et EN) sont recalculés depuis les données du jeu
+// (data/bases.json, mods.json, stat-texts.json, socketables.json, uniques.json).
+// Les anciens objets (outil 0.5 : des lignes de texte, sans `v`) restent lus tels quels.
+//
+// Objet (v: 2) :
+//   { v, rarity: 'NORMAL'|'MAGIC'|'RARE'|'UNIQUE', baseId, uniqueId?, variante?, nom? (nom choisi d'un rare),
+//     niveauObjet?, qualite?, implicites: [{ id, valeurs? }], mods: [{ id, valeurs?, genre?, fracture?, profane? }],
+//     runes: [idAugmentation], chasses?, lignesRunes?: { fr, en } (texte copié quand les runes sont inconnues),
+//     proprietesCopiees?: { fr|en: [...] }, inconnues?: [lignes], corrompu?, reflete?, sanctifie?, nonIdentifie?,
+//     fissure?,  + champs calculés (finaliserObjet) : name, nameEn, base, baseEn, classFr, classEn, iconUrl,
+//     properties, propertiesEn, requirements, requirementsEn, implicitsFr, implicits, explicitsFr, explicits,
+//     socketedFr, socketed }
+// valeurs = valeurs des stats du jeu dans l'ordre de mod.stats (ex. Vol de vie en ‱ : 644 = 6,44 %) ; absentes =
+// plages affichées « (85-109) ».
+//
+// Sans module Node : utilisé par le serveur local, le navigateur (version en ligne) et les outils MCP.
+import { affixesPossibles, paliers, nomAccorde, nomMagique, decrireStatsObjet, statsDuMod, niveauRequis, DOMAINES } from './items-logic.mjs';
+import { norm } from './text.mjs';
+
+export const VERSION_OBJET = 2;
+export const LANGUE = { fr: 'French', en: 'English' };
+const RARETE_DONNEES = { NORMAL: 'normal', MAGIC: 'magic', RARE: 'rare', UNIQUE: 'unique' };
+export const RARETES = Object.keys(RARETE_DONNEES);
+
+// ---------------------------------------------------------------------------------------------------------
+// Index des données
+// ---------------------------------------------------------------------------------------------------------
+
+/** Index des fichiers d'objets 1.0 (une fois au chargement). */
+export function indexerObjets10({ bases, mods, statTexts, socketables, uniques }) {
+  const o = {
+    classesListe: bases.classes,
+    classes: new Map(bases.classes.map((c) => [c.id, c])),
+    basesListe: bases.bases,
+    bases: new Map(bases.bases.map((b) => [b.id, b])),
+    raretes: bases.raretes,
+    libelles: bases.libelles,
+    modsListe: mods.mods,
+    mods: new Map(mods.mods.map((m) => [m.id, m])),
+    etiquettes: mods.etiquettes,
+    statTexts,
+    augmentationsListe: socketables.augmentations,
+    augmentations: new Map(socketables.augmentations.map((a) => [a.id, a])),
+    categoriesAug: new Map(socketables.categories.map((c) => [c.id, c])),
+    typesAug: socketables.types,
+    uniquesListe: uniques.uniques,
+    uniques: new Map(uniques.uniques.map((u) => [u.id, u])),
+    basesParNom: new Map(),
+    uniquesParNom: new Map(),
+    augParNom: new Map(),
+    _paliers: new Map(),
+    _squelettes: {},
+  };
+  // à nom égal, une base proposée (non cachée) passe avant les autres
+  for (const b of [...bases.bases].sort((a, c) => (c.cachee ? 1 : 0) - (a.cachee ? 1 : 0))) {
+    for (const n of [b.nom.fr, b.nom.en]) o.basesParNom.set(norm(n), b);
+  }
+  for (const u of uniques.uniques) for (const n of [u.nom.fr, u.nom.en]) if (!o.uniquesParNom.has(norm(n))) o.uniquesParNom.set(norm(n), u);
+  for (const a of socketables.augmentations) for (const n of [a.nom.fr, a.nom.en]) o.augParNom.set(norm(n), a);
+  return o;
+}
+
+const txt = (o, lang) => o.libelles[LANGUE[lang] || 'French'].textes;
+const pick = (v, lang) => (v ? (lang === 'en' ? v.en : v.fr ?? v.en) : null);
+
+/** Paliers des affixes possibles sur une base (mis en cache). */
+export function paliersBase(o, base) {
+  if (!o._paliers.has(base.id)) o._paliers.set(base.id, paliers(affixesPossibles(base, o.modsListe)));
+  return o._paliers.get(base.id);
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Emplacements
+// ---------------------------------------------------------------------------------------------------------
+
+const ARMES = ['Weapon 1', 'Weapon 1 Swap', 'Weapon 1 Set 3'];
+const SECONDAIRES = ['Weapon 2', 'Weapon 2 Swap', 'Weapon 2 Set 3'];
+const PAR_INVENTAIRE = {
+  Helm: ['Helmet'], BodyArmour: ['Body Armour'], Gloves: ['Gloves'], Boots: ['Boots'], Amulet: ['Amulet'],
+  Ring: ['Ring 1', 'Ring 2', 'Ring 3'], Belt: ['Belt'], Offhand: SECONDAIRES,
+  IncursionArm: ['Arm 1', 'Arm 2'], IncursionLeg: ['Leg 1', 'Leg 2'], AssassinCoins: ["Prospero's Coin 1", "Prospero's Coin 2"],
+};
+const CHARMES = ['Charm 1', 'Charm 2', 'Charm 3', 'Charm 4', 'Charm 5', 'Charm 6'];
+
+/** Emplacements où une base peut aller (identifiants des emplacements, comme Path of Building). */
+export function emplacementsBase(o, base) {
+  const c = o.classes.get(base.classe);
+  if (!c) return [];
+  if (c.id === 'LifeFlask') return ['Flask 1'];
+  if (c.id === 'ManaFlask') return ['Flask 2'];
+  if (c.id === 'UtilityFlask') return CHARMES;
+  if (c.inventaire === 'Weapon') return base.etiquettes.includes('onehand') ? [...ARMES, ...SECONDAIRES] : ARMES;
+  return PAR_INVENTAIRE[c.inventaire] || [];
+}
+
+/** Même emplacement pour les trois Ensembles d'armes (« Weapon 1 Swap » → « Weapon 1 »). */
+export const emplacementDeBase = (slot) => String(slot).replace(/ (Swap|Set 3)$/, '');
+
+/** La base va-t-elle dans cet emplacement ? */
+export const baseVaDans = (o, base, slot) => emplacementsBase(o, base).includes(slot);
+
+// ---------------------------------------------------------------------------------------------------------
+// Création
+// ---------------------------------------------------------------------------------------------------------
+
+/** Valeur par défaut d'un affixe ajouté : le haut de chaque plage (null = plages affichées). */
+export const valeursMax = (mod) => (mod.stats || []).map(([, min, max]) => Math.max(min, max));
+
+/**
+ * Crée un objet 1.0 en structure, avec ses textes calculés.
+ * spec = { baseId | uniqueId, rarity, nom, niveauObjet, qualite, implicites, mods: [{ id, valeurs }], runes, … }
+ */
+export function creerObjet(o, spec) {
+  const u = spec.uniqueId ? o.uniques.get(spec.uniqueId) : null;
+  if (spec.uniqueId && !u) throw new Error(`Unique inconnu : ${spec.uniqueId}`);
+  const base = o.bases.get(u ? u.base : spec.baseId);
+  if (!base) throw new Error(`Base inconnue : ${spec.baseId}`);
+  const rarity = u ? 'UNIQUE' : String(spec.rarity || (spec.mods?.length > 2 ? 'RARE' : spec.mods?.length ? 'MAGIC' : 'NORMAL')).toUpperCase();
+  if (!RARETES.includes(rarity)) throw new Error(`Rareté inconnue : ${spec.rarity}`);
+  const item = { v: VERSION_OBJET, rarity, baseId: base.id };
+  if (u) {
+    item.uniqueId = u.id;
+    if (u.variantes?.length > 1) item.variante = Math.min(Math.max(1, Number(spec.variante) || 1), u.variantes.length);
+  }
+  if (spec.nom && rarity === 'RARE') item.nom = String(spec.nom).slice(0, 80);
+  for (const k of ['niveauObjet', 'qualite', 'chasses']) if (spec[k] != null && spec[k] !== '') item[k] = Math.max(0, Math.round(Number(spec[k]) || 0));
+  item.implicites = (spec.implicites ?? (u ? [] : (base.implicites || []).map((id) => ({ id })))).map(normaliserLigne(o, u));
+  item.mods = (spec.mods || []).map(normaliserLigne(o, u));
+  item.runes = (spec.runes || []).filter((id) => o.augmentations.has(id));
+  for (const k of ['corrompu', 'reflete', 'sanctifie', 'nonIdentifie', 'fissure']) if (spec[k]) item[k] = true;
+  for (const k of ['lignesRunes', 'proprietesCopiees', 'statsRunes']) if (spec[k]) item[k] = spec[k];
+  if (spec.inconnues?.length) item.inconnues = spec.inconnues;
+  return finaliserObjet(o, item);
+}
+
+/** Ligne { id, valeurs } vérifiée : mod du jeu, ou ligne propre à l'unique (ses mods ne sont pas dans mods.json). */
+const normaliserLigne = (o, u = null) => (l) => {
+  const ligne = typeof l === 'string' ? { id: l } : { ...l };
+  const lu = u ? [...(u.implicites || []), ...(u.mods || [])].find((x) => x.mod === ligne.id && x.stats?.length) : null;
+  const mod = lu ? { stats: lu.stats } : o.mods.get(ligne.id);
+  if (!mod) throw new Error(`Modificateur inconnu : ${ligne.id}`);
+  if (Array.isArray(ligne.valeurs)) {
+    ligne.valeurs = mod.stats.map(([, min, max], i) => {
+      const v = Number(ligne.valeurs[i]);
+      return Number.isFinite(v) ? Math.round(v) : Math.max(min, max);
+    });
+  } else delete ligne.valeurs;
+  return ligne;
+};
+
+/** Recalcule les textes et champs d'affichage d'un objet 1.0 (à appeler après chaque modification). */
+export function finaliserObjet(o, item) {
+  if (item?.v !== VERSION_OBJET) return item;
+  const fr = decrireObjet(o, item, 'fr');
+  const en = decrireObjet(o, item, 'en');
+  if (!fr) return item;
+  const lignes = (d, k) => d[k].flatMap((x) => x.lignes);
+  Object.assign(item, {
+    name: fr.nom,
+    nameEn: en.nom,
+    base: fr.base,
+    baseEn: en.base,
+    classe: fr.classeId,
+    classFr: fr.classe,
+    classEn: en.classe,
+    iconUrl: fr.icone,
+    properties: fr.proprietes.map((p) => p.texte),
+    propertiesEn: en.proprietes.map((p) => p.texte),
+    requirements: fr.prerequis ? [fr.prerequis] : [],
+    requirementsEn: en.prerequis ? [en.prerequis] : [],
+    implicitsFr: lignes(fr, 'implicites'),
+    implicits: lignes(en, 'implicites'),
+    explicitsFr: lignes(fr, 'affixes'),
+    explicits: lignes(en, 'affixes'),
+    socketedFr: fr.runes,
+    socketed: en.runes,
+    runesFr: fr.runesConnues.map((r) => r.nom),
+    runesEn: en.runesConnues.map((r) => r.nom),
+    itemClass: fr.classeId,
+  });
+  if (fr.inconnues.length) item.explicitsFr.push(...fr.inconnues);
+  if (item.corrompu) item.corrupted = true;
+  return item;
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Affichage
+// ---------------------------------------------------------------------------------------------------------
+
+/** Lignes affichées d'un mod (valeurs choisies, sinon plages) ; texte du jeu gardé quand rien ne change. */
+export function lignesMod(o, mod, valeurs, lang = 'fr') {
+  if (!valeurs) return [...(pick(mod.texte, lang) || [])];
+  const r = decrireStatsObjet(o.statTexts, statsDuMod(mod, valeurs), { langue: LANGUE[lang] });
+  return r.lignes.map((l) => l.texte);
+}
+
+/** Lignes d'une ligne d'unique (avec ses plages propres, parfois plus étroites que celles du mod). */
+function lignesUnique(o, ligne, valeurs, lang) {
+  if (!valeurs || !ligne.stats?.length || ligne.aptitude) return [...(pick(ligne.texte, lang) || [])];
+  return lignesMod(o, { stats: ligne.stats }, valeurs, lang);
+}
+
+const visible = (ligne, variante) => !ligne.variantes || !variante || ligne.variantes.includes(variante);
+
+/**
+ * Infobulle d'un objet 1.0, dans une langue : en-tête, propriétés (valeurs locales calculées), prérequis,
+ * implicites, affixes (avec nom, Palier et étiquettes), runes, états. null si la base n'existe plus.
+ */
+export function decrireObjet(o, item, lang = 'fr') {
+  const base = o.bases.get(item.baseId);
+  if (!base) return null;
+  const u = item.uniqueId ? o.uniques.get(item.uniqueId) : null;
+  const classe = o.classes.get(base.classe);
+  const T = txt(o, lang);
+  const genre = base.genre;
+  const nomBase = pick(base.nom, lang);
+
+  // implicites et affixes
+  const implicites = [];
+  const affixes = [];
+  const modsCalcul = []; // [mod, valeurs] pour les propriétés locales et le niveau requis
+  if (u) {
+    const valeursDe = new Map((item.mods || []).concat(item.implicites || []).filter((l) => l.valeurs).map((l) => [l.id, l.valeurs]));
+    for (const [liste, sortie] of [[u.implicites, implicites], [u.mods, affixes]]) {
+      for (const l of liste || []) {
+        if (!visible(l, item.variante)) continue;
+        const vals = l.mod ? valeursDe.get(l.mod) : null;
+        const lignes = lignesUnique(o, l, vals, lang);
+        if (lignes.length) sortie.push({ lignes, mod: l.mod || null, fracture: !!l.fracture, profane: !!l.profane, unique: sortie === affixes });
+        if (l.stats?.length) modsCalcul.push([{ stats: l.stats, niveau: l.niveau }, vals]);
+      }
+    }
+  } else {
+    for (const l of item.implicites || []) {
+      const mod = o.mods.get(l.id);
+      if (!mod) continue;
+      implicites.push({ lignes: lignesMod(o, mod, l.valeurs, lang), mod: mod.id });
+      modsCalcul.push([mod, l.valeurs]);
+    }
+    const pal = item.mods?.length ? paliersBase(o, base) : new Map();
+    const ordre = { prefixe: 0, suffixe: 1, corruption: 2 };
+    const tries = [...(item.mods || [])].map((l, i) => [l, i]).sort(([a, i], [b, j]) => {
+      const ma = o.mods.get(a.id);
+      const mb = o.mods.get(b.id);
+      return (ordre[ma?.genre] ?? 3) - (ordre[mb?.genre] ?? 3) || i - j;
+    });
+    for (const [l] of tries) {
+      const mod = o.mods.get(l.id);
+      if (!mod) continue;
+      const p = pal.get(mod.id);
+      affixes.push({
+        lignes: lignesMod(o, mod, l.valeurs, lang),
+        mod: mod.id,
+        genre: mod.genre,
+        nom: mod.nom ? (lang === 'en' ? mod.nom.en : nomAccorde(mod.nom.fr, genre)) : null,
+        palier: p?.palier ?? null,
+        paliers: p?.nombre ?? null,
+        etiquettes: (mod.etiquettes || []).map((e) => pick(o.etiquettes[e], lang) || e),
+        fracture: !!l.fracture,
+        profane: !!l.profane || mod.domaine === DOMAINES.profane,
+        frManquant: lang === 'fr' && !!mod.frManquant,
+      });
+      modsCalcul.push([mod, l.valeurs]);
+    }
+  }
+
+  // runes : effets de la catégorie de l'objet, additionnés comme en jeu
+  const runes = [];
+  const augmentations = [];
+  for (const id of item.runes || []) {
+    const a = o.augmentations.get(id);
+    if (!a) continue;
+    augmentations.push(a);
+    const effet = effetAugmentation(o, a, base);
+    if (effet) modsCalcul.push([{ stats: effet.stats }, null, true]);
+  }
+  if (augmentations.length) runes.push(...lignesRunes(o, augmentations, base, lang));
+  else if (item.statsRunes) {
+    // runes connues seulement par leur effet additionné (texte copié en jeu)
+    runes.push(...decrireStatsObjet(o.statTexts, item.statsRunes, { langue: LANGUE[lang] }).lignes.map((x) => x.texte));
+    modsCalcul.push([{ stats: Object.entries(item.statsRunes).map(([id, v]) => [id, v, v]) }, null, true]);
+  } else if (item.lignesRunes) runes.push(...(pick(item.lignesRunes, lang) || []));
+
+  // nom
+  let nom;
+  if (u) nom = pick(u.nom, lang);
+  else if (item.rarity === 'RARE') nom = item.nom || nomBase;
+  else if (item.rarity === 'MAGIC') {
+    const p = affixes.find((a) => a.genre === 'prefixe')?.nom;
+    const s = affixes.find((a) => a.genre === 'suffixe')?.nom;
+    nom = nomMagique(o.libelles, LANGUE[lang], nomBase, p, s);
+  } else nom = nomBase;
+
+  // propriétés reprises du texte copié (dans sa langue) quand notre calcul ne les retrouve pas
+  const proprietes = item.proprietesCopiees?.[lang]
+    ? item.proprietesCopiees[lang].map((texte) => ({ texte, copiee: true }))
+    : proprietesObjet(o, base, modsCalcul, item.qualite || 0, lang);
+
+  // prérequis : niveau (base, 80 % du plus haut mod, Augmentations), attributs (réduction locale)
+  const niv = u ? Math.max(u.niveauRequis || 1, base.niveauRequis || 1) : niveauRequis(base, modsCalcul.filter(([m]) => m.niveau).map(([m]) => m), augmentations);
+  const reduc = sommeStat(modsCalcul, 'local_attribute_requirements_+%');
+  const attr = (v) => (v ? Math.floor(v * (1 + reduc / 100) + 1e-9) : 0);
+  const morceaux = [];
+  if (niv > 1) morceaux.push(`${T.niveau} ${niv}`);
+  for (const k of ['for', 'dex', 'int']) if (attr(base.attributs?.[k])) morceaux.push(`${attr(base.attributs[k])} ${T[k]}`);
+  const prerequis = morceaux.length ? morceaux.join(', ') : null;
+
+  const etats = [];
+  if (item.fissure) etats.push(T.objetFissure);
+  if (item.nonIdentifie) etats.push(T.nonIdentifie);
+  if (item.corrompu) etats.push(T.corrompu);
+  if (item.sanctifie) etats.push(T.sanctifie);
+  if (item.reflete) etats.push(T.reflete);
+
+  return {
+    rarete: item.rarity,
+    nom,
+    base: nomBase,
+    baseFrManquant: lang === 'fr' && !!base.frManquant,
+    nomFrManquant: lang === 'fr' && !!u?.frManquant,
+    classeId: base.classe,
+    classe: classe ? pick(classe.singulier, lang) : base.classe,
+    icone: u?.icone || base.icone || null,
+    qualite: item.qualite || 0,
+    niveauObjet: item.niveauObjet || null,
+    chasses: Math.max(item.chasses || 0, item.runes?.length || 0),
+    runesConnues: augmentations.map((a) => ({ id: a.id, nom: pick(a.nom, lang), icone: a.icone || null })),
+    proprietes,
+    prerequis,
+    niveauRequis: niv,
+    implicites,
+    affixes,
+    runes,
+    etats,
+    inconnues: item.inconnues || [],
+    textes: T,
+  };
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Propriétés locales (formules de Path of Building, Classes/Item.lua ; qualité = multiplicateur à part)
+// ---------------------------------------------------------------------------------------------------------
+
+/** Somme d'une stat sur les mods (valeurs choisies, sinon { min, max } de la plage). */
+function sommeStat(mods, id, borne = 'max') {
+  let s = 0;
+  for (const [mod, vals] of mods) {
+    (mod.stats || []).forEach(([sid, min, max], i) => {
+      if (sid !== id) return;
+      s += vals?.[i] ?? (borne === 'min' ? Math.min(min, max) : Math.max(min, max));
+    });
+  }
+  return s;
+}
+
+const ELEMENTS = [['feu', 'fire'], ['froid', 'cold'], ['foudre', 'lightning'], ['chaos', 'chaos']];
+const arrondi = (x) => Math.floor(x + 0.5);
+const deux = (x) => (Math.round(x * 100) / 100).toFixed(2);
+
+function proprietesObjet(o, base, mods, qualite, lang) {
+  const T = txt(o, lang);
+  const out = [];
+  const ligne = (libelle, mini, maxi, fmt = (x) => String(x), suffixe = '') => {
+    const v = mini === maxi ? fmt(mini) + suffixe : `(${fmt(mini)}-${fmt(maxi)})${suffixe}`;
+    out.push({ libelle, valeur: v, texte: `${libelle}: ${v}` });
+  };
+  const calc = (f) => [f('min'), f('max')];
+  const S = (id, b) => sommeStat(mods, id, b);
+  if (qualite) out.push({ libelle: T.qualite, valeur: `+${qualite}%`, texte: `${T.qualite}: +${qualite}%` });
+
+  const a = base.arme;
+  if (a) {
+    // dégâts de base convertis par l'implicite caché « x % des dégâts de base sont de feu » (armes élémentaires)
+    const conv = Object.fromEntries(ELEMENTS.map(([, en]) => [en, S(`local_weapon_implicit_hidden_%_base_damage_is_${en}`) / 100]));
+    const partPhys = Math.max(0, 1 - Object.values(conv).reduce((x, y) => x + y, 0));
+    const deg = (type, b, cote) => {
+      const brut = type === 'physical' ? partPhys * a[cote] : conv[type] * a[cote];
+      const plat = S(`local_${cote === 'min' ? 'minimum' : 'maximum'}_added_${type}_damage`, b) + S(`local_weapon_implicit_hidden_added_${cote === 'min' ? 'minimum' : 'maximum'}_${type}_damage`, b);
+      const valeur = brut + plat;
+      if (type === 'physical') return arrondi(valeur * (1 + S('local_physical_damage_+%', b) / 100) * (1 + qualite / 100));
+      return arrondi(valeur);
+    };
+    const plage = (type) => {
+      const [mn1, mn2] = calc((b) => deg(type, b, 'min'));
+      const [mx1, mx2] = calc((b) => deg(type, b, 'max'));
+      if (!mx2) return null;
+      const f = (x, y) => (x === y ? String(x) : `(${x}-${y})`);
+      return `${f(mn1, mn2)}-${f(mx1, mx2)}`;
+    };
+    const phys = plage('physical');
+    if (phys) out.push({ libelle: T.physique, valeur: phys, texte: `${T.physique}: ${phys}` });
+    for (const [cle, en] of ELEMENTS) {
+      const v = plage(en);
+      if (v) out.push({ libelle: T[cle], valeur: v, texte: `${T[cle]}: ${v}`, type: cle });
+    }
+    const crit = (b) => Math.round((a.critique + S('local_critical_strike_chance', b) / 100) * (1 + S('local_critical_strike_chance_+%', b) / 100) * 100) / 100;
+    const [c1, c2] = calc(crit);
+    ligne(T.critique, c1, c2, deux, '%');
+    const aps = (b) => Math.round(a.attaquesParSeconde * (1 + S('local_attack_speed_+%', b) / 100) * 100) / 100;
+    const [v1, v2] = calc(aps);
+    ligne(T.attaquesParSeconde, v1, v2, deux);
+    if (a.rechargement) {
+      const r = (b) => Math.round((a.rechargement / (1 + (S('local_reload_speed_+%', b) + S('local_attack_speed_+%', b)) / 100)) * 100) / 100;
+      const [r1, r2] = calc(r);
+      ligne(T.rechargement, r2, r1, deux);
+    }
+  }
+
+  const d = base.defenses;
+  if (d) {
+    const inc = (b, ...ids) => ids.reduce((s, id) => s + S(id, b), 0);
+    const tout = 'local_armour_and_evasion_and_energy_shield_+%';
+    const q = 1 + qualite / 100;
+    const def = [
+      ['armure', 'armure', 'local_base_physical_damage_reduction_rating', ['local_physical_damage_reduction_rating_+%', 'local_armour_and_evasion_+%', 'local_armour_and_energy_shield_+%', tout]],
+      ['evasion', 'evasion', 'local_base_evasion_rating', ['local_evasion_rating_+%', 'local_armour_and_evasion_+%', 'local_evasion_and_energy_shield_+%', tout]],
+      ['bouclierEnergie', 'bouclierEnergie', 'local_energy_shield', ['local_energy_shield_+%', 'local_armour_and_energy_shield_+%', 'local_evasion_and_energy_shield_+%', tout]],
+      ['sauvegarde', 'sauvegarde', 'local_ward', ['local_ward_+%']],
+    ];
+    for (const [cle, champ, plat, incs] of def) {
+      const val = (b) => arrondi(((d[champ] || 0) + S(plat, b)) * (1 + inc(b, ...incs) / 100) * q);
+      const [m1, m2] = calc(val);
+      if (m2) ligne(T[cle], m1, m2);
+    }
+  }
+  if (base.blocage) {
+    const blo = (b) => Math.floor((base.blocage + S('local_additional_block_chance_%', b)) * (1 + S('local_block_chance_+%', b) / 100) + 1e-9);
+    const [b1, b2] = calc(blo);
+    ligne(T.blocage, b1, b2, String, '%');
+  }
+  const f = base.flacon;
+  if (f) {
+    const duree = f.duree ? String(Math.round(f.duree * 100) / 100) : null;
+    if (f.vie && duree) out.push({ texte: T.vieSur.replace('{0}', f.vie).replace('{1}', duree) });
+    if (f.mana && duree) out.push({ texte: T.manaSur.replace('{0}', f.mana).replace('{1}', duree) });
+    if (!f.vie && !f.mana && duree) out.push({ texte: T.dure.replace('{0}', duree) });
+    if (f.chargesParUtilisation && f.chargesMax) out.push({ texte: T.consomme.replace('{0}', f.chargesParUtilisation).replace('{1}', f.chargesMax) });
+  }
+  if (base.esprit) out.push({ texte: `${lang === 'en' ? 'Spirit' : 'Esprit'}: ${base.esprit}` });
+  return out;
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Augmentations (runes, Noyaux d'âme, Idoles…)
+// ---------------------------------------------------------------------------------------------------------
+
+/** Effet d'une Augmentation sur une base (première catégorie qui contient la classe de l'objet). */
+export function effetAugmentation(o, a, base) {
+  for (const e of a.effets || []) {
+    const c = o.categoriesAug.get(e.categorie);
+    if (!c) continue;
+    if (c.classes === 'all' || (Array.isArray(c.classes) && c.classes.includes(base.classe))) return e;
+  }
+  return null;
+}
+
+/** Augmentations qu'on peut enchâsser dans cette base. */
+export function augmentationsPossibles(o, base, { unique = false, corrompu = false } = {}) {
+  return o.augmentationsListe.filter((a) => {
+    if (a.interdite?.unique && unique) return false;
+    if (a.interdite?.corrompu && corrompu) return false;
+    return !!effetAugmentation(o, a, base);
+  });
+}
+
+/** Lignes des runes enchâssées, additionnées par stat comme dans le texte copié en jeu. */
+export function lignesRunes(o, augmentations, base, lang = 'fr') {
+  const stats = {};
+  for (const a of augmentations) {
+    const e = effetAugmentation(o, a, base);
+    for (const [id, min] of e?.stats || []) stats[id] = (stats[id] || 0) + min;
+  }
+  return decrireStatsObjet(o.statTexts, stats, { langue: LANGUE[lang] }).lignes.map((l) => l.texte);
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Recherche
+// ---------------------------------------------------------------------------------------------------------
+
+/** Base par identifiant ou nom (FR / EN). */
+export function trouverBase(o, ref) {
+  if (!ref) return null;
+  return o.bases.get(ref) || o.basesParNom.get(norm(ref)) || null;
+}
+
+/** Unique par identifiant ou nom (FR / EN). */
+export function trouverUnique(o, ref) {
+  if (!ref) return null;
+  return o.uniques.get(ref) || o.uniquesParNom.get(norm(ref)) || null;
+}
+
+/** Affixes qu'on peut ajouter à un objet : possibles sur la base, familles libres, place selon la rareté. */
+export function affixesAjoutables(o, item, { genre = null, niveau = null } = {}) {
+  const base = o.bases.get(item.baseId);
+  if (!base) return [];
+  const pris = new Set();
+  const compte = { prefixe: 0, suffixe: 0 };
+  for (const l of item.mods || []) {
+    const m = o.mods.get(l.id);
+    if (!m) continue;
+    for (const f of m.familles || []) pris.add(f);
+    if (compte[m.genre] !== undefined) compte[m.genre]++;
+  }
+  const lim = o.raretes[RARETE_DONNEES[item.rarity]] || { prefixes: 0, suffixes: 0 };
+  const place = { prefixe: compte.prefixe < lim.prefixes, suffixe: compte.suffixe < lim.suffixes };
+  const genres = (genre ? [genre] : ['prefixe', 'suffixe']).filter((g) => place[g]);
+  return affixesPossibles(base, o.modsListe, { genres, niveau: niveau || undefined, familles: [...pris] });
+}
+
+/** Nombre d'affixes par genre et limites de la rareté. */
+export function placesAffixes(o, item) {
+  const lim = o.raretes[RARETE_DONNEES[item.rarity]] || { prefixes: 0, suffixes: 0 };
+  const n = { prefixe: 0, suffixe: 0 };
+  for (const l of item.mods || []) {
+    const g = o.mods.get(l.id)?.genre;
+    if (n[g] !== undefined) n[g]++;
+  }
+  return { prefixes: n.prefixe, suffixes: n.suffixe, maxPrefixes: lim.prefixes, maxSuffixes: lim.suffixes };
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Vue au format des listes 0.5 (champs de l'ancien data/items.json) pour la bibliothèque, le glossaire et la recherche
+// ---------------------------------------------------------------------------------------------------------
+
+const DEF_ANGLAIS = [['armure', 'Armour'], ['evasion', 'Evasion'], ['bouclierEnergie', 'Energy Shield']];
+
+/** Type de défense d'une base, comme Path of Building (« Armour/Evasion »…). */
+export function typeDefense(base) {
+  const d = base.defenses || {};
+  const t = DEF_ANGLAIS.filter(([k]) => d[k]).map(([, en]) => en);
+  return t.length ? t.join('/') : null;
+}
+
+/** Bases et uniques au format des anciennes données (listes de la bibliothèque, liens du glossaire). */
+export function vueObjets(o) {
+  const descBase = (b) => {
+    const item = { v: VERSION_OBJET, rarity: 'NORMAL', baseId: b.id, implicites: (b.implicites || []).map((id) => ({ id })), mods: [], runes: [] };
+    return [decrireObjet(o, item, 'fr'), decrireObjet(o, item, 'en')];
+  };
+  const bases = [];
+  for (const b of o.basesListe) {
+    if (b.cachee) continue;
+    const [fr, en] = descBase(b);
+    const c = o.classes.get(b.classe);
+    bases.push({
+      id: b.id,
+      name: b.nom.fr,
+      nameEn: b.nom.en,
+      itemClass: b.classe,
+      classFr: fr.classe,
+      classEn: en.classe,
+      classPluralFr: c?.nom.fr,
+      classPluralEn: c?.nom.en,
+      slots: emplacementsBase(o, b),
+      iconUrl: b.icone || null,
+      properties: fr.proprietes.map((p) => p.texte),
+      propertiesEn: en.proprietes.map((p) => p.texte),
+      requirements: fr.prerequis ? [fr.prerequis] : [`${fr.textes.niveau} 1`],
+      requirementsEn: en.prerequis ? [en.prerequis] : [`${en.textes.niveau} 1`],
+      implicits: fr.implicites.flatMap((x) => x.lignes),
+      implicitsEn: en.implicites.flatMap((x) => x.lignes),
+      level: b.niveauRequis || 1,
+      pob: { subType: typeDefense(b), req: { level: b.niveauRequis || 1 } },
+      unofficial: !!b.frManquant,
+    });
+  }
+  const uniques = [];
+  for (const u of o.uniquesListe) {
+    const b = o.bases.get(u.base);
+    if (!b) continue;
+    const item = { v: VERSION_OBJET, rarity: 'UNIQUE', baseId: b.id, uniqueId: u.id, variante: u.variantes?.length > 1 ? 1 : undefined, implicites: [], mods: [], runes: [] };
+    const fr = decrireObjet(o, item, 'fr');
+    const en = decrireObjet(o, item, 'en');
+    const c = o.classes.get(b.classe);
+    uniques.push({
+      id: u.id,
+      name: u.nom.fr,
+      nameEn: u.nom.en,
+      base: b.nom.fr,
+      baseEn: b.nom.en,
+      baseId: b.id,
+      itemClass: b.classe,
+      classFr: fr.classe,
+      classEn: en.classe,
+      classPluralFr: c?.nom.fr,
+      classPluralEn: c?.nom.en,
+      slots: emplacementsBase(o, b),
+      iconUrl: u.icone || b.icone || null,
+      properties: fr.proprietes.map((p) => p.texte),
+      propertiesEn: en.proprietes.map((p) => p.texte),
+      requirements: [fr.prerequis || `${fr.textes.niveau} 1`],
+      requirementsEn: [en.prerequis || `${en.textes.niveau} 1`],
+      implicits: fr.implicites.flatMap((x) => x.lignes),
+      implicitsEn: en.implicites.flatMap((x) => x.lignes),
+      explicits: fr.affixes.flatMap((x) => x.lignes),
+      explicitsEn: en.affixes.flatMap((x) => x.lignes),
+      level: fr.niveauRequis,
+      unofficialName: !!u.frManquant,
+      variantes: u.variantes?.length > 1 ? u.variantes : undefined,
+    });
+  }
+  const classes = Object.fromEntries(o.classesListe.map((c) => [c.id, [c.id, c.singulier.fr, emplacementsBase(o, { classe: c.id, etiquettes: [] })]]));
+  return { classes, bases, uniques };
+}

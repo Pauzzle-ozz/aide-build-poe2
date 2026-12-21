@@ -21,7 +21,13 @@ export function loadData() {
   return indexData({
     tree,
     gems: readJson('gems.json', []),
-    items: readJson('items.json', { bases: [], uniques: [], classes: {} }),
+    objets: {
+      bases: readJson('bases.json', null),
+      mods: readJson('mods.json', null),
+      statTexts: readJson('stat-texts.json', null),
+      socketables: readJson('socketables.json', null),
+      uniques: readJson('uniques.json', null),
+    },
     translations: readJson('translations.json', {}),
     glossary: readJson('glossary.json', { entries: {}, forms: {} }),
   });

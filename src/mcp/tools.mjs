@@ -440,38 +440,49 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
   // ---------- Objets
   server.registerTool('rechercher_objets', {
     title: 'Rechercher des objets',
-    description: 'Cherche des objets uniques ou des objets de base (FR/EN), filtrables par emplacement ou classe d\'objet.',
+    description: "Cherche dans les objets de la 1.0 (fichiers du jeu, noms FR officiels) : uniques, objets de base, affixes possibles sur une base (avec leur Palier : 1 = le meilleur, et leur niveau d'objet minimal) ou Augmentations (Runes, Noyaux d'âme, Idoles…) qu'on peut enchâsser dans une base. Filtrable par emplacement ou classe d'objet.",
     inputSchema: {
-      recherche: z.string().optional(),
-      type: z.enum(['unique', 'base']).optional().describe('unique (défaut) ou base'),
-      emplacement: z.string().optional().describe('Helmet, Body Armour, Gloves, Boots, Amulet, Ring 1, Belt, Weapon 1, Weapon 2, Flask 1, Charm 1...'),
-      classe: z.string().optional().describe("Classe d'objet, ex « Bow », « Arc », « Focus »"),
-      limite: z.number().int().min(1).max(100).optional(),
+      recherche: z.string().optional().describe('Nom ou effet (FR ou EN)'),
+      type: z.enum(['unique', 'base', 'affixe', 'rune']).optional().describe('unique (défaut), base, affixe (demande « base ») ou rune (Augmentations, demande « base »)'),
+      base: z.string().optional().describe("Pour type affixe / rune : nom FR ou EN de la base, ex « Tiare kamasienne »"),
+      genre: z.enum(['prefixe', 'suffixe', 'corruption']).optional().describe('Pour type affixe : préfixes, suffixes ou implicites de corruption'),
+      niveau_objet: z.number().int().min(1).max(100).optional().describe("Pour type affixe : niveau de l'objet (les affixes de niveau plus haut sont exclus)"),
+      emplacement: z.string().optional().describe('Helmet, Body Armour, Gloves, Boots, Amulet, Ring 1, Belt, Weapon 1, Weapon 2, Flask 1, Charm 1…'),
+      classe: z.string().optional().describe("Classe d'objet, ex « Bow », « Arc », « Pavois », « Foci »"),
+      limite: z.number().int().min(1).max(200).optional(),
     },
-  }, tool(async ({ recherche, type, emplacement, classe, limite }) => {
-    const list = await api('GET', `/api/search/items${q({ q: recherche, kind: type, slot: emplacement, class: classe, limit: limite })}`);
-    return list.map(({ textEn, iconUrl, slots, ...it }) => it);
+  }, tool(async ({ recherche, type, base, genre, niveau_objet, emplacement, classe, limite }) => {
+    return api('GET', `/api/search/items${q({ q: recherche, kind: type, base, genre, level: niveau_objet, slot: emplacement, class: classe, limit: limite })}`);
   }));
 
   server.registerTool('equiper_objet', {
     title: 'Équiper un objet',
-    description: "Équipe un objet dans un emplacement : un unique (par nom), ou un objet de base avec des mods (rare/magique), ou un texte d'objet copié du jeu/PoB.",
+    description: "Équipe un objet 1.0 dans un emplacement : un unique (par nom), un objet de base avec ses affixes (rare / magique : identifiants donnés par rechercher_objets type affixe, ou lignes de texte FR / EN avec leurs valeurs), ou le texte d'un objet copié en jeu (Ctrl+C, français ou anglais) ou de Path of Building. L'objet est enregistré en structure (base, affixes du jeu, valeurs, Palier). Refuse un objet qui ne va pas dans l'emplacement. Emplacements en plus selon le build : Bague 3, Charmes 4 à 6, Ensemble d'armes III, Pièces de Prospéro.",
     inputSchema: {
-      emplacement: z.string().describe('Ex : « Casque », « Helmet », « Bague 2 », « Weapon 1 »'),
+      emplacement: z.string().describe("Ex : « Casque », « Helmet », « Bague 2 », « Weapon 1 », « Arme principale (Ensemble d'armes II) »"),
       unique: z.string().optional().describe("Nom d'un objet unique"),
-      base: z.string().optional().describe("Nom de l'objet de base (pour un rare/magique)"),
+      variante: z.number().int().min(1).optional().describe("Variante d'un unique qui en a plusieurs"),
+      base: z.string().optional().describe("Nom de l'objet de base (pour un rare / magique / normal)"),
       nom: z.string().optional().describe("Nom de l'objet rare"),
       rarete: z.enum(['NORMAL', 'MAGIC', 'RARE']).optional(),
-      mods: z.array(z.string()).optional().describe('Modificateurs explicites (FR ou EN)'),
-      implicites: z.array(z.string()).optional(),
+      mods: z.array(z.string()).optional().describe("Affixes : identifiants du jeu (ex « IncreasedLife10 ») ou lignes FR / EN (ex « +170 de Vie maximale »)"),
+      implicites: z.array(z.string()).optional().describe('Implicites, si différents de ceux de la base'),
+      runes: z.array(z.string()).optional().describe('Augmentations enchâssées (nom FR / EN ou identifiant)'),
+      niveau_objet: z.number().int().min(1).max(100).optional(),
+      qualite: z.number().int().min(0).max(30).optional(),
       texte: z.string().optional().describe("Texte complet de l'objet (copié du jeu ou de PoB)"),
       build: z.string().optional(),
     },
-  }, tool(async ({ emplacement, unique, base, nom, rarete, mods, implicites, texte, build }) => {
-    const r = await ops(build, [{ op: 'equip', slot: emplacement, unique, base, name: nom, rarity: rarete, mods, implicits: implicites, text: texte }]);
+  }, tool(async ({ emplacement, unique, variante, base, nom, rarete, mods, implicites, runes, niveau_objet, qualite, texte, build }) => {
+    const r = await ops(build, [{ op: 'equip', slot: emplacement, unique, variante, base, name: nom, rarity: rarete, mods, implicits: implicites, runes, itemLevel: niveau_objet, quality: qualite, text: texte }]);
     await ui({ action: 'focus', panel: 'items', slot: r.results[0].slot });
-    const it = r.results[0].item;
-    return { emplacement: r.results[0].slot, objet: { nom: it.name, base: it.base, rarete: it.rarity, mods: [...(it.implicitsFr || []), ...(it.explicitsFr || [])] } };
+    const res = r.results[0];
+    const it = res.item;
+    return {
+      emplacement: res.slot,
+      objet: { nom: it.name, base: it.base, rarete: it.rarity, proprietes: it.properties, prerequis: it.requirements, implicites: it.implicitsFr, runes: it.socketedFr, mods: it.explicitsFr },
+      ...(res.warnings?.length ? { avertissements: res.warnings } : {}),
+    };
   }));
 
   server.registerTool('retirer_objet', {

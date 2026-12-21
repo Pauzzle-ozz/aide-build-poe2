@@ -246,6 +246,11 @@ select.input { padding-right: 4px; }
 .tt-body .desc { color: var(--white); }
 .tt-body .hint { color: var(--text-dim); font-size: 12.5px; margin-top: 8px; font-style: italic; }
 .tt-body .en { color: #6d6d6d; font-size: 12.5px; }
+/* objets 1.0 : nom / Palier d'affixe (détails), lignes de runes, lignes fissurées, lignes inconnues */
+.tt-body .affix-info { color: #8c8c8c; font-size: 12px; margin-top: 3px; }
+.tt-body .rune-line { color: #9fb6ff; }
+.tt-body .affix.fractured .line { color: #a29162; }
+.tt-body .unknown-line { color: #b0a58a; font-style: italic; }
 .tt-sep { height: 8px; margin: 5px auto; background-size: 100% 100%; background-repeat: no-repeat; width: 80%; }
 .tt-normal .tt-header > div { color: var(--normal); }
 .tt-magic .tt-header > div { color: var(--magic); }
@@ -888,3 +893,10 @@ body.resizing, body.resizing * { cursor: ew-resize !important; user-select: none
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+/* Équipement 1.0 : Ensembles d'armes, Membres transcendants, éditeur d'objet */
+.set-tabs { gap: 4px; margin-bottom: 6px; align-items: center; }
+.equip-grid.inv.special-grid { grid-template-rows: repeat(2, 50px); margin-top: 6px; }
+.item-editor .affix-edit { border: 1px solid var(--line); background: #0b0907; padding: 6px 8px; margin-top: 4px; }
+.item-editor .affix-text, .gem-picker .affix-text { color: var(--magic); }
+.affix-range { width: 100%; margin: 4px 0 0; accent-color: #8a7a5a; min-height: 24px; }

@@ -2,9 +2,17 @@
 // comme dans le navigateur (version en ligne).
 import { TreeGraph } from './tree-logic.mjs';
 import { norm } from './text.mjs';
+import { indexerObjets10, vueObjets } from './items-model.mjs';
 
-export function indexData({ tree, gems = [], items = { bases: [], uniques: [], classes: {} }, translations = {}, glossary = { entries: {}, forms: {} } }) {
+/**
+ * objets = fichiers d'objets 1.0 { bases, mods, statTexts, socketables, uniques } (data/bases.json…) : index
+ * `data.objets` (modèle d'objet, items-model.mjs) et vue `data.items` au format des anciennes listes (bibliothèque,
+ * glossaire, recherche).
+ */
+export function indexData({ tree, gems = [], objets = null, items = { bases: [], uniques: [], classes: {} }, translations = {}, glossary = { entries: {}, forms: {} } }) {
   const graph = new TreeGraph(tree);
+  const objets10 = objets ? indexerObjets10(objets) : null;
+  if (objets10) items = vueObjets(objets10);
 
   const gemsById = new Map(gems.map((g) => [g.id, g]));
   // à nom égal, une gemme qu'on peut obtenir passe avant une gemme retirée du jeu (obtention « indisponible »)
@@ -40,7 +48,7 @@ export function indexData({ tree, gems = [], items = { bases: [], uniques: [], c
     }
   }
   return {
-    tree, graph, gems, items, translations, glossary,
+    tree, graph, gems, items, translations, glossary, objets: objets10,
     gemsById, gemsBySkillId, gemsByName,
     uniquesById, uniquesByName, basesById, basesByName, nodesByName,
   };

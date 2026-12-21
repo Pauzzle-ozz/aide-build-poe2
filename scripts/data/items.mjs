@@ -50,6 +50,29 @@ const DOMAINES_AFFIXES = [DOMAINES.objet, DOMAINES.flacon, DOMAINES.joyau, DOMAI
 const DOMAINES_CORRUPTION = [DOMAINES.objet, DOMAINES.joyau];
 const DOMAINES_IMPLICITES = [DOMAINES.objet, DOMAINES.flacon, DOMAINES.joyau, DOMAINES.profane, DOMAINES.membre];
 
+/** Libellés de l'infobulle d'objet (table ClientStrings) : clé de data/bases.json → Id du jeu. */
+const TEXTES_INFOBULLE = {
+  classe: 'ItemDisplayStringClass', rarete: 'ItemDisplayStringRarity', normal: 'ItemDisplayStringNormal',
+  magic: 'ItemDisplayStringMagic', rare: 'ItemDisplayStringRare', unique: 'ItemDisplayStringUnique',
+  qualite: 'Quality', niveauObjet: 'ItemDisplayStringItemLevel', chasses: 'ItemDisplayStringSockets',
+  prerequis: 'ItemRequirementsLabel', niveau: 'Level', for: 'SupportGemCountShortStrength',
+  dex: 'SupportGemCountShortDexterity', int: 'SupportGemCountShortIntelligence',
+  physique: 'ItemDisplayWeaponPhysicalDamage', elementaire: 'ItemDisplayWeaponElementalDamage',
+  chaos: 'ItemDisplayWeaponChaosDamage', feu: 'ItemDisplayWeaponFireDamage', froid: 'ItemDisplayWeaponColdDamage',
+  foudre: 'ItemDisplayWeaponLightningDamage', critique: 'ItemDisplayWeaponCriticalStrikeChance',
+  attaquesParSeconde: 'ItemDisplayWeaponAttacksPerSecond', rechargement: 'ItemDisplayWeaponReloadTime',
+  allonge: 'ItemDisplayWeaponRange', blocage: 'ItemDisplayShieldBlockChance', armure: 'ItemDisplayArmourArmour',
+  evasion: 'ItemDisplayArmourEvasionRating', bouclierEnergie: 'ItemDisplayArmourEnergyShield',
+  sauvegarde: 'ItemDisplayArmourWard', vieSur: 'ItemDisplayFlaskLifeRecoveryNSeconds',
+  manaSur: 'ItemDisplayFlaskManaRecoveryNSeconds', dure: 'ItemDisplayFlaskBuffDurationNSeconds',
+  consomme: 'ItemDisplayChargesConsumptionOnUseNCharges', charges: 'ItemDisplayChargesCurrentOfMaxN',
+  corrompu: 'ItemPopupCorrupted', reflete: 'ItemPopupMirrored', sanctifie: 'ItemPopupSanctified',
+  nonIdentifie: 'ItemPopupUnidentified', objetFissure: 'ItemPopupFracturedItem',
+  modImplicite: 'ModDescriptionLineImplicit', modPrefixe: 'ModDescriptionLinePrefix',
+  modSuffixe: 'ModDescriptionLineSuffix', modUnique: 'ModDescriptionLineUnique',
+  modProfane: 'ModDescriptionLineDesecrated', modFissure: 'ModDescriptionLineFractured',
+};
+
 const nettoyer = (s) => retirerBalises(retirerMarquage(String(s ?? '').replace(/\r/g, ''))).replace(/\s+/g, ' ').trim();
 const iconUrl = (dds) => (dds ? CDN + dds.replace(/\.dds$/i, '.webp') : null);
 const arrondi2 = (x) => Math.round(x * 100) / 100;
@@ -536,6 +559,11 @@ export function buildItems({ gems = [] } = {}) {
       suffixe: chaine('MagicNameSuffix', fr),
       prefixeSuffixe: chaine('MagicNamePrefixSuffix', fr),
       rare2: chaine('RareNameFormat2Words', fr),
+      // libellés de l'infobulle et du texte copié en jeu (Ctrl+C), sans les liens du glossaire
+      textes: {
+        ...Object.fromEntries(Object.entries(TEXTES_INFOBULLE).map(([cle, id]) => [cle, nettoyer(chaine(id, fr))])),
+        palier: (nettoyer(chaine('AdvancedCraftingTierPrefixPopupTitle', fr)).match(/\((\S+) ?: ?\{1\}\)/) || [])[1] || null,
+      },
     }]),
   );
 

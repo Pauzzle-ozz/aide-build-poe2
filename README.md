@@ -38,9 +38,9 @@ http://localhost:4747.
 
 > ⚠ **Passage à la 1.0 en cours** (branche `passage-1.0`, voir [docs/plan-1.0/](docs/plan-1.0/SESSIONS.md)) : ne
 > lancez **ni** `npm run data` **ni** `npm run setup -- --update`. Cette ancienne chaîne vise encore la 0.5 et
-> réécrirait `data/tree.json`, `gems.json`, `items.json`… avec un mélange 0.5 / 1.0 (`npm run data` refuse
+> réécrirait `data/tree.json`, `gems.json`… avec un mélange 0.5 / 1.0 (`npm run data` refuse
 > désormais de se lancer). Elle est remplacée, étape par étape, par `npm run donnees`, qui lit l'export ci-dessous
-> (arbre, gemmes et données des objets 1.0 ; l'interface des objets lit encore `data/items.json` 0.5).
+> (arbre, gemmes et objets 1.0 : `bases.json`, `mods.json`, `stat-texts.json`, `socketables.json`, `uniques.json`).
 
 ### Mettre à jour les données du jeu après un patch
 
@@ -143,14 +143,16 @@ Exemples : « Crée-moi un Titan orienté Fracas niveau 70 et explique la progre
 ```
 scripts/            génération des données (PoB + poe2db + API d'échange FR) et des images
   extract-assets.mjs  textures DDS du jeu -> atlas WebP (web/public/assets)
-  build-data.mjs      data/tree.json, gems.json, items.json, translations.json (chaîne 0.5)
+  build-data.mjs      ancienne chaîne 0.5 (désactivée) : tree.json, gems.json, items.json, translations.json
   jeu.mjs             npm run jeu : export des fichiers du jeu installé -> sources/jeu-<version>/
   donnees.mjs         npm run donnees [-- arbre|gemmes|objets] : data/ 1.0 depuis l'export du jeu + PoB
                       (data/tree.mjs, gems.mjs, items.mjs + uniques.mjs)
   data/jeu/           lecture du jeu (index Steam, tables, descriptions de stats .csd, filtres) et de son export
 src/core/           logique partagée navigateur / serveur : arbre, stats, modèle de build, opérations,
                     stockage des builds (build-store), routes de l'API (build-routes, search-routes),
-                    conversion PoB, glossaire, texte des statistiques du jeu (stat-format)
+                    conversion PoB, glossaire, texte des statistiques du jeu (stat-format) ; objets 1.0 :
+                    items-logic (affixes, Paliers), items-model (objet en structure, infobulle, emplacements),
+                    items-copie (lecture d'un objet copié en jeu ou depuis PoB)
 test/               npm test (node --test) ; les tests qui demandent le jeu ou son export sont sautés sans eux
 src/server/         serveur local : Express, WebSocket temps réel, fichiers builds/*.json
 src/mcp/            outils MCP pour Claude (tools.mjs, guide.mjs = skill expert, partagés) ; server.mjs = serveur MCP local (stdio)

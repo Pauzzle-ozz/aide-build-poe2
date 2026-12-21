@@ -96,10 +96,11 @@ const ITEM_CLASS_ALIAS = { Quarterstaff: 'Warstaff', Shield: 'TowerShield', Trap
  */
 export function equippedWeaponClasses(build, basesByName) {
   const out = [];
-  for (const slot of ['Weapon 1', 'Weapon 2', 'Weapon 1 Swap', 'Weapon 2 Swap']) {
+  for (const slot of ['Weapon 1', 'Weapon 2', 'Weapon 1 Swap', 'Weapon 2 Swap', 'Weapon 1 Set 3', 'Weapon 2 Set 3']) {
     const it = build?.items?.[slot];
     if (!it) continue;
-    let cls = it.itemClass || null;
+    // objet 1.0 : classe du jeu enregistrée avec l'objet
+    let cls = it.classe || it.itemClass || null;
     if (!cls && basesByName) {
       for (const n of [it.baseEn, it.base]) {
         const b = n && basesByName.get(norm(n));

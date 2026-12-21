@@ -6,6 +6,8 @@ import { translateLines } from './items-text.mjs';
 import { checkSkills, equippedWeaponClasses } from './gems-logic.mjs';
 import { norm, matchScore } from './text.mjs';
 import { itemFromText } from './pob.mjs';
+import { creerObjet, trouverBase, trouverUnique, emplacementsBase, emplacementDeBase } from './items-model.mjs';
+import { lireTexteObjet, modsDepuisLignes } from './items-copie.mjs';
 
 const ATTR_ALIASES = {
   strength: 'Strength', force: 'Strength', str: 'Strength', for: 'Strength',
@@ -20,13 +22,20 @@ const SLOT_ALIASES = {
   gants: 'Gloves', gloves: 'Gloves', bottes: 'Boots', boots: 'Boots', amulette: 'Amulet', amulet: 'Amulet',
   'anneau gauche': 'Ring 1', anneau: 'Ring 1', bague: 'Ring 1', 'bague gauche': 'Ring 1', 'bague 1': 'Ring 1', 'bague droite': 'Ring 2', 'bague 2': 'Ring 2', 'anneau 1': 'Ring 1', ring: 'Ring 1', 'anneau droit': 'Ring 2', 'anneau 2': 'Ring 2',
   ceinture: 'Belt', belt: 'Belt', 'flacon de vie': 'Flask 1', 'flacon 1': 'Flask 1', 'flacon de mana': 'Flask 2', 'flacon 2': 'Flask 2',
-  'charme 1': 'Charm 1', charme: 'Charm 1', 'charme 2': 'Charm 2', 'charme 3': 'Charm 3',
+  'charme 1': 'Charm 1', charme: 'Charm 1', 'charme 2': 'Charm 2', 'charme 3': 'Charm 3', 'charme 4': 'Charm 4', 'charme 5': 'Charm 5', 'charme 6': 'Charm 6',
+  'bague 3': 'Ring 3', 'anneau 3': 'Ring 3', 'troisieme bague': 'Ring 3',
+  'arme principale 2': 'Weapon 1 Swap', 'main secondaire 2': 'Weapon 2 Swap', 'arme principale 3': 'Weapon 1 Set 3', 'main secondaire 3': 'Weapon 2 Set 3',
+  'arme principale ensemble 2': 'Weapon 1 Swap', 'main secondaire ensemble 2': 'Weapon 2 Swap',
+  'arme principale ensemble 3': 'Weapon 1 Set 3', 'main secondaire ensemble 3': 'Weapon 2 Set 3',
+  'piece de prospero': "Prospero's Coin 1", 'piece de prospero 1': "Prospero's Coin 1", 'piece de prospero 2': "Prospero's Coin 2",
+  'bras transcendant': 'Arm 1', 'jambe transcendante': 'Leg 1',
 };
 
 export function resolveSlot(slot) {
   if (!slot) throw new Error('Emplacement manquant');
   if (SLOT_IDS.includes(slot)) return slot;
-  const n = norm(slot);
+  // « Arme principale (Ensemble d'armes II) » → « arme principale ensemble 2 »
+  const n = norm(slot).replace(/[()]/g, ' ').replace(/ensemble d'armes/g, 'ensemble').replace(/\biii\b/g, '3').replace(/\bii\b/g, '2').replace(/\bi\b/g, '1').replace(/\s+/g, ' ').trim();
   const hit = SLOT_IDS.find((s) => norm(s) === n) || SLOT_ALIASES[n] || SLOT_IDS.find((s) => norm(SLOT_LABEL[s]) === n);
   if (!hit) throw new Error(`Emplacement inconnu « ${slot} ». Valides : ${SLOT_IDS.map((s) => `${s} (${SLOT_LABEL[s]})`).join(', ')}`);
   return hit;
@@ -290,9 +299,11 @@ export function applyOp(data, build, op) {
     }
     case 'equip': {
       const slot = resolveSlot(op.slot);
-      build.items[slot] = makeItem(data, op);
+      const warnings = [];
+      build.items[slot] = makeItem(data, op, { slot, warnings });
       result.item = build.items[slot];
       result.slot = slot;
+      if (warnings.length) result.warnings = warnings;
       break;
     }
     case 'unequip': {
@@ -329,8 +340,72 @@ function resolveAllocated(data, build, ref) {
   return n;
 }
 
-/** Crée un objet à partir d'un unique, d'une base + mods, ou d'un texte d'objet */
-export function makeItem(data, op) {
+/**
+ * Crée un objet 1.0 (en structure) : objet déjà construit (op.item, éditeur d'objets), texte copié en jeu ou de
+ * Path of Building (op.text), unique (op.unique, par nom ou identifiant), ou base + affixes (op.base, op.mods :
+ * identifiants de mods du jeu, { id, valeurs } ou lignes de texte FR / EN). Vérifie que l'objet va dans l'emplacement.
+ */
+export function makeItem(data, op, { slot = null, warnings = [] } = {}) {
+  const o = data.objets;
+  if (!o) return makeItemAncien(data, op);
+  let item;
+  if (op.item) item = creerObjet(o, op.item);
+  else if (op.text) {
+    const r = lireTexteObjet(o, op.text, { variante: op.variante });
+    item = r.objet;
+    warnings.push(...r.avertissements);
+    if (r.inconnues.length) warnings.push(`Lignes non reconnues (gardées telles quelles) : ${r.inconnues.join(' | ')}`);
+  } else if (op.unique) {
+    const u = trouverUnique(o, op.unique) || bestNamed(o.uniquesListe, op.unique, 'Unique inconnu');
+    item = creerObjet(o, { uniqueId: u.id, variante: op.variante });
+  } else {
+    const base = trouverBase(o, op.base) || (op.base ? bestNamed(o.basesListe.filter((b) => !b.cachee), op.base, "Objet de base inconnu") : null);
+    if (!base) throw new Error("Indiquez un unique, une base ou un texte d'objet.");
+    const lignes = (liste, section) => {
+      const ids = [];
+      const textes = [];
+      for (const m of liste || []) {
+        if (m && typeof m === 'object') ids.push({ id: m.id, valeurs: m.valeurs ?? m.values });
+        else if (o.mods.has(m)) ids.push({ id: m });
+        else textes.push(String(m));
+      }
+      const r = textes.length ? modsDepuisLignes(o, base, textes, { section }) : { mods: [], inconnues: [] };
+      if (r.inconnues.length) warnings.push(`Modificateurs non reconnus (gardés tels quels) : ${r.inconnues.join(' | ')}`);
+      return { mods: [...ids, ...r.mods], inconnues: r.inconnues };
+    };
+    const mods = lignes(op.mods || op.explicits, 'mod');
+    const implicites = op.implicits ? lignes(op.implicits, 'implicite') : null;
+    item = creerObjet(o, {
+      baseId: base.id,
+      rarity: op.rarity,
+      nom: op.name,
+      niveauObjet: op.itemLevel ?? op.niveauObjet,
+      qualite: op.quality ?? op.qualite,
+      implicites: implicites ? implicites.mods : undefined,
+      mods: mods.mods,
+      runes: (op.runes || []).map((r) => o.augmentations.get(r)?.id || o.augParNom.get(norm(r))?.id).filter(Boolean),
+      inconnues: [...mods.inconnues, ...(implicites?.inconnues || [])],
+      corrompu: op.corrupted,
+    });
+  }
+  if (slot) {
+    const base = o.bases.get(item.baseId);
+    const ok = emplacementsBase(o, base);
+    if (!ok.includes(slot) && !ok.map(emplacementDeBase).includes(emplacementDeBase(slot))) {
+      throw new Error(`« ${item.name} » (${item.classFr}) ne va pas dans l'emplacement « ${SLOT_LABEL[slot] || slot} ». Emplacements possibles : ${ok.map((s) => SLOT_LABEL[s] || s).join(', ') || 'aucun'}.`);
+    }
+  }
+  return item;
+}
+
+function bestNamed(list, q, err) {
+  const s = list.map((x) => [matchScore(q, x.nom.fr, x.nom.en), x]).filter(([v]) => v > 0).sort((a, b) => b[0] - a[0]);
+  if (!s.length) throw new Error(`${err} : ${q}`);
+  return s[0][1];
+}
+
+/** Ancien modèle (lignes de texte) : seulement sans les données d'objets 1.0. */
+function makeItemAncien(data, op) {
   if (op.text) return itemFromText(op.text, data);
   if (op.unique) {
     const u = data.uniquesById.get(op.unique) || data.uniquesByName.get(norm(op.unique)) || bestUnique(data, op.unique);

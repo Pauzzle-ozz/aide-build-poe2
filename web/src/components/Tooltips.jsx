@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { RARITY_FR } from '@core/build-model.mjs';
+import { decrireObjet } from '@core/items-model.mjs';
 import { useTerms, Lk } from './Terms.jsx';
 import { useLang, englishItem } from '../lang.jsx';
 import { CardChrome, cardRootProps } from './HoverCard.jsx';
@@ -200,10 +201,13 @@ const RARITY_HEADER = { NORMAL: 'white', MAGIC: 'magic', RARE: 'rare', UNIQUE: '
  * buildItem : objet équipé dans un build (ses textes anglais sont retrouvés via l'unique / la base d'origine).
  * Les objets venant directement des données (bibliothèque, choix d'un objet) sont déjà dans la bonne langue.
  */
-export function ItemTooltip({ item: raw, x, y, floating = true, showEn = false, card, buildItem = false }) {
+export function ItemTooltip({ item: raw, x, y, floating = true, showEn = false, card, buildItem = false, details = false }) {
   const [ref, pos] = useFloating(x || 0, y || 0, card);
-  const { lang, view, L } = useLang();
+  const { lang, view, raw: data, L } = useLang();
   if (!raw) return null;
+  // objet 1.0 (structure) : textes refaits depuis les données du jeu, dans la langue choisie
+  const d10 = raw.v === 2 && data?.objets ? decrireObjet(data.objets, raw, lang) : null;
+  if (d10) return <ItemTooltip10 d={d10} item={raw} setRef={ref} pos={pos} floating={floating} card={card} showEn={showEn} details={details} L={L} />;
   const item = buildItem && lang === 'en' ? englishItem(raw, view) : raw;
   const rarity = item.rarity || 'NORMAL';
   const double = rarity === 'RARE' || rarity === 'UNIQUE';
@@ -247,6 +251,101 @@ export function ItemTooltip({ item: raw, x, y, floating = true, showEn = false, 
         {item.corrupted && <div style={{ color: '#d20000', marginTop: 4 }}>{L.corrupted}</div>}
         {showEn && item.nameEn && item.nameEn !== item.name && <div className="en" style={{ marginTop: 6 }}>{L.otherName} : {item.nameEn}</div>}
         {(item.unofficial || item.unofficialName) && <div className="unofficial">Traduction non officielle (pas encore traduite dans le jeu)</div>}
+        {!floating ? null : <div className="hint">{RARITY_FR[rarity]}</div>}
+      </div>
+    </Frame>
+  );
+}
+
+/** Infobulle d'un objet 1.0 (decrireObjet) : même ordre que le jeu ; details = nom, Palier et étiquettes des affixes */
+function ItemTooltip10({ d, item, setRef, pos, floating, card, showEn, details, L }) {
+  const rarity = d.rarete || 'NORMAL';
+  const double = rarity === 'RARE' || rarity === 'UNIQUE';
+  const kind = RARITY_HEADER[rarity];
+  const T = d.textes;
+  const info = (a) => {
+    if (!details || !a.genre || (a.genre !== 'prefixe' && a.genre !== 'suffixe')) return null;
+    const modele = a.genre === 'prefixe' ? T.modPrefixe : T.modSuffixe;
+    const nom = modele.replace('{0}', a.nom || '?');
+    const pal = a.palier ? ` (${T.palier} : ${a.palier}${a.paliers ? ` / ${a.paliers}` : ''})` : '';
+    const etq = a.etiquettes?.length ? ` — ${a.etiquettes.join(', ')}` : '';
+    return <div className="affix-info">{a.profane ? T.modProfane.replace('{0}', nom) : a.fracture ? T.modFissure.replace('{0}', nom) : nom}{pal}{etq}</div>;
+  };
+  const props = d.proprietes || [];
+  return (
+    <Frame floating={floating} card={card} setRef={setRef} pos={pos} className={`tt-${RARITY_CLASS[rarity]}`}>
+      <Header prefix={`itemsheader${kind}`} double={double}>
+        {double ? (
+          <>
+            <span>{d.nom}</span>
+            <span>{d.base}</span>
+          </>
+        ) : (
+          <span>{d.nom || d.base}</span>
+        )}
+      </Header>
+      <div className="tt-body">
+        {d.classe && <div className="prop"><Lk>{d.classe}</Lk></div>}
+        {props.map((p, i) => (
+          <div key={i} className="prop">
+            {p.libelle ? (
+              <>
+                <Lk>{p.libelle}</Lk>: <b>{p.valeur}</b>
+              </>
+            ) : (
+              <Lk>{p.texte}</Lk>
+            )}
+          </div>
+        ))}
+        {d.prerequis && (
+          <>
+            <Sep kind={kind} />
+            <div className="req">{T.prerequis} <Lk>{d.prerequis}</Lk></div>
+          </>
+        )}
+        {(d.niveauObjet || d.chasses > 0) && <Sep kind={kind} />}
+        {d.niveauObjet ? <div className="prop">{T.niveauObjet}: <b>{d.niveauObjet}</b></div> : null}
+        {d.chasses > 0 && (
+          <div className="prop">
+            {T.chasses}: <b>{d.chasses}</b>
+            {d.runesConnues.length ? <span className="en"> — {d.runesConnues.map((r) => r.nom).join(', ')}</span> : null}
+          </div>
+        )}
+        {d.runes.length > 0 && <Sep kind={kind} />}
+        {d.runes.map((m, i) => (
+          <div key={i} className="line rune-line"><Lk>{m}</Lk></div>
+        ))}
+        {d.implicites.length > 0 && <Sep kind={kind} />}
+        {d.implicites.map((a, i) =>
+          a.lignes.map((m, j) => (
+            <div key={`${i}-${j}`} className="line">
+              {details && j === 0 && <div className="affix-info">{T.modImplicite}</div>}
+              <Lk>{m}</Lk>
+            </div>
+          )),
+        )}
+        {d.affixes.length > 0 && <Sep kind={kind} />}
+        {d.affixes.map((a, i) => (
+          <div key={i} className={`affix${a.fracture ? ' fractured' : ''}${a.profane ? ' desecrated' : ''}`}>
+            {info(a)}
+            {a.lignes.map((m, j) => (
+              <div key={j} className="line"><Lk>{m}</Lk></div>
+            ))}
+          </div>
+        ))}
+        {d.inconnues.length > 0 && (
+          <>
+            {d.inconnues.map((m, i) => (
+              <div key={i} className="line unknown-line">{m}</div>
+            ))}
+            <div className="unofficial">Lignes non reconnues : gardées telles quelles, sans effet dans les calculs</div>
+          </>
+        )}
+        {d.etats.map((e, i) => (
+          <div key={i} style={{ color: '#d20000', marginTop: 4 }}>{e}</div>
+        ))}
+        {showEn && item.nameEn && item.nameEn !== item.name && <div className="en" style={{ marginTop: 6 }}>{L.otherName} : {item.nameEn}</div>}
+        {(d.baseFrManquant || d.nomFrManquant) && <div className="unofficial">Traduction non officielle (pas encore traduite dans le jeu)</div>}
         {!floating ? null : <div className="hint">{RARITY_FR[rarity]}</div>}
       </div>
     </Frame>

@@ -2,6 +2,9 @@
 import { aggregateLines, computeAttributes } from './stats.mjs';
 import { checkSkills, equippedWeaponClasses, supportRequirements } from './gems-logic.mjs';
 
+// Emplacements d'équipement (identifiants de Path of Building). « debloque » : emplacement qui n'existe qu'avec un
+// passif (Bague 3, Ensemble d'armes III, Pièces de Prospéro) ou des emplacements de Charme en plus (Charmes 4 à 6) ;
+// « special » : Membres transcendants, affichés à la demande.
 export const SLOTS = [
   { id: 'Weapon 1', label: 'Arme principale' },
   { id: 'Weapon 2', label: 'Main secondaire' },
@@ -12,17 +15,69 @@ export const SLOTS = [
   { id: 'Amulet', label: 'Amulette' },
   { id: 'Ring 1', label: 'Bague gauche' },
   { id: 'Ring 2', label: 'Bague droite' },
+  { id: 'Ring 3', label: 'Bague 3', debloque: 'bague3' },
   { id: 'Belt', label: 'Ceinture' },
-  { id: 'Flask 1', label: 'Flacon de vie' },
-  { id: 'Flask 2', label: 'Flacon de mana' },
+  { id: 'Flask 1', label: 'Flacon de Vie' },
+  { id: 'Flask 2', label: 'Flacon de Mana' },
   { id: 'Charm 1', label: 'Charme 1' },
   { id: 'Charm 2', label: 'Charme 2' },
   { id: 'Charm 3', label: 'Charme 3' },
-  { id: 'Weapon 1 Swap', label: 'Arme principale (set 2)' },
-  { id: 'Weapon 2 Swap', label: 'Main secondaire (set 2)' },
+  { id: 'Charm 4', label: 'Charme 4', debloque: 'charmes' },
+  { id: 'Charm 5', label: 'Charme 5', debloque: 'charmes' },
+  { id: 'Charm 6', label: 'Charme 6', debloque: 'charmes' },
+  { id: 'Weapon 1 Swap', label: "Arme principale (Ensemble d'armes II)" },
+  { id: 'Weapon 2 Swap', label: "Main secondaire (Ensemble d'armes II)" },
+  { id: 'Weapon 1 Set 3', label: "Arme principale (Ensemble d'armes III)", debloque: 'ensemble3' },
+  { id: 'Weapon 2 Set 3', label: "Main secondaire (Ensemble d'armes III)", debloque: 'ensemble3' },
+  { id: 'Arm 1', label: 'Bras transcendant 1', special: true },
+  { id: 'Arm 2', label: 'Bras transcendant 2', special: true },
+  { id: 'Leg 1', label: 'Jambe transcendante 1', special: true },
+  { id: 'Leg 2', label: 'Jambe transcendante 2', special: true },
+  { id: "Prospero's Coin 1", label: 'Pièce de Prospéro 1', debloque: 'pieces' },
+  { id: "Prospero's Coin 2", label: 'Pièce de Prospéro 2', debloque: 'pieces' },
 ];
 export const SLOT_IDS = SLOTS.map((s) => s.id);
 export const SLOT_LABEL = Object.fromEntries(SLOTS.map((s) => [s.id, s.label]));
+export const SLOT_BY_ID = Object.fromEntries(SLOTS.map((s) => [s.id, s]));
+export const WEAPON_SLOTS = ['Weapon 1', 'Weapon 2', 'Weapon 1 Swap', 'Weapon 2 Swap', 'Weapon 1 Set 3', 'Weapon 2 Set 3'];
+export const MAX_CHARMS = 6;
+
+/**
+ * Emplacements débloqués par l'arbre et l'équipement (textes anglais du jeu, comme Path of Building) :
+ * « +1 Ring Slot » (Ritualiste), « Gain an additional Weapon Set » (Maître d'armes), « You can equip up to 2
+ * Prospero's Coins » (Assassin), « +N Charm Slot(s) » / « Has N Charm Slot(s) » (passifs, ceintures ; 6 au plus).
+ */
+export function unlockedSlots(build, graph) {
+  const lines = [];
+  for (const id of build.tree?.nodes || []) {
+    const n = graph?.node(id);
+    if (n) lines.push(...(graph.nodeStats(n, build, 'en') || []));
+  }
+  for (const it of Object.values(build.items || {})) lines.push(...itemLines(it, 'en'));
+  let charmSlots = 0;
+  for (const l of lines) {
+    // « Has 2 Charm Slots », « +1 Charm Slot » ; unique sans valeur choisie : « Has (1-2) Charm Slot » → le haut
+    const m = /^(?:has )?\+?(?:\((\d+)-(\d+)\)|(\d+)) charm slots?$/i.exec(String(l).trim());
+    if (m) charmSlots += Number(m[2] ?? m[3]);
+  }
+  return {
+    bague3: lines.some((l) => /^\+1 Ring Slot$/i.test(String(l).trim())),
+    ensemble3: graph ? graph.weaponSetCount(build) >= 3 : false,
+    pieces: lines.some((l) => /you can equip up to 2 prospero's coins/i.test(String(l))),
+    charmes: Math.min(MAX_CHARMS, 3 + charmSlots),
+  };
+}
+
+/** L'emplacement est-il disponible pour ce build (ou déjà occupé) ? special = Membres transcendants affichés. */
+export function slotShown(slot, build, unlocked, { special = false } = {}) {
+  const s = SLOT_BY_ID[slot];
+  if (!s) return false;
+  if (build.items?.[slot]) return true;
+  if (s.special) return special;
+  if (!s.debloque) return true;
+  if (s.debloque === 'charmes') return Number(slot.slice(-1)) <= unlocked.charmes;
+  return !!unlocked[s.debloque];
+}
 
 export const RARITY_FR = { NORMAL: 'Normal', MAGIC: 'Magique', RARE: 'Rare', UNIQUE: 'Unique' };
 
@@ -71,7 +126,7 @@ export function normalizeBuild(b) {
 export function itemLines(item, lang = 'fr') {
   if (!item) return [];
   const pick = (fr, en) => (lang === 'fr' ? fr || en : en || fr) || [];
-  return [...pick(item.implicitsFr, item.implicits), ...pick(item.explicitsFr, item.explicits)];
+  return [...pick(item.implicitsFr, item.implicits), ...pick(item.socketedFr, item.socketed), ...pick(item.explicitsFr, item.explicits)];
 }
 
 /**
@@ -126,7 +181,7 @@ export function summarizeBuild(build, ctx) {
     const label = it.name || it.base || slot;
     for (const l of itemLines(it, lang)) itemLinesAll.push({ text: l, source: label });
     for (const l of itemLines(it, 'en')) itemLinesEn.push(l);
-    items.push({ slot, slotLabel: SLOT_LABEL[slot], rarity: it.rarity, name: it.name, base: it.base, mods: itemLines(it, lang) });
+    items.push({ slot, slotLabel: SLOT_LABEL[slot], rarity: it.rarity, name: lang === 'fr' ? it.name : it.nameEn || it.name, base: lang === 'fr' ? it.base : it.baseEn || it.base, mods: itemLines(it, lang) });
   }
 
   const attributes = cls ? computeAttributes(cls.base, [...passiveLinesEn, ...itemLinesEn]) : null;

@@ -38,9 +38,9 @@ for (const c of tree.classes) {
   for (const a of c.ascendancies || []) { add(a.name, 'ascendance'); add(a.nameEn, 'ascendance'); }
 }
 for (const g of read('gems.json')) { add(g.name, `gemme ${g.kind}`); add(g.nameEn, `gemme ${g.kind}`); }
-const items = read('items.json');
-for (const u of items.uniques) { add(u.name, 'unique'); add(u.nameEn, 'unique'); }
-for (const b of items.bases) { add(b.name, 'base'); add(b.nameEn, 'base'); }
+// objets 1.0 (fichiers du jeu) : uniques.json et bases.json, noms { fr, en }
+for (const u of read('uniques.json').uniques) { add(u.nom.fr, 'unique'); add(u.nom.en, 'unique'); }
+for (const b of read('bases.json').bases) if (!b.cachee) { add(b.nom.fr, 'base'); add(b.nom.en, 'base'); }
 
 const text = fs.readFileSync(file, 'utf8');
 // Candidats : noms entre « », noms en **gras** (sauf intitulés suivis de « : »), et noms anglais entre

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { TreeGraph } from '@core/tree-logic.mjs';
 import { norm } from '@core/text.mjs';
+import { indexerObjets10, vueObjets } from '@core/items-model.mjs';
 import { api, get, post, connectWs, WEB } from './api.js';
 import TreeView from './components/TreeView.jsx';
 import TopBar from './components/TopBar.jsx';
@@ -93,16 +94,23 @@ export default function App() {
   useEffect(() => {
     (async () => {
       try {
-        const [tree, gems, items, sprites, state, list, glossary] = await Promise.all([
+        const [tree, gems, bases, mods, statTexts, socketables, uniques, sprites, state, list, glossary] = await Promise.all([
           get('/data/tree.json'),
           get('/data/gems.json'),
-          get('/data/items.json'),
+          get('/data/bases.json'),
+          get('/data/mods.json'),
+          get('/data/stat-texts.json'),
+          get('/data/socketables.json'),
+          get('/data/uniques.json'),
           get('/assets/sprites.json'),
           get('/api/state'),
           get('/api/builds'),
           get('/data/glossary.json').catch(() => ({ entries: {}, forms: {} })),
         ]);
         const graph = new TreeGraph(tree);
+        // objets 1.0 : index (modèle d'objet, infobulles, éditeur) et listes au format de la bibliothèque
+        const objets = indexerObjets10({ bases, mods, statTexts, socketables, uniques });
+        const items = vueObjets(objets);
         const gemsById = new Map(gems.map((g) => [g.id, g]));
         // bases par nom (FR et EN) : classe de l'arme équipée, pour les gemmes qui exigent une arme
         const basesByName = new Map();
@@ -110,7 +118,7 @@ export default function App() {
           basesByName.set(norm(b.name), b);
           if (b.nameEn) basesByName.set(norm(b.nameEn), b);
         }
-        setRaw({ tree, graph, gems, gemsById, basesByName, items, sprites, glossary });
+        setRaw({ tree, graph, gems, gemsById, basesByName, items, objets, sprites, glossary });
         setBuilds(list);
         setBuild(await get(`/api/builds/${state.activeBuildId}`));
         if (state.web) setMessages(webNotices(state));

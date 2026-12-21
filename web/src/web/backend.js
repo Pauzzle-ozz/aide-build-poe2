@@ -156,8 +156,9 @@ export async function subscribe(fn) {
 let ready = null;
 function init() {
   ready ??= (async () => {
-    const [tree, gems, items, translations, glossaryData] = await Promise.all(['tree', 'gems', 'items', 'translations', 'glossary'].map((n) => fetchJson(`/data/${n}.json`)));
-    const data = indexData({ tree, gems, items, translations, glossary: glossaryData });
+    const noms = ['tree', 'gems', 'bases', 'mods', 'stat-texts', 'socketables', 'uniques', 'translations', 'glossary'];
+    const [tree, gems, bases, mods, statTexts, socketables, uniques, translations, glossaryData] = await Promise.all(noms.map((n) => fetchJson(`/data/${n}.json`)));
+    const data = indexData({ tree, gems, objets: { bases, mods, statTexts, socketables, uniques }, translations, glossary: glossaryData });
     const glossary = makeGlossary(data);
     const disk = browserDisk();
     const firstVisit = !disk.has('_etat');

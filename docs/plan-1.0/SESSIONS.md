@@ -1,6 +1,6 @@
 # Sessions de travail — passage à la 1.0
 
-> ▶ **Prochaine session : S6 — Objets 1.0 : modèle et interface** (Acte 2, étape 2.4)
+> ▶ **Prochaine session : S7 — Glossaire, bibliothèque, outils MCP, Path of Building** (Acte 2, étape 2.5)
 >
 > ⚠ À partir de S1, ce fichier n'est tenu à jour que sur la branche **`passage-1.0`** : sur `main`, le ▶ reste sur
 > S1 jusqu'à la fusion (S11). Toujours changer de branche **avant** de lire la suite.
@@ -324,14 +324,59 @@ Plan général et décisions : [PLAN.md](PLAN.md). Recherche : [recherche/](rech
 ### S6 — Objets 1.0 : modèle et interface (2.4)
 - **À lire** : [06-objets.md](recherche/06-objets.md) § 7 et « Ce qu'il faudra changer ».
 - **À faire**
-  - [ ] Objet enregistré **en structure** (base, niveau, rareté, identifiants des affixes et valeurs, runes…), en
+  - [x] Objet enregistré **en structure** (base, niveau, rareté, identifiants des affixes et valeurs, runes…), en
         gardant la lecture de l'ancien format.
-  - [ ] Nouveaux emplacements : Bague 3, Ensemble d'armes III, Charmes 4 à 6, et les autres de 06 § 1.3.
-  - [ ] Réécrire `parseItemText` pour le texte copié du jeu 1.0 (FR + passages en anglais) ; la Scie de ronces
+  - [x] Nouveaux emplacements : Bague 3, Ensemble d'armes III, Charmes 4 à 6, et les autres de 06 § 1.3.
+  - [x] Réécrire `parseItemText` pour le texte copié du jeu 1.0 (FR + passages en anglais) ; la Scie de ronces
         doit être lue entièrement.
-  - [ ] `ItemsPanel.jsx` ; outils MCP `rechercher_objets` et `equiper_objet`.
+  - [x] `ItemsPanel.jsx` ; outils MCP `rechercher_objets` et `equiper_objet`.
 - **Terminé quand** : on peut coller un objet copié en jeu et l'équiper.
 - **Ce que tu vérifies** : copier un objet en jeu (Ctrl+C), le coller dans l'outil, vérifier ses lignes.
+- ✅ **Fait le 21/12/2026**.
+  - **Modèle** (`src/core/items-model.mjs`, sans module Node) : un objet 1.0 est enregistré en structure
+    `{ v: 2, rarity, baseId, uniqueId, variante, nom, niveauObjet, qualite, chasses, implicites, mods: [{ id, valeurs }],
+    runes, statsRunes, corrompu… }` ; ses textes FR et EN sont recalculés depuis les données (`finaliserObjet`).
+    Infobulle (`decrireObjet`) : propriétés locales calculées avec les formules de PoB (dégâts, critique, vitesse,
+    défenses, blocage, flacons, Esprit), prérequis (niveau, attributs avec leur réduction), Paliers, noms d'affixes
+    accordés, étiquettes, runes. Vue au format des listes 0.5 pour la bibliothèque, le glossaire et la recherche.
+    Les objets 0.5 déjà enregistrés (en texte) restent lus et affichés comme avant (conversion en S9, étape 2.6).
+  - **Lecture d'un objet copié** (`src/core/items-copie.mjs`, `lireTexteObjet`, à la place de `parseItemText`
+    pour les objets 1.0) : copie du jeu FR ou EN, simple (Ctrl+C) ou détaillée (Ctrl+Alt+C, noms et Paliers),
+    texte de Path of Building ; retrouve la base, les mods du jeu et leurs valeurs (affichage inversé), les affixes
+    hybrides, les lignes d'uniques de même forme, les runes, les états. La Scie de ronces est lue entièrement
+    (implicite, 6 affixes et leurs valeurs, Paliers, 162-336, runes) ; les lignes non reconnues sont gardées et
+    signalées. Export / import PoB d'un build à objets 1.0 : objets identiques au retour.
+  - **Emplacements** : Bague 3 (« +1 Ring Slot »), Ensemble d'armes III (« Gain an additional Weapon Set »),
+    Charmes 4 à 6 (passifs, ceintures ; 6 au plus), Pièces de Prospéro (Assassin), Membres transcendants (affichés
+    à la demande) : `unlockedSlots` / `slotShown` dans `build-model.mjs` ; noms français acceptés par les outils
+    (« Bague 3 », « charme 5 », « Arme principale (Ensemble d'armes II) »).
+  - **Interface** : `ItemsPanel.jsx` réécrit — onglets d'Ensemble d'armes I / II / III, cases qui apparaissent
+    quand un passif ou un objet les débloque, Membres transcendants ; « Coller depuis le jeu » avec un aperçu
+    (Paliers, lignes non reconnues) avant d'équiper ; éditeur d'objet rare / magique / normal (base, rareté, nom,
+    niveau d'objet, qualité, affixes possibles regroupés par famille, Palier modifiable, curseur de valeur,
+    châsses et runes) ; bouton « Modifier » sur un objet équipé ; uniques avec choix de la variante. Infobulle 1.0
+    dans la langue choisie (FR / EN). Bibliothèque : classes 1.0 (Duelliste → Épées, Ombre → Dagues et Pièges,
+    Pavois, Bâtons de combat), titres au pluriel officiel. Vérifié sur ordinateur et sur téléphone (tactile).
+  - **Outils MCP** : `rechercher_objets` (uniques, bases, affixes possibles sur une base avec Palier et niveau,
+    Augmentations avec leur effet sur la base) ; `equiper_objet` (unique + variante, base + affixes en identifiants
+    ou en lignes FR / EN, runes, niveau d'objet, qualité, texte copié) ; refus si l'objet ne va pas dans
+    l'emplacement.
+  - **Données** : `data/items.json` (0.5) retiré, l'application lit `bases.json`, `mods.json`, `stat-texts.json`,
+    `socketables.json` et `uniques.json` ; libellés officiels de l'infobulle ajoutés à `bases.json`
+    (`ClientStrings` : « Dégâts Physiques », « Prérequis : », « Préfixe : « {0} » », « Palier »…).
+  - **Tests** : 13 de plus (`test/objets-modele.test.mjs`), `npm test` = 123.
+  **Choix faits** :
+  - Valeurs enregistrées = valeurs brutes du jeu, dans l'ordre des stats du mod (Vol de vie 644 = 6,44 %) ; un
+    affixe sans valeur affiche ses plages.
+  - Runes d'une copie faite en jeu : le texte ne donne que leur effet total (« 34% … (rune) »), gardé tel quel
+    (`statsRunes`) ; les runes sont nommées quand on les choisit dans l'éditeur ou dans un texte PoB.
+  - Propriétés toujours recalculées ; celles du texte copié ne sont gardées que si notre calcul diffère (aucun cas
+    sur la Scie). Prérequis d'attributs **de l'objet** (52 / 37), pas ceux du personnage montrés en jeu (06 § 7.3).
+  - Ceinture unique sans valeur choisie (« Possède (1-2) Emplacement de Charme ») : on compte le haut de la plage.
+  - Lignes sans traduction française dans le jeu (implicite de la Scie) : en anglais, comme le jeu.
+  - Points ouverts : Chakra (Méridiens runiques) et Babiole ne sont pas encore des emplacements ; « effets liés »
+    des runes non comptés ; valeurs d'un unique réglables seulement par collage (pas de curseur) ; Charmes des
+    ceintures selon PoB ou le jeu (voir « Quand tu joues »).
 
 ### S7 — Glossaire, bibliothèque, outils MCP, Path of Building (2.5)
 - **À lire** : [08-donnees-wiki.md](recherche/08-donnees-wiki.md) (glossaire), [02-sources.md](recherche/02-sources.md).

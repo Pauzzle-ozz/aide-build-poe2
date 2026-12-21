@@ -7,17 +7,22 @@ const isSupport = (g) => g.kind === 'support' || g.kind === 'lineage';
 // Palier de gemme -> niveau de personnage requis pour la tailler (tableau officiel des paliers)
 export const TIER_LEVEL = { 0: 1, 1: 1, 2: 3, 3: 6, 4: 10, 5: 14, 6: 18, 7: 22, 8: 26, 9: 31, 10: 36, 11: 41, 12: 46, 13: 52, 14: 58, 15: 64, 16: 66, 17: 72, 18: 78, 19: 84, 20: 90 };
 
-// Armes associées à chaque classe (arme de départ / famille de gemmes du jeu)
+// Armes associées à chaque classe (arme de départ / famille de gemmes du jeu).
+// Les clés sont les classes d'objets du jeu 1.0 (ItemClasses) : Warstaff = Bâton de combat, TowerShield = Pavois…
 export const CLASS_WEAPONS = {
-  Warrior: { weapons: ['One Hand Mace', 'Two Hand Mace'], offhand: ['Shield'] },
-  Monk: { weapons: ['Quarterstaff'], offhand: [] },
+  Warrior: { weapons: ['One Hand Mace', 'Two Hand Mace'], offhand: ['TowerShield'] },
+  Monk: { weapons: ['Warstaff'], offhand: [] },
   Ranger: { weapons: ['Bow'], offhand: ['Quiver'] },
   Mercenary: { weapons: ['Crossbow'], offhand: [] },
   Huntress: { weapons: ['Spear'], offhand: ['Buckler'] },
   Sorceress: { weapons: ['Staff', 'Wand'], offhand: ['Focus'] },
   Witch: { weapons: ['Sceptre', 'Wand'], offhand: ['Focus'] },
   Druid: { weapons: ['Talisman'], offhand: [] },
+  Duelist: { weapons: ['One Hand Sword', 'Two Hand Sword'], offhand: [] },
+  Shadow: { weapons: ['Dagger', 'TrapTool'], offhand: [] },
 };
+// seconde main qui protège : on garde celles de la défense de la classe
+const SHIELDS = new Set(['TowerShield', 'CrestShield', 'Targe', 'Buckler']);
 
 const DEF_BY_ATTR = { str: 'Armour', dex: 'Evasion', int: 'Energy Shield' };
 const DEF_FR = { Armour: 'Armure', Evasion: 'Évasion', 'Energy Shield': 'Bouclier d\'énergie' };
@@ -27,16 +32,17 @@ const ARMOUR_SLOTS = [
   ['Gloves', 'Gants'],
   ['Boots', 'Bottes'],
 ];
-const OFFHAND_FR = { Shield: 'Boucliers', Buckler: 'Targes', Focus: 'Focaliseurs', Quiver: 'Carquois' };
 const COMMON_GROUPS = [
   ['Amulet', 'Amulettes'],
   ['Ring', 'Bagues'],
   ['Belt', 'Ceintures'],
   ['Jewel', 'Joyaux'],
-  ['Life Flask', 'Flacons de Vie'],
-  ['Mana Flask', 'Flacons de Mana'],
-  ['Charm', 'Charmes'],
+  ['LifeFlask', 'Flacons de Vie'],
+  ['ManaFlask', 'Flacons de Mana'],
+  ['UtilityFlask', 'Charmes'],
 ];
+// titre d'un groupe : le pluriel officiel de la classe d'objet (ItemClasses), sinon le nom accordé
+const groupTitle = (it, cls) => it.classPluralFr || plural(it.classFr || cls);
 
 export function mainAttrs(cls) {
   const b = cls.base;
@@ -241,7 +247,6 @@ function itemSections(list, data, classId, { kind }) {
   };
   const classes = classId === 'all' ? [] : [graph.classById[classId]];
   for (const c of classes) {
-    // Duelliste et Ombre (nouvelles en 1.0) : armes à compléter avec les objets 1.0 (S5)
     const cw = CLASS_WEAPONS[c.id] || { weapons: [], offhand: [] };
     const defs = classDefences(c);
     const fits = (it) => {
@@ -252,8 +257,8 @@ function itemSections(list, data, classId, { kind }) {
     };
     out.push({ id: 'class-weapons', depth: 1, title: `Armes de la classe : ${c.name}`, hint: classFamilies(data.gems).get(c.id) ? `famille « ${classFamilies(data.gems).get(c.id).join(' / ')} »` : '', items: [] });
     for (const w of [...cw.weapons, ...cw.offhand]) {
-      const items = take(list.filter((it) => it.itemClass === w && (w !== 'Shield' || fits(it) || !sub(it))));
-      if (items.length) out.push({ id: `cw-${w}`, depth: 2, title: items[0].classFr ? plural(items[0].classFr, w) : w, items });
+      const items = take(list.filter((it) => it.itemClass === w && (!SHIELDS.has(w) || fits(it) || !sub(it))));
+      if (items.length) out.push({ id: `cw-${w}`, depth: 2, title: groupTitle(items[0], w), items });
     }
     const defLabel = defs.map((d) => DEF_FR[d]).join(' / ');
     out.push({ id: 'class-armour', depth: 1, title: `Armures adaptées : ${defLabel}`, hint: `d'après les attributs principaux de la classe (${mainAttrs(c).map((a) => ({ str: 'Force', dex: 'Dextérité', int: 'Intelligence' })[a]).join(', ')})`, items: [] });
@@ -280,12 +285,12 @@ function itemSections(list, data, classId, { kind }) {
     if (!byClass.has(it.itemClass)) byClass.set(it.itemClass, []);
     byClass.get(it.itemClass).push(it);
   }
-  const ARM = new Set(['Helmet', 'Body Armour', 'Gloves', 'Boots', 'Shield', 'Buckler', 'Focus', 'Quiver']);
+  const ARM = new Set(['Helmet', 'Body Armour', 'Gloves', 'Boots', 'TowerShield', 'CrestShield', 'Targe', 'Buckler', 'Focus', 'Quiver']);
   const groups = [...byClass.entries()].sort((a, b) => (ARM.has(a[0]) - ARM.has(b[0])) || a[0].localeCompare(b[0]));
   if (groups.length) {
     out.push({ id: 'others', depth: 1, common: true, title: classId === 'all' ? 'Armes et armures' : 'Autres armes et armures', hint: classId === 'all' ? '' : 'utilisables par tous, mais plutôt faites pour d\'autres classes', items: [] });
     for (const [cls, items] of groups) {
-      out.push({ id: `ot-${cls}`, depth: 2, common: true, title: plural(items[0].classFr || cls, cls), items: items.sort(sortItems) });
+      out.push({ id: `ot-${cls}`, depth: 2, common: true, title: groupTitle(items[0], cls), items: items.sort(sortItems) });
     }
   }
   return out;

@@ -4,6 +4,7 @@
 import { XMLParser } from 'fast-xml-parser';
 import { createBuild, normalizeBuild, SLOT_IDS, newId } from './build-model.mjs';
 import { parseItemText, itemToPobText, translateLines } from './items-text.mjs';
+import { lireTexteObjet } from './items-copie.mjs';
 import { norm } from './text.mjs';
 
 export { pobSourceUrl } from './pob-source.mjs';
@@ -98,8 +99,18 @@ export function pobXmlToBuild(xml, data, { name } = {}) {
   return { build: normalizeBuild(b), warnings };
 }
 
-/** Construit un objet de notre modèle à partir d'un texte (PoB ou jeu) */
+/**
+ * Construit un objet de notre modèle à partir d'un texte (copie du jeu ou Path of Building) : objet 1.0 en
+ * structure quand la base est reconnue, sinon ancien modèle (lignes de texte traduites).
+ */
 export function itemFromText(text, data, opts = {}) {
+  if (data.objets) {
+    try {
+      return lireTexteObjet(data.objets, text, { variante: opts.variant ? Number(opts.variant) : null }).objet;
+    } catch {
+      // base inconnue (objet d'une ancienne version…) : lecture en lignes de texte ci-dessous
+    }
+  }
   const p = parseItemText(text, opts);
   const item = { rarity: p.rarity, nameEn: p.name, baseEn: p.base, implicits: p.implicits, explicits: p.explicits, quality: p.quality, corrupted: p.corrupted };
   const u = p.rarity === 'UNIQUE' ? data.uniquesByName.get(norm(p.name)) : null;

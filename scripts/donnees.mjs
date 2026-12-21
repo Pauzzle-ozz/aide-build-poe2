@@ -3,8 +3,8 @@
 //
 // Remplace pas à pas l'ancienne chaîne 0.5 (`npm run data`, scripts/build-data.mjs) pendant l'Acte 2 :
 // S2 = arbre (data/tree.json) ; S4 = gemmes (data/gems.json, data/gem-levels.json) ; S5 = objets (data/bases.json,
-// data/mods.json, data/stat-texts.json, data/socketables.json, data/uniques.json ; data/items.json reste celui de la
-// 0.5 tant que l'interface ne lit pas les nouveaux fichiers, S6).
+// data/mods.json, data/stat-texts.json, data/socketables.json, data/uniques.json ; l'interface les lit depuis S6,
+// data/items.json 0.5 a été retiré).
 // data/meta.json est réécrit à chaque fois.
 import fs from 'node:fs';
 import path from 'node:path';

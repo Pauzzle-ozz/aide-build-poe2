@@ -1,9 +1,9 @@
 # Plan « Aide Build PoE2 » — passage à la 1.0
 
-> **Prochaine étape : session S6** (étape 2.4, modèle et interface des objets 1.0) — voir le **[plan de sessions](SESSIONS.md)**,
-> qui dit quoi faire à chaque session. Acte 1 terminé le 21/12/2026 ([synthèse](recherche/09-synthese.md)) ; décisions
-> D1, D2, D3 prises ; S1 à S5 (pipeline du jeu, arbre, gemmes, données des objets) faites le 21/12 sur la branche
-> `passage-1.0`.
+> **Prochaine étape : session S7** (étape 2.5, glossaire, bibliothèque, outils MCP, Path of Building) — voir le
+> **[plan de sessions](SESSIONS.md)**, qui dit quoi faire à chaque session. Acte 1 terminé le 21/12/2026
+> ([synthèse](recherche/09-synthese.md)) ; décisions D1, D2, D3 prises ; S1 à S6 (pipeline du jeu, arbre, gemmes,
+> objets) faites le 21/12 sur la branche `passage-1.0`.
 > (À mettre à jour à la fin de chaque session, avec une ligne dans le [journal](#journal-des-sessions).)
 
 **Pour reprendre une session** : suivre [SESSIONS.md](SESSIONS.md) (session marquée ▶ et protocole de début et de
@@ -113,9 +113,9 @@ Détail (fichiers touchés, dépendances, regroupement en sessions) : [synthèse
       Données et règles faites en S2 (21/12/2026 : `npm run donnees`, `data/tree.json` 1.0 avec les textes du jeu,
       `tree-logic` 1.0, `data/meta.json`) ; interface en S3. ✅ S2 + S3, 21/12/2026.
 - [x] **2.3 Gemmes 1.0** : données et règles (`src/core/gems-logic.mjs`).
-- [ ] **2.4 Objets 1.0** : bases, uniques, affixes avec paliers (format prêt pour l'éditeur d'objets de l'Acte 3).
+- [x] **2.4 Objets 1.0** : bases, uniques, affixes avec paliers (format prêt pour l'éditeur d'objets de l'Acte 3).
       Données et règles faites en S5 (21/12/2026 : `npm run donnees -- objets`, `src/core/items-logic.mjs`) ;
-      modèle d'objet, collage d'un objet copié en jeu et interface en S6.
+      modèle d'objet, collage d'un objet copié en jeu et interface en S6. ✅ S5 + S6, 21/12/2026.
 - [ ] **2.5 Le reste** : glossaire, bibliothèque, outils MCP, import/export PoB (format 1.0), skill expert
       (fiches régénérées, études de cas 0.5 revues).
 - [ ] **2.6 Migration des builds 0.5** : correspondance des nœuds, alerte sur ce qui a disparu.
@@ -176,3 +176,4 @@ Détail (fichiers touchés, dépendances, regroupement en sessions) : [synthèse
 | 21/12/2026 | S3 (2.2) | Arbre 1.0 dans l'interface : 10 classes (ordre de la table `Characters`) et 27 ascendances, images 1.0, barre des Ensembles d'armes I / II / III (points, bandeau et couleurs du jeu), récompenses de quête, variantes et nœuds révélés, options par classe, rayons des châsses 1.0 (valeurs et noms du jeu). Opérations et outils MCP : ensemble et variante (`choisir_variante`). Vérifié sur ordinateur et téléphone. 69 tests. Ordre des classes à confirmer en jeu. |
 | 21/12/2026 | S4 (2.3) | Gemmes 1.0 depuis les tables du jeu : `npm run donnees -- gemmes` écrit `data/gems.json` (1 344 gemmes : 777 taillables, 93 Lignages, 94 d'ascendance, 174 d'objet, 30 kalguuriennes, 176 qui ne se taillent plus) et `data/gem-levels.json` ; familles des 10 classes, infobulles FR / EN depuis les `.csd`. Règles : types des Créatures et types ajoutés, arme exigée, Catégorie, Lignage une fois, limite kalguurienne, 5 soutiens, Prérequis de gemme de soutien. Interface et outils MCP à jour, vérifiés sur ordinateur et téléphone. 87 tests. Obtention des kalguuriennes en 1.0 à confirmer. |
 | 21/12/2026 | S5 (2.4, données) | Objets 1.0 depuis les fichiers du jeu : `npm run donnees -- objets` écrit `data/bases.json` (39 classes aux libellés officiels, 1 911 bases dont 1 609 proposées), `mods.json` (4 812 mods), `stat-texts.json`, `socketables.json` (318 Augmentations) et `uniques.json` (499, liste de PoB, textes et noms FR du jeu). `items-logic.mjs` : affixes possibles, Paliers, niveau requis, noms accordés au genre. Identique à PoB (bases, affixes de 32 classes, 485 uniques mot pour mot) et à la Scie de ronces copiée en jeu. `data/items.json` reste 0.5 jusqu'à S6. 110 tests. |
+| 21/12/2026 | S6 (2.4, modèle et interface) | Objet 1.0 enregistré en structure (`items-model.mjs` : base, mods du jeu et valeurs, runes ; infobulle FR / EN recalculée avec Paliers et propriétés locales). Collage d'un objet copié en jeu (`items-copie.mjs` : FR ou EN, copie simple ou détaillée, texte PoB) : Scie de ronces lue entièrement. Emplacements Bague 3, Ensemble d'armes III, Charmes 4 à 6, Pièces de Prospéro, Membres transcendants. `ItemsPanel.jsx` réécrit (ensembles d'armes, collage avec aperçu, éditeur d'affixes, variantes d'uniques), bibliothèque aux classes 1.0, outils MCP `rechercher_objets` / `equiper_objet`. `data/items.json` 0.5 retiré. 123 tests. |

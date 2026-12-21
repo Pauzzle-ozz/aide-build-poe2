@@ -1,0 +1,483 @@
+// Lecture d'un objet copié en jeu (Ctrl+C, client 1.0 français ou anglais, avec ou sans en-têtes d'affixes)
+// ou d'un texte d'objet de Path of Building : on retrouve la base, les modificateurs du jeu (identifiants), leurs
+// valeurs, le Palier, les runes… pour enregistrer l'objet EN STRUCTURE (voir items-model.mjs).
+// Format du texte copié relevé sur un vrai objet : docs/plan-1.0/recherche/06-objets.md § 7.
+//
+// Sans module Node : serveur local, navigateur (version en ligne), outils MCP.
+import { affixesPossibles, nomAccorde, decrireStatsObjet, DOMAINES } from './items-logic.mjs';
+import { LANGUE, trouverBase, trouverUnique, lignesMod, creerObjet, finaliserObjet, effetAugmentation, decrireObjet, paliersBase } from './items-model.mjs';
+import { norm } from './text.mjs';
+
+const pick = (v, lang) => (v ? (lang === 'en' ? v.en : v.fr ?? v.en) : null);
+
+// --- Nombres et « squelettes » de lignes -------------------------------------------------------------------
+
+const PLAGE = /[+-]?\((-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)\)/g;
+const NOMBRE = /[+-]?\d+(?:\.\d+)?/g;
+
+/** Retire les plages du palier écrites après chaque valeur dans la copie détaillée : « 99(85-109)% » → « 99% ». */
+export const sansPlagesCopiees = (t) => String(t).replace(/(\d)\((-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)\)/g, '$1');
+
+/** Ligne sans ses nombres (ni plages) : sert à retrouver le modificateur. */
+export const squelette = (t) => String(t).replace(PLAGE, '#').replace(NOMBRE, '#').replace(/\s+/g, ' ').trim().toLowerCase();
+
+const nombres = (t) => (String(t).replace(PLAGE, '#').match(NOMBRE) || []).map(Number);
+const memesNombres = (a, b) => a.length === b.length && a.every((x, i) => Math.abs(x - b[i]) < 1e-9);
+
+/**
+ * Valeurs des stats d'un mod qui donnent exactement ces lignes (inverse de l'affichage, fonctions de format
+ * comprises : ‱, par minute → par seconde…). null si aucune valeur de la plage ne convient.
+ */
+export function valeursDepuisLignes(o, mod, lignes, lang) {
+  const cible = nombres(lignes.join('\n'));
+  const sq = lignes.map(squelette).join('\n');
+  const rendu = (vals) => lignesMod(o, mod, vals, lang);
+  const ok = (vals) => {
+    const r = rendu(vals);
+    return memesNombres(nombres(r.join('\n')), cible) && r.map(squelette).join('\n') === sq;
+  };
+  const vals = mod.stats.map(([, a, b]) => Math.min(a, b));
+  if (ok(vals)) return vals;
+  for (let i = 0; i < mod.stats.length; i++) {
+    const lo = Math.min(mod.stats[i][1], mod.stats[i][2]);
+    const hi = Math.max(mod.stats[i][1], mod.stats[i][2]);
+    if (lo === hi) continue;
+    const avec = (v) => vals.map((x, j) => (j === i ? v : x));
+    const nLo = nombres(rendu(avec(lo)).join('\n'));
+    const nHi = nombres(rendu(avec(hi)).join('\n'));
+    const k = nLo.length === nHi.length ? nLo.findIndex((x, j) => x !== nHi[j]) : -1;
+    if (k < 0 || k >= cible.length) continue;
+    const monte = nHi[k] > nLo[k];
+    const f = (v) => nombres(rendu(avec(v)).join('\n'))[k];
+    // plus petite valeur dont l'affichage atteint la cible (affichage monotone, paliers d'arrondi)
+    let a = lo;
+    let b = hi;
+    while (a < b) {
+      const m = Math.floor((a + b) / 2);
+      if (monte ? f(m) >= cible[k] : f(m) <= cible[k]) b = m;
+      else a = m + 1;
+    }
+    if (Math.abs(f(a) - cible[k]) > 1e-9) return null;
+    vals[i] = a;
+  }
+  return ok(vals) ? vals : null;
+}
+
+/** Le mod a-t-il des valeurs à retrouver (au moins une plage) ? */
+const aDesPlages = (mod) => (mod.stats || []).some(([, a, b]) => a !== b);
+
+/** Index « squelette de la 1re ligne » → mods, par langue (construit une fois). */
+function indexSquelettes(o, lang) {
+  if (!o._squelettes[lang]) {
+    const idx = new Map();
+    for (const m of o.modsListe) {
+      const t = pick(m.texte, lang);
+      if (!t?.length) continue;
+      const k = squelette(t[0]);
+      if (!idx.has(k)) idx.set(k, []);
+      idx.get(k).push(m);
+    }
+    o._squelettes[lang] = idx;
+  }
+  return o._squelettes[lang];
+}
+
+/** Rang de préférence des mods pour une base (affixes possibles d'abord, puis Profanés, corruption, essences…). */
+function rangsBase(o, base, corrompu) {
+  const rang = new Map();
+  const ajoute = (liste, r) => liste.forEach((m) => { if (!rang.has(m.id)) rang.set(m.id, r); });
+  ajoute((base.implicites || []).map((id) => o.mods.get(id)).filter(Boolean), 0);
+  ajoute(affixesPossibles(base, o.modsListe), 1);
+  ajoute(affixesPossibles(base, o.modsListe, { domaine: DOMAINES.profane }), 2);
+  if (corrompu) ajoute(affixesPossibles(base, o.modsListe, { genres: ['corruption'] }), 2);
+  ajoute(affixesPossibles(base, o.modsListe, { genres: ['corruption'] }), 3);
+  ajoute(affixesPossibles(base, o.modsListe, { domaine: DOMAINES.marqueDeSang }), 3);
+  return rang;
+}
+
+/**
+ * Cherche le mod qui affiche ces lignes. contexte = { genre, nom, palier } (en-tête de la copie détaillée).
+ * Renvoie { mod, valeurs } ou null.
+ */
+function associer(o, lignes, lang, { base, rangs, contexte = {}, section, paliers, familles }) {
+  const sq = lignes.map(squelette);
+  const cands = (indexSquelettes(o, lang).get(sq[0]) || []).filter((m) => {
+    const t = pick(m.texte, lang);
+    return t.length === lignes.length && t.every((l, i) => squelette(l) === sq[i]);
+  });
+  if (!cands.length) return null;
+  const nomDe = (m) => (m.nom ? (lang === 'en' ? m.nom.en : nomAccorde(m.nom.fr, base.genre)) : null);
+  const score = (m) => {
+    let s = (rangs.get(m.id) ?? 9) * 10;
+    if (section === 'implicite') s -= m.genre === 'implicite' ? 5 : 0;
+    else if (m.genre === 'implicite') s += 50;
+    if (contexte.genre && m.genre === contexte.genre) s -= 3;
+    if (contexte.nom && nomDe(m) === contexte.nom) s -= 20;
+    if (contexte.palier && paliers.get(m.id)?.palier === contexte.palier) s -= 5;
+    // une famille d'affixe déjà prise sur l'objet : ce mod ne peut pas y être une deuxième fois
+    if (familles && m.genre !== 'implicite' && (m.familles || []).some((f) => familles.has(f))) s += 100;
+    return s;
+  };
+  for (const m of cands.sort((a, b) => score(a) - score(b))) {
+    if (!aDesPlages(m)) {
+      if (memesNombres(nombres(pick(m.texte, lang).join('\n')), nombres(lignes.join('\n')))) return { mod: m, valeurs: null };
+      continue;
+    }
+    const v = valeursDepuisLignes(o, m, lignes, lang);
+    if (v) return { mod: m, valeurs: v };
+  }
+  return null;
+}
+
+/** Associe une suite de lignes sans en-têtes : essaie d'abord les mods de plusieurs lignes (hybrides). */
+function associerSuite(o, lignes, lang, ctx) {
+  const sortie = [];
+  const inconnues = [];
+  let i = 0;
+  while (i < lignes.length) {
+    let trouve = null;
+    for (let n = Math.min(4, lignes.length - i); n >= 1 && !trouve; n--) {
+      const morceau = lignes.slice(i, i + n);
+      // un mod de plusieurs lignes ne mélange pas implicites et affixes, ni deux blocs de la copie
+      if (morceau.some((l) => l.section !== morceau[0].section || l.bloc !== morceau[0].bloc)) continue;
+      const r = associer(o, morceau.map((l) => l.texte), lang, { ...ctx, contexte: lignes[i].contexte || ctx.contexte, section: lignes[i].section });
+      if (r) trouve = { ...r, n };
+    }
+    if (trouve) {
+      prendreFamilles(ctx, trouve.mod);
+      sortie.push({ ...trouve, ligne: lignes[i] });
+      i += trouve.n;
+    } else {
+      inconnues.push(lignes[i]);
+      i++;
+    }
+  }
+  return { sortie, inconnues };
+}
+
+/** Retient les familles d'un affixe reconnu (ctx.familles), pour ne pas en reprendre une deuxième fois. */
+function prendreFamilles(ctx, mod) {
+  if (!ctx.familles || mod.genre === 'implicite') return;
+  for (const f of mod.familles || []) ctx.familles.add(f);
+}
+
+// --- Lignes d'uniques ----------------------------------------------------------------------------------------
+
+function associerUnique(o, u, lignes, lang, variante) {
+  const dispo = [...(u.implicites || []).map((l) => ['implicite', l]), ...(u.mods || []).map((l) => ['mod', l])]
+    .filter(([, l]) => !l.variantes || !variante || l.variantes.includes(variante));
+  const pris = new Set();
+  const sortie = [];
+  const inconnues = [];
+  for (const ligne of lignes) {
+    const sq = squelette(ligne.texte);
+    let trouve = null;
+    for (const [type, l] of dispo) {
+      if (pris.has(l)) continue;
+      const t = pick(l.texte, lang) || [];
+      const k = t.findIndex((x) => squelette(x) === sq);
+      if (k < 0) continue;
+      if (t.length === 1 && l.stats?.length && l.stats.some(([, a, b]) => a !== b) && !l.aptitude) {
+        const v = valeursDepuisLignes(o, { stats: l.stats }, [ligne.texte], lang);
+        if (!v) continue;
+        trouve = { type, l, valeurs: v, ligne };
+      } else trouve = { type, l, valeurs: null, ligne };
+      break;
+    }
+    if (trouve) {
+      // une ligne d'unique de plusieurs lignes (aptitude octroyée…) : on la prend une fois
+      pris.add(trouve.l);
+      sortie.push(trouve);
+    } else inconnues.push(ligne);
+  }
+  return { sortie, inconnues };
+}
+
+// --- Lecture du texte ------------------------------------------------------------------------------------------
+
+const RARETE = { normal: 'NORMAL', magique: 'MAGIC', magic: 'MAGIC', rare: 'RARE', unique: 'UNIQUE' };
+const MARQUES = /\s*\((augmented|rune|implicit|enchant|crafted|desecrated|fractured|lightning|fire|cold|chaos|physical|unmet)\)\s*$/i;
+const ENTETES_POB = /^(Unique ID|Item Level|Quality|Sockets|LevelReq|Radius|Limited to|Item Class|Rarity|Rune|Selected Variant|Selected Alt Variant|Has Alt Variant|Variant|League|Source|Prefix|Suffix|Crafted|Note|Implicits|Catalyst|Talisman Tier|Charm Slots|Armour|Evasion|Evasion Rating|Energy Shield|Ward|Spirit|Block chance|Stack Size|(Armour|Evasion|EnergyShield|Ward)BasePercentile)\s*:/i;
+
+function lireEnTete(t) {
+  const m = /^\{\s*(.*?)\s*\}$/.exec(t);
+  if (!m) return null;
+  const c = m[1];
+  const genre = /Préfixe|Prefix/i.test(c) ? 'prefixe' : /Suffixe|Suffix/i.test(c) ? 'suffixe' : /Implicit/i.test(c) ? 'implicite' : /unique/i.test(c) ? 'unique' : null;
+  return {
+    genre,
+    nom: (/[«"]\s*(.+?)\s*[»"]/.exec(c) || [])[1] || null,
+    palier: Number((/\((?:Palier|Tier)\s*:\s*(\d+)\)/i.exec(c) || [])[1]) || null,
+    profane: /Profané|Desecrated/i.test(c),
+    fracture: /Fissuré|Fractured/i.test(c),
+    corrompu: /Corrompu|Corrupted/i.test(c),
+  };
+}
+
+/** Langue du texte : français si l'en-tête ou les libellés sont ceux du client français. */
+function langueDu(lignes) {
+  return lignes.some((l) => /^(Classe d'objet|Rareté)\s*:/i.test(l)) ? 'fr' : 'en';
+}
+
+/** Les libellés des propriétés (Qualité, Dégâts Physiques…) dans une langue. */
+function libellesProprietes(o, lang) {
+  const T = o.libelles[LANGUE[lang]].textes;
+  return ['qualite', 'physique', 'elementaire', 'chaos', 'feu', 'froid', 'foudre', 'critique', 'attaquesParSeconde', 'rechargement', 'allonge', 'blocage', 'armure', 'evasion', 'bouclierEnergie', 'sauvegarde']
+    .map((k) => T[k]).concat(lang === 'en' ? ['Spirit'] : ['Esprit']);
+}
+
+/**
+ * Lit un texte d'objet (copie du jeu ou Path of Building) et renvoie l'objet 1.0 en structure.
+ * @returns { objet, langue, inconnues: [lignes non reconnues], avertissements }
+ * Lève une erreur si la base n'est pas reconnue.
+ */
+export function lireTexteObjet(o, texte, { variante = null } = {}) {
+  const brutes = String(texte).replace(/\r/g, '').split('\n').map((l) => l.trim());
+  const lang = langueDu(brutes);
+  const T = o.libelles[LANGUE[lang]].textes;
+  const avertissements = [];
+
+  // lignes non vides avec leur numéro de bloc (blocs séparés par « -------- »)
+  const lignes = [];
+  let bloc = 0;
+  for (const l of brutes) {
+    if (/^-{4,}$/.test(l)) bloc++;
+    else if (l) lignes.push({ t: l, bloc });
+  }
+
+  // en-tête : classe d'objet, rareté, puis nom (et base pour un rare ou un unique)
+  let classeTexte = null;
+  let rarete = null;
+  const noms = [];
+  let k = 0;
+  for (; k < lignes.length && lignes[k].bloc === lignes[0].bloc; k++) {
+    const l = lignes[k].t;
+    const c = /^(?:Classe d'objet|Item Class)\s*:\s*(.+)$/i.exec(l);
+    const r = /^(?:Rareté|Rarity)\s*:\s*(\S+)/i.exec(l);
+    if (c) classeTexte = c[1];
+    else if (r) rarete = RARETE[norm(r[1])] || 'RARE';
+    else if (noms.length < (rarete === 'RARE' || rarete === 'UNIQUE' ? 2 : 1)) noms.push(l);
+    else break;
+  }
+  rarete ||= 'RARE';
+  const corps = lignes.slice(k);
+
+  // classe d'objet (libellé du client)
+  const classe = classeTexte ? o.classesListe.find((c) => [c.nom.fr, c.nom.en, c.singulier.fr, c.singulier.en].some((n) => norm(n) === norm(classeTexte))) : null;
+
+  // base et unique
+  let u = null;
+  let base = null;
+  if (rarete === 'UNIQUE') {
+    u = trouverUnique(o, noms[0]);
+    base = u ? o.bases.get(u.base) : trouverBase(o, noms[1]);
+    if (!u) avertissements.push(`Unique inconnu : « ${noms[0]} » (enregistré comme objet rare).`);
+  } else if (rarete === 'RARE') base = trouverBase(o, noms[1]) || trouverBase(o, noms[0]);
+  if (!base) {
+    // objet magique ou normal : son nom contient celui de la base (« Tiare kamasienne Féconde du Phoque »)
+    const ligne = norm(noms.join(' '));
+    let meilleure = null;
+    for (const b of o.basesListe) {
+      if (classe && b.classe !== classe.id) continue;
+      for (const n of [b.nom.fr, b.nom.en]) {
+        const kn = norm(n);
+        if (!kn || !ligne.includes(kn)) continue;
+        if (!meilleure || kn.length > meilleure[0].length || (kn.length === meilleure[0].length && meilleure[1].cachee && !b.cachee)) meilleure = [kn, b];
+      }
+    }
+    base = meilleure?.[1] || null;
+  }
+  if (!base) throw new Error(`Base d'objet non reconnue dans « ${noms.join(' / ') || String(texte).slice(0, 60)} ».`);
+  if (rarete === 'UNIQUE' && !u) rarete = 'RARE';
+
+  const spec = { rarity: rarete, baseId: base.id };
+  if (u) spec.uniqueId = u.id;
+  if (rarete === 'RARE' && noms[0] && trouverBase(o, noms[0]) !== base) spec.nom = noms[0];
+
+  // corps : propriétés, niveau, châsses, en-têtes d'affixes, lignes de mods, runes, états
+  const props = new Set(libellesProprietes(o, lang).map(norm));
+  const flacons = new Set(['vieSur', 'manaSur', 'dure', 'consomme', 'charges'].map((c) => squelette(T[c].replace(/\{\d\}/g, '0'))));
+  const proprietes = [];
+  const lignesMods = [];
+  const lignesRunes = [];
+  const runes = [];
+  let section = null;
+  let contexte = {};
+  let entete = 0;
+  let implicitesPoB = null;
+  let varianteChoisie = variante;
+  for (const { t: l0, bloc: ib } of corps) {
+    let l = l0;
+    const e = lireEnTete(l);
+    if (e) {
+      section = e.genre === 'implicite' ? 'implicite' : 'mod';
+      contexte = e;
+      entete++;
+      continue;
+    }
+    let m;
+    if ((m = /^(?:Qualité|Quality)\s*:\s*\+?(\d+)/i.exec(l))) { spec.qualite = Number(m[1]); continue; }
+    if ((m = /^(?:Niveau de l'objet|Item Level)\s*:\s*(\d+)/i.exec(l))) { spec.niveauObjet = Number(m[1]); continue; }
+    if ((m = /^(?:Châsses|Sockets)\s*:\s*(.*)$/i.exec(l))) { spec.chasses = (m[1].match(/\S+/g) || []).length; continue; }
+    if (/^(?:Prérequis|Requires|Requirements|LevelReq)\b/i.test(l)) continue;
+    if ((m = /^Rune\s*:\s*(.+)$/i.exec(l))) { const a = o.augParNom.get(norm(m[1])); if (a) runes.push(a.id); continue; }
+    if ((m = /^Selected Variant\s*:\s*(\d+)/i.exec(l))) { varianteChoisie = Number(m[1]); continue; }
+    if ((m = /^Implicits\s*:\s*(\d+)/i.exec(l))) { implicitesPoB = Number(m[1]); section = 'mod'; continue; }
+    if (/^(Corrompu|Corrupted)$/i.test(l)) { spec.corrompu = true; continue; }
+    if (/^(Reflété|Mirrored)$/i.test(l)) { spec.reflete = true; continue; }
+    if (/^(Sanctifié|Sanctified)$/i.test(l)) { spec.sanctifie = true; continue; }
+    if (/^(Non identifié|Unidentified)$/i.test(l)) { spec.nonIdentifie = true; continue; }
+    if (/^(Objet fissuré|Fractured Item)$/i.test(l)) { spec.fissure = true; continue; }
+    if (/^(Note|Commentaire)\s*:/i.test(l) || ENTETES_POB.test(l)) continue;
+    const lib = /^([^:]+?)\s*:\s*(.+)$/.exec(l);
+    if (lib && props.has(norm(lib[1]))) { proprietes.push(l.replace(MARQUES, '').replace(MARQUES, '').trim()); continue; }
+    if (flacons.has(squelette(l)) || /^(Contient actuellement|Currently has)\b/i.test(l)) { proprietes.push(l); continue; }
+    // balises de Path of Building en tête de ligne : {crafted}{fractured}{variant:1,2}{range:0.5}{tags:…}
+    const balises = {};
+    l = l.replace(/^(\{[^}]*\})+/, (tout) => {
+      for (const [, cle, v] of tout.matchAll(/\{([a-z]+)(?::([^}]*))?\}/gi)) balises[cle.toLowerCase()] = v ?? true;
+      return '';
+    }).trim();
+    if (balises.variant && varianteChoisie && !String(balises.variant).split(',').map(Number).includes(Number(varianteChoisie))) continue;
+    const marque = (MARQUES.exec(l) || [])[1]?.toLowerCase() || null;
+    const t = sansPlagesCopiees(l.replace(MARQUES, '').replace(MARQUES, '').trim());
+    if (!t) continue;
+    if (marque === 'rune' || balises.rune) { lignesRunes.push(t); continue; }
+    let sec = section || 'mod';
+    if (marque === 'implicit' || balises.implicit || (implicitesPoB != null && implicitesPoB > 0)) {
+      sec = 'implicite';
+      if (implicitesPoB != null) implicitesPoB--;
+    }
+    lignesMods.push({
+      texte: t,
+      section: sec,
+      contexte,
+      entete: section ? entete : 0,
+      bloc: ib,
+      fracture: !!contexte.fracture || marque === 'fractured' || !!balises.fractured,
+      profane: !!contexte.profane || marque === 'desecrated' || !!balises.desecrated,
+      plagePoB: balises.range != null ? Number(balises.range) : null,
+    });
+  }
+  if (runes.length) spec.runes = runes;
+  if (u?.variantes?.length > 1 && varianteChoisie) spec.variante = varianteChoisie;
+
+  // texte de PoB : plages « (50-70) » avec la position du jet {range:0.5}
+  for (const l of lignesMods) {
+    if (l.plagePoB == null) continue;
+    l.texte = l.texte.replace(PLAGE, (tout, a, b) => {
+      const v = Number(a) + (Number(b) - Number(a)) * l.plagePoB;
+      const dec = Math.max((a.split('.')[1] || '').length, (b.split('.')[1] || '').length);
+      return (tout.startsWith('+') && v >= 0 ? '+' : tout.startsWith('-') ? '-' : '') + (dec ? v.toFixed(dec) : String(Math.round(v)));
+    });
+  }
+
+  const inconnues = [];
+  const implicites = [];
+  const mods = [];
+  if (u) {
+    const r = associerUnique(o, u, lignesMods, lang, spec.variante || (u.variantes?.length > 1 ? 1 : null));
+    for (const x of r.sortie) if (x.valeurs && x.l.mod) (x.type === 'implicite' ? implicites : mods).push({ id: x.l.mod, valeurs: x.valeurs });
+    // texte d'ambiance de l'unique : les blocs après la dernière ligne reconnue
+    const dernier = Math.max(-1, ...r.sortie.map((x) => x.ligne.bloc));
+    inconnues.push(...r.inconnues.filter((l) => l.bloc <= dernier).map((l) => l.texte));
+  } else {
+    const ctx = { base, rangs: rangsBase(o, base, spec.corrompu), paliers: paliersBase(o, base), familles: new Set() };
+    // copie détaillée : chaque en-tête regroupe les lignes de son affixe ; sans en-tête, les lignes qui se suivent
+    // (associerSuite reconnaît alors les affixes hybrides de plusieurs lignes)
+    const groupes = [];
+    for (const l of lignesMods) {
+      const g = groupes[groupes.length - 1];
+      if (g && g.entete === l.entete) g.lignes.push(l);
+      else groupes.push({ entete: l.entete, lignes: [l] });
+    }
+    const resultat = [];
+    for (const g of groupes) {
+      const r = g.entete ? associer(o, g.lignes.map((l) => l.texte), lang, { ...ctx, contexte: g.lignes[0].contexte, section: g.lignes[0].section }) : null;
+      if (r) {
+        prendreFamilles(ctx, r.mod);
+        resultat.push({ ...r, ligne: g.lignes[0] });
+      } else {
+        const s = associerSuite(o, g.lignes, lang, ctx);
+        resultat.push(...s.sortie);
+        inconnues.push(...s.inconnues.map((l) => l.texte));
+      }
+    }
+    for (const r of resultat) {
+      const ligne = { id: r.mod.id };
+      if (r.valeurs) ligne.valeurs = r.valeurs;
+      if (r.ligne.fracture) ligne.fracture = true;
+      if (r.ligne.profane) ligne.profane = true;
+      const implicite = r.ligne.section === 'implicite' || (r.mod.genre === 'implicite' && (base.implicites || []).includes(r.mod.id));
+      (implicite ? implicites : mods).push(ligne);
+    }
+  }
+  spec.implicites = implicites;
+  spec.mods = mods;
+
+  // runes : lignes additionnées « (rune) » → stats des runes (les runes elles-mêmes ne sont pas nommées)
+  if (!runes.length && lignesRunes.length) {
+    const stats = statsDesLignesRunes(o, base, lignesRunes, lang);
+    if (stats) spec.statsRunes = stats;
+    else spec.lignesRunes = { [lang]: lignesRunes };
+  }
+  if (inconnues.length) spec.inconnues = inconnues;
+
+  const objet = creerObjet(o, spec);
+  // propriétés copiées (Dégâts Physiques…) : gardées seulement si notre calcul ne les retrouve pas
+  const calcule = new Set((decrireObjet(o, objet, lang)?.proprietes || []).map((p) => norm(p.texte)));
+  const aGarder = proprietes.filter((p) => !flacons.has(squelette(p)) && !/^(Contient actuellement|Currently has)\b/i.test(p));
+  if (aGarder.length && !aGarder.every((p) => calcule.has(norm(p)))) {
+    finaliserAvecCopie(o, objet, { [lang]: proprietes });
+    avertissements.push("Propriétés reprises du texte copié (le calcul de l'outil donne d'autres valeurs).");
+  }
+  return { objet, langue: lang, inconnues, avertissements };
+}
+
+function finaliserAvecCopie(o, objet, proprietesCopiees) {
+  objet.proprietesCopiees = proprietesCopiees;
+  finaliserObjet(o, objet);
+}
+
+/** Stats des runes depuis leurs lignes additionnées : la stat se retrouve par le texte des Augmentations. */
+function statsDesLignesRunes(o, base, lignes, lang) {
+  const parSquelette = new Map();
+  for (const a of o.augmentationsListe) {
+    const e = effetAugmentation(o, a, base);
+    if (!e || e.stats.length !== 1) continue;
+    const t = pick(e.texte, lang)?.[0];
+    if (t && !parSquelette.has(squelette(t))) parSquelette.set(squelette(t), e.stats[0][0]);
+  }
+  const stats = {};
+  for (const l of lignes) {
+    const id = parSquelette.get(squelette(l));
+    if (!id) return null;
+    const v = valeursDepuisLignes(o, { stats: [[id, 1, 100000]] }, [l], lang) || valeursDepuisLignes(o, { stats: [[id, -100000, -1]] }, [l], lang);
+    if (!v) return null;
+    stats[id] = (stats[id] || 0) + v[0];
+  }
+  const rendu = decrireStatsObjet(o.statTexts, stats, { langue: LANGUE[lang] }).lignes.map((x) => x.texte);
+  return rendu.length === lignes.length ? stats : null;
+}
+
+/**
+ * Affixes à partir de lignes de texte (FR ou EN, avec ou sans plages) pour une base : sert à « Claude, mets-moi
+ * +80 de Vie maximale » et aux anciens objets. Renvoie { mods: [{ id, valeurs }], inconnues: [lignes] }.
+ */
+export function modsDepuisLignes(o, base, lignes, { section = 'mod' } = {}) {
+  const ctx = { base, rangs: rangsBase(o, base, false), paliers: paliersBase(o, base), familles: new Set() };
+  let reste = lignes.map((brute) => ({ brute, texte: sansPlagesCopiees(String(brute).replace(MARQUES, '').trim()), section, bloc: 0 }));
+  const trouves = [];
+  for (const lang of ['fr', 'en']) {
+    if (!reste.length) break;
+    const s = associerSuite(o, reste, lang, ctx);
+    trouves.push(...s.sortie);
+    reste = s.inconnues;
+  }
+  const ordre = new Map(lignes.map((l, i) => [l, i]));
+  trouves.sort((a, b) => ordre.get(a.ligne.brute) - ordre.get(b.ligne.brute));
+  return {
+    mods: trouves.map((r) => (r.valeurs ? { id: r.mod.id, valeurs: r.valeurs } : { id: r.mod.id })),
+    inconnues: reste.map((l) => l.brute),
+  };
+}

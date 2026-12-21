@@ -109,8 +109,24 @@ export function parseItemText(raw, { variant } = {}) {
   return { rarity, name, base, implicits, explicits, quality, corrupted };
 }
 
-/** Texte d'objet au format PoB (anglais) à partir de notre modèle */
+/** Texte d'objet au format PoB (anglais) à partir de notre modèle (objet 1.0 : base, niveau, qualité, runes) */
 export function itemToPobText(item) {
+  if (item?.v === 2) {
+    const L = [`Rarity: ${item.rarity}`];
+    if (item.rarity === 'RARE' || item.rarity === 'UNIQUE') L.push(item.nameEn || item.name || 'Item');
+    L.push(item.baseEn || item.base || '');
+    if (item.niveauObjet) L.push(`Item Level: ${item.niveauObjet}`);
+    if (item.qualite) L.push(`Quality: ${item.qualite}`);
+    const chasses = Math.max(item.chasses || 0, item.runes?.length || 0);
+    if (chasses) L.push(`Sockets: ${Array(chasses).fill('S').join(' ')}`);
+    for (const r of item.runesEn || []) L.push(`Rune: ${r}`);
+    L.push(`Implicits: ${(item.implicits || []).length}`);
+    L.push(...(item.implicits || []));
+    L.push(...(item.socketed || []).map((l) => `{rune}${l}`));
+    L.push(...(item.explicits || []));
+    if (item.corrompu) L.push('Corrupted');
+    return L.join('\n');
+  }
   const lines = [`Rarity: ${item.rarity || 'RARE'}`];
   if (item.rarity === 'RARE' || item.rarity === 'UNIQUE') {
     lines.push(item.nameEn || item.name || 'Objet');
