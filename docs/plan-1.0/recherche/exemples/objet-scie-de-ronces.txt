@@ -1,0 +1,35 @@
+Classe d'objet: Épées à deux mains
+Rareté: Rare
+ Scie de ronces
+Dread Longsword
+--------
+Qualité: +8% (augmented)
+Dégâts Physiques: 162-336 (augmented)
+Dégâts de foudre: 1-60 (lightning)
+Chances de Touche critique: 5.00%
+Attaques par seconde: 1.20
+--------
+Prérequis : Niveau 61, 109 (augmented) For, 78 (augmented) Dex
+--------
+Châsses: S S 
+--------
+Niveau de l'objet: 68
+--------
+34% d'Augmentation des Dégâts Physiques (rune)
+--------
+{ Modificateur Implicite }
+Intimidate enemies in your Presence on kill
+--------
+{ Préfixe : « Vicieuse » (Palier : 5) — Dégâts, Physique, Attaque }
+99(85-109)% d'Augmentation des Dégâts Physiques
+{ Préfixe : « du Champion » (Palier : 4) — Dégâts, Physique, Attaque }
+45(45-54)% d'Augmentation des Dégâts Physiques
++122(98-123) au Score de Précision
+{ Préfixe : « Craquante » (Palier : 7) — Dégâts, Élémentaire, Foudre, Attaque }
+Ajoute 1(1-4) à 60(48-70) Dégâts de Foudre
+{ Suffixe : « du Qualifié » (Palier : 2) }
+30% de Réduction du prérequis d'Attributs
+{ Suffixe : « de la Furie » (Palier : 3) — Dégâts, Attaque, Critique }
++18(17-19)% au Bonus de Dégâts Critiques
+{ Suffixe : « de la Locuste » (Palier : 4) — Vie, Physique, Attaque }
+6.44(6-6.9)% des Dégâts Physiques Drainent de la Vie

@@ -1,0 +1,166 @@
+# 1.1 — Les fichiers du jeu (PoE2 1.0.0c)
+
+*Étape 1.1 du [plan](../PLAN.md), faite le 21/12/2026 sur le client Steam 1.0.0c (`buildid` 27491293).*
+
+## En bref
+
+- On lit **directement l'installation Steam** : 1 105 tables de données (1 002 non vides), dont 237 existent aussi
+  en français (224 non vides). Export complet en 1 minute.
+- Le schéma communautaire `dat-schema` (version du 17/12/2026) décode correctement **1 000 tables**. Les 94 tables
+  « schéma trop long » sont toutes **vides** (reliquats de PoE1) ; seules 2 tables réelles (épingles de la carte) ont
+  des colonnes de fin non décrites, sans intérêt pour nous.
+- **Les textes FR officiels sont dans les fichiers** : noms d'objets, de passifs, d'aptitudes, de zones, d'affixes,
+  glossaire du jeu avec ses définitions, et descriptions de statistiques (le texte de chaque modificateur) pour
+  ~96 % des statistiques.
+- **Décision D2 (proposée)** : les fichiers du jeu deviennent la source principale, en anglais comme en français.
+  poe2db et l'API d'échange ne servent plus qu'en secours.
+
+## Procédure
+
+Les scripts sont dans [`outils/`](outils/) (copie de travail dans `sources/outils-dat/`, non publiée).
+
+```bash
+# une fois : installer l'extracteur (bibliothèque de SnosMe, auteur d'Awakened PoE Trade)
+mkdir -p sources/outils-dat && cd sources/outils-dat
+npm init -y && npm install pathofexile-dat@16.1.1
+cp ../../docs/plan-1.0/recherche/outils/*.mjs .
+
+JEU="C:/Program Files (x86)/Steam/steamapps/common/Path of Exile 2"
+# toutes les tables, EN + FR, + schema.json + resume.json (contrôle de cohérence table par table)
+node exporter.mjs "$JEU" ../jeu-1.0.0c
+# fichiers bruts : descriptions de statistiques, graphe de l'arbre
+node fichiers.mjs "$JEU" ../jeu-1.0.0c/fichiers data/statdescriptions metadata/passiveskillgraph.psg
+```
+
+Résultat dans `sources/jeu-1.0.0c/` : `tables/English/*.json` (230 Mo), `tables/French/*.json` (104 Mo),
+`fichiers/` (69 Mo), `schema.json`, `resume.json`. Une ligne JSON par rangée (facile à chercher). Les colonnes non
+nommées par le schéma s'appellent `_c<n>` ; les références vers d'autres tables sont des numéros de ligne (`_i`).
+
+**Pièges rencontrés**
+- Dans l'index 1.0, les chemins de dossier sont **en minuscules** (`data/balance`, pas `Data/Balance`).
+- Les tables PoE2 sont dans `data/balance/` (anglais) et `data/balance/french/` (français). Une table absente en
+  français n'a pas de texte à traduire.
+- Chaque table existe aussi en `.datcl64` (même nombre de lignes, zone de texte différente) : inutile pour nous.
+
+## Ce qu'on trouve, par domaine
+
+### Classes et ascendances
+- **`Characters`** (12) : les 12 classes, avec attributs de départ, Vie/Mana de base, aptitude de départ.
+  Maraudeur, Sorcière, Rôdeuse, Duelliste, Ombre, Templier, Guerrier, Magicienne, Chasseresse, Mercenaire, Moine,
+  Druide. Elles partagent 6 départs dans l'arbre (MARAUDER = Maraudeur + Guerrier, WITCH = Sorcière + Magicienne,
+  RANGER = Rôdeuse + Chasseresse, DUELIST = Duelliste + Mercenaire, TEMPLAR = Templier + Druide,
+  SIX = Ombre + Moine).
+- **`Ascendancy`** (37) : ascendances avec nom FR. Les lignes `[DNT-UNUSED]` sont des emplacements vides (Maraudeur
+  et Templier n'en ont aucune de réelle). Ascendances réelles trouvées (nœuds dans `PassiveSkills`) :
+
+  | Classe | Ascendances (FR) |
+  |---|---|
+  | Guerrier | Titan, Héraut de la guerre, Forgeron de Kitava |
+  | Rôdeuse | Sagittaire, Exploratrice |
+  | Chasseresse | Amazone, Marcheuse spirituelle, Ritualiste |
+  | Sorcière | Infernaliste, Mage de sang, Liche (+ « Liche abyssale », 4 nœuds, variante) |
+  | Magicienne | Tisseuse d'orages, Chronomancienne, Disciple de Varashta |
+  | Mercenaire | Tacticien, Chasseur de sorcières, Légionnaire Serti |
+  | Moine | Artiste martial, Évocateur, Acolyte de Chayula |
+  | Druide | Oracle, Chaman |
+  | Duelliste | Maître d'armes (95 nœuds, **non traduit**), Chevalier |
+  | Ombre | Assassin, Infiltrateur |
+
+  L'arbre `1_0` de Path of Building confirme les deux nouvelles classes de la 1.0 : **Duelliste** (Maître d'armes,
+  Chevalier) et **Ombre** (Assassin, Infiltrateur). Toutes les autres ascendances ci-dessus existaient déjà en 0.5
+  (voir [02-sources.md](02-sources.md)). Maître d'armes n'a pas encore de traduction FR dans le client 1.0.0c.
+
+### Arbre passif
+- **`PassiveSkills`** (10 948, arbre du personnage + atlas + autres arbres) : nom, icône, statistiques
+  (`Stats` + `Stat1Value`…), type (notable, clé de voûte, attribut, châsse de joyau), ascendance, identifiant
+  dans le graphe (`PassiveSkillGraphId`), points accordés.
+- **Positions et liaisons** : pas dans les tables, mais dans `metadata/passiveskillgraph.psg` (binaire). Path of
+  Building sait le lire (`src/Export/Scripts/passivetree.lua`) et publie l'arbre `1_0` déjà converti : on partira
+  de lui (étape 1.3).
+- Autres : `PassiveSkillTrees`, `PassiveSkillQuestStaticRewards`, `PassiveJewelSlots`/`Radii`,
+  `PassiveSkillVariants`, `ClassPassiveSkillOverrides`, `AscendancyPassiveSkillOverrides`.
+
+### Gemmes
+- Chaîne : **`SkillGems`** (1 492 ; palier `Tier`, couleur, part d'attributs requis) → **`GemEffects`** (étiquettes)
+  → **`GrantedEffects`** (9 976 ; types d'aptitude autorisés/ajoutés/exclus pour les soutiens, temps d'incantation)
+  → **`GrantedEffectsPerLevel`** (coûts, réservation, recharge par niveau) et **`GrantedEffectStatSets`** /
+  **`GrantedEffectStatSetsPerLevel`** (statistiques par niveau, chance de coup critique, multiplicateur de base).
+- Textes : `ActiveSkills` (nom + description FR), `SkillGemInfo` (descriptions longues), `SupportGemFamily`
+  (catégories de soutien, FR), `GemTags` (étiquettes, FR).
+- Divers : `SupportGems`, `UncutGems`/`UncutGemTiers` (gemmes non taillées), `ItemSpirit`, `MinionStats`.
+
+### Objets
+- **`BaseItemTypes`** (5 921) : nom, classe d'objet, taille, **niveau d'apparition** (`DropLevel`), implicites,
+  étiquettes (servent aux poids des affixes).
+- `ItemClasses` (124, FR) et `ItemClassCategories` ; caractéristiques par famille : `ArmourTypes` (Armure, Évasion,
+  Bouclier d'énergie), `WeaponTypes` (dégâts, vitesse, critique, portée), `ShieldTypes` (blocage),
+  `AttributeRequirements`, `Flasks`, `CharmEmpowerments`.
+- À enchâsser : `SoulCores` / `SoulCoreStats` / `SoulCoreStatCategories` (runes, âmes… avec ce qu'elles donnent
+  selon l'emplacement), `Essences`, `EssenceMods`.
+- Uniques : `UniqueStashLayout` + `Words` (noms, FR), `UniqueOrigins`. **Leurs modificateurs ne sont pas reliés**
+  dans les tables (à confirmer en 1.5) → Path of Building `Data/Uniques` pour l'anglais.
+- Monnaies : `CurrencyItems` (descriptions FR), `CurrencyExchange`.
+
+### Modificateurs et statistiques (le cœur du futur calcul)
+- **`Mods`** (18 698) : `Level` = niveau d'objet requis, `GenerationType` (1 = préfixe, 2 = suffixe, 3 = unique…),
+  `Families` (deux affixes de la même famille s'excluent), jusqu'à 8 statistiques avec leurs plages, poids
+  d'apparition par étiquette (`SpawnWeight_Tags` / `SpawnWeight_Values`), nom d'affixe (FR). 1 590 affixes
+  d'objets ont un poids > 0.
+  Exemple, « Vie maximale » : 13 paliers, de « Hale » (niv. 1, +10 à 19) à « Prime » (niv. 80, +225 à 250),
+  possibles sur torse, bouclier, casque, gants, bottes, ceinture, amulette, bague.
+- **`Stats`** (30 151) : identifiants de statistique (`base_maximum_life`…), local/global, etc.
+- **`data/statdescriptions/*.csd`** (UTF-16, 27 fichiers + un dossier par aptitude) : comment chaque statistique
+  s'écrit, **dans toutes les langues** — ex. `base_maximum_life` → « {0:+d} de Vie maximale ». C'est ce qui
+  permettra de traduire n'importe quel modificateur et d'afficher les objets comme en jeu.
+- **`CharacterPanelStats`** (1 367) : la feuille de personnage du jeu (onglets, libellés FR, statistiques
+  affichées). Modèle tout trouvé pour la feuille de stats de l'Acte 3.
+- `ModType`, `ModFamily`, `Tags`, `ModEffectStats`, `StatsFromSkillStats`.
+- À comprendre plus tard : `Mods.HasHardmodeStatValues` / `Stat*Hardmode` (valeurs d'un mode de difficulté ?).
+
+### Zones, actes, quêtes, fin de jeu
+- **`WorldAreas`** (558) : acte, **niveau de zone**, ville, connexions, boss et monstres → base de « quels objets
+  peuvent apparaître dans l'acte X » (zone niv. N ⇒ bases dont le niveau d'apparition ≤ N).
+- **`Acts`** : Act1 à **Act6**, Endgame, et trois entrées « Conquerors » (Ezomytes, Maraketh, Karui) à identifier.
+- `Quest`, `QuestRewards`, `QuestStaticRewards`, `QuestRewardOffers`, **`ResistancePenaltyPerAreaLevel`**
+  (pénalité de résistance par niveau de zone), `EndgameMaps`, `EndgameMapContent`, `MapPins`.
+
+### Textes
+- **`KeywordPopups`** (1 174) : le glossaire officiel (terme + définition, FR à ~90 %) — même contenu que la page
+  poe2db/Keywords utilisée aujourd'hui, mais à la source.
+- `ClientStrings` / `ClientStrings2` (interface), `FlavourText`, `Words` (noms d'uniques et formes
+  masculin/féminin des noms de rares en FR).
+
+## Ce qui n'est PAS dans les fichiers (ou pas directement)
+
+| Besoin | Où le trouver |
+|---|---|
+| Positions/liaisons de l'arbre | `passiveskillgraph.psg` (binaire) → export `1_0` de Path of Building |
+| Modificateurs des uniques | Path of Building (`Data/Uniques`), FR reconstruit avec les descriptions de stats |
+| Formules de calcul (dégâts, Armure, Évasion…) | dans l'exécutable du jeu → moteur de PoB + documentation (étape 1.6) |
+| Images | fichiers DDS dans `art/` (`art/2ditems` objets, `art/2dart/skillicons`, `art/2dart/passivetree`) : extractibles, le projet a déjà un décodeur DDS |
+
+## Couverture du français (textes non vides traduits)
+
+Les pourcentages comptent comme « non traduits » les mots identiques dans les deux langues (Titan, Oracle) et les
+entrées internes `[DNT]` ; la couverture réelle est donc plus haute.
+
+| Table | Textes | Traduits |
+|---|---|---|
+| `BaseItemTypes.Name` | 5 500 | 92 % |
+| `PassiveSkills.Name` | 10 768 | 82 % (beaucoup de « Attribut », d'atlas et de `[DNT]`) |
+| `Mods.Name` (noms d'affixes) | 7 130 | 89 % |
+| `ActiveSkills` (nom / description) | 1 208 / 1 055 | 91 % / 92 % |
+| `KeywordPopups` (terme / définition) | 922 / 914 | 92 % / 88 % |
+| `WorldAreas.Name` | 557 | 92 % |
+| `ItemClasses.Name` | 96 | 95 % |
+| `CharacterPanelStats.Text` | 300 | 98 % |
+| `ClientStrings.Text` | 9 735 | 93 % |
+| descriptions de statistiques (`stat_descriptions.csd`) | 11 395 | 96 % |
+
+## Pour la suite
+
+- Volume : l'export complet pèse ~400 Mo ; le site n'embarquera que des extraits construits par `npm run data`
+  (Acte 2), découpés en fichiers de moins de 25 Mio.
+- Toujours télécharger le schéma au moment de l'export et en garder la copie (`schema.json`) avec les données.
+- Étape suivante : **1.2** — comparer avec Path of Building 0.27 / poe2db / API d'échange, lire les notes de
+  version 1.0 et trancher la source de référence par domaine.

@@ -1,0 +1,163 @@
+# Plan « Aide Build PoE2 » — passage à la 1.0
+
+> **Prochaine étape : session S1** (étape 2.1) — voir le **[plan de sessions](SESSIONS.md)**, qui dit quoi faire
+> à chaque session. Acte 1 terminé le 21/12/2026 ([synthèse](recherche/09-synthese.md)) ; décisions D1, D2, D3 prises.
+> (À mettre à jour à la fin de chaque session, avec une ligne dans le [journal](#journal-des-sessions).)
+
+**Pour reprendre une session** : suivre [SESSIONS.md](SESSIONS.md) (session marquée ▶ et protocole de début et de
+fin). Ce fichier-ci garde la vue d'ensemble, les règles, les décisions et le journal.
+
+## Point de départ (21/12/2026)
+
+- **Jeu installé** : Path of Exile 2 **1.0.0c** (Steam, `Bundles2` mis à jour le 17/12/2026).
+- **Outil actuel** : données de la **0.5** — arbre PoB `0_5`, textes FR poe2db `4.5`, clone de PoB du 10/11/2026.
+  Les statistiques du personnage sont une simple addition des lignes de texte (`src/core/stats.mjs`) ; aucun calcul de
+  dégâts ni de défenses.
+- **Sources 1.0 déjà disponibles** :
+  - fichiers du jeu (installation Steam), lisibles avec `pathofexile-dat` (v16.1.1, 12/12) et le schéma communautaire
+    `poe-tool-dev/dat-schema` (mis à jour pour la 1.0 du 11 au 17/12) — les fichiers contiennent aussi les textes **FR** ;
+  - Path of Building PoE2 **v0.27.0** (20/12), arbre `1_0` ;
+  - poe2db : arbre `1.0` en FR (`/data/passive-skill-tree/1.0/data_fr.json`, 5,8 Mo contre 2 Mo en 0.5) ;
+  - API d'échange `trade2` (EN/FR), export RePoE (fork PoE2).
+
+## Règles valables pour toutes les sessions
+
+- Tout ce que lit l'utilisateur est en français, avec les termes officiels du client FR.
+- Interface : clic/souris d'abord, avec un équivalent au toucher (le site marche sur téléphone).
+- Toute route utilisée par l'interface va dans `src/core/*-routes.mjs` (sinon elle manque en ligne) ; aucun module
+  Node (`fs`, `zlib`…) dans `src/core/`. Un outil MCP passe par `api()` vers ces routes.
+- Nouvelle fiche du skill expert → l'ajouter aussi dans `src/mcp/guide.mjs` et `cloudflare/skill.mjs`.
+- Données lourdes : Cloudflare Pages limite chaque fichier à 25 Mio → découper et charger à la demande.
+- Les builds déjà enregistrés (0.5) ne doivent pas casser : prévoir une migration.
+- Pas de push sans accord ; un push sur `main` redéploie le site. Pendant l'Acte 2, travail sur la branche
+  `passage-1.0` (le site reste en 0.5 jusqu'à la session S11).
+
+---
+
+## Acte 1 — Recherche et documentation
+
+**But** : savoir exactement où se trouve chaque donnée de la 1.0, comment l'extraire (EN puis FR) et comment
+fonctionnent les mécaniques, **avant** de toucher au code. Tout est écrit dans `docs/plan-1.0/recherche/`.
+Les exports bruts (volumineux) vont dans `sources/` (non publié).
+
+### 1.1 Extraction des fichiers du jeu
+- [x] Installer `pathofexile-dat` dans `sources/` et le brancher sur l'installation Steam.
+- [x] Lister toutes les tables de la 1.0 (schéma `dat-schema`), exporter les tables utiles en anglais et en français.
+- [x] Contrôler la lecture : colonnes cohérentes, schéma à jour pour 1.0.0c, textes FR présents.
+- [x] Repérer les autres fichiers utiles : descriptions de statistiques (`Metadata/StatDescriptions`), arbre passif,
+      icônes et textures.
+- **Livrable** : [`recherche/01-fichiers-du-jeu.md`](recherche/01-fichiers-du-jeu.md) ✅
+
+### 1.2 Sources et nouveautés de la 1.0
+- [x] Ce que PoB 0.27 apporte en plus des fichiers du jeu (positions de l'arbre, moteur de calcul, uniques mis en forme).
+- [x] Ce que poe2db, l'API d'échange et RePoE apportent (et ce qui manque ailleurs).
+- [x] Notes de version 1.0 officielles : classes et ascendances, aptitudes ajoutées/retirées, nouveaux objets et
+      nouvelles mécaniques.
+- [x] Choisir **une source de référence par domaine** (tableau).
+- **Livrables** : [`recherche/02-sources.md`](recherche/02-sources.md) ✅, [`recherche/03-nouveautes-1.0.md`](recherche/03-nouveautes-1.0.md) ✅
+
+### 1.3 Arbre passif, classes, ascendances
+- [x] Structure de l'arbre 1.0 : nœuds, groupes, orbites, départs de classe, nœuds d'attributs, châsses de joyau,
+      Points de Talent d'Ensemble d'armes.
+- [x] Classes et ascendances (nouvelles ?), images.
+- [x] Ce qui change pour `src/core/tree-logic.mjs` ; correspondance anciens → nouveaux nœuds (migration des builds).
+- **Livrable** : [`recherche/04-arbre-passif.md`](recherche/04-arbre-passif.md) ✅
+
+### 1.4 Gemmes
+- [x] Aptitudes, soutiens, gemmes d'Esprit, méta-gemmes ; paliers, niveaux, châsses de soutien.
+- [x] Règles de compatibilité (étiquettes), coûts, statistiques par niveau, familles de gemmes par classe.
+- **Livrable** : [`recherche/05-gemmes.md`](recherche/05-gemmes.md) ✅
+
+### 1.5 Objets
+- [x] Bases par emplacement : niveau requis, attributs requis, défenses, implicites, niveau d'apparition.
+- [x] **Affixes** : préfixes/suffixes, paliers, niveau d'objet requis, étiquettes et poids d'apparition par base,
+      nombre maximal par rareté.
+- [x] Uniques, runes et autres objets à enchâsser, flacons, charmes, joyaux, qualité, corruption.
+- [x] Objets ↔ zones : niveau des zones par acte → « quels objets peuvent apparaître dans l'acte X ».
+- **Livrable** : [`recherche/06-objets.md`](recherche/06-objets.md) ✅
+
+### 1.6 Mécaniques : statistiques, dégâts, défenses
+- [x] Le système de statistiques du jeu (identifiants de stat, descriptions, modificateur → stats) : socle du futur
+      moteur de calcul.
+- [x] Formules : attributs, Vie/Mana/Bouclier d'énergie, Esprit, résistances (pénalités), Armure, Évasion, Blocage,
+      régénération ; dégâts (base d'arme et d'aptitude, plats, augmentés/réduits, davantage/moins, conversion et gain,
+      Touches critiques, vitesse, altérations, pénétration, exposition) — d'après le moteur de PoB
+      (`CalcOffence`, `CalcDefence`, `CalcPerform`) et les données du jeu.
+- [x] Étude de faisabilité du moteur (décision D1 ci-dessous).
+- **Livrable** : [`recherche/07-mecaniques.md`](recherche/07-mecaniques.md) ✅ (= spécification du moteur de l'Acte 3)
+
+### 1.7 Données pour le wiki
+- [x] Zones et actes, boss, quêtes et récompenses, monnaies, fragments, contenu de fin de jeu, épreuves d'ascendance,
+      mots-clés du glossaire.
+- **Livrable** : [`recherche/08-donnees-wiki.md`](recherche/08-donnees-wiki.md) ✅
+
+### 1.8 Synthèse
+- [x] Modèle de données cible (fichiers `data/` 1.0, découpage pour le site), décisions D1 à D3 tranchées,
+      plan détaillé de l'Acte 2 ajusté.
+- **Livrable** : [`recherche/09-synthese.md`](recherche/09-synthese.md) ✅
+
+---
+
+## Acte 2 — Mise à jour de l'outil (EN d'abord, puis FR)
+
+Détail (fichiers touchés, dépendances, regroupement en sessions) : [synthèse, § Plan détaillé de l'Acte 2](recherche/09-synthese.md#plan-détaillé-de-lacte-2).
+
+- [ ] **2.1 Pipeline de données** : `npm run data` lit les fichiers du jeu (+ PoB pour ce qui manque) ; versions
+      notées dans `data/meta.json` ; procédure de mise à jour à chaque patch.
+- [ ] **2.2 Arbre 1.0** : données, images, ascendances, nouvelles classes dans l'interface (portraits, ordre).
+- [ ] **2.3 Gemmes 1.0** : données et règles (`src/core/gems-logic.mjs`).
+- [ ] **2.4 Objets 1.0** : bases, uniques, affixes avec paliers (format prêt pour l'éditeur d'objets de l'Acte 3).
+- [ ] **2.5 Le reste** : glossaire, bibliothèque, outils MCP, import/export PoB (format 1.0), skill expert
+      (fiches régénérées, études de cas 0.5 revues).
+- [ ] **2.6 Migration des builds 0.5** : correspondance des nœuds, alerte sur ce qui a disparu.
+- [ ] **2.7 Traduction FR** (décision D2) : base = textes **anglais** du jeu (100 %) ; textes **FR officiels** du jeu
+      partout où ils existent (~96 %) ; les manques sont traduits « maison » (`traductions-manuelles.json`), en
+      respectant le vocabulaire officiel, et **signalés comme non officiels** dans l'interface ; poe2db/API d'échange
+      seulement pour contrôler. Rapport de couverture (officiel / maison) à chaque mise à jour.
+- [ ] **2.8 Recette et mise en ligne** : local, site, Claude en ligne.
+
+---
+
+## Acte 3 — Refonte
+
+### A. Atelier de build complet
+- [ ] **A1 Moteur de statistiques** : calcul sur les identifiants de stat (plus sur le texte) ; sources = base de la
+      classe et du niveau, arbre, objets, gemmes, configuration ; formules de 1.6 ; comparaison avec PoB pour valider.
+- [ ] **A2 Feuille de personnage en temps réel**, comme l'écran Personnage du jeu, et **écarts en direct** : survoler
+      un passif ou un objet affiche ce qu'il change (« +12 Vie, −3 % de Résistance au Feu »).
+- [ ] **A3 Éditeur d'objets** : base, niveau d'objet, rareté, puis ajout d'affixes **uniquement parmi ceux possibles**
+      sur cette base (préfixes/suffixes max, paliers selon le niveau d'objet), qualité, runes, corruption ; l'import
+      d'un objet copié en jeu est conservé.
+- [ ] **A4 Ensembles d'armes** I / II (et **III** pour le Maître d'armes) et leurs points de passif.
+- [ ] **A5 Dégâts par aptitude** et configuration (ennemi, charges, conditions).
+- [ ] **A6 Interface** : refonte des panneaux arbre, équipement, gemmes, personnage.
+
+### B. Wiki
+- [ ] **B1 Deux espaces** : « Atelier » (builds) et « Wiki », chacun avec sa navigation.
+- [ ] **B2 Recherche** : plein texte FR/EN tolérante (accents, fautes, synonymes « shock » → Électrocution), filtres
+      (type, emplacement, niveau, attributs, classe, acte, étiquettes), résultats groupés par catégorie.
+- [ ] **B3 Fiches** : bases, uniques, affixes (tableau des paliers), gemmes, passifs, ascendances, mécaniques, zones et
+      actes, monnaies, runes… avec liens entre fiches.
+- [ ] **B4 « Mon personnage »** : choisir classe (+ ascendance, niveau, arme) → tout ce qui le concerne.
+- [ ] **B5 Objets par acte et par niveau**.
+- [ ] **B6 Ponts wiki ↔ build** : « équiper », « ajouter au build », « voir dans l'arbre ».
+- [ ] **B7** Idées à venir de l'utilisateur.
+
+---
+
+## Décisions
+
+| # | Question | Décision | Étudiée en |
+|---|---|---|---|
+| D1 | Moteur de calcul : moteur maison en JS ou moteur Lua de PoB ? | **Étudiée en 1.6** ([07](recherche/07-mecaniques.md)) : moteur maison en JS qui reprend le *modèle* de modificateurs de PoB (licence MIT), alimenté par une table « stat → modificateurs » que PoB génère lui-même hors ligne pendant `npm run data`, et vérifié contre PoB sur 20-30 builds de référence. Faire tourner PoB dans le navigateur est écarté (≈ 35 × plus lent, mesuré ; 14 fichiers sur 217 ne compilent pas ; > 35 Mo). ✅ **Décidé le 21/12 par l'utilisateur** : notre propre moteur, à condition qu'il soit **fidèle aux données du jeu**. | 1.6 ✅ |
+| D2 | Source des textes FR : fichiers du jeu ou poe2db ? | ✅ **Décidé le 21/12 par l'utilisateur** : les **fichiers du jeu sont la source de référence**. Anglais du jeu = base complète (100 %) ; français du jeu pour tout ce qui est traduit (~96 %) ; le reste traduit « maison », marqué comme non officiel. poe2db / API d'échange seulement en contrôle ou en secours. | 1.1 ✅ |
+| D3 | Wiki : même application ou application séparée ? | ✅ **Décidé le 21/12 par l'utilisateur** : même application, deux espaces séparés, « Atelier » et « Wiki » ; données du wiki chargées à la demande par rubrique. | 1.8 ✅ |
+
+## Journal des sessions
+
+| Date | Étapes | Résumé |
+|---|---|---|
+| 21/12/2026 | Plan, 1.1 | Plan en 3 actes écrit ; jeu 1.0.0c repéré sur Steam ; sources 1.0 vérifiées (PoB 0.27 `1_0`, poe2db `1.0`, dat-schema 1.0). 1.1 : 1 105 tables exportées EN + FR depuis Steam, schéma OK, textes FR officiels présents ; 12 classes et 6 actes dans les données. |
+| 21/12/2026 | 1.2 → 1.8 | Acte 1 terminé : notes de version 1.0, sources, arbre, gemmes, objets, mécaniques, données du wiki, synthèse (livrables 02 à 09). D2 décidée (fichiers du jeu = source officielle). Corrections : le −30 % de l'Acte 3 est un reste de PoE Mobile ; 4 libellés FR d'objets faux dans l'outil actuel. |
+| 21/12/2026 | Vérif. en jeu | Copie d'un vrai objet (rare à runes) : format FR relevé, dégâts et paliers confirmés, qualité = multiplicateur à part ; l'import actuel ne lit pas ce format (à refaire en 2.4) ; prérequis affichés modifiés par le personnage (source à trouver). Voir [06 § 7](recherche/06-objets.md). |
+| 21/12/2026 | Décisions, sessions | D1 et D3 décidées par l'utilisateur ; [plan de sessions](SESSIONS.md) écrit (S1 → S28) ; documents de l'Acte 1 envoyés sur GitHub. |
