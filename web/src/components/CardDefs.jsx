@@ -172,6 +172,7 @@ function DefPanel({ base, card, target: t, isPreview, depth, onEnter, onLeave, o
           }}
           dangerouslySetInnerHTML={{ __html: e.d }}
         />
+        {e.frManquant && <div className="unofficial">Texte anglais du jeu : pas encore traduit en français dans le jeu</div>}
       </>
     ) : (
       <div className="kw-def">Terme inconnu.</div>

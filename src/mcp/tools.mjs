@@ -76,7 +76,8 @@ function instructions({ interfaceUrl, enLigne }) {
     : '';
   return (
     METHODE +
-    (enLigne ? "Outil de création de builds Path of Exile 2, entièrement en français. Les données (arbre passif, gemmes, objets) viennent de Path of Building PoE2 et de poe2db (FR). " : "Outil local de création de builds Path of Exile 2, entièrement en français. Les données (arbre passif, gemmes, objets) viennent de Path of Building PoE2 et de poe2db (FR). ") +
+    (enLigne ? 'Outil de création de builds Path of Exile 2 (version 1.0), entièrement en français. ' : 'Outil local de création de builds Path of Exile 2 (version 1.0), entièrement en français. ') +
+    "Les données (arbre passif, gemmes, objets, glossaire) viennent des fichiers du jeu, en anglais et en français officiels (les textes que le jeu n'a pas encore traduits restent en anglais et sont signalés), complétés par Path of Building PoE2 (positions de l'arbre, liste des uniques). " +
     ouverte +
     onglet +
     "Réponds toujours en français et utilise les noms FR du jeu. Avant de recommander un passif, une gemme ou un objet, vérifie qu'il existe avec les outils de recherche. Utilise naviguer_interface pour montrer à l'utilisateur ce dont tu parles (centrer l'arbre sur un passif, ouvrir un panneau, surligner des nœuds) et afficher_message pour laisser une explication visible dans l'interface. Pour un exemple de build, crée un nouveau build (creer_build) plutôt que d'écraser celui de l'utilisateur, sauf demande explicite. VOCABULAIRE : dans tout texte destiné à l'utilisateur (notes, messages), utilise UNIQUEMENT les termes officiels du client français : ceux du glossaire du jeu (outil glossaire) et les noms FR des gemmes, passifs et objets (outils de recherche). Pas de jargon ni d'anglais (crit, shock, AoE, leech, buff, DPS, minion, skill…). Les termes officiels sont soulignés dans l'interface avec leur définition officielle au survol ; ecrire_notes et verifier_texte te signalent les termes à corriger : corrige-les avant de terminer. Les modifications d'un build enregistré restent en BROUILLON tant que l'utilisateur n'a pas cliqué sur « Valider » dans l'interface : ne valide pas à sa place, sauf s'il te le demande (outil valider_modifications) ou si tu viens de créer ce build à sa demande et que tu as fini de le remplir. Pour tester une idée ou montrer une variante sans rien enregistrer, utilise le bac à sable (outil bac_a_sable, id « bac-a-sable ») : c'est un espace libre qui ne modifie aucun build ; « copier » y met une copie d'un build existant."
@@ -113,7 +114,7 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
   }, tool(async () => {
     const st = await api('GET', '/api/state');
     const b = await api('GET', '/api/builds/active');
-    return { url: interfaceUrl, interfaceOuverte: st.uiClients > 0, bacASableActif: !!st.inSandbox, versionArbre: st.treeVersion, buildActif: { id: b.id, nom: b.name, classe: b.class, ascendance: b.ascendancy, niveau: b.level, modificationsNonValidees: b.pending ? b.pendingChanges : [] } };
+    return { url: interfaceUrl, interfaceOuverte: st.uiClients > 0, bacASableActif: !!st.inSandbox, versionDuJeu: st.gameVersion, versionArbre: st.treeVersion, buildActif: { id: b.id, nom: b.name, classe: b.class, ascendance: b.ascendancy, niveau: b.level, modificationsNonValidees: b.pending ? b.pendingChanges : [] } };
   }));
 
   if (openInterface) {

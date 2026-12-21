@@ -99,7 +99,8 @@ export function matchTheme(node, theme) {
 export function passiveSections(data, classId, { theme, dist }) {
   const { tree, graph } = data;
   const out = [];
-  const nodes = Object.values(tree.nodes).filter((n) => n.type !== 'image' && n.type !== 'classStart' && n.links?.length && matchTheme(n, theme));
+  // les récompenses de quête n'ont aucune liaison (gratuites, au centre de l'arbre) : gardées quand même
+  const nodes = Object.values(tree.nodes).filter((n) => n.type !== 'image' && n.type !== 'classStart' && (n.links?.length || n.isQuestReward) && matchTheme(n, theme));
   const classes = classId === 'all' ? graph.classes : [graph.classById[classId]];
   for (const c of classes) {
     for (const a of c.ascendancies) {
@@ -110,7 +111,8 @@ export function passiveSections(data, classId, { theme, dist }) {
       out.push({ id: `asc-${a.id}-p`, depth: 2, title: 'Petits passifs d\'ascendance', items: asc.filter((n) => n.type !== 'notable').sort(byName) });
     }
   }
-  const main = nodes.filter((n) => !n.ascendancy && n.type !== 'ascendancyStart');
+  const main = nodes.filter((n) => !n.ascendancy && n.type !== 'ascendancyStart' && !n.isQuestReward);
+  const quetes = nodes.filter((n) => n.isQuestReward && !n.ascendancy);
   const d = (n) => dist?.get(n.id) ?? 999;
   const near = classId === 'all' ? null : graph.classById[classId]?.name;
   out.push({
@@ -138,7 +140,8 @@ export function passiveSections(data, classId, { theme, dist }) {
   } else {
     out.push({ id: 'main-n', depth: 2, common: true, title: 'Notables', items: notables.sort(sortMain) });
   }
-  out.push({ id: 'main-j', depth: 2, common: true, title: 'Emplacements de joyau', items: main.filter((n) => n.type === 'jewel').sort(sortMain) });
+  out.push({ id: 'main-q', depth: 2, common: true, title: 'Récompenses de quête', hint: 'gratuites, à prendre au centre de l\'arbre', items: quetes.sort(byName) });
+  out.push({ id: 'main-j', depth: 2, common: true, title: 'Châsses de joyau', items: main.filter((n) => n.type === 'jewel').sort(sortMain) });
   out.push({ id: 'main-s', depth: 2, common: true, title: 'Petits passifs', hint: 'regroupés par effet', items: dedupeSmall(main.filter((n) => n.type === 'normal').sort(sortMain)) });
   return out;
 }
@@ -313,4 +316,27 @@ function byName(a, b) {
 }
 function byTierName(a, b) {
   return (a.tier ?? 0) - (b.tier ?? 0) || byName(a, b);
+}
+
+// ---------------------------------------------------------------- Glossaire
+const texteSimple = (html) => String(html || '').replace(/<br\s*\/?>/g, ' ').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
+const initiale = (t) => {
+  const c = String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/^[Œœ]/, 'O').replace(/^[Ææ]/, 'A').charAt(0).toUpperCase();
+  return /[A-Z]/.test(c) ? c : '#';
+};
+
+/** Glossaire officiel du jeu (data/glossary.json, table KeywordPopups), rangé par lettre. */
+export function glossarySections(data) {
+  const termes = Object.entries(data.glossary?.entries || {})
+    .map(([id, e]) => ({ id, name: e.t, nameEn: e.tEn, d: e.d, frManquant: e.frManquant, description: texteSimple(e.d) }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' }));
+  const out = [{ id: 'glo', depth: 1, title: 'Glossaire officiel du jeu', hint: 'les mots soulignés dans les infobulles du jeu, avec leur définition', items: [] }];
+  const parLettre = new Map();
+  for (const t of termes) {
+    const l = initiale(t.name);
+    if (!parLettre.has(l)) parLettre.set(l, []);
+    parLettre.get(l).push(t);
+  }
+  for (const [l, items] of [...parLettre].sort((a, b) => a[0].localeCompare(b[0]))) out.push({ id: `glo-${l}`, depth: 2, title: l, items });
+  return out;
 }

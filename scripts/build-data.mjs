@@ -8,7 +8,7 @@ import { buildGems } from './data/gems-05.mjs';
 import { buildItems } from './data/items-05.mjs';
 import { buildTranslations } from './data/translations.mjs';
 import { francise } from './data/francisation.mjs';
-import { buildGlossary } from './data/glossary.mjs';
+import { buildGlossary } from './data/glossary-05.mjs';
 
 const only = new Set(process.argv.slice(2));
 const want = (k) => only.size === 0 || only.has(k);

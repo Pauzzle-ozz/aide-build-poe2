@@ -78,8 +78,9 @@ export default function HelpPanel({ onClose, connected }) {
 
         <div className="section-title">Sources</div>
         <ul className="small">
-          <li>Arbre, gemmes, objets (structure & calculs) : <a href="https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2" target="_blank" rel="noreferrer">Path of Building Community (PoE2)</a></li>
-          <li>Textes français : <a href="https://poe2db.tw/fr/" target="_blank" rel="noreferrer">poe2db.tw/fr</a> et l'API officielle du site d'échange FR</li>
+          <li>Arbre passif, gemmes, objets, glossaire et textes français : les fichiers du jeu (version 1.0), en anglais et en français officiels ; un texte que le jeu n'a pas encore traduit reste en anglais et est signalé</li>
+          <li>Positions de l'arbre et liste des uniques : <a href="https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2" target="_blank" rel="noreferrer">Path of Building Community (PoE2)</a></li>
+          <li>Icônes : <a href="https://poe2db.tw/fr/" target="_blank" rel="noreferrer">poe2db.tw</a></li>
           <li>Guide pour débuter : <a href="https://kami-labs.fr/path-of-exile-2/guide-debutant-path-of-exile-2/" target="_blank" rel="noreferrer">Kami Labs — guide débutant PoE2</a></li>
           <li>Code source : <a href={REPO} target="_blank" rel="noreferrer">github.com/Pauzzle-ozz/aide-build-poe2</a></li>
           <li>Outil de fan non officiel, non affilié à Grinding Gear Games. Images et textes du jeu © Grinding Gear Games.</li>

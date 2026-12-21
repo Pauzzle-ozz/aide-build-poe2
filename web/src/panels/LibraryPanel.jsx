@@ -6,15 +6,17 @@ import { img } from '../api.js';
 import { gemClassLabel } from '../gem-classes.js';
 import { SLOT_LABEL } from '@core/build-model.mjs';
 import { pressable } from '../a11y.js';
-import { passiveSections, gemSections, uniqueSections, baseSections, THEMES, itemLevel, defenceLabel } from '../library-sections.js';
+import { passiveSections, gemSections, uniqueSections, baseSections, glossarySections, THEMES, itemLevel, defenceLabel } from '../library-sections.js';
+import { useLang } from '../lang.jsx';
 
 const TABS = [
   ['passives', 'Passifs'],
   ['gems', 'Gemmes'],
   ['uniques', 'Uniques'],
   ['bases', 'Bases'],
+  ['glossary', 'Glossaire'],
 ];
-const TYPE_FR = { notable: 'Notable', keystone: 'Clé de voûte', normal: 'Petit passif', jewel: 'Emplacement de joyau' };
+const TYPE_FR = { notable: 'Notable', keystone: 'Clé de voûte', normal: 'Petit passif', jewel: 'Châsse de joyau' };
 const KIND_FR = { skill: 'Aptitude', support: 'Soutien', spirit: 'Esprit', meta: 'Méta', lineage: 'Lignage' };
 const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -47,6 +49,7 @@ export default function LibraryPanel({ data, build, doOps, onClose, setFocusCmd,
     if (tab === 'passives') secs = passiveSections(lib, cls, { theme, dist });
     else if (tab === 'gems') secs = gemSections(lib, cls);
     else if (tab === 'uniques') secs = uniqueSections(lib, cls);
+    else if (tab === 'glossary') secs = glossarySections(lib);
     else secs = baseSections(lib, cls);
     const n = norm(q.trim());
     if (n) {
@@ -83,8 +86,8 @@ export default function LibraryPanel({ data, build, doOps, onClose, setFocusCmd,
 
   return (
     <Window title="Bibliothèque" side="center" onClose={onClose} className="library">
-      {/* Choix du personnage */}
-      <div className="lib-classes">
+      {/* Choix du personnage (inutile pour le glossaire, commun à tous) */}
+      {tab !== 'glossary' && <div className="lib-classes">
         <span className="lib-label">Personnage</span>
         {graph.classes.map((c) => (
           <button key={c.id} className={`lib-class ${cls === c.id ? 'on' : ''}`} onClick={() => setCls(c.id)} title={`${c.name} : ${c.ascendancies.map((a) => a.name).join(', ')}`}>
@@ -97,7 +100,7 @@ export default function LibraryPanel({ data, build, doOps, onClose, setFocusCmd,
           <span className="portrait">✦</span>
           <span className="nm">Toutes</span>
         </button>
-      </div>
+      </div>}
 
       <div className="row wrap" style={{ margin: '8px 0', gap: 6 }}>
         {TABS.map(([id, label]) => (
@@ -187,7 +190,10 @@ export default function LibraryPanel({ data, build, doOps, onClose, setFocusCmd,
               </p>
             </div>
           ) : (
-            <Detail tab={tab} sel={sel} data={data} build={build} cls={cls} dist={dist} doOps={doOps} openPanel={openPanel} showInTree={showInTree} lib={lib} />
+            <Detail tab={tab} sel={sel} data={data} build={build} cls={cls} dist={dist} doOps={doOps} openPanel={openPanel} showInTree={showInTree} lib={lib} selectTerm={(id) => {
+              const it = sections.flatMap((x) => x.items).find((x) => x.id === id) || glossarySections(lib).flatMap((x) => x.items).find((x) => x.id === id);
+              if (it) setSel({ it, sec: null });
+            }} />
           )}
         </div>
       </div>
@@ -206,6 +212,16 @@ function Entry({ tab, it, graph, dist, on, onClick }) {
         </div>
         <div className="sub">{it.stats.slice(0, 2).join(' · ') || TYPE_FR[it.type]}</div>
         {d != null && !it.ascendancy && <span className="pts">{d} pt{d > 1 ? 's' : ''}</span>}
+      </div>
+    );
+  }
+  if (tab === 'glossary') {
+    return (
+      <div className={`lib-entry ${on ? 'on' : ''}`} {...pressable(onClick, { 'aria-pressed': on })}>
+        <div style={{ minWidth: 0 }}>
+          <div className="title">{it.name}</div>
+          <div className="sub">{it.description}</div>
+        </div>
       </div>
     );
   }
@@ -234,16 +250,35 @@ function Entry({ tab, it, graph, dist, on, onClick }) {
   );
 }
 
-function Detail({ tab, sel, data, build, cls, dist, doOps, openPanel, showInTree, lib }) {
+function Detail({ tab, sel, data, build, cls, dist, doOps, openPanel, showInTree, lib, selectTerm }) {
   const { graph } = data;
+  const { L } = useLang();
   const it = sel.it;
+  if (tab === 'glossary') {
+    return (
+      <div className="kw-pop">
+        <div className="kw-title">{it.name}</div>
+        {it.nameEn && it.nameEn !== it.name && <div className="kw-other">{L.other} : {it.nameEn}</div>}
+        <div
+          className="kw-def"
+          onClick={(ev) => {
+            const k = ev.target.closest?.('.kw')?.dataset?.k;
+            if (k) selectTerm(k);
+          }}
+          dangerouslySetInnerHTML={{ __html: it.d }}
+        />
+        {it.frManquant && <div className="unofficial">Texte anglais du jeu : pas encore traduit en français dans le jeu</div>}
+        <div className="kw-foot">Définition officielle du jeu{it.d.includes('class="kw"') ? ' · cliquez sur un mot souligné pour sa définition' : ''}</div>
+      </div>
+    );
+  }
   if (tab === 'passives') {
     const sameClass = cls === build.class || cls === 'all';
     const canAlloc = sameClass && !build.tree.nodes.includes(it.id) && graph.isAllocatable(it, build);
     const d = dist?.get(it.id);
     return (
       <>
-        <div className="lib-where">{it.ascendancy ? `Ascendance ${graph.ascById[it.ascendancy]?.name} (${graph.classById[graph.ascById[it.ascendancy]?.classId]?.name})` : `Arbre commun${d != null ? ` · à ${d} point(s) du départ` : ''}`}{it.copies > 1 ? ` · présent ${it.copies} fois dans l'arbre` : ''}</div>
+        <div className="lib-where">{it.ascendancy ? `Ascendance ${graph.ascById[it.ascendancy]?.name} (${graph.classById[graph.ascById[it.ascendancy]?.classId]?.name})` : it.isQuestReward ? `Récompense de quête${it.quest?.name ? ` : ${it.quest.name}` : ''}` : `Arbre commun${d != null ? ` · à ${d} point(s) du départ` : ''}`}{it.copies > 1 ? ` · présent ${it.copies} fois dans l'arbre` : ''}</div>
         <PassiveTooltip node={it} graph={graph} build={build} floating={false} />
         <div className="row wrap" style={{ marginTop: 8, justifyContent: 'center' }}>
           <button className="btn small" onClick={() => showInTree(it)}>{it.copies > 1 ? `Voir les ${it.copies} dans l'arbre` : "Voir dans l'arbre"}</button>

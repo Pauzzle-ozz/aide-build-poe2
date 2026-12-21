@@ -177,7 +177,9 @@ function associerUnique(o, u, lignes, lang, variante) {
       const t = pick(l.texte, lang) || [];
       const k = t.findIndex((x) => squelette(x) === sq);
       if (k < 0) continue;
-      if (t.length === 1 && l.stats?.length && l.stats.some(([, a, b]) => a !== b) && !l.aptitude) {
+      // ligne encore « à tirer » (plage de valeurs, comme dans le texte d'unique exporté par l'outil) : valeurs de l'unique
+      if (t.length === 1 && /\(-?\d+(?:\.\d+)?--?\d+(?:\.\d+)?\)/.test(ligne.texte)) trouve = { type, l, valeurs: null, ligne };
+      else if (t.length === 1 && l.stats?.length && l.stats.some(([, a, b]) => a !== b) && !l.aptitude) {
         const v = valeursDepuisLignes(o, { stats: l.stats }, [ligne.texte], lang);
         if (!v) continue;
         trouve = { type, l, valeurs: v, ligne };

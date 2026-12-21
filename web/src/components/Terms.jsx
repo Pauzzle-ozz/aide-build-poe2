@@ -194,6 +194,7 @@ function TermPopup({ pop, data, nested, onEnter, onLeave, go, back, close, onLib
           }}
           dangerouslySetInnerHTML={{ __html: e.d }}
         />
+        {e.frManquant && <div className="unofficial">Texte anglais du jeu : pas encore traduit en français dans le jeu</div>}
         <div className="kw-foot">Définition officielle du jeu{e.d.includes('class="kw"') ? ' · cliquez sur un mot souligné pour sa définition' : ''}</div>
       </div>
     ) : (

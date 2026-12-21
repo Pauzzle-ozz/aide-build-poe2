@@ -440,6 +440,9 @@ export function buildGems({ tree }) {
 
     const gem = {
       id,
+      // identifiant de l'objet dans le jeu (BaseItemTypes.Id), quand il diffère : c'est le « gemId » des exports de
+      // Path of Building (avec « variantId » = GemEffects.Id, la fin de notre id)
+      ...(base.Id !== id ? { itemId: base.Id } : {}),
       skillId: ge.Id,
       name,
       nameEn,

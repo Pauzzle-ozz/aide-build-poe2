@@ -1,10 +1,11 @@
 // Génère les données 1.0 de data/ à partir de l'export du jeu (`npm run jeu`) et de Path of Building.
-// Usage : npm run donnees [-- arbre] [-- gemmes] [-- objets]
+// Usage : npm run donnees [-- arbre] [-- gemmes] [-- objets] [-- glossaire]
 //
 // Remplace pas à pas l'ancienne chaîne 0.5 (`npm run data`, scripts/build-data.mjs) pendant l'Acte 2 :
 // S2 = arbre (data/tree.json) ; S4 = gemmes (data/gems.json, data/gem-levels.json) ; S5 = objets (data/bases.json,
 // data/mods.json, data/stat-texts.json, data/socketables.json, data/uniques.json ; l'interface les lit depuis S6,
-// data/items.json 0.5 a été retiré).
+// data/items.json 0.5 a été retiré) ; S7 = glossaire (data/glossary.json, table KeywordPopups + formes relevées dans
+// les textes du jeu).
 // data/meta.json est réécrit à chaque fois.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -14,8 +15,9 @@ import { metaExport, dossierExport } from './data/jeu/index.mjs';
 import { buildTree, VERSION_ARBRE } from './data/tree.mjs';
 import { buildGems } from './data/gems.mjs';
 import { buildItems } from './data/items.mjs';
+import { buildGlossary } from './data/glossary.mjs';
 
-const DOMAINES = ['arbre', 'gemmes', 'objets'];
+const DOMAINES = ['arbre', 'gemmes', 'objets', 'glossaire'];
 const demandes = process.argv.slice(2);
 for (const d of demandes) {
   if (!DOMAINES.includes(d)) {
@@ -103,6 +105,20 @@ async function main() {
     if (b.fonctionsNonResolues.length) console.warn(`  ! noms non résolus (fonctions de recherche) : ${b.fonctionsNonResolues.join(', ')}`);
     if (b.uniques.sansBase.length) console.warn(`  ! uniques sans base : ${b.uniques.sansBase.join(', ')}`);
     for (const a of b.avertissements) console.warn(`  ! ${a}`);
+  }
+
+  if (veut('glossaire')) {
+    console.log('Glossaire...');
+    const g = buildGlossary();
+    const b = g._bilan;
+    delete g._bilan;
+    enregistrer('glossary.json', g);
+    console.log(
+      `  ${b.termes} termes (${b.frManquant} sans définition française officielle ; écartés : ${b.ecartees} internes, ` +
+        `${b.refAffixes} affixes, ${b.objetsSansDescription} objets sans description) ; ${b.formes} formes FR et ${b.formesEn} formes EN ` +
+        `relevées dans ${b.sources.tables} tables et ${b.sources.csd} fichiers de descriptions`,
+    );
+    if (b.liensSansCible.length) console.warn(`  ! liens du jeu vers un terme absent (laissés en texte) : ${b.liensSansCible.map(([k, n]) => `${k} (${n})`).join(', ')}`);
   }
 
   const pob = versionPob();

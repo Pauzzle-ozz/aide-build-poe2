@@ -27,6 +27,7 @@ export function buildRoutes({ store, data, pob, extraState = () => ({}) }) {
       inSandbox: store.state.activeBuildId === SANDBOX_ID,
       lastBuildId: store.state.lastBuildId,
       treeVersion: data.tree.version,
+      gameVersion: data.tree.jeu?.version || null,
       ...extraState(),
     })],
 
@@ -69,7 +70,7 @@ export function buildRoutes({ store, data, pob, extraState = () => ({}) }) {
       return { ok: true, activeBuildId: b.id };
     }],
     ['post', '/api/builds/:id/duplicate', (req) => {
-      const b = store.resolve(req.params.id);
+      const b = store.resolve(ref(req));
       const copy = store.add({ ...b, id: undefined, name: body(req).name || `${b.name} (copie)`, createdAt: new Date().toISOString() });
       store.setActive(copy.id);
       return copy;

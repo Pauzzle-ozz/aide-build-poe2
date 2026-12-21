@@ -106,6 +106,9 @@ export function createBuild({ name = 'Nouveau build', class: cls = 'Warrior', as
 export function normalizeBuild(b) {
   const d = createBuild();
   const out = { ...d, ...b };
+  // { ...build, id: undefined } (copie) : nouvel identifiant, jamais « undefined »
+  if (!out.id) out.id = d.id;
+  if (!out.createdAt) out.createdAt = d.createdAt;
   out.tree = { ...d.tree, ...(b.tree || {}) };
   out.tree.nodes = [...new Set((out.tree.nodes || []).map(Number))];
   out.tree.attributes ||= {};

@@ -1,8 +1,19 @@
 // Conversion au format Path of Building PoE2 (XML <-> build), sans dépendance à Node :
 // utilisée par le serveur local et par la version en ligne. La compression des codes
 // de partage est faite à part (src/server/pob.mjs, ou le navigateur).
+//
+// Format de PoB 0.27 (PoE2 1.0), d'après PassiveSpec / SkillsTab / ItemsTab:Save de PoB :
+// - <Spec> : classInternalId / ascendancyInternalId (classId = integerId de la classe, ascendClassId = rang de
+//   l'ascendance dans PoB), nodes = tous les nœuds alloués (départs compris), <WeaponSet1..3 nodes>,
+//   <Overrides><VariantOverride nodeId effectId/><AttributeOverride strNodes dexNodes intNodes/></Overrides>,
+//   <Sockets><Socket nodeId itemId/></Sockets> (joyaux, pas encore gérés par l'outil) ;
+// - <Gem> : gemId = identifiant de l'objet du jeu (BaseItemTypes), variantId = GemEffects.Id, skillId ; PoB cherche
+//   d'abord gemId (et ne regarde skillId que sans gemId) ;
+// - <ItemSet weaponSet> et <Slot name itemId> (« Weapon 1 Swap », « Weapon 1 Set 3 », « Charm 4 »…), plus des
+//   emplacements que l'outil n'a pas encore : châsses de joyaux des équipements (« Helmet Jewel Socket 1 ») et runes
+//   de l'Artiste martial (<RuneSlot slotName runeName>).
 import { XMLParser } from 'fast-xml-parser';
-import { createBuild, normalizeBuild, SLOT_IDS, newId } from './build-model.mjs';
+import { createBuild, normalizeBuild, SLOT_IDS, SLOT_LABEL, newId } from './build-model.mjs';
 import { parseItemText, itemToPobText, translateLines } from './items-text.mjs';
 import { lireTexteObjet } from './items-copie.mjs';
 import { norm } from './text.mjs';
@@ -16,8 +27,36 @@ const parser = new XMLParser({
   parseAttributeValue: false,
   parseTagValue: false,
   trimValues: false,
-  isArray: (name) => ['Spec', 'SkillSet', 'Skill', 'Gem', 'Item', 'ItemSet', 'Slot', 'AttributeOverride'].includes(name),
+  isArray: (name) => ['Spec', 'SkillSet', 'Skill', 'Gem', 'Item', 'ItemSet', 'Slot', 'AttributeOverride', 'VariantOverride', 'Socket', 'RuneSlot'].includes(name),
 });
+
+// notre identifiant de gemme = celui de PoB : préfixe + GemEffects.Id (« variantId » des exports)
+const PREFIXE_GEMME = 'Metadata/Items/Gems/SkillGem';
+
+/** Gemme d'un <Gem> de PoB : variantId, puis gemId (objet du jeu ou notre identifiant), skillId, nom. */
+function gemDePob(g, data) {
+  if (g.variantId && data.gemsById.has(PREFIXE_GEMME + g.variantId)) return data.gemsById.get(PREFIXE_GEMME + g.variantId);
+  if (g.gemId) {
+    const parId = data.gemsById.get(g.gemId);
+    if (parId) return parId;
+    const parObjet = data.gems.filter((x) => x.itemId === g.gemId);
+    if (parObjet.length === 1) return parObjet[0];
+    const memeAptitude = parObjet.find((x) => x.skillId === g.skillId);
+    if (memeAptitude) return memeAptitude;
+  }
+  return data.gemsBySkillId.get(g.skillId) || data.gemsByName.get(norm(g.nameSpec)) || null;
+}
+
+/** Libellé d'une compétence que PoB marque comme conférée (source « Tree:<nœud> » ou « Item:… »). */
+function origine(source, graph) {
+  if (!source) return '';
+  const m = /^Tree:(\d+)/.exec(source);
+  if (m) {
+    const n = graph.node(Number(m[1]));
+    return n ? `Conférée par « ${n.name} »` : 'Conférée par un passif';
+  }
+  return 'Conférée par un objet';
+}
 
 function asText(v) {
   if (v == null) return '';
@@ -50,18 +89,29 @@ export function pobXmlToBuild(xml, data, { name } = {}) {
   b.ascendancy = asc ? asc.id : null;
   if (spec.title) b.name = name || spec.title;
   const ids = String(spec.nodes || '').split(',').map(Number).filter(Boolean);
-  b.tree.nodes = ids.filter((id) => graph.isAllocatable(graph.node(id), b));
+  const modes = new Map();
+  for (const m of [1, 2, 3]) {
+    const list = String(spec[`WeaponSet${m}`]?.nodes || '').split(',').map(Number).filter(Boolean);
+    b.tree[`weaponSet${m}`] = list;
+    for (const id of list) modes.set(id, m);
+  }
+  const inconnus = ids.filter((id) => !graph.node(id));
+  b.tree.nodes = ids.filter((id) => graph.isAllocatable(graph.node(id), b, modes.get(id) || 0));
   const ov = spec.Overrides?.AttributeOverride?.[0];
   if (ov) {
     for (const [k, attr] of [['strNodes', 'Strength'], ['dexNodes', 'Dexterity'], ['intNodes', 'Intelligence']]) {
       for (const id of String(ov[k] || '').split(',').map(Number).filter(Boolean)) b.tree.attributes[id] = attr;
     }
   }
-  for (const k of ['WeaponSet1', 'WeaponSet2', 'WeaponSet3']) {
-    if (spec[k]?.nodes) b.tree[k.charAt(0).toLowerCase() + k.slice(1)] = String(spec[k].nodes).split(',').map(Number).filter(Boolean);
+  for (const v of spec.Overrides?.VariantOverride || []) {
+    const id = Number(v.nodeId);
+    if (id && v.effectId != null && v.effectId !== '') b.tree.variants[id] = Number(v.effectId);
   }
   const { dropped } = graph.sanitize(b);
-  if (dropped.length) warnings.push(`${dropped.length} nœud(s) de l'arbre non reconnus ou déconnectés ont été ignorés (version d'arbre différente ?).`);
+  const perdus = new Set([...inconnus, ...dropped]);
+  if (perdus.size) warnings.push(`${perdus.size} nœud(s) de l'arbre non reconnus ou déconnectés ont été ignorés (version d'arbre différente ?).`);
+  const joyauxArbre = (spec.Sockets?.Socket || []).filter((x) => Number(x.itemId) > 0);
+  if (joyauxArbre.length) warnings.push(`${joyauxArbre.length} joyau(x) enchâssé(s) dans l'arbre ignoré(s) : l'outil ne gère pas encore les joyaux de l'arbre.`);
   if (spec.treeVersion && spec.treeVersion !== graph.tree.version) warnings.push(`Arbre exporté en version ${spec.treeVersion}, outil en version ${graph.tree.version}.`);
 
   // --- Gemmes
@@ -72,7 +122,7 @@ export function pobXmlToBuild(xml, data, { name } = {}) {
   for (const s of skillList) {
     const gems = [];
     for (const g of s.Gem || []) {
-      const gd = data.gemsById.get(g.gemId) || data.gemsBySkillId.get(g.skillId) || data.gemsByName.get(norm(g.nameSpec));
+      const gd = gemDePob(g, data);
       if (!gd) {
         warnings.push(`Gemme inconnue ignorée : ${g.nameSpec || g.gemId}`);
         continue;
@@ -80,7 +130,7 @@ export function pobXmlToBuild(xml, data, { name } = {}) {
       gems.push({ gemId: gd.id, level: Number(g.level) || 20, quality: Number(g.quality) || 0, enabled: g.enabled !== 'false' });
     }
     if (!gems.length) continue;
-    b.skills.push({ id: newId(), label: s.label || (s.source ? `Conféré par un objet` : ''), enabled: s.enabled !== 'false', gems });
+    b.skills.push({ id: newId(), label: s.label || origine(s.source, graph), enabled: s.enabled !== 'false', gems });
   }
 
   // --- Objets
@@ -89,13 +139,24 @@ export function pobXmlToBuild(xml, data, { name } = {}) {
   for (const it of itemsEl.Item || []) itemById[it.id] = it;
   const itemSets = itemsEl.ItemSet || [];
   const iset = itemSets.find((s) => String(s.id) === String(itemsEl.activeItemSet)) || itemSets[0];
+  const horsOutil = [];
   for (const slot of iset?.Slot || []) {
-    if (!SLOT_IDS.includes(slot.name) || !Number(slot.itemId)) continue;
+    if (!Number(slot.itemId)) continue;
     const raw = itemById[slot.itemId];
     if (!raw) continue;
-    b.items[slot.name] = itemFromText(asText(raw), data, { variant: raw.variant });
+    if (!SLOT_IDS.includes(slot.name)) {
+      horsOutil.push(slot.name);
+      continue;
+    }
+    const lu = lireObjet(asText(raw), data, { variant: raw.variant });
+    b.items[slot.name] = lu.objet;
+    if (lu.inconnues?.length) warnings.push(`${SLOT_LABEL[slot.name]} : ${lu.inconnues.length} ligne(s) non reconnue(s), gardée(s) telle(s) quelle(s) (${lu.inconnues.slice(0, 2).join(' ; ')}${lu.inconnues.length > 2 ? '…' : ''}).`);
   }
-  b.notes = asText(root.Notes).trim();
+  if (horsOutil.length) warnings.push(`${horsOutil.length} objet(s) ignoré(s), emplacement pas encore géré par l'outil : ${horsOutil.join(', ')}.`);
+  const runes = (iset?.RuneSlot || []).filter((r) => r.runeName && r.runeName !== 'None');
+  if (runes.length) warnings.push(`Runes de l'Artiste martial ignorées (pas encore gérées) : ${runes.map((r) => `${r.slotName} : ${r.runeName}`).join(', ')}.`);
+  // codes de couleur de PoB (^7, ^xRRGGBB) retirés des notes
+  b.notes = asText(root.Notes).replace(/\^x[0-9a-f]{6}|\^\d/gi, '').trim();
   return { build: normalizeBuild(b), warnings };
 }
 
@@ -104,13 +165,23 @@ export function pobXmlToBuild(xml, data, { name } = {}) {
  * structure quand la base est reconnue, sinon ancien modèle (lignes de texte traduites).
  */
 export function itemFromText(text, data, opts = {}) {
+  return lireObjet(text, data, opts).objet;
+}
+
+/** Comme itemFromText, avec les lignes non reconnues (objet 1.0) : { objet, inconnues }. */
+function lireObjet(text, data, opts = {}) {
   if (data.objets) {
     try {
-      return lireTexteObjet(data.objets, text, { variante: opts.variant ? Number(opts.variant) : null }).objet;
+      const r = lireTexteObjet(data.objets, text, { variante: opts.variant ? Number(opts.variant) : null });
+      return { objet: r.objet, inconnues: r.inconnues || [] };
     } catch {
       // base inconnue (objet d'une ancienne version…) : lecture en lignes de texte ci-dessous
     }
   }
+  return { objet: ancienObjet(text, data, opts), inconnues: [] };
+}
+
+function ancienObjet(text, data, opts) {
   const p = parseItemText(text, opts);
   const item = { rarity: p.rarity, nameEn: p.name, baseEn: p.base, implicits: p.implicits, explicits: p.explicits, quality: p.quality, corrupted: p.corrupted };
   const u = p.rarity === 'UNIQUE' ? data.uniquesByName.get(norm(p.name)) : null;
@@ -137,7 +208,8 @@ export function buildToPobXml(build, data) {
   const { graph } = data;
   const cls = graph.classById[build.class];
   const asc = build.ascendancy ? graph.ascById[build.ascendancy] : null;
-  const ascIndex = asc ? cls.ascendancies.findIndex((a) => a.id === asc.id) + 1 : 0;
+  // PoB 0.27 range les classes par integerId et les ascendances dans son ordre (index de tree.json)
+  const ascIndex = asc ? asc.index ?? cls.ascendancies.findIndex((a) => a.id === asc.id) + 1 : 0;
   const nodes = [...graph.startNodes(build), ...build.tree.nodes];
   const attrs = { Strength: [], Dexterity: [], Intelligence: [] };
   for (const [id, a] of Object.entries(build.tree.attributes || {})) if (attrs[a] && build.tree.nodes.includes(Number(id))) attrs[a].push(id);
@@ -147,12 +219,17 @@ export function buildToPobXml(build, data) {
   out.push('<PathOfBuilding2>');
   out.push(`  <Build level="${build.level}" targetVersion="0_1" className="${esc(cls?.id)}" ascendClassName="${esc(asc?.id || 'None')}" mainSocketGroup="1" viewMode="TREE" characterLevelAutoMode="false"/>`);
   out.push(`  <Tree activeSpec="1">`);
-  out.push(`    <Spec title="${esc(build.name)}" treeVersion="${graph.tree.version}" classId="${cls?.pobIndex ?? graph.classes.indexOf(cls)}" ascendClassId="${ascIndex}" classInternalId="${cls?.integerId ?? 0}" ascendancyInternalId="${esc(asc?.internalId || '')}" secondaryAscendClassId="0" nodes="${nodes.join(',')}" masteryEffects="">`);
+  out.push(`    <Spec title="${esc(build.name)}" treeVersion="${graph.tree.version}" classId="${cls?.integerId ?? 0}" ascendClassId="${ascIndex}" classInternalId="${cls?.integerId ?? 0}" ascendancyInternalId="${esc(asc?.internalId || '')}" secondaryAscendClassId="0" nodes="${nodes.join(',')}" masteryEffects="">`);
   if (build.tree.weaponSet1?.length) out.push(`      <WeaponSet1 nodes="${build.tree.weaponSet1.join(',')}"/>`);
   if (build.tree.weaponSet2?.length) out.push(`      <WeaponSet2 nodes="${build.tree.weaponSet2.join(',')}"/>`);
   if (build.tree.weaponSet3?.length) out.push(`      <WeaponSet3 nodes="${build.tree.weaponSet3.join(',')}"/>`);
   out.push('      <Sockets/>');
-  out.push(`      <Overrides><AttributeOverride strNodes="${attrs.Strength.join(',')}" dexNodes="${attrs.Dexterity.join(',')}" intNodes="${attrs.Intelligence.join(',')}"/></Overrides>`);
+  out.push('      <Overrides>');
+  for (const [id, effectId] of Object.entries(build.tree.variants || {})) {
+    if (build.tree.nodes.includes(Number(id)) && effectId != null) out.push(`        <VariantOverride nodeId="${id}" effectId="${effectId}"/>`);
+  }
+  out.push(`        <AttributeOverride strNodes="${attrs.Strength.join(',')}" dexNodes="${attrs.Dexterity.join(',')}" intNodes="${attrs.Intelligence.join(',')}"/>`);
+  out.push('      </Overrides>');
   out.push('    </Spec>');
   out.push('  </Tree>');
   out.push('  <Skills activeSkillSet="1" defaultGemLevel="normalMaximum" defaultGemQuality="0">');
@@ -162,13 +239,13 @@ export function buildToPobXml(build, data) {
     for (const g of s.gems) {
       const gd = data.gemsById.get(g.gemId);
       if (!gd) continue;
-      out.push(`        <Gem nameSpec="${esc(gd.nameEn)}" skillId="${esc(gd.skillId)}" gemId="${esc(gd.id)}" level="${g.level ?? 20}" quality="${g.quality ?? 0}" enabled="${g.enabled !== false}" count="1"/>`);
+      out.push(`        <Gem nameSpec="${esc(gd.nameEn)}" skillId="${esc(gd.skillId)}" gemId="${esc(gd.itemId || gd.id)}" variantId="${esc(gd.id.replace(PREFIXE_GEMME, ''))}" level="${g.level ?? 20}" quality="${g.quality ?? 0}" enabled="${g.enabled !== false}" count="1"/>`);
     }
     out.push('      </Skill>');
   }
   out.push('    </SkillSet>');
   out.push('  </Skills>');
-  out.push('  <Items activeItemSet="1">');
+  out.push('  <Items activeItemSet="1" weaponSet="1">');
   const slots = [];
   let n = 1;
   for (const slot of SLOT_IDS) {
@@ -178,7 +255,7 @@ export function buildToPobXml(build, data) {
     slots.push(`      <Slot name="${esc(slot)}" itemId="${n}"/>`);
     n++;
   }
-  out.push('    <ItemSet id="1" useSecondWeaponSet="false">');
+  out.push('    <ItemSet id="1" title="Default" weaponSet="1">');
   out.push(...slots);
   out.push('    </ItemSet>');
   out.push('  </Items>');

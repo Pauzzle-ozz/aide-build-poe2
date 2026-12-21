@@ -82,7 +82,7 @@ export function englishView(data) {
 
   const g = data.glossary || { entries: {} };
   const entries = {};
-  for (const [k, e] of Object.entries(g.entries || {})) entries[k] = e.tEn ? { t: e.tEn, d: e.dEn || e.d, tEn: e.t, dEn: e.d } : e;
+  for (const [k, e] of Object.entries(g.entries || {})) entries[k] = e.tEn ? { t: e.tEn, d: e.dEn || e.d, tEn: e.t, dEn: e.d } : { ...e, frManquant: false };
 
   return {
     ...data,

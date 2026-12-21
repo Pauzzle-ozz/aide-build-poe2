@@ -1,6 +1,6 @@
 # Sessions de travail — passage à la 1.0
 
-> ▶ **Prochaine session : S7 — Glossaire, bibliothèque, outils MCP, Path of Building** (Acte 2, étape 2.5)
+> ▶ **Prochaine session : S8 — Skill expert en 1.0** (Acte 2, étape 2.5)
 >
 > ⚠ À partir de S1, ce fichier n'est tenu à jour que sur la branche **`passage-1.0`** : sur `main`, le ▶ reste sur
 > S1 jusqu'à la fusion (S11). Toujours changer de branche **avant** de lire la suite.
@@ -53,8 +53,11 @@ Plan général et décisions : [PLAN.md](PLAN.md). Recherche : [recherche/](rech
   importer `buildGlossary()`.
 - **Données 1.0 : `npm run donnees`** (`scripts/donnees.mjs`, depuis S2) régénère `data/tree.json` et
   `data/meta.json` depuis l'export du jeu + PoB ; S4 y a ajouté les gemmes (`npm run donnees -- gemmes` :
-  `data/gems.json`, `data/gem-levels.json`), S5 y ajoute les objets. Les tests `arbre-jeu.test.mjs` et
-  `gemmes-jeu.test.mjs` échouent si ces fichiers ne sont plus à jour avec l'export.
+  `data/gems.json`, `data/gem-levels.json`), S5 y ajoute les objets, S7 le glossaire (`npm run donnees -- glossaire` :
+  `data/glossary.json`, ~9 s). Les tests `arbre-jeu`, `gemmes-jeu`, `objets-jeu` et `glossaire` échouent si ces
+  fichiers ne sont plus à jour avec l'export.
+- **Essayer les outils MCP sans l'interface** : `test/outils-mcp.mjs` (`ouvrirOutils()` → `appeler('nom', { … })`)
+  branche le serveur MCP sur les routes et un stockage de builds **en mémoire** (le dossier `builds/` n'est pas touché).
 - Tout fichier `data/*.json` est **copié dans le site** (`vite.config.mjs`, `copyGameData`) : les données brutes du
   jeu vont dans `sources/` (non publié), jamais à la racine de `data/`.
 - Les exports bruts (`sources/jeu-1.0.0c/`), le clone de PoB et les scripts de recherche archivés
@@ -381,11 +384,38 @@ Plan général et décisions : [PLAN.md](PLAN.md). Recherche : [recherche/](rech
 ### S7 — Glossaire, bibliothèque, outils MCP, Path of Building (2.5)
 - **À lire** : [08-donnees-wiki.md](recherche/08-donnees-wiki.md) (glossaire), [02-sources.md](recherche/02-sources.md).
 - **À faire**
-  - [ ] Glossaire depuis `KeywordPopups` (liens entre définitions).
-  - [ ] Bibliothèque et tous les outils MCP adaptés aux nouvelles données.
-  - [ ] Import / export Path of Building 0.27 (format 1.0).
+  - [x] Glossaire depuis `KeywordPopups` (liens entre définitions).
+  - [x] Bibliothèque et tous les outils MCP adaptés aux nouvelles données.
+  - [x] Import / export Path of Building 0.27 (format 1.0).
 - **Terminé quand** : les outils MCP répondent avec les données 1.0, en local.
 - **Ce que tu vérifies** : importer un build PoB 1.0 trouvé en ligne.
+- ✅ **Fait le 21/12/2026**.
+  - **Glossaire** (`scripts/data/glossary.mjs`, `npm run donnees -- glossaire` ; l'ancien générateur 0.5 devient
+    `glossary-05.mjs`) : 1 012 termes de la table `KeywordPopups` (nom et définition FR / EN ; 104 dont le jeu n'a que
+    le texte anglais, signalés « pas encore traduit en français dans le jeu »). Les liens `[Id|texte]` des définitions
+    deviennent des mots cliquables (5 721 liens, aucun cassé) ; ceux qui ne mènent à rien dans le jeu (`SwordParry`,
+    `PinnacleKey1`…) restent du texte. Formes reconnues dans les textes (2 266 FR, 1 886 EN) relevées dans les liens
+    de 84 tables et 849 fichiers `.csd` du jeu (« électrocutés » → Électrocution).
+  - **Bibliothèque** : onglet « Glossaire » (termes par lettre, définition liée, nom dans l'autre langue) ; dans
+    « Passifs », sections « Récompenses de quête » et « Châsses de joyau ». Vérifié sur ordinateur et téléphone.
+  - **Outils MCP** : les 35 outils essayés avec les données 1.0 (`test/outils-mcp.test.mjs`) ; `etat_outil` donne la
+    version du jeu ; corrigés : `dupliquer_build` sans build précisé (« Build introuvable : active ») et copie créée
+    sans identifiant (`normalizeBuild`). Textes d'aide (outil, Aide) : données venant des fichiers du jeu.
+  - **Path of Building 0.27** (`src/core/pob.mjs`) : classe par `integerId`, ascendance par son rang, nœuds de départ,
+    `WeaponSet1-3`, `VariantOverride`, gemmes par `gemId` (objet du jeu, ajouté à `gems.json` en `itemId` quand il
+    diffère : 1 016 gemmes) puis `variantId` ; compétences conférées (« Conférée par « Rêve éveillé » ») ; codes
+    couleur retirés des notes. Un vrai build PoB 1.0 (Moine, Acolyte de Chayula niv. 40, pobb.in) s'importe sans
+    avertissement et revient identique après export. Un unique « non tiré » exporté (plages « (20-30)% ») est relu.
+  - **Tests** : 15 de plus (`outils-mcp`, `glossaire`, `pob`), `npm test` = 138.
+  **Choix faits** :
+  - Format de `glossary.json` gardé (`entries`, `forms`, `formsEn`) ; clés = identifiants du jeu (`Shock`).
+  - Mots-clés qui renvoient à un objet : gardés seulement pour les monnaies qui ont une description (nom et texte de
+    l'objet) ; ceux qui renvoient à un affixe (Arbre de la genèse) : non repris ; lignes `[DNT]` écartées.
+  - Une forme d'un seul mot n'est gardée que si elle ressemble au terme ou si le jeu la souligne au moins 1 fois sur
+    5 (« toujours », « aptitude » écartés) ; un mot seul d'un terme composé n'est pas une forme (« critiques »).
+  - Import PoB : ce que l'outil ne gère pas encore est **signalé** sans bloquer : joyaux de l'arbre, châsses de
+    joyau des équipements (« Helmet Jewel Socket 1 »), runes de l'Artiste martial, compétences par Ensemble d'armes
+    (`set1/set2/set3`), nœuds inconnus, gemmes inconnues, lignes d'objet non reconnues.
 
 ### S8 — Skill expert en 1.0 (2.5)
 - **À lire** : [03-nouveautes-1.0.md](recherche/03-nouveautes-1.0.md), [07-mecaniques.md](recherche/07-mecaniques.md)
