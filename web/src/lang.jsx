@@ -53,6 +53,9 @@ export function englishView(data) {
     r.flavour = n.flavourEn || null;
     r.unofficial = false;
     if (n.options) r.options = n.options.map((o) => swap(o, NODE));
+    if (n.variants) r.variants = n.variants.map((o) => swap(o, NODE));
+    if (n.classOptions) r.classOptions = Object.fromEntries(Object.entries(n.classOptions).map(([k, o]) => [k, o.stats ? swap(o, NODE) : o]));
+    if (n.quest) r.quest = swap(n.quest, NAME);
     nodes[id] = r;
   }
   const classes = t.classes.map((c) => ({

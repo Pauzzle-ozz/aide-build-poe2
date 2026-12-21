@@ -56,7 +56,7 @@ export function pobXmlToBuild(xml, data, { name } = {}) {
       for (const id of String(ov[k] || '').split(',').map(Number).filter(Boolean)) b.tree.attributes[id] = attr;
     }
   }
-  for (const k of ['WeaponSet1', 'WeaponSet2']) {
+  for (const k of ['WeaponSet1', 'WeaponSet2', 'WeaponSet3']) {
     if (spec[k]?.nodes) b.tree[k.charAt(0).toLowerCase() + k.slice(1)] = String(spec[k].nodes).split(',').map(Number).filter(Boolean);
   }
   const { dropped } = graph.sanitize(b);
@@ -139,6 +139,7 @@ export function buildToPobXml(build, data) {
   out.push(`    <Spec title="${esc(build.name)}" treeVersion="${graph.tree.version}" classId="${graph.classes.indexOf(cls)}" ascendClassId="${ascIndex}" classInternalId="${cls?.integerId ?? 0}" ascendancyInternalId="${esc(asc?.internalId || '')}" secondaryAscendClassId="0" nodes="${nodes.join(',')}" masteryEffects="">`);
   if (build.tree.weaponSet1?.length) out.push(`      <WeaponSet1 nodes="${build.tree.weaponSet1.join(',')}"/>`);
   if (build.tree.weaponSet2?.length) out.push(`      <WeaponSet2 nodes="${build.tree.weaponSet2.join(',')}"/>`);
+  if (build.tree.weaponSet3?.length) out.push(`      <WeaponSet3 nodes="${build.tree.weaponSet3.join(',')}"/>`);
   out.push('      <Sockets/>');
   out.push(`      <Overrides><AttributeOverride strNodes="${attrs.Strength.join(',')}" dexNodes="${attrs.Dexterity.join(',')}" intNodes="${attrs.Intelligence.join(',')}"/></Overrides>`);
   out.push('    </Spec>');

@@ -1,6 +1,6 @@
 # Sessions de travail — passage à la 1.0
 
-> ▶ **Prochaine session : S2 — Arbre 1.0 : données et règles** (Acte 2, étape 2.2)
+> ▶ **Prochaine session : S3 — Arbre 1.0 : interface** (Acte 2, étape 2.2)
 >
 > ⚠ À partir de S1, ce fichier n'est tenu à jour que sur la branche **`passage-1.0`** : sur `main`, le ▶ reste sur
 > S1 jusqu'à la fusion (S11). Toujours changer de branche **avant** de lire la suite.
@@ -47,10 +47,13 @@ Plan général et décisions : [PLAN.md](PLAN.md). Recherche : [recherche/](rech
 ### Pièges à connaître
 
 - **Ne pas lancer `npm run data` ni `npm run setup -- --update`** tant que la chaîne n'a pas été refaite (S2 à S5) :
-  le clone de PoB est déjà en 0.27 mais l'outil vise encore l'arbre `0_5` et poe2db « 4.5 », et `build-data.mjs`
-  relance toujours `francise()`, qui **réécrit** `data/tree.json`, `gems.json`, `items.json`, `a-traduire.json` et
-  `meta.json` (fichiers suivis par git et publiés). Résultat : un mélange 0.5 / 1.0. Pour régénérer seulement le
-  glossaire 0.5 : importer `buildGlossary()`.
+  `build-data.mjs` relance toujours `francise()`, qui **réécrit** `data/tree.json`, `gems.json`, `items.json`,
+  `a-traduire.json` et `meta.json` (fichiers suivis par git et publiés). Résultat : un mélange 0.5 / 1.0. Depuis S2,
+  `npm run data` **refuse de se lancer** (sauf `FORCER_CHAINE_05=1`). Pour régénérer seulement le glossaire 0.5 :
+  importer `buildGlossary()`.
+- **Données 1.0 : `npm run donnees`** (`scripts/donnees.mjs`, depuis S2) régénère `data/tree.json` et
+  `data/meta.json` depuis l'export du jeu + PoB ; S4 et S5 y ajoutent les gemmes et les objets. Le test
+  `arbre-jeu.test.mjs` échoue si `data/tree.json` n'est plus à jour avec l'export.
 - Tout fichier `data/*.json` est **copié dans le site** (`vite.config.mjs`, `copyGameData`) : les données brutes du
   jeu vont dans `sources/` (non publié), jamais à la racine de `data/`.
 - Les exports bruts (`sources/jeu-1.0.0c/`), le clone de PoB et les scripts de recherche archivés
@@ -136,18 +139,53 @@ Plan général et décisions : [PLAN.md](PLAN.md). Recherche : [recherche/](rech
   jeu » (module `scripts/data/jeu/`, fait en S1). `data/meta.json` est réécrit à partir de cette session (voir S1,
   « Choix déjà faits »).
 - **À faire**
-  - [ ] `scripts/data/tree.mjs` : arbre PoB `1_0` + textes du jeu (`PassiveSkills` EN/FR).
-  - [ ] `src/core/tree-logic.mjs` : nœuds commutables par classe, nœuds de quête (avec choix), nœuds d'Ensemble
+  - [x] `scripts/data/tree.mjs` : arbre PoB `1_0` + textes du jeu (`PassiveSkills` EN/FR).
+  - [x] `src/core/tree-logic.mjs` : nœuds commutables par classe, nœuds de quête (avec choix), nœuds d'Ensemble
         d'armes, variantes, liaisons cachées, nœuds gratuits ; 3e Ensemble d'armes (Maître d'armes).
-  - [ ] Tests : chemins, points comptés, nœuds de quête, Ensemble d'armes.
+  - [x] Tests : chemins, points comptés, nœuds de quête, Ensemble d'armes.
 - **Terminé quand** : la logique de l'arbre passe tous les tests avec les données 1.0.
 - **Ce que tu vérifies** : rien encore (l'interface vient en S3).
+- ✅ **Fait le 21/12/2026**. `npm run donnees` (nouveau `scripts/donnees.mjs`) écrit `data/tree.json` 1.0 (5 443
+  nœuds, 3,2 Mo, < 1 s) et `data/meta.json` (jeu 1.0.0c build 27491293, schéma 7, PoB 0.27.0 + commit). Chaque nœud
+  de PoB = la rangée de `PassiveSkills` dont `PassiveSkillGraphId` est son id (5 443 / 5 443, et toutes les
+  options) ; effets rendus avec `passive_skill_stat_descriptions.csd` : en anglais, **identiques à PoB pour plus de
+  99 % des nœuds** (écarts = textes plus récents du jeu, puces « • », lignes que PoB ajoute à la main : le jeu les
+  tire de `GrantedSkill`, `SkillPointsGranted`, `WeaponPointsGranted` + `ClientStrings`). Sans français officiel :
+  71 noms (dont les 19 récompenses de quête) et 194 lignes, marqués `frManquant` (à traiter en S10).
+  `tree-logic` réécrit (règles de PoB, détail en tête du fichier) ; modèle de build : `weaponSet1/2/3`, `variants`.
+  `npm run data` désactivé. 26 nouveaux tests (`arbre-logique`, `arbre-donnees`, `arbre-jeu`) ; `npm test` = 60.
+  Vérifié en plus : la version en ligne construite avec l'arbre 1.0 s'ouvre sans erreur (ordinateur et téléphone),
+  avec les 10 classes et 27 ascendances en français.
+  **Choix faits** (pour S3 et la suite) :
+  - Points de passif = niveaux + **26** points de quête (somme brute de `QuestStaticRewards.WeaponPassives`, PoB
+    garde 24) + nœuds « Octroie N points de Talent » ; **à confirmer en jeu** (voir « Quand tu joues »).
+  - Ensembles d'armes comme PoB : un nœud appartient à **un seul** ensemble ; coût = nœuds communs + le plus grand
+    ensemble ; clés de voûte, châsses, récompenses de quête et nœuds d'ascendance restent communs ; les
+    Maîtrises d'arme du Maître d'armes sont **gratuites** (PoB les compte dans l'ensemble : on suit le texte du jeu).
+  - « Depuis le point de départ de … » (Exploratrice) : la valeur de la stat numérote les départs (1 = Guerrier,
+    3 = Magicienne…) ; la correspondance est lue dans le texte de la stat, pas dans `Characters`.
+  - Statistiques du résumé (`summarizeBuild`) : nœuds communs + Ensemble d'armes I ; les nœuds des ensembles II et III
+    sont listés à part (`weaponSetNodes`) en attendant les statistiques par ensemble (S17).
 
 ### S3 — Arbre 1.0 : interface (2.2)
-- **À lire** : [04-arbre-passif.md](recherche/04-arbre-passif.md) (parties interface).
+- **À lire** : [04-arbre-passif.md](recherche/04-arbre-passif.md) (parties interface) ; l'en-tête de
+  `src/core/tree-logic.mjs` (règles) ; le bilan de S2 ci-dessus.
+- **Point de départ** (état laissé par S2) : `data/tree.json` est déjà en 1.0 sur la branche et l'interface s'ouvre,
+  mais `TreeView.jsx` ignore les nouveaux champs : `isQuestReward` + `quest` (nom de la quête), `variants` +
+  `isMultipleChoiceVariant` (choix, `graph.chooseVariant`), `variantRequirement` (nœuds à cacher tant que la variante
+  n'est pas choisie : `graph.isRevealed`), `classOptions` (affichage par `graph.view` / `nodeLabel` / `nodeStats`, et
+  ascendance effective `graph.ascendancyOf` à utiliser à la place de `n.ascendancy`), `isOnlyWeaponSet`,
+  `isHideConnection` (déjà retiré de `edges`), `alternateStart`, `grantsPoints`, `weaponPoints`, `frManquant`.
+  Allocation en mode ensemble : `graph.allocate(build, id, { mode: 1|2|3 })` ; points : `graph.pointsUsed` (avec
+  `weaponSets`) et `graph.pointsAvailable` (avec `weaponSet`, `weaponSetCount`). Les opérations (`src/core/ops.mjs`,
+  outils MCP) n'ont pas encore de `mode` ni de choix de variante : à ajouter avec l'interface. Images :
+  `TREE_VERSION` de `scripts/lib/paths.mjs` (utilisé par `extract-assets.mjs`) vaut encore `0_5`.
+  ⚠ Ne pas modifier un ancien build 0.5 sur cette branche avant S9 : `sanitize()` retirerait les nœuds disparus.
 - **À faire**
   - [ ] 10 classes et 26 ascendances (portraits Duelliste et Ombre, ordre du jeu) ; images de l'arbre 1.0.
   - [ ] Affichage des nœuds de quête et d'Ensemble d'armes ; choix de l'Ensemble d'armes I / II / III.
+  - [ ] Variantes (choix et nœuds révélés), nœuds commutables par classe, compteur des points d'ensemble ; mode
+        ensemble et choix de variante aussi dans `src/core/ops.mjs` (et donc pour Claude).
   - [ ] Rayons des châsses de joyaux 1.0.
 - **Terminé quand** : on peut faire un arbre 1.0 complet dans l'interface, sur ordinateur et téléphone.
 - **Ce que tu vérifies** : créer un Duelliste Maître d'armes, poser quelques passifs, changer d'Ensemble d'armes.
@@ -320,7 +358,8 @@ Les ajouter ici sous forme de sessions S29, S30… quand tu les donnes.
 ## Quand tu joues (vérifications utiles, à me donner à n'importe quelle session)
 
 - Qualité maximale d'un objet : 20 % ou 50 % ?
-- Total des Points de Talent d'Ensemble d'armes en fin de campagne.
+- Total des Points de Talent d'Ensemble d'armes en fin de campagne (l'outil compte **26** d'après les données du
+  jeu, Path of Building 24 ; et peut-on prendre le **même** passif dans les deux ensembles ? PoB dit non).
 - Ta classe et ton ascendance : pour comprendre pourquoi ton épée demande 109 Force (voir
   [06 § 7.3](recherche/06-objets.md)).
 - Une copie (Ctrl+C) d'un **unique**, d'un objet **corrompu** ou **profané**.

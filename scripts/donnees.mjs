@@ -1,0 +1,77 @@
+// Génère les données 1.0 de data/ à partir de l'export du jeu (`npm run jeu`) et de Path of Building.
+// Usage : npm run donnees [-- arbre]
+//
+// Remplace pas à pas l'ancienne chaîne 0.5 (`npm run data`, scripts/build-data.mjs) pendant l'Acte 2 :
+// S2 = arbre (data/tree.json) ; S4 = gemmes ; S5 = objets. data/meta.json est réécrit à chaque fois.
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { DATA_DIR, POB_DIR } from './lib/paths.mjs';
+import { metaExport, dossierExport } from './data/jeu/index.mjs';
+import { buildTree, VERSION_ARBRE } from './data/tree.mjs';
+
+const DOMAINES = ['arbre'];
+const demandes = process.argv.slice(2);
+for (const d of demandes) {
+  if (!DOMAINES.includes(d)) {
+    console.error(`Domaine inconnu : « ${d} » (connus : ${DOMAINES.join(', ')})`);
+    process.exit(1);
+  }
+}
+const veut = (d) => demandes.length === 0 || demandes.includes(d);
+
+function enregistrer(nom, donnees) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  const fichier = path.join(DATA_DIR, nom);
+  fs.writeFileSync(fichier, JSON.stringify(donnees));
+  const mo = fs.statSync(fichier).size / 1024 / 1024;
+  console.log(`  -> data/${nom} (${mo.toFixed(2)} Mo)`);
+  if (mo >= 25) throw new Error(`data/${nom} dépasse 25 Mio (limite de Cloudflare Pages) : à découper`);
+}
+
+function versionPob() {
+  const out = { version: null, commit: null };
+  try {
+    out.version = fs.readFileSync(path.join(POB_DIR, 'manifest.xml'), 'utf8').match(/<Version number="([^"]+)"/)?.[1] || null;
+  } catch {}
+  try {
+    out.commit = execFileSync('git', ['-C', POB_DIR, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  } catch {}
+  return out;
+}
+
+async function main() {
+  if (!fs.existsSync(POB_DIR)) throw new Error('Path of Building est absent (sources/PathOfBuilding-PoE2) : lancez « npm run setup ».');
+  dossierExport(); // lève une erreur claire si l'export du jeu manque
+  const jeu = metaExport();
+  console.log(`Jeu ${jeu.libelle || jeu.version} (build ${jeu.buildid}), Path of Building ${versionPob().version}`);
+
+  if (veut('arbre')) {
+    console.log('Arbre passif...');
+    const tree = await buildTree();
+    const bilan = tree._bilan;
+    delete tree._bilan;
+    enregistrer('tree.json', tree);
+    console.log(
+      `  ${bilan.noeuds} nœuds, ${tree.classes.length} classes ; textes du jeu pour ${bilan.rangeesLues} passifs et options ; ` +
+        `sans français officiel : ${bilan.nomsFrManquants} noms, ${bilan.lignesFrManquantes} lignes ; ` +
+        `${tree.points.quests} Points de Talent d'Ensemble d'armes de quêtes`,
+    );
+    for (const a of bilan.avertissements) console.warn(`  ! ${a}`);
+  }
+
+  const pob = versionPob();
+  const meta = {
+    generatedAt: new Date().toISOString(),
+    jeu: { version: jeu.libelle || jeu.version, buildid: jeu.buildid, schema: jeu.schema?.version ?? null },
+    pob: { version: pob.version, commit: pob.commit },
+    arbre: VERSION_ARBRE,
+  };
+  enregistrer('meta.json', meta);
+  console.log('Terminé.');
+}
+
+main().catch((e) => {
+  console.error(e.message || e);
+  process.exit(1);
+});

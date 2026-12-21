@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { passivePointsForLevel, questPointsForLevel } from '@core/tree-logic.mjs';
+import { questPointsForLevel } from '@core/tree-logic.mjs';
 import { api, get, post, WEB } from '../api.js';
 import { Modal } from './Window.jsx';
 import { isSandbox, openSandbox, resetSandbox, saveSandbox, leaveSandbox, SANDBOX_ID } from '../sandbox.js';
@@ -16,8 +16,9 @@ export default function TopBar({ data, build, builds, doOps, showToast, connecte
   const [modal, setModal] = useState(null);
   const menuRef = useRef(null);
   const used = graph.pointsUsed(build);
-  const avail = passivePointsForLevel(build.level);
-  const maxAsc = data.tree.points?.ascendancy ?? 8;
+  const points = graph.pointsAvailable(build);
+  const avail = points.passive;
+  const maxAsc = points.ascendancy;
   const sandbox = isSandbox(build);
   const mobile = useIsMobile();
   const dialog = useDialog();

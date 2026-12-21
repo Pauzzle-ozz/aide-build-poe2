@@ -1,6 +1,5 @@
 // Modèle de build (format JSON stocké dans builds/) + résumé lisible.
 import { aggregateLines, computeAttributes } from './stats.mjs';
-import { passivePointsForLevel } from './tree-logic.mjs';
 import { checkSkills } from './gems-logic.mjs';
 
 export const SLOTS = [
@@ -41,7 +40,8 @@ export function createBuild({ name = 'Nouveau build', class: cls = 'Warrior', as
     class: cls,
     ascendancy,
     level,
-    tree: { nodes: [], attributes: {}, weaponSet1: [], weaponSet2: [] },
+    // nodes = tous les nœuds alloués ; weaponSetN = ceux alloués en mode Ensemble d'armes N ; variants = { id: effectId }
+    tree: { nodes: [], attributes: {}, variants: {}, weaponSet1: [], weaponSet2: [], weaponSet3: [] },
     skills: [],
     items: {},
     notes: '',
@@ -54,6 +54,8 @@ export function normalizeBuild(b) {
   out.tree = { ...d.tree, ...(b.tree || {}) };
   out.tree.nodes = [...new Set((out.tree.nodes || []).map(Number))];
   out.tree.attributes ||= {};
+  out.tree.variants ||= {};
+  for (const k of ['weaponSet1', 'weaponSet2', 'weaponSet3']) out.tree[k] = [...new Set((out.tree[k] || []).map(Number))];
   out.skills = Array.isArray(b.skills) ? b.skills : [];
   for (const s of out.skills) {
     s.id ||= newId();
@@ -82,20 +84,30 @@ export function summarizeBuild(build, ctx) {
   const cls = graph.classById[build.class];
   const asc = build.ascendancy ? graph.ascById[build.ascendancy] : null;
   const used = graph.pointsUsed(build);
+  const avail = graph.pointsAvailable(build);
+  const modes = graph.modes(build);
 
   const passiveLines = [];
   const passiveLinesEn = [];
   const keystones = [];
   const notables = [];
   const ascNodes = [];
+  const weaponSetNodes = [];
   for (const id of build.tree.nodes) {
     const n = graph.node(id);
     if (!n) continue;
     const label = graph.nodeLabel(n, build, lang);
+    const entry = { id: n.id, name: label, nameEn: n.nameEn, stats: graph.nodeStats(n, build, lang) };
+    const set = modes.get(n.id) || 0;
+    if (set) {
+      entry.weaponSet = set;
+      weaponSetNodes.push(entry);
+    }
+    // Ensembles d'armes II et III : effets actifs seulement avec cet ensemble (le I est celui tenu par défaut)
+    if (set > 1) continue;
     for (const s of graph.nodeStats(n, build, lang)) passiveLines.push({ text: s, source: label });
     for (const s of graph.nodeStats(n, build, 'en')) passiveLinesEn.push(s);
-    const entry = { id: n.id, name: label, nameEn: n.nameEn, stats: graph.nodeStats(n, build, lang) };
-    if (n.ascendancy) ascNodes.push(entry);
+    if (graph.ascendancyOf(n, build)) ascNodes.push(entry);
     else if (n.type === 'keystone') keystones.push(entry);
     else if (n.type === 'notable') notables.push(entry);
   }
@@ -139,15 +151,18 @@ export function summarizeBuild(build, ctx) {
     ascendancy: asc ? { id: asc.id, name: lang === 'fr' ? asc.name : asc.nameEn } : null,
     points: {
       passiveUsed: used.passive,
-      passiveAvailableAtLevel: passivePointsForLevel(build.level),
+      passiveAvailableAtLevel: avail.passive,
       passiveMax: graph.tree.points?.passive ?? 123,
       ascendancyUsed: used.ascendancy,
-      ascendancyMax: graph.tree.points?.ascendancy ?? 8,
+      ascendancyMax: avail.ascendancy,
+      weaponSetUsed: used.weaponSets.slice(0, avail.weaponSetCount),
+      weaponSetAvailable: avail.weaponSet,
     },
     attributes,
     keystones,
     notables,
     ascendancyNodes: ascNodes,
+    weaponSetNodes,
     passiveStats: aggregateLines(passiveLines).map((l) => l.text),
     itemStats: aggregateLines(itemLinesAll).map((l) => l.text),
     skills,

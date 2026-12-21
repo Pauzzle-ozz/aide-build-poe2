@@ -111,3 +111,5 @@ toutes les lignes `PoEM_*`.
 | migration (2.6) | 386 nœuds gardent leur identifiant en changeant d'effet : comparer nom + effet, prévenir |
 | skill expert | fiches d'ascendances à régénérer (Duelliste, Ombre) ; études de cas citant des notables disparus |
 | mémoire « règles vérifiées » | 24 → 26 points d'ensemble d'armes ; Esprit via nœuds de quête (+30 Acte 1, +30 Acte 3, +40 Acte 5, +10 Kingsmarch) |
+
+> **Fait en S2 (21/12/2026)** pour `scripts/data/tree.mjs`, `src/core/tree-logic.mjs` et le modèle de build (`weaponSet1/2/3`, `variants`) : voir le bilan de S2 dans [SESSIONS.md](../SESSIONS.md). Précisions trouvées en route : les options commutables de la **Liche abyssale** ne changent que l'ascendance des 19 nœuds de la Liche (même départ) ; la valeur de `display_can_take_character_start_point` numérote les points de départ (1 = Guerrier, 3 = Magicienne…), pas les classes de `Characters` ; les textes du jeu disent « Spirit Reservation Efficiency **of Skills** » là où PoB a raccourci.

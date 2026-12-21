@@ -21,6 +21,15 @@ function save(name, data) {
 }
 
 async function main() {
+  // Passage à la 1.0 : cette chaîne 0.5 réécrirait data/ avec un mélange 0.5 / 1.0 (francise() réécrit tree.json,
+  // gems.json, items.json…). Les données 1.0 se génèrent avec `npm run donnees` (scripts/donnees.mjs).
+  if (process.env.FORCER_CHAINE_05 !== '1') {
+    console.error(
+      "« npm run data » est désactivé pendant le passage à la 1.0 : utilisez « npm run donnees » (arbre 1.0 ; gemmes et objets à venir).\n" +
+        'Pour la relancer quand même (déconseillé) : FORCER_CHAINE_05=1.',
+    );
+    process.exit(1);
+  }
   if (!fs.existsSync(POB_DIR)) {
     console.error('Le dépôt Path of Building PoE2 est absent : lancez "npm run setup".');
     process.exit(1);

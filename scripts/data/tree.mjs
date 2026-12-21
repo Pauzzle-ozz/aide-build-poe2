@@ -1,77 +1,170 @@
-// Construit data/tree.json : arbre passif (positions PoB) + textes FR (poe2db) + textes EN (PoB).
+// Construit data/tree.json : l'arbre passif 1.0.
+//  - Positions, groupes, orbites, liaisons et drapeaux des nœuds : Path of Building (TreeData/1_0/tree.json),
+//    qui a déjà décodé le graphe du jeu.
+//  - Noms, effets, textes d'ambiance, classes, ascendances, points de quête : FICHIERS DU JEU (décision D2), en
+//    anglais et en français, lus dans l'export de `npm run jeu`. Un nœud de PoB = la rangée de PassiveSkills dont
+//    `PassiveSkillGraphId` est son identifiant (de même pour les options par classe, variantes et attributs).
+//    Les effets sont rendus avec les descriptions de stats du jeu (passive_skill_stat_descriptions.csd).
 import fs from 'node:fs';
 import path from 'node:path';
-import { POB_DIR, TREE_VERSION } from '../lib/paths.mjs';
-import { fetchJson } from '../lib/http.mjs';
-import { stripMarkup } from '../lib/html.mjs';
+import { POB_DIR } from '../lib/paths.mjs';
+import { table, descriptions, metaExport, aEcarter } from './jeu/index.mjs';
+import { retirerBalises, retirerMarquage } from '../../src/core/stat-format.mjs';
 
-const POE2DB_TREE_URL = 'https://poe2db.tw/data/passive-skill-tree/4.5/data_fr.json?8';
+export const VERSION_ARBRE = process.env.POE2_TREE_VERSION || '1_0';
+const CSD = 'data/statdescriptions/passive_skill_stat_descriptions.csd';
+const VALEURS = ['Stat1Value', 'Stat2Value', 'Stat3Value', 'Stat4Value', 'Stat5Value', 'Stat6Value', 'Stat7Value'];
+// Points d'ascendance (PoB, Build.lua : ascMax) ; niveaux 2 à 100 = 99 points de passif.
+const POINTS_ASCENDANCE = 8;
+const POINTS_NIVEAUX = 99;
 
-const ATTR_FR = {
-  Strength: { name: 'Force', stat: (n) => `+${n} de Force` },
-  Dexterity: { name: 'Dextérité', stat: (n) => `+${n} de Dextérité` },
-  Intelligence: { name: 'Intelligence', stat: (n) => `+${n} d'Intelligence` },
+const nettoyer = (s) => retirerBalises(retirerMarquage(String(s ?? ''))).trim();
+const ambiance = (s) => {
+  const t = nettoyer(String(s ?? '').replace(/\\n/g, '\n').replace(/\r/g, ''));
+  return t && !/DNT|Lorem/.test(t) ? t : null;
 };
+const imageAscendance = (nom) => `asc/${nom.replace(/^Classes/, '').replace(/[^A-Za-z0-9]+/g, '_')}.webp`;
 
-function cleanStatsFr(stats) {
-  const out = [];
-  for (const s of stats || []) {
-    for (const line of String(s).split('\n')) {
-      const l = stripMarkup(line).trim();
-      if (!l || /no display|\[DNT/i.test(l)) continue;
-      out.push(l);
-    }
+/** Textes du jeu : rangées de PassiveSkills rendues en anglais et en français. */
+function lecteurDuJeu() {
+  const ps = table('PassiveSkills');
+  const psFr = table('PassiveSkills', 'French');
+  const stats = table('Stats');
+  const gemmes = table('SkillGems');
+  const bases = table('BaseItemTypes');
+  const basesFr = table('BaseItemTypes', 'French');
+  const chaines = table('ClientStrings');
+  const chainesFr = table('ClientStrings', 'French');
+  const desc = descriptions();
+  const parGraphe = new Map(ps.map((r) => [r.PassiveSkillGraphId, r]));
+  const chaineParId = new Map(chaines.map((r) => [r.Id, r._i]));
+  const bilan = { rangees: 0, lignesEn: 0, lignesFrManquantes: 0, nomsFrManquants: 0, statsCachees: new Set() };
+
+  const chaine = (id, fr) => {
+    const i = chaineParId.get(id);
+    if (i === undefined) throw new Error(`ClientStrings : « ${id} » introuvable`);
+    return (fr ? chainesFr : chaines)[i].Text;
+  };
+  const remplir = (modele, v) => nettoyer(modele.replace(/\{0\}/g, v));
+
+  function lignes(r, langue) {
+    const s = {};
+    r.Stats.forEach((k, i) => { s[stats[k].Id] = r[VALEURS[i]] ?? 0; });
+    const rendu = desc.decrire(CSD, s, { langue });
+    rendu.inconnues.forEach((x) => bilan.statsCachees.add(x));
+    const out = rendu.lignes.map((l) => nettoyer(l.texte)).filter(Boolean);
+    return { lignes: out, repli: rendu.lignes.some((l) => l.repliAnglais) };
   }
-  return out;
+
+  /** Lignes ajoutées par le jeu hors des stats : aptitude conférée, points de passif, points d'ensemble d'armes. */
+  function lignesEnPlus(r, fr) {
+    const out = [];
+    if (r.GrantedSkill != null) {
+      const b = gemmes[r.GrantedSkill]?.BaseItemType;
+      const nom = b != null ? (fr ? basesFr : bases)[b]?.Name : null;
+      if (nom) {
+        let t = remplir(chaine('ItemDisplayGrantedSkillNoScaling', fr), nom);
+        if (fr) t = t.replace(/\s*:\s*/, ' : ');
+        out.push(t);
+      }
+    }
+    if (r.SkillPointsGranted > 0) {
+      const id = r.SkillPointsGranted === 1 ? 'PassiveNodeGrantsPassivePoint' : 'PassiveNodeGrantsPassivePoints';
+      out.push(remplir(chaine(id, fr), r.SkillPointsGranted));
+    }
+    if (r.WeaponPointsGranted > 0) {
+      const id = r.WeaponPointsGranted === 1 ? 'PassiveNodeGrantsSpecialisationPoint' : 'PassiveNodeGrantsSpecialisationPoints';
+      out.push(remplir(chaine(id, fr), r.WeaponPointsGranted));
+    }
+    return out;
+  }
+
+  /** { name, nameEn, stats, statsEn, frManquant? } d'une rangée de PassiveSkills (par identifiant de graphe). */
+  function textes(idGraphe, secours = {}) {
+    const r = parGraphe.get(Number(idGraphe));
+    if (!r) return null;
+    const rf = psFr[r._i];
+    bilan.rangees++;
+    const en = lignes(r, 'English');
+    const fr = lignes(r, 'French');
+    const statsEn = [...en.lignes, ...lignesEnPlus(r, false)];
+    const statsFr = [...fr.lignes, ...lignesEnPlus(r, true)];
+    bilan.lignesEn += statsEn.length;
+    const nameEn = nettoyer(r.Name) || secours.name || '';
+    const nomFr = nettoyer(rf?.Name);
+    const out = { name: nomFr || nameEn, nameEn, stats: statsFr, statsEn };
+    // Pas de traduction officielle : ligne rendue en anglais (repli des descriptions) ou nom identique à
+    // l'anglais alors qu'il contient des mots anglais (« Head of the Winter Wolf »).
+    const nomManquant = !nomFr || (nomFr === nameEn && /\b(of|the|and|to)\b/i.test(nameEn));
+    if (fr.repli) bilan.lignesFrManquantes += fr.lignes.length;
+    if (nomManquant) bilan.nomsFrManquants++;
+    if (fr.repli || nomManquant) out.frManquant = true;
+    out.rangee = r;
+    out.rangeeFr = rf;
+    return out;
+  }
+
+  return { textes, parGraphe, bilan, stats, description: (stat) => desc.trouver(CSD, stat) };
+}
+
+/** Points de passif donnés par les quêtes (QuestStaticRewards.WeaponPassives, hors Path of Exile Mobile). */
+function pointsDeQuetes() {
+  const recompenses = table('QuestStaticRewards');
+  const drapeaux = table('QuestFlags');
+  let total = 0;
+  for (const r of recompenses) {
+    if (!(r.WeaponPassives > 0)) continue;
+    if (r.QuestFlag != null && aEcarter(drapeaux[r.QuestFlag], 'QuestFlags')) continue;
+    total += r.WeaponPassives;
+  }
+  return total;
 }
 
 export async function buildTree() {
-  const pob = JSON.parse(fs.readFileSync(path.join(POB_DIR, 'src', 'TreeData', TREE_VERSION, 'tree.json'), 'utf8'));
-  let fr = null;
-  try {
-    fr = await fetchJson(POE2DB_TREE_URL, { referer: 'https://poe2db.tw/fr/passive-skill-tree/' });
-  } catch (e) {
-    console.warn(`  ! Arbre FR indisponible (${e.message}), les textes resteront en anglais`);
-  }
-  const frNodes = fr?.nodes || {};
-
+  const fichierPob = path.join(POB_DIR, 'src', 'TreeData', VERSION_ARBRE, 'tree.json');
+  const pob = JSON.parse(fs.readFileSync(fichierPob, 'utf8'));
+  const jeu = lecteurDuJeu();
   const { orbitRadii, skillsPerOrbit, orbitAnglesByOrbit } = pob.constants;
+  const avertissements = [];
 
-  // --- Classes & ascendances
-  const frClassesByInt = {};
-  const frAscByInternal = {};
-  (fr?.classes || []).forEach((c, i) => {
-    frClassesByInt[i] = c;
-    for (const a of c.ascendancies || []) frAscByInternal[a.id] = a;
-  });
-  const ascNameToInternal = {};
+  // --- Classes et ascendances (noms et textes du jeu : Characters, Ascendancy)
+  const personnages = table('Characters');
+  const personnagesFr = table('Characters', 'French');
+  const ascendances = table('Ascendancy');
+  const ascendancesFr = table('Ascendancy', 'French');
   const classes = pob.classes.map((c) => {
-    const frc = frClassesByInt[c.integerId];
+    const p = personnages.find((x) => x.Name === c.name);
+    if (!p) avertissements.push(`classe « ${c.name} » absente de Characters`);
     return {
       id: c.name,
       integerId: c.integerId,
-      name: frc?.name || c.name,
+      name: (p && nettoyer(personnagesFr[p._i]?.Name)) || c.name,
       nameEn: c.name,
-      base: { str: c.base_str, dex: c.base_dex, int: c.base_int },
-      background: c.background ? { image: `asc/${c.background.image.replace(/^Classes/, '').replace(/[^A-Za-z0-9]+/g, '_')}.webp`, x: c.background.x, y: c.background.y, width: c.background.width, height: c.background.height } : null,
+      base: p ? { str: p.BaseStrength, dex: p.BaseDexterity, int: p.BaseIntelligence } : { str: c.base_str, dex: c.base_dex, int: c.base_int },
+      background: c.background
+        ? { image: imageAscendance(c.background.image), x: c.background.x, y: c.background.y, width: c.background.width, height: c.background.height }
+        : null,
       ascendancies: c.ascendancies.map((a, idx) => {
-        ascNameToInternal[a.id] = a.internalId;
-        const fra = frAscByInternal[a.internalId];
+        const r = ascendances.find((x) => x.Id === a.internalId);
+        if (!r) avertissements.push(`ascendance « ${a.id} » (${a.internalId}) absente de Ascendancy`);
+        const rf = r ? ascendancesFr[r._i] : null;
         return {
           id: a.id,
           index: idx + 1,
           internalId: a.internalId,
-          name: fra?.name || a.name,
-          nameEn: a.name,
-          flavour: fra?.flavourText && !/DNT|Lorem/.test(fra.flavourText) ? fra.flavourText : null,
-          flavourEn: a.flavourText || null,
-          background: a.background ? { image: `asc/${a.background.image.replace(/^Classes/, '').replace(/[^A-Za-z0-9]+/g, '_')}.webp`, x: a.background.x, y: a.background.y, width: a.background.width, height: a.background.height } : null,
+          name: nettoyer(rf?.Name) || a.name,
+          nameEn: nettoyer(r?.Name) || a.name,
+          flavour: ambiance(rf?.FlavourText) || ambiance(r?.FlavourText),
+          flavourEn: ambiance(r?.FlavourText),
+          background: a.background
+            ? { image: imageAscendance(a.background.image), x: a.background.x, y: a.background.y, width: a.background.width, height: a.background.height }
+            : null,
         };
       }),
     };
   });
 
-  // --- Groupes (index PoB 0-based => id de groupe = index + 1)
+  // --- Groupes (index PoB à partir de 0 => id de groupe = index + 1)
   const groups = {};
   pob.groups.forEach((g, i) => {
     if (g) groups[i + 1] = { x: g.x, y: g.y, orbits: g.orbits, nodes: g.nodes };
@@ -79,6 +172,7 @@ export async function buildTree() {
 
   // --- Nœuds
   const nodes = {};
+  const pointDeDepart = []; // [nœud, entier de classe] : résolus quand tous les départs sont connus
   for (const [id, n] of Object.entries(pob.nodes)) {
     const g = groups[n.group];
     if (!g) continue;
@@ -86,7 +180,6 @@ export async function buildTree() {
     const r = orbitRadii[n.orbit];
     const x = g.x + Math.sin(angle) * r;
     const y = g.y - Math.cos(angle) * r;
-    const f = frNodes[id] || {};
     let type = 'normal';
     if (n.classesStart) type = 'classStart';
     else if (n.isAscendancyStart) type = 'ascendancyStart';
@@ -94,13 +187,17 @@ export async function buildTree() {
     else if (n.isJewelSocket) type = 'jewel';
     else if (n.isKeystone) type = 'keystone';
     else if (n.isNotable) type = 'notable';
+
+    const t = jeu.textes(id, n);
+    if (!t) avertissements.push(`nœud ${id} « ${n.name} » absent de PassiveSkills : textes de PoB`);
     const node = {
       id: Number(id),
-      name: stripMarkup(f.name && !/DNT/.test(f.name) ? f.name : n.name),
-      nameEn: n.name,
+      stringId: t?.rangee.Id || n.stringId,
+      name: t?.name ?? n.name,
+      nameEn: t?.nameEn ?? n.name,
       type,
-      stats: f.stats ? cleanStatsFr(f.stats) : n.stats || [],
-      statsEn: n.stats || [],
+      stats: t?.stats ?? n.stats ?? [],
+      statsEn: t?.statsEn ?? n.stats ?? [],
       icon: n.icon,
       x: Math.round(x * 100) / 100,
       y: Math.round(y * 100) / 100,
@@ -108,33 +205,89 @@ export async function buildTree() {
       orbit: n.orbit,
       links: [],
     };
+    if (t?.frManquant) node.frManquant = true;
     if (n.ascendancyName) node.ascendancy = n.ascendancyName;
     if (n.classesStart) node.classesStart = n.classesStart;
+    if (n.nodeOverlay) node.overlay = n.nodeOverlay;
+    if (n.unlockConstraint) node.unlockConstraint = n.unlockConstraint;
+    for (const k of ['isMultipleChoice', 'isMultipleChoiceOption', 'isFreeAllocate', 'isQuestReward', 'isOnlyWeaponSet', 'isHideConnection', 'containJewelSocket']) {
+      if (n[k]) node[k] = true;
+    }
+    const flavourEn = ambiance(t?.rangee.FlavourText) || ambiance(Array.isArray(n.flavourText) ? n.flavourText.join('\n') : n.flavourText);
+    const flavour = ambiance(t?.rangeeFr?.FlavourText) || flavourEn;
+    if (flavour) node.flavour = flavour;
+    if (flavourEn) node.flavourEn = flavourEn;
+
+    if (t) {
+      const r0 = t.rangee;
+      if (r0.SkillPointsGranted > 0) node.grantsPoints = r0.SkillPointsGranted;
+      if (r0.WeaponPointsGranted > 0) node.weaponPoints = r0.WeaponPointsGranted;
+      const idsStats = r0.Stats.map((k) => jeu.stats[k].Id);
+      if (idsStats.includes('enable_third_weapon_set')) node.extraWeaponSet = true;
+      const iDepart = idsStats.indexOf('display_can_take_character_start_point');
+      if (iDepart >= 0) pointDeDepart.push([node, r0[VALEURS[iDepart]]]);
+      if (r0.GrantedSkill != null) {
+        const b = table('SkillGems')[r0.GrantedSkill]?.BaseItemType;
+        if (b != null) node.grantedSkill = table('BaseItemTypes')[b].Id;
+      }
+      // Récompense de quête : texte de la quête (colonne sans nom dans le schéma, la dernière de la table)
+      if (n.isQuestReward) {
+        const en = nettoyer(r0._c75);
+        const fr = nettoyer(t.rangeeFr?._c75);
+        if (en) node.quest = { name: fr || en, nameEn: en };
+      }
+    }
+
+    // Nœud d'attribut : choix Force / Dextérité / Intelligence (et options débloquées par d'autres nœuds)
     if (n.isAttribute) {
       node.isAttribute = true;
       node.options = (n.options || []).map((o) => {
-        const m = String(o.stats?.[0] || '').match(/\+(\d+)/);
-        const fr = ATTR_FR[o.name];
-        return {
+        const to = jeu.textes(o.id, o);
+        const opt = {
           id: o.id,
           attr: o.name,
-          name: fr?.name || o.name,
-          nameEn: o.name,
-          stats: fr && m ? [fr.stat(m[1])] : o.stats,
-          statsEn: o.stats,
+          name: to?.name ?? o.name,
+          nameEn: to?.nameEn ?? o.name,
+          stats: to?.stats ?? o.stats,
+          statsEn: to?.statsEn ?? o.stats,
           icon: o.icon,
         };
+        if (o.unlockedBy) opt.unlockedBy = o.unlockedBy;
+        return opt;
       });
     }
-    if (n.isMultipleChoice) node.isMultipleChoice = true;
-    if (n.isMultipleChoiceOption) node.isMultipleChoiceOption = true;
-    if (n.isFreeAllocate) node.isFreeAllocate = true;
-    if (n.nodeOverlay) node.overlay = n.nodeOverlay;
-    if (n.unlockConstraint) node.unlockConstraint = n.unlockConstraint;
-    const flav = Array.isArray(f.flavourText) ? f.flavourText.join('\n') : f.flavourText;
-    if (flav && !/DNT|Lorem/.test(flav)) node.flavour = stripMarkup(flav);
-    else if (n.flavourText) node.flavour = n.flavourText;
-    if (n.flavourText) node.flavourEn = Array.isArray(n.flavourText) ? n.flavourText.join('\n') : n.flavourText;
+    // Nœud à variantes : on choisit une option (effectId), qui peut révéler d'autres nœuds
+    if (n.isMultipleChoiceVariant) {
+      node.isMultipleChoiceVariant = true;
+      node.variants = (n.options || []).map((o) => {
+        const to = jeu.textes(o.effectId, o);
+        const v = {
+          effectId: o.effectId,
+          name: to?.name ?? o.name,
+          nameEn: to?.nameEn ?? o.name,
+          stats: to?.stats ?? o.stats,
+          statsEn: to?.statsEn ?? o.stats,
+          icon: o.icon,
+        };
+        if (to?.frManquant) v.frManquant = true;
+        return v;
+      });
+    }
+    if (n.variantRequirement) node.variantRequirement = { ...n.variantRequirement };
+    // Nœud commutable : effet propre à une classe ou à une ascendance (clé = id de classe ou d'ascendance)
+    if (n.isSwitchable) {
+      node.classOptions = {};
+      for (const [cle, o] of Object.entries(n.options || {})) {
+        const to = o.id ? jeu.textes(o.id, o) : null;
+        const opt = {};
+        if (to) Object.assign(opt, { name: to.name, nameEn: to.nameEn, stats: to.stats, statsEn: to.statsEn });
+        if (to?.frManquant) opt.frManquant = true;
+        if (o.icon) opt.icon = o.icon;
+        if (o.ascendancyName) opt.ascendancy = o.ascendancyName;
+        if (o.nodeOverlay) opt.overlay = o.nodeOverlay;
+        node.classOptions[cle] = opt;
+      }
+    }
     nodes[id] = node;
   }
 
@@ -153,27 +306,49 @@ export async function buildTree() {
       if (!b.links.includes(a.id)) b.links.push(a.id);
       if (seen.has(key)) continue;
       seen.add(key);
-      // pas de trait entre ascendances différentes ni depuis le départ de classe
+      // pas de trait entre ascendances différentes, depuis le départ de classe, ni vers un nœud à liaison cachée
       if ((a.ascendancy || null) !== (b.ascendancy || null)) continue;
       if (a.classesStart || b.classesStart) continue;
+      if (a.isHideConnection || b.isHideConnection) continue;
       edges.push(buildEdge(a, b, c.orbit, pob, groups));
     }
   }
 
-  // départs d'ascendance
+  // --- Départs de classe et d'ascendance
+  const tous = Object.values(nodes);
   for (const c of classes) {
-    for (const a of c.ascendancies) {
-      const start = Object.values(nodes).find((n) => n.type === 'ascendancyStart' && n.ascendancy === a.id);
-      if (start) a.startNode = start.id;
-    }
-    const start = Object.values(nodes).find((n) => n.classesStart?.includes(c.id));
+    const start = tous.find((n) => n.classesStart?.includes(c.id));
     if (start) c.startNode = start.id;
+    for (const a of c.ascendancies) {
+      // la Liche abyssale part du départ de la Liche (nœud commutable)
+      const s = tous.find((n) => n.type === 'ascendancyStart' && (n.ascendancy === a.id || n.classOptions?.[a.id]?.ascendancy === a.id));
+      if (s) a.startNode = s.id;
+      else avertissements.push(`ascendance « ${a.id} » sans nœud de départ`);
+    }
+  }
+  // « Peut attribuer des passifs depuis le point de départ de … » : la valeur numérote les points de départ
+  // (1 = Guerrier, 3 = Magicienne…) ; la correspondance est celle des textes de la stat dans le jeu.
+  const departParValeur = new Map();
+  for (const v of jeu.description('display_can_take_character_start_point')?.langues.English || []) {
+    const nom = v.texte.match(/from the (.+?)'s starting point/)?.[1];
+    const start = nom && tous.find((n) => n.classesStart?.includes(nom));
+    if (start && /^\d+$/.test(v.conditions[0])) departParValeur.set(Number(v.conditions[0]), start.id);
+  }
+  for (const [node, valeur] of pointDeDepart) {
+    const s = departParValeur.get(valeur);
+    if (s) node.alternateStart = s;
+    else avertissements.push(`nœud ${node.id} : point de départ ${valeur} inconnu`);
   }
 
-  return {
-    version: TREE_VERSION,
+  const quetes = pointsDeQuetes();
+  const meta = metaExport();
+  const tree = {
+    version: VERSION_ARBRE,
+    jeu: { version: meta.libelle || meta.version, buildid: meta.buildid },
     bounds: { minX: pob.min_x, minY: pob.min_y, maxX: pob.max_x, maxY: pob.max_y },
-    points: { passive: fr?.points?.totalPoints ?? 123, ascendancy: fr?.points?.ascendancyPoints ?? 8 },
+    // passive = niveaux + quêtes ; weaponSet = Points de Talent d'Ensemble d'armes des quêtes (somme brute de
+    // QuestStaticRewards, à confirmer en jeu : 4 de ces quêtes portent encore « Interlude » dans leur nom)
+    points: { passive: POINTS_NIVEAUX + quetes, ascendancy: POINTS_ASCENDANCE, weaponSet: quetes, quests: quetes },
     constants: { orbitRadii, skillsPerOrbit },
     nodeOverlay: pob.nodeOverlay,
     classes,
@@ -181,6 +356,16 @@ export async function buildTree() {
     nodes,
     edges,
   };
+  const b = jeu.bilan;
+  tree._bilan = {
+    noeuds: tous.length,
+    rangeesLues: b.rangees,
+    nomsFrManquants: b.nomsFrManquants,
+    lignesFrManquantes: b.lignesFrManquantes,
+    statsCachees: b.statsCachees.size,
+    avertissements,
+  };
+  return tree;
 }
 
 function buildEdge(a, b, orbit, pob, groups) {

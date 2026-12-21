@@ -1,5 +1,28 @@
-// Logique de l'arbre passif (partagée entre le navigateur et le serveur) :
-// départs de classe, recherche de chemin, allocation / désallocation, points dépensés.
+// Logique de l'arbre passif (partagée entre le navigateur et le serveur) : départs de classe, recherche de chemin,
+// allocation / désallocation, Ensembles d'armes, variantes, nœuds de quête, points dépensés.
+//
+// Règles reprises de Path of Building 0.27 (Classes/PassiveSpec.lua, Modules/Build.lua) :
+// - nœud commutable : `classOptions[classe ou ascendance]` remplace nom, effets, icône (et l'ascendance : les nœuds
+//   de la Liche deviennent ceux de la Liche abyssale) ; la classe passe avant l'ascendance, comme dans PoB ;
+// - Ensembles d'armes : un nœud alloué en mode « Ensemble d'armes N » n'agit qu'avec cet ensemble. Les nœuds
+//   d'ascendance (sauf ceux réservés aux ensembles), les clés de voûte et les châsses de joyau restent communs ;
+//   en mode ensemble, on ne passe ni par un autre ensemble ni par une clé de voûte ou une châsse non allouée.
+//   Coût : un Point de Talent d'Ensemble d'armes paie un nœud dans CHAQUE ensemble → points de passif dépensés =
+//   nœuds communs + max(nœuds de chaque ensemble) ; chaque ensemble est limité aux points d'ensemble disponibles ;
+// - `isOnlyWeaponSet` (Maîtrises d'arme du Maître d'armes) : seulement en mode ensemble, un seul par parent et par
+//   ensemble ; `extraWeaponSet` (« Maître polyvalent ») ouvre l'Ensemble d'armes III ;
+// - variantes (`isMultipleChoiceVariant`) : allouer le nœud choisit sa première option ; les nœuds dont
+//   `variantRequirement` ne correspond pas au choix restent cachés et inaccessibles ;
+// - `unlockConstraint` : nœud accessible seulement si tous les nœuds listés sont alloués ;
+// - nœuds gratuits (`isFreeAllocate`) : ne coûtent aucun point ; les récompenses de quête, sans liaison, s'allouent
+//   seules et restent communes à tous les ensembles ;
+// - « Peut attribuer des passifs depuis le point de départ de … » (`alternateStart`) : départ supplémentaire.
+//
+// Modèle (build.tree) : nodes = tous les nœuds alloués ; weaponSet1/2/3 = ceux alloués en mode ensemble ;
+// attributes = { id: 'Strength' | … } ; variants = { id: effectId }.
+
+export const WEAPON_SETS = [1, 2, 3];
+const setKey = (m) => `weaponSet${m}`;
 
 export class TreeGraph {
   constructor(tree) {
@@ -18,52 +41,157 @@ export class TreeGraph {
     return this.nodes[String(id)] || null;
   }
 
-  /** Nœuds de départ (classe + ascendance) pour un build */
-  startNodes(build) {
-    const out = [];
-    const c = this.classById[build.class];
-    if (c?.startNode) out.push(c.startNode);
-    const a = build.ascendancy && this.ascById[build.ascendancy];
-    if (a?.startNode && a.classId === build.class) out.push(a.startNode);
-    return out;
+  // --- Vue d'un nœud pour un build -----------------------------------------------------------------------
+
+  /** Option de classe ou d'ascendance qui s'applique à ce nœud pour ce build (ou null). */
+  classOption(node, build) {
+    const o = node?.classOptions;
+    if (!o) return null;
+    return o[build?.class] || (build?.ascendancy && o[build.ascendancy]) || null;
   }
 
-  /** Le nœud peut-il être alloué par ce build ? */
-  isAllocatable(node, build) {
-    if (!node) return false;
-    if (node.type === 'classStart' || node.type === 'ascendancyStart' || node.type === 'image') return false;
-    if (node.ascendancy && node.ascendancy !== build.ascendancy) return false;
-    return true;
+  /** Ascendance effective du nœud (la Liche abyssale reprend les nœuds de la Liche). */
+  ascendancyOf(node, build) {
+    return this.classOption(node, build)?.ascendancy ?? node?.ascendancy ?? null;
   }
 
-  /** Peut-on traverser de `from` vers `to` lors d'une recherche de chemin ? */
-  canStep(from, to, build) {
-    if (!to) return false;
-    if (to.type === 'image') return false;
-    // les départs (classe / ascendance) sont des sources, jamais des passages
-    if (to.type === 'classStart' || to.type === 'ascendancyStart') return false;
-    if (to.ascendancy && to.ascendancy !== build.ascendancy) return false;
-    if (!from.ascendancy && to.ascendancy) return false;
-    if (from.ascendancy && !to.ascendancy) return false;
-    // une option de choix multiple n'est pas un passage
-    if (from.isMultipleChoiceOption) return false;
-    return true;
+  /** Variante choisie d'un nœud à variantes (ou null). */
+  variantOf(node, build) {
+    const e = build?.tree?.variants?.[node.id];
+    return e == null ? null : node.variants?.find((v) => v.effectId === Number(e)) || null;
   }
+
+  /** Ce qui s'affiche pour ce nœud : attribut choisi, sinon variante, sinon option de classe, sinon le nœud. */
+  view(node, build) {
+    if (node.isAttribute) {
+      const a = build?.tree?.attributes?.[node.id];
+      const opt = a && node.options?.find((o) => o.attr === a);
+      if (opt) return opt;
+    }
+    const v = this.variantOf(node, build);
+    if (v) return v;
+    const c = this.classOption(node, build);
+    return c?.stats ? { ...node, ...c } : node;
+  }
+
+  nodeStats(node, build, lang = 'fr') {
+    const v = this.view(node, build);
+    return (lang === 'fr' ? v.stats : v.statsEn) || [];
+  }
+
+  nodeLabel(node, build, lang = 'fr') {
+    const v = this.view(node, build);
+    return lang === 'fr' ? v.name : v.nameEn;
+  }
+
+  // --- État du build -------------------------------------------------------------------------------------
 
   allocatedSet(build) {
     return new Set((build.tree?.nodes || []).map(Number));
   }
 
+  /** Ensemble d'armes d'un nœud alloué : 0 = commun, 1 / 2 / 3. */
+  modeOf(build, id) {
+    for (const m of WEAPON_SETS) if (build.tree?.[setKey(m)]?.map(Number).includes(Number(id))) return m;
+    return 0;
+  }
+
+  modes(build) {
+    const out = new Map();
+    for (const m of WEAPON_SETS) for (const id of build.tree?.[setKey(m)] || []) out.set(Number(id), m);
+    return out;
+  }
+
+  /** 2 ensembles d'armes, 3 si un nœud alloué en donne un de plus (Maître d'armes). */
+  weaponSetCount(build, alloc = this.allocatedSet(build)) {
+    for (const id of alloc) if (this.node(id)?.extraWeaponSet) return 3;
+    return 2;
+  }
+
+  /** Nœuds de départ : classe, ascendance, et départs supplémentaires donnés par des nœuds alloués. */
+  startNodes(build, alloc = null) {
+    const out = [];
+    const c = this.classById[build.class];
+    if (c?.startNode) out.push(c.startNode);
+    const a = build.ascendancy && this.ascById[build.ascendancy];
+    if (a?.startNode && a.classId === build.class) out.push(a.startNode);
+    for (const id of alloc || this.allocatedSet(build)) {
+      const s = this.node(id)?.alternateStart;
+      if (s && !out.includes(s)) out.push(s);
+    }
+    return out;
+  }
+
+  /** Nœud révélé ? (variantRequirement : le nœud parent est alloué avec la bonne variante) */
+  isRevealed(node, build, alloc = this.allocatedSet(build)) {
+    const r = node.variantRequirement;
+    if (!r) return true;
+    if (r.effectId == null || !alloc.has(r.nodeId)) return false;
+    return Number(build.tree?.variants?.[r.nodeId]) === r.effectId;
+  }
+
+  isUnlocked(node, alloc) {
+    return !node.unlockConstraint || node.unlockConstraint.nodes.every((id) => alloc.has(id));
+  }
+
+  /** Nœud commun à tous les ensembles (jamais alloué en mode ensemble). */
+  isGlobal(node, build) {
+    if (node.isOnlyWeaponSet) return false;
+    return !!(this.ascendancyOf(node, build) || node.type === 'keystone' || node.type === 'jewel' || node.containJewelSocket || node.isQuestReward);
+  }
+
+  /** Le nœud peut-il être alloué par ce build (dans ce mode) ? */
+  isAllocatable(node, build, mode = 0) {
+    if (!node) return false;
+    if (node.type === 'classStart' || node.type === 'ascendancyStart' || node.type === 'image') return false;
+    const asc = this.ascendancyOf(node, build);
+    if (asc && asc !== build.ascendancy) return false;
+    if (node.isOnlyWeaponSet && mode === 0) return false;
+    if (mode > 0 && node.isQuestReward) return false;
+    if (mode > 0 && !node.isOnlyWeaponSet && (node.type === 'keystone' || node.type === 'jewel' || node.containJewelSocket)) return false;
+    return true;
+  }
+
+  /** Peut-on traverser de `from` vers `to` lors d'une recherche de chemin ? */
+  canStep(from, to, build, mode = 0, alloc = this.allocatedSet(build)) {
+    if (!to) return false;
+    if (to.type === 'image') return false;
+    // les départs (classe / ascendance) sont des sources, jamais des passages
+    if (to.type === 'classStart' || to.type === 'ascendancyStart') return false;
+    const ascTo = this.ascendancyOf(to, build);
+    const ascFrom = this.ascendancyOf(from, build);
+    if (ascTo && ascTo !== build.ascendancy) return false;
+    if (!ascFrom && ascTo) return false;
+    if (ascFrom && !ascTo) return false;
+    // une option de choix multiple n'est pas un passage
+    if (from.isMultipleChoiceOption) return false;
+    if (!this.isRevealed(to, build, alloc) || !this.isUnlocked(to, alloc)) return false;
+    if (to.isOnlyWeaponSet && mode === 0) return false;
+    if (mode > 0 && !alloc.has(to.id) && !to.isOnlyWeaponSet && (to.type === 'keystone' || to.type === 'jewel' || to.containJewelSocket)) return false;
+    return true;
+  }
+
   /**
-   * Chemin le plus court (liste d'ids à allouer, dans l'ordre) pour atteindre `targetId`
-   * depuis l'arbre déjà alloué. Renvoie [] si déjà alloué, null si inaccessible.
+   * Chemin le plus court (liste d'ids à allouer, dans l'ordre) pour atteindre `targetId` dans le mode voulu
+   * (0 = arbre commun, 1 à 3 = Ensemble d'armes). Renvoie [] si déjà alloué dans ce mode, null si inaccessible.
+   * Sources : départs + nœuds alloués communs (et ceux de l'ensemble en mode ensemble). En mode commun, un nœud
+   * d'ensemble sur le chemin redevient commun (comme dans PoB).
    */
-  findPath(build, targetId) {
+  findPath(build, targetId, mode = 0) {
     const target = this.node(targetId);
-    if (!target || !this.isAllocatable(target, build)) return null;
+    if (!target || !this.isAllocatable(target, build, mode)) return null;
     const alloc = this.allocatedSet(build);
-    if (alloc.has(target.id)) return [];
-    const sources = [...alloc, ...this.startNodes(build)];
+    if (!this.isRevealed(target, build, alloc) || !this.isUnlocked(target, alloc)) return null;
+    const modes = this.modes(build);
+    const sourceOk = (id) => {
+      const m = modes.get(id) || 0;
+      return m === 0 || m === mode;
+    };
+    if (alloc.has(target.id) && (sourceOk(target.id) || this.isGlobal(target, build))) return [];
+    // nœud gratuit sans liaison (récompense de quête) : s'alloue seul
+    if (target.isFreeAllocate && !target.links.length) return [target.id];
+    const sources = [...[...alloc].filter(sourceOk), ...this.startNodes(build, alloc)];
+    const isSource = new Set(sources);
     const prev = new Map();
     const queue = [];
     for (const s of sources) {
@@ -78,12 +206,14 @@ export class TreeGraph {
       for (const nb of n.links) {
         if (prev.has(nb)) continue;
         const m = this.node(nb);
-        if (!this.canStep(n, m, build)) continue;
+        if (!this.canStep(n, m, build, mode, alloc)) continue;
+        // en mode ensemble, les nœuds d'un autre ensemble ne sont pas des passages
+        if (mode > 0 && alloc.has(nb) && !sourceOk(nb)) continue;
         prev.set(nb, id);
         if (nb === target.id) {
           const path = [];
           let cur = nb;
-          while (cur !== null && !alloc.has(cur) && !sources.includes(cur)) {
+          while (cur !== null && !isSource.has(cur)) {
             path.unshift(cur);
             cur = prev.get(cur);
           }
@@ -95,12 +225,13 @@ export class TreeGraph {
     return null;
   }
 
-  /** Distances (en points) depuis l'arbre alloué vers tous les nœuds accessibles */
-  distances(build) {
+  /** Distances (en points) depuis l'arbre alloué vers tous les nœuds accessibles (mode commun ou ensemble). */
+  distances(build, mode = 0) {
     const alloc = this.allocatedSet(build);
+    const modes = this.modes(build);
     const dist = new Map();
     const queue = [];
-    for (const s of [...alloc, ...this.startNodes(build)]) {
+    for (const s of [...[...alloc].filter((id) => [0, mode].includes(modes.get(id) || 0)), ...this.startNodes(build, alloc)]) {
       dist.set(s, 0);
       queue.push(s);
     }
@@ -112,7 +243,8 @@ export class TreeGraph {
       for (const nb of n.links) {
         if (dist.has(nb)) continue;
         const m = this.node(nb);
-        if (!this.canStep(n, m, build)) continue;
+        if (!this.canStep(n, m, build, mode, alloc)) continue;
+        if (mode > 0 && alloc.has(nb) && ![0, mode].includes(modes.get(nb) || 0)) continue;
         dist.set(nb, dist.get(id) + 1);
         queue.push(nb);
       }
@@ -120,44 +252,97 @@ export class TreeGraph {
     return dist;
   }
 
-  /** Nœuds alloués encore reliés au départ (les autres sont « orphelins ») */
-  connected(build, allocSet = this.allocatedSet(build)) {
-    const ok = new Set();
-    const queue = [...this.startNodes(build)];
-    const visited = new Set(queue);
-    let head = 0;
-    while (head < queue.length) {
-      const id = queue[head++];
-      const n = this.node(id);
-      if (!n) continue;
-      for (const nb of n.links) {
-        if (visited.has(nb) || !allocSet.has(nb)) continue;
-        const m = this.node(nb);
-        if (!this.isAllocatable(m, build)) continue;
-        if (!n.ascendancy && m.ascendancy) continue;
-        if (n.ascendancy && !m.ascendancy) continue;
-        visited.add(nb);
-        ok.add(nb);
-        queue.push(nb);
+  /**
+   * Nœuds alloués encore valides (reliés à un départ dans leur mode, révélés, débloqués) ; les autres sont
+   * « orphelins ». Les nœuds communs ne peuvent dépendre que de nœuds communs ; ceux de l'ensemble N, de nœuds
+   * communs ou de l'ensemble N.
+   */
+  connected(build, allocSet = this.allocatedSet(build), modes = this.modes(build)) {
+    let alloc = new Set(allocSet);
+    for (;;) {
+      const keep = new Set();
+      const parcours = (mode) => {
+        const starts = this.startNodes(build, alloc);
+        const visited = new Set(starts);
+        const queue = [...starts];
+        let head = 0;
+        while (head < queue.length) {
+          const id = queue[head++];
+          const n = this.node(id);
+          if (!n) continue;
+          for (const nb of n.links) {
+            if (visited.has(nb) || !alloc.has(nb)) continue;
+            const m = modes.get(nb) || 0;
+            if (m !== 0 && m !== mode) continue;
+            if (mode > 0 && m === 0 && !keep.has(nb)) continue; // commun : doit tenir sans les ensembles
+            const node = this.node(nb);
+            if (!this.isAllocatable(node, build, m)) continue;
+            if (!this.canStep(n, node, build, m, alloc)) continue;
+            visited.add(nb);
+            if (m === mode) keep.add(nb);
+            queue.push(nb);
+          }
+        }
+      };
+      parcours(0);
+      for (const m of WEAPON_SETS) parcours(m);
+      // récompenses de quête et autres nœuds gratuits sans liaison
+      for (const id of alloc) {
+        const n = this.node(id);
+        if (n?.isFreeAllocate && !n.links.length && this.isAllocatable(n, build, 0)) keep.add(id);
       }
+      // un nœud gardé dont la condition (variante, déblocage) tombe à cause d'un retrait : on recommence
+      const stable = [...keep].every((id) => {
+        const n = this.node(id);
+        return this.isRevealed(n, build, keep) && this.isUnlocked(n, keep);
+      });
+      if (stable && keep.size === alloc.size) return keep;
+      if (stable) {
+        alloc = keep;
+        continue;
+      }
+      alloc = new Set([...keep].filter((id) => {
+        const n = this.node(id);
+        return this.isRevealed(n, build, keep) && this.isUnlocked(n, keep);
+      }));
     }
-    return ok;
   }
 
-  /** Alloue `targetId` (et le chemin nécessaire). Retourne { added, removed } ou lève une erreur. */
-  allocate(build, targetId) {
+  /** Écrit nodes / weaponSetN / variants / attributes à partir d'un ensemble de nœuds et de leurs modes. */
+  _write(build, keep, modes) {
+    build.tree.nodes = [...keep];
+    for (const m of WEAPON_SETS) build.tree[setKey(m)] = [...keep].filter((id) => modes.get(id) === m);
+    for (const key of ['variants', 'attributes']) {
+      const map = build.tree[key];
+      if (!map) continue;
+      for (const id of Object.keys(map)) if (!keep.has(Number(id))) delete map[id];
+    }
+  }
+
+  /**
+   * Alloue `targetId` (et le chemin nécessaire) en mode commun (mode 0) ou dans l'Ensemble d'armes `mode`.
+   * Retourne { added, removed, mode } ou lève une erreur.
+   */
+  allocate(build, targetId, { mode = 0 } = {}) {
     const target = this.node(targetId);
     if (!target) throw new Error(`Nœud inconnu : ${targetId}`);
-    if (!this.isAllocatable(target, build)) {
-      if (target.ascendancy && target.ascendancy !== build.ascendancy) {
-        throw new Error(`« ${target.name} » appartient à l'ascendance ${target.ascendancy}, pas à celle du build.`);
+    mode = Number(mode) || 0;
+    if (mode > this.weaponSetCount(build)) throw new Error(`L'Ensemble d'armes ${'I'.repeat(mode)} n'est pas disponible pour ce build.`);
+    if (!this.isAllocatable(target, build, mode)) {
+      const asc = this.ascendancyOf(target, build);
+      if (asc && asc !== build.ascendancy) {
+        throw new Error(`« ${target.name} » appartient à l'ascendance ${asc}, pas à celle du build.`);
       }
+      if (target.isOnlyWeaponSet) throw new Error(`« ${target.name} » s'attribue seulement avec des Points de Talent d'Ensemble d'armes.`);
+      if (mode > 0) throw new Error(`« ${target.name} » est commun à tous les ensembles : attribuez-le hors du mode Ensemble d'armes.`);
       throw new Error(`« ${target.name} » ne peut pas être alloué.`);
     }
-    const path = this.findPath(build, targetId);
+    const path = this.findPath(build, targetId, mode);
     if (path === null) throw new Error(`Aucun chemin vers « ${target.name} » depuis l'arbre actuel.`);
     const removed = [];
-    const nodes = new Set(this.allocatedSet(build));
+    const nodes = this.allocatedSet(build);
+    const modes = this.modes(build);
+    build.tree.variants ||= {};
     for (const id of path) {
       const n = this.node(id);
       // choix multiple : une seule option par nœud parent
@@ -173,78 +358,151 @@ export class TreeGraph {
           }
         }
       }
+      // Maîtrise d'arme : une seule par parent et par ensemble
+      if (n.isOnlyWeaponSet) {
+        for (const parentId of n.links) {
+          if (!nodes.has(parentId)) continue;
+          for (const sib of this.node(parentId).links) {
+            if (sib !== id && nodes.has(sib) && this.node(sib)?.isOnlyWeaponSet && modes.get(sib) === mode) {
+              nodes.delete(sib);
+              modes.delete(sib);
+              removed.push(sib);
+            }
+          }
+        }
+      }
+      if (n.isMultipleChoiceVariant && build.tree.variants[id] == null && n.variants?.length) {
+        build.tree.variants[id] = n.variants[0].effectId;
+      }
       nodes.add(id);
+      const m = this.isGlobal(n, build) ? 0 : mode;
+      if (m) modes.set(id, m);
+      else modes.delete(id);
     }
-    build.tree.nodes = [...nodes];
-    return { added: path, removed };
+    this._write(build, nodes, modes);
+    return { added: path, removed, mode };
   }
 
-  /** Retire un nœud et tout ce qui n'est plus relié au départ. */
+  /** Retire un nœud et tout ce qui n'est plus relié au départ (ou n'est plus révélé / débloqué). */
   deallocate(build, targetId) {
     const id = Number(targetId);
     const alloc = this.allocatedSet(build);
     if (!alloc.has(id)) return { removed: [] };
     alloc.delete(id);
-    const keep = this.connected(build, alloc);
+    const modes = this.modes(build);
+    modes.delete(id);
+    if (build.tree.variants) delete build.tree.variants[id];
+    const keep = this.connected(build, alloc, modes);
     const removed = [id, ...[...alloc].filter((x) => !keep.has(x))];
-    build.tree.nodes = [...keep];
-    for (const r of removed) {
-      if (build.tree.attributes) delete build.tree.attributes[r];
-    }
+    this._write(build, keep, modes);
     return { removed };
   }
 
-  /** Nettoie le build (nœuds inconnus, déconnectés, ascendance invalide). */
+  /** Choisit la variante d'un nœud à variantes alloué ; retire les nœuds révélés par l'ancienne variante. */
+  chooseVariant(build, nodeId, effectId) {
+    const node = this.node(nodeId);
+    if (!node?.isMultipleChoiceVariant) throw new Error(`« ${node?.name ?? nodeId} » n'a pas de variantes.`);
+    const v = node.variants.find((x) => x.effectId === Number(effectId));
+    if (!v) throw new Error(`Variante ${effectId} inconnue pour « ${node.name} ».`);
+    if (!this.allocatedSet(build).has(node.id)) throw new Error(`« ${node.name} » n'est pas alloué.`);
+    build.tree.variants ||= {};
+    build.tree.variants[node.id] = v.effectId;
+    const alloc = this.allocatedSet(build);
+    const modes = this.modes(build);
+    const keep = this.connected(build, alloc, modes);
+    const removed = [...alloc].filter((x) => !keep.has(x));
+    this._write(build, keep, modes);
+    return { removed };
+  }
+
+  /** Nettoie le build (nœuds inconnus, déconnectés, ascendance invalide, ensembles et variantes incohérents). */
   sanitize(build) {
     const c = this.classById[build.class];
     if (!c) build.class = this.classes[0].id;
     if (build.ascendancy && this.ascById[build.ascendancy]?.classId !== build.class) build.ascendancy = null;
-    const alloc = new Set(this.allocatedSet(build));
-    for (const id of [...alloc]) if (!this.isAllocatable(this.node(id), build)) alloc.delete(id);
-    const keep = this.connected(build, alloc);
+    build.tree.variants ||= {};
+    const alloc = this.allocatedSet(build);
+    const modes = this.modes(build);
+    const sets = this.weaponSetCount(build, alloc);
+    for (const id of [...alloc]) {
+      const n = this.node(id);
+      let m = modes.get(id) || 0;
+      if (n && (m > sets || (m > 0 && this.isGlobal(n, build)))) {
+        m = 0;
+        modes.delete(id);
+      }
+      if (!this.isAllocatable(n, build, m)) alloc.delete(id);
+      else if (n.isMultipleChoiceVariant) {
+        const e = build.tree.variants[id];
+        if (e == null || !n.variants.some((v) => v.effectId === Number(e))) build.tree.variants[id] = n.variants[0]?.effectId;
+      }
+    }
+    const keep = this.connected(build, alloc, modes);
     const dropped = [...alloc].filter((x) => !keep.has(x));
-    build.tree.nodes = [...keep];
+    this._write(build, keep, modes);
     return { dropped };
   }
 
+  /**
+   * Points dépensés : passive = nœuds communs + max(nœuds de chaque ensemble) (un point d'ensemble paie un nœud
+   * dans chaque ensemble) ; weaponSets = nœuds par ensemble ; les nœuds gratuits ne coûtent rien.
+   */
   pointsUsed(build) {
-    let passive = 0;
+    let common = 0;
     let ascendancy = 0;
+    const weaponSets = [0, 0, 0];
+    const modes = this.modes(build);
+    for (const id of build.tree?.nodes || []) {
+      const n = this.node(id);
+      if (!n || n.isFreeAllocate) continue;
+      if (n.type === 'classStart' || n.type === 'ascendancyStart') continue;
+      if (this.ascendancyOf(n, build)) {
+        if (!n.isMultipleChoiceOption) ascendancy++;
+        continue;
+      }
+      const m = modes.get(Number(id)) || 0;
+      if (m) weaponSets[m - 1]++;
+      else common++;
+    }
+    return { passive: common + Math.max(...weaponSets), ascendancy, common, weaponSets };
+  }
+
+  /**
+   * Points disponibles au niveau du build : passive = niveaux + quêtes + nœuds qui en donnent ;
+   * weaponSet = Points de Talent d'Ensemble d'armes (quêtes + nœuds qui convertissent des points de passif).
+   */
+  pointsAvailable(build, level = build.level) {
+    let extra = 0;
+    let converted = 0;
     for (const id of build.tree?.nodes || []) {
       const n = this.node(id);
       if (!n) continue;
-      if (n.isFreeAllocate) continue;
-      if (n.ascendancy) {
-        if (!n.isMultipleChoiceOption) ascendancy++;
-      } else passive++;
+      extra += n.grantsPoints || 0;
+      converted += n.weaponPoints || 0;
     }
-    return { passive, ascendancy };
-  }
-
-  /** Stats effectives d'un nœud (prend en compte le choix d'attribut). */
-  nodeStats(node, build, lang = 'fr') {
-    if (node.isAttribute && build?.tree?.attributes?.[node.id]) {
-      const opt = node.options?.find((o) => o.attr === build.tree.attributes[node.id]);
-      if (opt) return lang === 'fr' ? opt.stats : opt.statsEn;
-    }
-    return lang === 'fr' ? node.stats : node.statsEn;
-  }
-
-  nodeLabel(node, build, lang = 'fr') {
-    if (node.isAttribute && build?.tree?.attributes?.[node.id]) {
-      const opt = node.options?.find((o) => o.attr === build.tree.attributes[node.id]);
-      if (opt) return lang === 'fr' ? opt.name : opt.nameEn;
-    }
-    return lang === 'fr' ? node.name : node.nameEn;
+    const quests = questPointsForLevel(level);
+    const passive = passivePointsForLevel(level, quests) + extra;
+    return {
+      passive,
+      weaponSet: Math.min(passive, quests + converted),
+      ascendancy: this.tree.points?.ascendancy ?? 8,
+      weaponSetCount: this.weaponSetCount(build),
+    };
   }
 }
 
-// Niveau de zone des quêtes qui donnent « +2 Points de Talent d'Ensemble d'armes » (données PoB, QuestRewards.lua)
-const WEAPON_SET_QUEST_LEVELS = [10, 12, 25, 28, 34, 44, 51, 51, 61, 62, 62, 64];
+// Récompenses de quête qui donnent des Points de Talent d'Ensemble d'armes (comptés aussi comme points de passif) :
+// [niveau de zone approximatif, points]. Somme = 26, comme QuestStaticRewards.WeaponPassives dans le jeu 1.0.0c.
+// Niveaux des 12 livres : ceux de la campagne 0.5 (PoB, QuestRewards.lua) ; les 2 points isolés (Expédition et un
+// drapeau « FishCaught ») sont placés en fin de campagne. À CONFIRMER EN JEU : 4 des livres portent encore
+// « Interlude » dans leur identifiant alors que les Interludes ont disparu en 1.0.
+const WEAPON_SET_QUEST_REWARDS = [
+  [10, 2], [12, 2], [25, 2], [28, 2], [34, 2], [44, 2], [51, 2], [51, 2], [61, 2], [62, 2], [62, 2], [64, 2], [65, 1], [65, 1],
+];
 
 /** Points de Talent d'Ensemble d'armes (quêtes) probablement obtenus à un niveau donné, en suivant la campagne. */
 export function questPointsForLevel(level) {
-  return WEAPON_SET_QUEST_LEVELS.filter((l) => l <= (level || 1)).length * 2;
+  return WEAPON_SET_QUEST_REWARDS.filter(([l]) => l <= (level || 1)).reduce((s, [, p]) => s + p, 0);
 }
 
 /** Points de passif disponibles à un niveau donné (1 par niveau + Points de Talent d'Ensemble d'armes des quêtes). */

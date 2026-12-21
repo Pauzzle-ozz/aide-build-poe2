@@ -1,8 +1,9 @@
 # Plan « Aide Build PoE2 » — passage à la 1.0
 
-> **Prochaine étape : session S2** (étape 2.2, arbre 1.0) — voir le **[plan de sessions](SESSIONS.md)**, qui dit quoi
-> faire à chaque session. Acte 1 terminé le 21/12/2026 ([synthèse](recherche/09-synthese.md)) ; décisions D1, D2, D3
-> prises ; S1 (pipeline du jeu, `npm run jeu`) faite le 21/12 sur la branche `passage-1.0`.
+> **Prochaine étape : session S3** (étape 2.2, interface de l'arbre 1.0) — voir le **[plan de sessions](SESSIONS.md)**,
+> qui dit quoi faire à chaque session. Acte 1 terminé le 21/12/2026 ([synthèse](recherche/09-synthese.md)) ; décisions
+> D1, D2, D3 prises ; S1 (pipeline du jeu, `npm run jeu`) et S2 (données et règles de l'arbre 1.0, `npm run donnees`)
+> faites le 21/12 sur la branche `passage-1.0`.
 > (À mettre à jour à la fin de chaque session, avec une ligne dans le [journal](#journal-des-sessions).)
 
 **Pour reprendre une session** : suivre [SESSIONS.md](SESSIONS.md) (session marquée ▶ et protocole de début et de
@@ -109,6 +110,8 @@ Détail (fichiers touchés, dépendances, regroupement en sessions) : [synthèse
       de mise à jour à chaque patch (voir [SESSIONS S1](SESSIONS.md)). ✅ S1, 21/12/2026 (le `data/meta.json` reste
       à faire avec 2.2).
 - [ ] **2.2 Arbre 1.0** : données, images, ascendances, nouvelles classes dans l'interface (portraits, ordre).
+      Données et règles faites en S2 (21/12/2026 : `npm run donnees`, `data/tree.json` 1.0 avec les textes du jeu,
+      `tree-logic` 1.0, `data/meta.json`) ; reste l'interface (S3).
 - [ ] **2.3 Gemmes 1.0** : données et règles (`src/core/gems-logic.mjs`).
 - [ ] **2.4 Objets 1.0** : bases, uniques, affixes avec paliers (format prêt pour l'éditeur d'objets de l'Acte 3).
 - [ ] **2.5 Le reste** : glossaire, bibliothèque, outils MCP, import/export PoB (format 1.0), skill expert
@@ -167,3 +170,4 @@ Détail (fichiers touchés, dépendances, regroupement en sessions) : [synthèse
 | 21/12/2026 | Décisions, sessions | D1 et D3 décidées par l'utilisateur ; [plan de sessions](SESSIONS.md) écrit (S1 → S28) ; documents de l'Acte 1 envoyés sur GitHub. |
 | 21/12/2026 | Test de reprise | Une session neuve simulée (agent sans contexte) a relu le plan : trous comblés — scripts de recherche sauvés (`recherche/outils/`, archive locale `sources/outils-dat/recherche-acte1/`), syntaxe des `.csd` et lecture de la version du jeu documentées (01), protocole « changer de branche avant de lire le ▶ », pièges (`npm run data` à ne pas lancer), choix techniques de S1 fixés, contradictions corrigées (05, 09, 02, mémoire). |
 | 21/12/2026 | S1 (2.1) | Branche `passage-1.0` créée. `npm run jeu` (`scripts/jeu.mjs`, `scripts/data/jeu/`) : export du jeu 1.0.0c (build 27491293) en 30-45 s, tables identiques à l'export de recherche, 26 087 fichiers bruts (la bibliothèque en oubliait : 18 `.it`), remplacement de l'ancien export seulement en fin de commande. Lecteur `.csd` + `src/core/stat-format.mjs` : 4 062 / 4 069 textes anglais d'affixes identiques à PoB, Scie de ronces FR à l'identique. Filtres communs. `npm test` créé (34 tests). Schéma : la copie du 17/12 est toujours la dernière publiée. |
+| 21/12/2026 | S2 (2.2) | Arbre 1.0 : `npm run donnees` (`scripts/donnees.mjs`) écrit `data/tree.json` (PoB `1_0` + textes EN/FR du jeu par `PassiveSkillGraphId`, effets identiques à PoB pour > 99 % des nœuds ; 71 noms et 194 lignes sans FR officiel, marqués) et `data/meta.json` (versions du jeu, du schéma et de PoB). `tree-logic` réécrit d'après PoB : commutables par classe (et Liche abyssale), quêtes, variantes, Ensembles d'armes I à III, déblocages, départs supplémentaires, points. `npm run data` désactivé. 26 tests de plus (60). Points de quête : 26 selon le jeu, 24 selon PoB — à confirmer en jeu. |
