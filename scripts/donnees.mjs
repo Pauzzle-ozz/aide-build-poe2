@@ -1,16 +1,18 @@
 // Génère les données 1.0 de data/ à partir de l'export du jeu (`npm run jeu`) et de Path of Building.
-// Usage : npm run donnees [-- arbre]
+// Usage : npm run donnees [-- arbre] [-- gemmes]
 //
 // Remplace pas à pas l'ancienne chaîne 0.5 (`npm run data`, scripts/build-data.mjs) pendant l'Acte 2 :
-// S2 = arbre (data/tree.json) ; S4 = gemmes ; S5 = objets. data/meta.json est réécrit à chaque fois.
+// S2 = arbre (data/tree.json) ; S4 = gemmes (data/gems.json, data/gem-levels.json) ; S5 = objets.
+// data/meta.json est réécrit à chaque fois.
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { DATA_DIR, POB_DIR } from './lib/paths.mjs';
 import { metaExport, dossierExport } from './data/jeu/index.mjs';
 import { buildTree, VERSION_ARBRE } from './data/tree.mjs';
+import { buildGems } from './data/gems.mjs';
 
-const DOMAINES = ['arbre'];
+const DOMAINES = ['arbre', 'gemmes'];
 const demandes = process.argv.slice(2);
 for (const d of demandes) {
   if (!DOMAINES.includes(d)) {
@@ -46,9 +48,10 @@ async function main() {
   const jeu = metaExport();
   console.log(`Jeu ${jeu.libelle || jeu.version} (build ${jeu.buildid}), Path of Building ${versionPob().version}`);
 
+  let tree = null;
   if (veut('arbre')) {
     console.log('Arbre passif...');
-    const tree = await buildTree();
+    tree = await buildTree();
     const bilan = tree._bilan;
     delete tree._bilan;
     enregistrer('tree.json', tree);
@@ -58,6 +61,21 @@ async function main() {
         `${tree.points.quests} Points de Talent d'Ensemble d'armes de quêtes`,
     );
     for (const a of bilan.avertissements) console.warn(`  ! ${a}`);
+  }
+
+  if (veut('gemmes')) {
+    console.log('Gemmes...');
+    // les gemmes conférées par une ascendance ont besoin des ascendances de l'arbre
+    tree ||= JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'tree.json'), 'utf8'));
+    const { gems, levels, _bilan: b } = buildGems({ tree });
+    enregistrer('gems.json', gems);
+    enregistrer('gem-levels.json', levels);
+    const parObtention = Object.entries(b.parObtention).map(([k, v]) => `${v} ${k}`).join(', ');
+    console.log(
+      `  ${gems.length} gemmes (${parObtention}) ; ${b.ecartees} écartées ([DNT], Coming Soon…), ${b.doublons} en double ; ` +
+        `${b.lignesRepli} lignes d'effet sur ${b.lignes} sans français officiel ; ${b.nomsSansFr.length} noms sans français officiel`,
+    );
+    if (b.fonctionsInconnues.length) console.warn(`  ! fonctions de format inconnues : ${b.fonctionsInconnues.join(', ')}`);
   }
 
   const pob = versionPob();

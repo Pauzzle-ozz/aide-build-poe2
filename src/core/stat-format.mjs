@@ -134,6 +134,9 @@ export const FONCTIONS = {
   '30%_of_value': elem((x) => x * 0.3),
   '60%_of_value': elem((x) => x * 0.6),
   one_hundred_divide_by_value: inverse((x) => arrondi(100 / x, 2), 'g'),
+  // Absente de PoB. Déduite du texte qui l'utilise (« Les Lames orbitent autour de vous toutes les {0} secondes »,
+  // valeur 540) : une vitesse en degrés par seconde devient la durée d'un tour complet (360 / x).
+  degrees_per_second_to_degrees_2dp_if_required: inverse((x) => arrondi(360 / x, 2), 'g'),
   multiplicative_damage_modifier: elem((x) => 100 + x),
   multiplicative_permyriad_damage_modifier: elem((x) => 100 + x / 100, 'g'),
   times_one_point_five: elem((x) => x * 1.5),

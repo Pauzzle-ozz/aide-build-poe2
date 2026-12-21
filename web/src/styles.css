@@ -272,6 +272,14 @@ select.input { padding-right: 4px; }
 .gem-tt .default.fst-italic { color: var(--text-dim); font-style: italic; font-size: 13px; }
 .gem-tt .ItemType { font-weight: 600; }
 .gem-tt .ndash { margin: 0 1px; }
+/* Infobulle de gemme 1.0 (structurée, tirée des fichiers du jeu) */
+.gem-tt2 { text-align: center; }
+.gem-tt2 .tags { color: var(--white); }
+.gem-tt2 .gdesc { color: var(--gem); margin: 2px 0; }
+.gem-tt2 .gline { color: var(--magic); white-space: pre-line; }
+.gem-tt2 .gtitle { color: var(--gem); font-family: var(--font-title); margin-top: 8px; border-top: 1px solid #1ba29b44; padding-top: 4px; }
+.gem-tt2 .gqtitle { color: #7f7f7f; }
+.gem-tt2 .gem-sep { height: 1px; margin: 6px 10%; background: linear-gradient(90deg, transparent, #1ba29b88, transparent); }
 
 /* ---------- Message de Claude */
 .claude-stack { position: absolute; right: 16px; bottom: 16px; z-index: 40; display: flex; flex-direction: column; gap: 8px; width: min(420px, calc(100vw - 32px)); pointer-events: none; }

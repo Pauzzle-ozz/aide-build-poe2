@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { TreeGraph } from '@core/tree-logic.mjs';
+import { norm } from '@core/text.mjs';
 import { api, get, post, connectWs, WEB } from './api.js';
 import TreeView from './components/TreeView.jsx';
 import TopBar from './components/TopBar.jsx';
@@ -103,7 +104,13 @@ export default function App() {
         ]);
         const graph = new TreeGraph(tree);
         const gemsById = new Map(gems.map((g) => [g.id, g]));
-        setRaw({ tree, graph, gems, gemsById, items, sprites, glossary });
+        // bases par nom (FR et EN) : classe de l'arme équipée, pour les gemmes qui exigent une arme
+        const basesByName = new Map();
+        for (const b of items.bases || []) {
+          basesByName.set(norm(b.name), b);
+          if (b.nameEn) basesByName.set(norm(b.nameEn), b);
+        }
+        setRaw({ tree, graph, gems, gemsById, basesByName, items, sprites, glossary });
         setBuilds(list);
         setBuild(await get(`/api/builds/${state.activeBuildId}`));
         if (state.web) setMessages(webNotices(state));

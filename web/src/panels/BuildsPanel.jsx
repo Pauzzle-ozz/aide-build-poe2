@@ -60,7 +60,7 @@ export default function BuildsPanel({ data, build, builds, onClose, openPanel, s
   }, [builds, q, graph]);
 
   const { lang, raw } = useLang();
-  const summary = useMemo(() => (sel ? summarizeBuild(sel, { graph: (raw || data).graph, gemsById: (raw || data).gemsById, lang }) : null), [sel, data, raw, lang]);
+  const summary = useMemo(() => (sel ? summarizeBuild(sel, { graph: (raw || data).graph, gemsById: (raw || data).gemsById, basesByName: (raw || data).basesByName, lang }) : null), [sel, data, raw, lang]);
 
   const open = async (panel) => {
     if (sel.id !== build.id) {

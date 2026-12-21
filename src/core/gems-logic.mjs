@@ -1,7 +1,16 @@
-// Compatibilité gemmes d'aptitude / gemmes de soutien, selon les règles de Path of Building
-// (expressions en notation polonaise inverse : types, AND, OR, NOT).
+// Règles des gemmes (1.0) : compatibilité soutien ↔ aptitude comme Path of Building (CalcTools.lua :
+// canGrantedEffectSupportActiveSkill, doesTypeExpressionMatch ; CalcActiveSkill.lua : types ajoutés par les
+// soutiens), et limites d'enchâssement du jeu (textes du client, voir docs/plan-1.0/recherche/05-gemmes.md § 2.7).
+// Pas de module Node ici : ce fichier sert aussi au navigateur.
+import { norm } from './text.mjs';
 
-function matchExpr(expr, types) {
+const isSupportGem = (g) => g?.kind === 'support' || g?.kind === 'lineage';
+
+/**
+ * Expression de types en notation polonaise inverse (types, AND, OR, NOT) : vraie si une valeur de la pile
+ * est vraie à la fin. Un type compte s'il est dans `types` (ou dans `minionTypes`, quand on les donne).
+ */
+export function matchExpr(expr, types, minionTypes = null) {
   const stack = [];
   for (const t of expr) {
     if (t === 'OR') {
@@ -13,52 +22,162 @@ function matchExpr(expr, types) {
     } else if (t === 'NOT') {
       stack[stack.length - 1] = !stack[stack.length - 1];
     } else {
-      stack.push(types.has(t));
+      stack.push(types.has(t) || !!minionTypes?.has(t));
     }
   }
   return stack.some(Boolean);
 }
 
-/** Le soutien `support` peut-il modifier l'aptitude `active` ? */
-export function canSupport(support, active) {
-  if (!support || !active) return false;
-  if (support.kind !== 'support' && support.kind !== 'lineage') return false;
+/**
+ * Le soutien `support` peut-il modifier l'aptitude `active` ?
+ * - exclusions : testées sur les types de l'aptitude seulement ;
+ * - types requis : types de l'aptitude + types de ses Créatures (sauf soutien « ignoreMinionTypes ») ;
+ * - `addedTypes` : types ajoutés par les autres soutiens du groupe (voir effectiveTypes).
+ */
+export function canSupport(support, active, { addedTypes = null } = {}) {
+  if (!support || !active || !isSupportGem(support)) return false;
+  if (isSupportGem(active)) return false;
+  if (active.cannotBeSupported) return false;
   const types = new Set(active.skillTypes || []);
+  for (const t of addedTypes || []) types.add(t);
+  const minions = support.ignoreMinionTypes ? null : new Set([...(active.minionSkillTypes || []), ...(active.addedMinionTypes || [])]);
   if (support.excludeSkillTypes?.length && matchExpr(support.excludeSkillTypes, types)) return false;
   if (!support.requireSkillTypes?.length) return true;
-  return matchExpr(support.requireSkillTypes, types);
-}
-
-/** Catégories d'une gemme de soutien (PoB : « Brutalité I/II/III » partagent la même catégorie) */
-export function supportFamilies(gem) {
-  return gem?.gemFamily?.length ? gem.gemFamily : [String(gem?.nameEn || '').replace(/\s+(I|II|III|IV|V)$/, '')];
+  return matchExpr(support.requireSkillTypes, types, minions);
 }
 
 /**
- * Analyse les groupes de gemmes d'un build : soutiens incompatibles et soutiens de même catégorie.
- * Règle du jeu : « Vous ne pouvez pas avoir plusieurs copies de la même Catégorie de Gemme de soutien
- * enchâssées en même temps » (ex. Armement élémentaire I et III) — au sein d'une même aptitude.
- * Depuis la 0.3.0, une même gemme de soutien peut être utilisée sur plusieurs aptitudes
- * (« We've removed the restriction of having one of each support gem per character »), et
- * Path of Building applique la règle de catégorie par aptitude (CalcSetup.addBestSupport).
+ * Types de l'aptitude une fois ajoutés ceux des soutiens compatibles du groupe, quel que soit leur ordre
+ * (PoB : une passe, puis on reprend les soutiens refusés jusqu'à ce que plus rien ne change).
+ * @returns { types: Set, accepted: Set(gemmes de soutien compatibles) }
  */
-export function checkSkills(build, gemsById) {
+export function effectiveTypes(active, supports) {
+  const added = new Set();
+  const accepted = new Set();
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const s of supports) {
+      if (!s || accepted.has(s) || !canSupport(s, active, { addedTypes: added })) continue;
+      accepted.add(s);
+      changed = true;
+      for (const t of s.addedSkillTypes || []) added.add(t);
+    }
+  }
+  return { types: new Set([...(active?.skillTypes || []), ...added]), added, accepted };
+}
+
+/** Ce soutien peut-il modifier l'aptitude, compte tenu des autres soutiens déjà dans le groupe ? */
+export function canSupportInGroup(support, active, others = []) {
+  const { added } = effectiveTypes(active, others.filter((g) => g && g !== support));
+  return canSupport(support, active, { addedTypes: added });
+}
+
+/** Catégories d'une gemme de soutien (« Une gemme par Catégorie de soutien et par aptitude »). */
+export function supportFamilies(gem) {
+  if (Array.isArray(gem?.gemFamily)) return gem.gemFamily;
+  return [String(gem?.nameEn || '').replace(/\s+(I|II|III|IV|V)$/, '')];
+}
+
+// Limite de Gemmes de soutien kalguuriennes selon le niveau du personnage (table du jeu
+// KalguuranSupportGemLimitPerLevel ; un test vérifie qu'elle n'a pas changé).
+export const KALGUURAN_LIMIT = [[1, 1], [17, 2], [33, 3], [45, 4], [65, 5], [80, 6]];
+export const kalguuranLimit = (level) => KALGUURAN_LIMIT.filter(([l]) => (level || 1) >= l).pop()?.[1] ?? 0;
+
+/** Nombre de soutiens au plus par aptitude : 5 châsses (2 de base, 3 à 5 avec les Orbes de joaillier). */
+export const MAX_SUPPORTS = 5;
+
+// Classes d'objets de l'outil 0.5 (PoB) → classes du jeu (ItemClasses.Id), en attendant les objets 1.0 (S5)
+const ITEM_CLASS_ALIAS = { Quarterstaff: 'Warstaff', Shield: 'TowerShield', Trap: 'TrapTool' };
+
+/**
+ * Classes des armes équipées (deux mains de chaque ensemble d'armes), si on les connaît. La main secondaire compte :
+ * des aptitudes exigent un Bouclier (Charge au bouclier…) ou une Dague en main secondaire.
+ */
+export function equippedWeaponClasses(build, basesByName) {
+  const out = [];
+  for (const slot of ['Weapon 1', 'Weapon 2', 'Weapon 1 Swap', 'Weapon 2 Swap']) {
+    const it = build?.items?.[slot];
+    if (!it) continue;
+    let cls = it.itemClass || null;
+    if (!cls && basesByName) {
+      for (const n of [it.baseEn, it.base]) {
+        const b = n && basesByName.get(norm(n));
+        if (b) {
+          cls = b.itemClass;
+          break;
+        }
+      }
+    }
+    if (cls) out.push(ITEM_CLASS_ALIAS[cls] || cls);
+  }
+  return out;
+}
+
+/** Prérequis cumulés des Gemmes de soutien enchâssées (« généralement d'une valeur de cinq » par soutien). */
+export function supportRequirements(build, gemsById) {
+  const req = { str: 0, dex: 0, int: 0 };
+  for (const s of build.skills || []) {
+    if (s.enabled === false) continue;
+    for (const g of s.gems.slice(1)) {
+      if (g.enabled === false) continue;
+      const gd = gemsById.get(g.gemId);
+      if (!isSupportGem(gd)) continue;
+      const n = gd.supportAttribute ?? 5;
+      for (const k of ['str', 'dex', 'int']) if (gd.req?.[k] > 0) req[k] += n;
+    }
+  }
+  return req;
+}
+
+/**
+ * Analyse les groupes de gemmes d'un build. Avertissements { skill, gem, text, … } :
+ * - 1re gemme qui n'est pas une aptitude, soutien qui ne peut pas modifier l'aptitude (types, arme) ;
+ * - deux soutiens de la même Catégorie sur une aptitude (règle du jeu, par aptitude et non par personnage) ;
+ * - plus de 5 soutiens ; un soutien de Lignage enchâssé deux fois dans le build ;
+ * - trop de soutiens kalguuriens pour le niveau ; aptitude ou soutien qui exige une autre arme.
+ * @param options level (niveau du personnage, défaut build.level), weapons (classes d'armes équipées : voir
+ *   equippedWeaponClasses ; sans elles, pas de contrôle d'arme)
+ */
+export function checkSkills(build, gemsById, { level = build.level, weapons = null } = {}) {
   const warnings = [];
+  const lineage = new Map(); // gemId -> [groupes]
+  let kalguuran = 0;
+  const hasWeapon = Array.isArray(weapons) && weapons.length > 0;
+  const fitsWeapon = (classes) => !hasWeapon || !classes?.length || weapons.some((w) => classes.includes(w));
+
   build.skills.forEach((s, si) => {
-    const seen = new Map(); // catégorie -> { skill, name }, propre à ce groupe
     const active = gemsById.get(s.gems[0]?.gemId);
-    if (active && (active.kind === 'support' || active.kind === 'lineage')) {
+    if (active && isSupportGem(active)) {
       warnings.push({ skill: si, gem: 0, text: `« ${active.name} » est une gemme de soutien : la première gemme d'un groupe doit être une aptitude.` });
     }
+    if (active && !isSupportGem(active) && !fitsWeapon(active.weaponClasses)) {
+      warnings.push({ skill: si, gem: 0, text: `« ${active.name} » demande une de ces armes : ${active.weaponRequirementsFr}.`, weapon: true });
+    }
+    const supports = s.gems.slice(1).map((g) => (g.enabled === false ? null : gemsById.get(g.gemId)));
+    const { added } = active && !isSupportGem(active) ? effectiveTypes(active, supports.filter(isSupportGem)) : { added: new Set() };
+    if (s.gems.length - 1 > MAX_SUPPORTS) {
+      warnings.push({ skill: si, gem: -1, text: `${s.gems.length - 1} gemmes de soutien sur une aptitude : ${MAX_SUPPORTS} au plus (2 châsses de base, jusqu'à 5 avec les Orbes de joaillier).`, tooMany: true });
+    }
+    const seen = new Map(); // Catégorie -> nom du soutien, propre à ce groupe
     s.gems.slice(1).forEach((g, j) => {
       const sup = gemsById.get(g.gemId);
       if (!sup) return;
-      if (sup.kind !== 'support' && sup.kind !== 'lineage') {
+      if (!isSupportGem(sup)) {
         warnings.push({ skill: si, gem: j + 1, text: `« ${sup.name} » n'est pas une gemme de soutien.` });
         return;
       }
-      if (active && !canSupport(sup, active)) {
+      if (g.enabled !== false && s.enabled !== false) {
+        if (sup.kind === 'lineage') {
+          if (!lineage.has(sup.id)) lineage.set(sup.id, []);
+          lineage.get(sup.id).push({ skill: si, gem: j + 1 });
+        }
+        if (sup.kalguuran) kalguuran++;
+      }
+      if (active && !isSupportGem(active) && !canSupport(sup, active, { addedTypes: added })) {
         warnings.push({ skill: si, gem: j + 1, text: `« ${sup.name} » ne peut pas modifier « ${active.name} ».`, incompatible: true });
+      } else if (sup.weaponRestrictions?.length && !fitsWeapon(sup.weaponRestrictions)) {
+        warnings.push({ skill: si, gem: j + 1, text: `« ${sup.name} » ne fonctionne qu'avec : ${sup.weaponRestrictionsFr}.`, weapon: true });
       }
       for (const fam of supportFamilies(sup)) {
         const prev = seen.get(fam);
@@ -66,12 +185,24 @@ export function checkSkills(build, gemsById) {
           warnings.push({
             skill: si,
             gem: j + 1,
-            text: `« ${sup.name} » est de la même catégorie que « ${prev.name} » dans ce même groupe : le jeu n'autorise qu'une gemme par catégorie de soutien sur une aptitude.`,
+            text: `« ${sup.name} » est de la même Catégorie que « ${prev} » dans ce groupe : les Gemmes de soutien de la même Catégorie ne peuvent pas être enchâssées simultanément dans la même aptitude.`,
             duplicate: true,
           });
-        } else seen.set(fam, { skill: si, name: sup.name });
+        } else seen.set(fam, sup.name);
       }
     });
   });
+
+  for (const [id, uses] of lineage) {
+    if (uses.length < 2) continue;
+    const name = gemsById.get(id)?.name;
+    for (const u of uses.slice(1)) {
+      warnings.push({ ...u, text: `« ${name} » : vous ne pouvez Enchâsser qu'une seule copie d'une même Gemme de soutien de Lignage à travers l'ensemble de vos Aptitudes.`, lineage: true });
+    }
+  }
+  const limit = kalguuranLimit(level);
+  if (kalguuran > limit) {
+    warnings.push({ skill: -1, gem: -1, text: `${kalguuran} Gemmes de soutien kalguuriennes : le niveau ${level || 1} en permet ${limit} (le nombre de Gemmes de soutien kalguuriennes que vous pouvez utiliser est limité par le niveau de votre personnage).`, kalguuran: true });
+  }
   return warnings;
 }

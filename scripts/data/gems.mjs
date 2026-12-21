@@ -1,277 +1,569 @@
-// Construit data/gems.json : gemmes (PoB, EN) + noms / mots-clés / infobulles FR (poe2db).
-import fs from 'node:fs';
-import path from 'node:path';
-import { POB_DATA } from '../lib/paths.mjs';
-import { evalLuaFile } from '../lib/lua.mjs';
-import { fetchText } from '../lib/http.mjs';
-import { cheerio, sanitizeTooltip, htmlToText, textOf, slugKey, stripMarkup } from '../lib/html.mjs';
+// Construit data/gems.json (gemmes 1.0) et data/gem-levels.json (valeurs par niveau) depuis les FICHIERS DU JEU
+// (décision D2), en anglais et en français. Méthode et tables : docs/plan-1.0/recherche/05-gemmes.md.
+//
+//   SkillGems ─ BaseItemTypes (nom), GemEffects (mots-clés, texte des soutiens)
+//     └ GrantedEffects ─ GrantedEffectsPerLevel (coût, Réservation, temps de recharge)
+//                      ├ GrantedEffectStatSets(PerLevel) (stats par niveau → textes par les .csd)
+//                      └ ActiveSkills (nom, description, types d'aptitude, arme requise, fichier .csd)
+//   SupportGems (Catégories de soutien, Lignage) ; SkillCraftingData (famille de l'Artisanat de gemmes par classe)
+//
+// Pièges : le palier est `SkillGems.CraftingLevel` (`SkillGems.Tier` = rang I/II/III d'une série de soutiens) ;
+// l'identifiant de l'outil reste celui de PoB : `Metadata/Items/Gems/SkillGem` + `GemEffects.Id`.
+import { table, descriptions, raisonDEcarter } from './jeu/index.mjs';
+import { retirerBalises, retirerMarquage, formatG } from '../../src/core/stat-format.mjs';
 
-const POE2DB = 'https://poe2db.tw';
-const PAGES = [
-  ['Skill_Gems', 'skill'],
-  ['Support_Gems', 'support'],
-  ['Spirit_Gems', 'spirit'],
-  ['Meta_Skill_Gem', 'meta'],
-  ['Lineage_Supports', 'lineage'],
-];
+const CDN = 'https://cdn.poe2db.tw/image/';
+const CSD_SOUTIENS = 'data/statdescriptions/gem_stat_descriptions.csd';
+const CSD_APTITUDES = 'data/statdescriptions/skill_stat_descriptions.csd';
+const NIVEAU_MAX_NATUREL = 20; // Gemmes brutes jusqu'au niveau 20 ; au-delà : bonus de niveaux (objets, Corruption…)
+const QUALITE_AFFICHEE = 20;
+const LANGUES = [['fr', 'French'], ['en', 'English']];
+// Ordre de préférence quand deux objets portent la même gemme (même id) : la plus facile à obtenir
+const RANG_OBTENTION = { taillable: 0, lignage: 1, ascendance: 2, objet: 3, kalguurienne: 4, indisponible: 5 };
 
-// Catégories officielles de l'interface de taille des gemmes (une par classe de départ)
-export const GEM_CATEGORY_CLASS = {
-  Masse: 'Warrior',
-  'Bâton de combat': 'Monk',
-  Arc: 'Ranger',
-  Arbalète: 'Mercenary',
-  Lance: 'Huntress',
-  Élémentaire: 'Sorceress',
-  Occulte: 'Witch',
-  Primitif: 'Druid',
-};
-const WEAPON_CATEGORY = { Quarterstaff: 'Bâton de combat', Bow: 'Arc', Crossbow: 'Arbalète', Spear: 'Lance', Talisman: 'Primitif', 'One Hand Mace': 'Masse', 'Two Hand Mace': 'Masse' };
-const WEAPON_FR = {
-  Quarterstaff: 'Bâton de combat', 'One Hand Mace': 'Masse à une main', 'Two Hand Mace': 'Masse à deux mains', Bow: 'Arc', Crossbow: 'Arbalète',
-  Spear: 'Lance', Talisman: 'Talisman', Staff: 'Bâton', Wand: 'Baguette', Sceptre: 'Sceptre', Claw: 'Griffe', Dagger: 'Dague', Flail: 'Fléau',
-  'One Hand Sword': 'Épée à une main', 'Two Hand Sword': 'Épée à deux mains', 'One Hand Axe': 'Hache à une main', 'Two Hand Axe': 'Hache à deux mains',
-  Shield: 'Bouclier', Buckler: 'Targe', Unarmed: 'Mains nues', 'Any Martial Weapon': "N'importe quelle arme martiale",
-  'Any non-Talisman Martial Weapon': "N'importe quelle arme martiale (hors Talisman)",
-};
-export const weaponReqFr = (req) => (req ? req.split(/,\s*/).map((w) => WEAPON_FR[w] || w).join(', ') : null);
+const nettoyer = (s) => retirerBalises(retirerMarquage(String(s ?? '').replace(/\r/g, ''))).replace(/\s+\n/g, '\n').trim();
+const iconUrl = (dds) => (dds ? CDN + dds.replace(/\.dds$/i, '.webp') : null);
 
-// Stubs pour exécuter les fichiers Skills/*.lua de PoB
-const SKILL_PRELUDE = `
-local function num(v) if type(v) == "number" then return math.tointeger(v) or 0 end return 0 end
-bit = {
-  bor = function(...) local r = 0 for _, v in ipairs({...}) do r = r | num(v) end return r end,
-  band = function(a, ...) local r = num(a) for _, v in ipairs({...}) do r = r & num(v) end return r end,
-  bxor = function(a, b) return num(a) ~ num(b) end,
-  bnot = function(a) return ~num(a) end,
-  lshift = function(a, n) return num(a) << num(n) end,
-  rshift = function(a, n) return num(a) >> num(n) end,
+/** Valeur ou plage { min, max } (niveau 1 → niveau maximal) ; null si nulle aux deux bouts. */
+function plage(a = 0, b = 0) {
+  if (a === b) return a;
+  return { min: Math.min(a, b), max: Math.max(a, b) };
 }
-local proxyMeta
-proxyMeta = {
-  __index = function(t, k) return setmetatable({}, proxyMeta) end,
-  __call = function(...) return {} end,
-}
-SkillType = setmetatable({}, { __index = function(t, k) return "SkillType." .. tostring(k) end })
-setmetatable(_G, { __index = function(t, k) return setmetatable({}, proxyMeta) end })
-return nil
-`;
-const SKILL_CALL = `
-local skills = {}
-local function stub(...) return {} end
-__ret(skills, stub, stub, stub)
-return skills
-`;
+const texteValeur = (v, f = (x) => formatG(x)) => (v && typeof v === 'object' ? `(${f(v.min)}—${f(v.max)})` : f(v));
 
-function loadPobSkills() {
-  const dir = path.join(POB_DATA, 'Skills');
-  const skills = {};
-  for (const f of fs.readdirSync(dir)) {
-    if (!f.endsWith('.lua') || f === 'SkillAssets.lua') continue;
-    const s = evalLuaFile(path.join(dir, f), { prelude: SKILL_PRELUDE, callWith: SKILL_CALL });
-    for (const [id, sk] of Object.entries(s || {})) {
-      const levels = sk.levels && typeof sk.levels === 'object' ? Object.values(sk.levels) : [];
-      skills[id] = {
-        name: sk.name,
-        description: sk.description || null,
-        icon: sk.icon || null,
-        castTime: sk.castTime ?? null,
-        support: !!sk.support,
-        gemFamily: Array.isArray(sk.gemFamily) ? sk.gemFamily : [],
-        hidden: !!sk.hidden,
-        color: sk.color ?? null,
-        skillTypes: Object.keys(sk.skillTypes || {}).map((k) => k.replace(/^SkillType\./, '')),
-        requireSkillTypes: Object.values(sk.requireSkillTypes || {}).map((k) => String(k).replace(/^SkillType\./, '')),
-        excludeSkillTypes: Object.values(sk.excludeSkillTypes || {}).map((k) => String(k).replace(/^SkillType\./, '')),
-        maxLevel: levels.length,
-        costLevel1: levels[0]?.cost || null,
-        spiritLevel1: levels[0]?.spiritReservationFlat ?? levels[0]?.cost?.Spirit ?? null,
-      };
-    }
+export function buildGems({ tree }) {
+  const t = (nom, fr) => table(nom, fr ? 'French' : undefined);
+  const gemmes = t('SkillGems');
+  const effets = t('GemEffects');
+  const effetsFr = t('GemEffects', 1);
+  const bases = t('BaseItemTypes');
+  const basesFr = t('BaseItemTypes', 1);
+  const accordes = t('GrantedEffects');
+  const parNiveau = t('GrantedEffectsPerLevel');
+  const jeux = t('GrantedEffectStatSets');
+  const jeuxParNiveau = t('GrantedEffectStatSetsPerLevel');
+  const aptitudes = t('ActiveSkills');
+  const aptitudesFr = t('ActiveSkills', 1);
+  const types = t('ActiveSkillType');
+  const soutiens = t('SupportGems');
+  const categories = t('SupportGemFamily');
+  const categoriesFr = t('SupportGemFamily', 1);
+  const motsCles = t('GemTags');
+  const motsClesFr = t('GemTags', 1);
+  const familles = t('SkillCraftingData');
+  const famillesFr = t('SkillCraftingData', 1);
+  const personnages = t('Characters');
+  const couts = t('CostTypes');
+  const coutsFr = t('CostTypes', 1);
+  const etiquettes = t('GrantedEffectLabels');
+  const etiquettesFr = t('GrantedEffectLabels', 1);
+  const qualites = t('GrantedEffectQualityStats');
+  const experience = t('ItemExperiencePerLevel');
+  const armesRequises = t('ActiveSkillWeaponRequirement');
+  const maniables = t('WieldableClasses');
+  const classesObjets = t('ItemClasses');
+  const classesObjetsFr = t('ItemClasses', 1);
+  const stats = t('Stats');
+  const passifs = t('PassiveSkills');
+  const ascendances = t('Ascendancy');
+  const modsAptitudes = t('ModGrantedSkills');
+  const basesAptitudes = t('ItemInherentSkills');
+  const etiquettesObjets = t('Tags');
+  const visuels = t('ItemVisualIdentity');
+  const ambiances = t('FlavourText');
+  const ambiancesFr = t('FlavourText', 1);
+  const chaines = t('ClientStrings');
+  const chainesFr = t('ClientStrings', 1);
+  const desc = descriptions();
+
+  const chaineParId = new Map(chaines.map((r) => [r.Id, r._i]));
+  const chaine = (id, fr) => {
+    const i = chaineParId.get(id);
+    if (i === undefined) throw new Error(`ClientStrings : « ${id} » introuvable`);
+    return nettoyer((fr ? chainesFr : chaines)[i].Text);
+  };
+  // libellés officiels de l'infobulle (sans le « : » final, ajouté à l'affichage)
+  const LIB = Object.fromEntries(
+    LANGUES.map(([l, langue]) => {
+      const fr = langue === 'French';
+      return [l, {
+        palier: chaine('Tier', fr),
+        niveau: chaine('Level', fr),
+        niveauMax: chaine('ItemDisplaySkillGemMaxLevel', fr),
+        cout: chaine('ItemDisplaySkillGemManaCost', fr),
+        reservation: chaine('ItemDisplaySkillGemManaReserved', fr),
+        reservationSup: chaine('ItemDisplaySkillGemReservationFromSupport', fr),
+        esprit: chaine('SkillPopupCostValueSpirit', fr),
+        multCout: chaine('ItemDisplaySkillGemCostMultiplier', fr),
+        multReservation: chaine('ItemDisplaySkillGemReservationMultiplier', fr),
+        incantation: chaine('ItemDisplaySkillGemCastTime', fr),
+        secondes: chaine('ItemDisplaySkillGemCastTimeValue', fr),
+        critique: chaine('ItemDisplaySkillGemCriticalStrikeChance', fr),
+        recharge: chaine('ItemDisplaySkillGemCooldownTime', fr),
+        rechargeValeur: chaine('ItemDisplaySkillGemCooldownValue', fr),
+        rechargeUtilisations: chaine('ItemDisplaySkillGemCooldownValueCount', fr),
+        categorie: chaine('SupportFamilyDisplayString', fr),
+        prerequis: chaine('ItemRequirementsLabel', fr).replace(/\s*:\s*$/, ''),
+        prerequisSoutien: chaine('SupportGemRequirementsLabel', fr).replace(/\s*:\s*$/, ''),
+        arme: chaine('MobileWeaponRequirementsLabel', fr),
+        qualite: chaine('ItemDescriptionGemQualityStatDivider', fr).replace(/\s*:\s*$/, ''),
+        qualiteValeur: chaine('SortQualityCategorySingle', fr),
+        attr: { str: chaine('SupportGemCountShortStrength', fr), dex: chaine('SupportGemCountShortDexterity', fr), int: chaine('SupportGemCountShortIntelligence', fr) },
+      }];
+    }),
+  );
+
+  // ---- index
+  const soutienParGemme = new Map(soutiens.map((s) => [s.SkillGem, s]));
+  const niveauxParEffet = new Map();
+  for (const r of parNiveau) {
+    if (!niveauxParEffet.has(r.GrantedEffect)) niveauxParEffet.set(r.GrantedEffect, []);
+    niveauxParEffet.get(r.GrantedEffect).push(r);
   }
-  return skills;
-}
+  for (const l of niveauxParEffet.values()) l.sort((a, b) => a.Level - b.Level);
+  const jeuParNiveau = new Map();
+  for (const r of jeuxParNiveau) {
+    if (!jeuParNiveau.has(r.StatSet)) jeuParNiveau.set(r.StatSet, new Map());
+    jeuParNiveau.get(r.StatSet).set(r.GemLevel, r);
+  }
+  const qualiteParEffet = new Map();
+  for (const r of qualites) {
+    if (!qualiteParEffet.has(r.GrantedEffect)) qualiteParEffet.set(r.GrantedEffect, []);
+    qualiteParEffet.get(r.GrantedEffect).push(r);
+  }
+  const niveauRequis = new Map(); // type de progression -> [niveau de gemme -> niveau de personnage]
+  for (const r of experience) {
+    if (!niveauRequis.has(r.ItemExperienceType)) niveauRequis.set(r.ItemExperienceType, []);
+    niveauRequis.get(r.ItemExperienceType)[r.ItemCurrentLevel] = r.Level;
+  }
+  const typeId = (i) => types[i]?.Id;
+  const statId = (i) => stats[i]?.Id;
 
-async function loadPoe2dbGems(lang = 'fr') {
-  const bySlug = {};
-  const categories = {};
-  for (const [page, kind] of PAGES) {
-    let html;
+  // classes de l'arbre (ids de PoB = Characters.Name pour les 10 classes jouables) et ascendances
+  const classeDuJeu = new Map(tree.classes.map((c) => [c.nameEn, c]));
+  const ascParIdJeu = new Map();
+  for (const c of tree.classes) for (const a of c.ascendancies) ascParIdJeu.set(a.internalId, { asc: a, cls: c });
+
+  // aptitudes conférées par une ascendance (nœud d'ascendance avec GrantedSkill) ou par un objet
+  const parAscendance = new Map();
+  for (const p of passifs) {
+    if (p.GrantedSkill == null || p.Ascendancy == null) continue;
+    const a = ascParIdJeu.get(ascendances[p.Ascendancy]?.Id);
+    if (a && !parAscendance.has(p.GrantedSkill)) parAscendance.set(p.GrantedSkill, a);
+  }
+  const parObjet = new Set();
+  for (const m of modsAptitudes) if (m.Skill != null) parObjet.add(m.Skill);
+  for (const b of basesAptitudes) for (const s of b.SkillsGranted || []) parObjet.add(s);
+  const etiquetteRuneforged = etiquettesObjets.findIndex((e) => e.Id === 'runeforged');
+
+  const bilan = { ecartees: 0, doublons: 0, parType: {}, parObtention: {}, nomsSansFr: [], gemmesSansLigne: [], lignesRepli: 0, lignes: 0, fonctionsInconnues: new Set(), statsSansTexte: new Set() };
+
+  // ---- textes d'une liste de stats
+  function lignesDe(fichier, valeurs, langue, options = {}) {
+    let rendu;
     try {
-      html = await fetchText(`${POE2DB}/${lang}/${page}`);
-    } catch (e) {
-      console.warn(`  ! poe2db ${lang}/${page} indisponible : ${e.message}`);
+      rendu = desc.decrire(fichier, valeurs, { langue, ...options });
+    } catch {
+      rendu = desc.decrire(CSD_APTITUDES, valeurs, { langue, ...options });
+    }
+    rendu.fonctionsInconnues.forEach((f) => bilan.fonctionsInconnues.add(f));
+    if (langue === 'English') rendu.inconnues.forEach((s) => bilan.statsSansTexte.add(s));
+    const out = [];
+    for (const l of rendu.lignes) {
+      const texte = nettoyer(l.texte);
+      if (!texte) continue;
+      out.push(texte);
+      if (langue === 'French') {
+        bilan.lignes++;
+        if (l.repliAnglais) bilan.lignesRepli++;
+      }
+    }
+    return { lignes: out, repli: rendu.lignes.some((l) => l.repliAnglais) };
+  }
+
+  /** Stats d'un jeu de stats à un niveau : drapeaux, constantes, valeurs du niveau (BaseResolvedValues). */
+  function statsDuJeu(indice, niveau) {
+    const s = jeux[indice];
+    const o = {};
+    if (!s) return o;
+    for (const x of s.ImplicitStats || []) o[statId(x)] = 1;
+    (s.ConstantStats || []).forEach((x, j) => { o[statId(x)] = s.ConstantStatsValues[j]; });
+    const r = jeuParNiveau.get(indice)?.get(niveau);
+    if (r) {
+      (r.FloatStats || []).forEach((x, j) => { o[statId(x)] = r.BaseResolvedValues[j]; });
+      (r.AdditionalStats || []).forEach((x, j) => { o[statId(x)] = r.AdditionalStatsValues[j]; });
+      for (const x of r.AdditionalFlags || []) o[statId(x)] = 1;
+    }
+    return o;
+  }
+
+  /** Fichier .csd d'un jeu de stats (k = rang du jeu : 0 = jeu de base). */
+  function fichierCsd(ge, k) {
+    if (ge.IsSupport) return CSD_SOUTIENS;
+    const a = aptitudes[ge.ActiveSkill];
+    const f = (a?.StatDescription || '').replace(/^Data\//i, 'data/');
+    if (!f) return CSD_APTITUDES;
+    if (a.StatDescriptionType === 2) return f.replace(/statset_0\.csd$/i, `statset_${k}.csd`);
+    return f;
+  }
+
+  /** Effets d'un GrantedEffect : un bloc par jeu de stats affiché, valeurs du niveau 1 au niveau maximal. */
+  function effetsDe(geIndice, niv1, nivMax, langue) {
+    const ge = accordes[geIndice];
+    const indices = [ge.StatSet, ...(ge.AdditionalStatSets || [])].filter((x) => x != null);
+    const base1 = statsDuJeu(indices[0], niv1);
+    const baseN = statsDuJeu(indices[0], nivMax);
+    const blocs = [];
+    let repli = false;
+    indices.forEach((indice, k) => {
+      const lab = jeux[indice]?.Label;
+      const labId = lab != null ? etiquettes[lab]?.Id : null;
+      if (labId === 'Hidden') return;
+      let a = statsDuJeu(indice, niv1);
+      let b = statsDuJeu(indice, nivMax);
+      if (k > 0) {
+        a = { ...base1, ...a };
+        b = { ...baseN, ...b };
+      }
+      const valeurs = {};
+      for (const s of new Set([...Object.keys(a), ...Object.keys(b)])) valeurs[s] = plage(a[s] ?? 0, b[s] ?? 0);
+      const r = lignesDe(fichierCsd(ge, k), valeurs, langue);
+      repli ||= r.repli;
+      if (!r.lignes.length) return;
+      const titre = lab != null && labId !== 'Shown' ? nettoyer((langue === 'French' ? etiquettesFr : etiquettes)[lab]?.Text) || null : null;
+      blocs.push({ title: k === 0 ? null : titre, lines: r.lignes });
+    });
+    return { blocs, repli };
+  }
+
+  /** Lignes de Qualité (à 20 %) d'un GrantedEffect. */
+  function qualiteDe(geIndice, langue) {
+    const valeurs = {};
+    for (const r of qualiteParEffet.get(geIndice) || []) {
+      (r.Stats || []).forEach((x, j) => {
+        valeurs[statId(x)] = (valeurs[statId(x)] || 0) + Math.trunc((r.StatsValuesPermille[j] * QUALITE_AFFICHEE) / 1000);
+      });
+    }
+    if (!Object.keys(valeurs).length) return [];
+    return lignesDe(fichierCsd(accordes[geIndice], 0), valeurs, langue, { qualite: true }).lignes;
+  }
+
+  /** Classes d'objets maniables (WieldableClasses) : ids (ceux de PoB) et noms FR / EN. */
+  function maniablesDe(liste, idExigence = null) {
+    const ids = [];
+    const fr = [];
+    const en = [];
+    for (const w of liste || []) {
+      const c = maniables[w]?.ItemClass;
+      if (c == null || ids.includes(classesObjets[c].Id)) continue;
+      ids.push(classesObjets[c].Id);
+      en.push(nettoyer(classesObjets[c].Name) || classesObjets[c].Id);
+      fr.push(nettoyer(classesObjetsFr[c].Name) || classesObjets[c].Id);
+    }
+    return ids.length ? { id: idExigence, classes: ids, fr: fr.join(', '), en: en.join(', ') } : null;
+  }
+  /** Exigence d'arme d'une aptitude (ActiveSkillWeaponRequirement). */
+  const armes = (indice) => (armesRequises[indice] ? maniablesDe(armesRequises[indice].WieldableClasses, armesRequises[indice].Id) : null);
+
+  // PoB (CalcTools.getGemStatRequirement)
+  const attributRequis = (niveau, pct) => {
+    if (!pct) return 0;
+    const v = Math.round((5 + (niveau - 3) * 1.7) * (pct / 100) ** 0.9) + 4;
+    return v < 8 ? 0 : v;
+  };
+
+  const sortie = [];
+  const parId = new Map(); // id -> indice dans sortie
+  const niveaux = {};
+
+  for (const sg of gemmes) {
+    const geRow = effets[sg.GemEffects?.[0]];
+    const base = bases[sg.BaseItemType];
+    if (!geRow || !base) continue;
+    const ge = accordes[geRow.GrantedEffect];
+    if (!ge) continue;
+    const apt = aptitudes[ge.ActiveSkill];
+    const aptFr = aptitudesFr[ge.ActiveSkill];
+    const sup = soutienParGemme.get(sg._i);
+    const raison = raisonDEcarter(base, 'BaseItemTypes') || raisonDEcarter(geRow, 'GemEffects') || raisonDEcarter(ge, 'GrantedEffects');
+    const descEn = nettoyer(ge.IsSupport ? geRow.SupportText : apt?.Description);
+    if (raison || /^(coming soon|playtest)/i.test(descEn) || /\[(DNT|UNUSED)/.test(apt?.DisplayedName || '')) {
+      bilan.ecartees++;
       continue;
     }
-    const $ = cheerio.load(html);
-    // Tableau « Gemcutting » : Arme | Palier | Gemmes  => catégorie officielle
-    $('[id$="Gemcutting"] tr').each((_, tr) => {
-      const td = $(tr).find('td');
-      if (td.length < 3) return;
-      const cat = textOf($, td[0]);
-      $(td[2]).find('a[href]').each((__, a) => {
-        const h = ($(a).attr('href') || '').replace(/^\/(fr|us)\//, '');
-        if (h && !h.startsWith('http')) categories[h] = cat;
-      });
+
+    const id = `Metadata/Items/Gems/SkillGem${geRow.Id}`;
+    const nameEn = nettoyer(base.Name) || nettoyer(apt?.DisplayedName) || geRow.Id;
+    let name = nettoyer(basesFr[sg.BaseItemType]?.Name);
+    if (!name || name === nameEn) {
+      const autre = nettoyer(aptFr?.DisplayedName);
+      if (autre && autre !== nameEn) name = autre;
+    }
+    if (!name || name === nameEn) {
+      const soeur = gemmes.find((x) => x !== sg && effets[x.GemEffects?.[0]]?.GrantedEffect === geRow.GrantedEffect && nettoyer(basesFr[x.BaseItemType]?.Name) !== nettoyer(bases[x.BaseItemType]?.Name));
+      if (soeur) name = nettoyer(basesFr[soeur.BaseItemType].Name);
+    }
+    name ||= nameEn;
+    const descFr = nettoyer(ge.IsSupport ? effetsFr[geRow._i]?.SupportText : aptFr?.Description);
+
+    // ---- type et obtention
+    const tagIds = (geRow.GemTags || []).map((i) => motsCles[i]?.Id).filter(Boolean);
+    const lineage = !!sup?.IsLineage;
+    let kind;
+    if (sg.GemType === 1 || ge.IsSupport) kind = lineage ? 'lineage' : 'support';
+    else if (sg.GemType === 2) kind = 'meta';
+    // SkillGems._c33 (colonne sans nom dans le schéma) : vrai pour exactement les 60 gemmes taillables dans une
+    // Gemme d'esprit brute (« Gemmes d'Aptitude d'Esprit », dont 9 Méta) — la liste de poe2db, Créatures squelettiques exclues.
+    else kind = sg._c33 ? 'spirit' : 'skill';
+    const asc = parAscendance.get(sg._i);
+    // Kalguuriennes (tag runeforged) : ne se taillent pas ; leur obtention en 1.0 n'est pas dans les tables (point
+    // ouvert de la recherche) : on les garde proposées. Les autres de palier 0 ne se taillent plus.
+    const kalguurienne = etiquetteRuneforged >= 0 && (base.Tags || []).includes(etiquetteRuneforged);
+    const obtention = sg.CraftingLevel > 0 ? 'taillable' : lineage ? 'lignage' : asc ? 'ascendance' : parObjet.has(sg._i) ? 'objet' : kalguurienne ? 'kalguurienne' : 'indisponible';
+
+    // ---- familles de l'Artisanat de gemmes (une par classe ; une gemme peut en avoir plusieurs)
+    const fams = (sg.CraftingTypes || []).map((i) => {
+      const f = familles[i];
+      const cls = classeDuJeu.get(personnages[f.Character]?.Name);
+      return { id: f.Id, name: nettoyer(famillesFr[i].Name), nameEn: nettoyer(f.Name), classId: cls?.id ?? null };
     });
-    $('a[data-hover*="GemEffects_hover"]').each((_, a) => {
-      const href = $(a).attr('href') || '';
-      const slug = href.replace(/^\/(fr|us)\//, '').replace(/^\//, '');
-      if (!slug || slug.includes('/')) return;
-      const entry = (bySlug[slug] ||= { slug, kinds: new Set() });
-      entry.kinds.add(kind);
-      entry.hover ||= $(a).attr('data-hover');
-      const cls = ($(a).attr('class') || '').match(/gem_(red|green|blue|white)/);
-      if (cls) entry.color ||= cls[1];
-      const img = $(a).find('img').attr('src');
-      if (img) entry.iconUrl ||= img;
-      const txt = textOf($, a);
-      if (txt && !img && !entry.name) {
-        entry.name = txt;
-        const tags = $(a).parent().find('.gem_tags a').map((_, t) => textOf($, t)).get();
-        if (tags.length) entry.tags = tags;
-      }
-    });
-  }
-  return { bySlug, categories };
-}
+    let category;
+    let classes;
+    if (kind === 'support' || kind === 'lineage') {
+      category = kind === 'lineage' ? 'Lignage' : 'Soutien';
+      classes = ['common'];
+    } else if (asc) {
+      category = `Ascendance : ${asc.asc.name}`;
+      classes = [asc.cls.id];
+    } else if (fams.length) {
+      category = fams.map((f) => f.name).join(' / ');
+      classes = fams.map((f) => f.classId).filter(Boolean);
+      if (!classes.length) classes = ['common'];
+    } else {
+      category = obtention === 'objet' ? 'Conférée par un objet' : 'Autre';
+      classes = ['common'];
+    }
 
-async function fetchGemPage(nameEn, lang = 'fr', slugIn = null) {
-  const slug = slugIn || nameEn.replace(/['’]/g, '').replace(/,/g, '%2C').replace(/[: ]+/g, '_');
-  try {
-    const html = await fetchText(`${POE2DB}/${lang}/${slug}`);
-    const $ = cheerio.load(html);
-    const title = $('title').text().replace(/\s*-\s*PoE2DB.*$/, '').trim();
-    const popup = $('.newItemPopup').first();
-    return { slug, name: title || null, ...(popup.length ? parseHover($.html(popup)) : {}) };
-  } catch {
-    return null;
-  }
-}
-
-function parseHover(html) {
-  const $ = cheerio.load(html);
-  const desc = $('.secDescrText').first();
-  const descText = desc.length ? textOf($, desc) : null;
-  const popup = $('.newItemPopup').first();
-  const tooltipHtml = sanitizeTooltip(popup.length ? $.html(popup) : html);
-  const tooltipText = htmlToText(tooltipHtml);
-  return { description: descText && stripMarkup(descText), tooltipHtml: stripMarkup(tooltipHtml), tooltipText: stripMarkup(tooltipText) };
-}
-
-export async function buildGems() {
-  const pobGems = evalLuaFile(path.join(POB_DATA, 'Gems.lua'));
-  const skills = loadPobSkills();
-  const { bySlug: fr, categories } = await loadPoe2dbGems();
-  const frByKey = {};
-  for (const e of Object.values(fr)) frByKey[slugKey(e.slug.replace(/_/g, ' '))] = e;
-  const catByKey = {};
-  for (const [slug, cat] of Object.entries(categories)) catByKey[slugKey(slug.replace(/_/g, ' '))] = cat;
-
-  const out = [];
-  let matched = 0;
-  const entries = Object.entries(pobGems);
-  for (const [gameId, g] of entries) {
-    const sk = skills[g.grantedEffectId] || {};
-    const f = frByKey[slugKey(g.name)] || frByKey[slugKey(g.baseTypeName)] || null;
-    const isSupport = sk.support || /Support/.test(gameId);
-    let kind = isSupport ? 'support' : 'skill';
-    if (f?.kinds.has('lineage')) kind = 'lineage';
-    else if (f?.kinds.has('spirit') && !isSupport) kind = 'spirit';
-    else if (f?.kinds.has('meta') && !isSupport) kind = 'meta';
-    const color = g.reqStr >= g.reqDex && g.reqStr >= g.reqInt && g.reqStr > 0 ? 'str'
-      : g.reqDex >= g.reqInt && g.reqDex > 0 ? 'dex'
-      : g.reqInt > 0 ? 'int' : 'none';
-    const gem = {
-      id: gameId,
-      skillId: g.grantedEffectId,
-      name: f?.name || g.name,
-      nameEn: g.name,
-      kind,
-      gemType: g.gemType,
-      tags: f?.tags || [],
-      tagsEn: g.tagString ? g.tagString.split(/,\s*/) : [],
-      color,
-      req: { str: g.reqStr || 0, dex: g.reqDex || 0, int: g.reqInt || 0 },
-      tier: g.Tier ?? null,
-      maxLevel: g.naturalMaxLevel ?? 20,
-      weaponRequirements: g.weaponRequirements || null,
-      icon: sk.icon || null,
-      iconUrl: f?.iconUrl || null,
-      descriptionEn: sk.description || null,
-      skillTypes: sk.skillTypes || [],
-      // règles de compatibilité des soutiens (notation polonaise inverse de PoB : AND / OR / NOT)
-      ...(isSupport ? { requireSkillTypes: sk.requireSkillTypes || [], excludeSkillTypes: sk.excludeSkillTypes || [], gemFamily: sk.gemFamily || [] } : {}),
-      castTime: sk.castTime ?? null,
-      slug: f?.slug || null,
-      hoverUrl: f?.hover || null,
+    // ---- niveaux
+    const lignesNiv = niveauxParEffet.get(ge._i) || [];
+    const nbNiveaux = lignesNiv.length || 1;
+    const isSupport = kind === 'support' || kind === 'lineage';
+    // Soutiens : un seul niveau pour la plupart ; ceux qui ont 40 lignes suivent l'aptitude modifiée (PoB : 1 niveau).
+    const maxLevel = isSupport ? (nbNiveaux <= 5 ? nbNiveaux : 1) : Math.min(NIVEAU_MAX_NATUREL, nbNiveaux);
+    const niv = (l) => lignesNiv.find((r) => r.Level === l) || lignesNiv[0] || {};
+    const n1 = niv(1);
+    const nN = niv(maxLevel);
+    const progression = niveauRequis.get(sg.ItemExperienceType) || [];
+    const reqNiv = (l) => Math.max(1, progression[l] ?? progression[progression.length - 1] ?? 1);
+    const req = { str: sg.StrengthRequirementPercent || 0, dex: sg.DexterityRequirementPercent || 0, int: sg.IntelligenceRequirementPercent || 0 };
+    const color = req.str && req.str >= req.dex && req.str >= req.int ? 'str' : req.dex && req.dex >= req.int ? 'dex' : req.int ? 'int' : { 1: 'str', 2: 'dex', 3: 'int' }[sg.GemColour] || 'none';
+    const weapon = apt?.WeaponRequirements != null ? armes(apt.WeaponRequirements) : null;
+    // restriction d'arme d'un soutien : directement des classes maniables (WieldableClasses)
+    const restriction = maniablesDe(ge.SupportWeaponRestrictions);
+    const spirit1 = n1.Reservation || 0;
+    // icône : celle de l'aptitude ou du soutien, sinon l'image de l'objet gemme (soutiens de Lignage)
+    const icon = (isSupport ? sup?.Icon : apt?.Icon_DDSFile) || visuels[base.ItemVisualIdentity]?.DDSFile || null;
+    const crit = (l) => {
+      const r = jeuParNiveau.get(ge.StatSet)?.get(l);
+      return r ? (r.SpellCritChance || r.AttackCritChance || 0) / 100 : 0;
     };
-    // Classe associée : catégorie officielle (taille des gemmes), sinon arme requise, sinon commune
-    let category = catByKey[slugKey(g.name)] || catByKey[slugKey(g.baseTypeName)] || null;
-    if (!category && !isSupport && g.weaponRequirements && WEAPON_CATEGORY[g.weaponRequirements.split(/,\s*/)[0]] && g.weaponRequirements.split(/,\s*/).every((w) => WEAPON_CATEGORY[w] === WEAPON_CATEGORY[g.weaponRequirements.split(/,\s*/)[0]])) {
-      category = WEAPON_CATEGORY[g.weaponRequirements.split(/,\s*/)[0]];
+
+    // ---- infobulle (FR et EN)
+    const infobulle = {};
+    let repli = false;
+    let vide = true;
+    for (const [l, langue] of LANGUES) {
+      const L = LIB[l];
+      const fr = l === 'fr';
+      const props = [];
+      const tags = (geRow.GemTags || []).map((i) => nettoyer((fr ? motsClesFr : motsCles)[i]?.Name)).filter(Boolean);
+      if (sg.CraftingLevel > 0) props.push([L.palier, String(sg.CraftingLevel)]);
+      props.push([L.niveau, maxLevel === 1 ? L.niveauMax.replace('{0}', '1') : `(1—${maxLevel})`]);
+      (ge.CostTypes || []).forEach((c, j) => {
+        const v = plage(n1.CostAmounts?.[j] ?? 0, nN.CostAmounts?.[j] ?? 0);
+        if (!v) return;
+        const ct = couts[c];
+        const div = (x) => formatG(x / (ct.Divisor || 1));
+        props.push([L.cout, nettoyer((fr ? coutsFr : couts)[c].FormatText).replace('{0}', texteValeur(v, div))]);
+      });
+      if (isSupport) {
+        if (n1.CostMultiplier && n1.CostMultiplier !== 100) props.push([L.multCout, `${n1.CostMultiplier}%`]);
+        if (spirit1) props.push([L.reservationSup, L.esprit.replace('{0}', String(spirit1))]);
+        if (n1.ReservationMultiplier && n1.ReservationMultiplier !== 100) props.push([L.multReservation, `${n1.ReservationMultiplier}%`]);
+        if (sup?.Family?.length) props.push([L.categorie, sup.Family.map((f) => nettoyer((fr ? categoriesFr : categories)[f]?.Text)).filter(Boolean).join(', ')]);
+      } else {
+        const res = plage(spirit1, nN.Reservation || 0);
+        if (res) props.push([L.reservation, L.esprit.replace('{0}', texteValeur(res))]);
+        const cd = plage(n1.Cooldown || 0, nN.Cooldown || 0);
+        if (cd) props.push([L.recharge, (n1.StoredUses > 1 ? L.rechargeUtilisations.replace('{1}', n1.StoredUses) : L.rechargeValeur).replace('{0}', texteValeur(cd, (x) => (x / 1000).toFixed(2)))]);
+        if (ge.CastTime > 0 && !(apt?.ActiveSkillTypes || []).map(typeId).includes('Attack')) {
+          props.push([L.incantation, L.secondes.replace('{0}', (ge.CastTime / 1000).toFixed(2))]);
+        }
+        const c = plage(crit(1), crit(maxLevel));
+        if (c) props.push([L.critique, `${texteValeur(c, (x) => x.toFixed(2))}%`]);
+      }
+      let requires = null;
+      if (isSupport) {
+        const n = (sup?._c1 ?? 0) / 10;
+        const a = ['str', 'dex', 'int'].filter((k) => req[k] > 0).map((k) => `+${formatG(n)} ${L.attr[k]}`);
+        if (n && a.length) requires = [L.prerequisSoutien, a.join(', ')];
+      } else {
+        const parts = [`${L.niveau} ${texteValeur(plage(reqNiv(1), reqNiv(maxLevel)))}`];
+        for (const k of ['str', 'dex', 'int']) {
+          const v = plage(attributRequis(reqNiv(1), req[k]), attributRequis(reqNiv(maxLevel), req[k]));
+          if (v) parts.push(`${texteValeur(v)} ${L.attr[k]}`);
+        }
+        requires = [L.prerequis, parts.join(', ')];
+      }
+      const effetsPrincipaux = effetsDe(ge._i, 1, maxLevel, langue);
+      repli ||= effetsPrincipaux.repli && fr;
+      const sets = [...effetsPrincipaux.blocs];
+      for (const autre of geRow.AdditionalGrantedEffects || []) {
+        const ag = accordes[autre];
+        if (!ag) continue;
+        const titre = nettoyer((fr ? aptitudesFr : aptitudes)[ag.ActiveSkill]?.DisplayedName) || null;
+        const r = effetsDe(autre, 1, maxLevel, langue);
+        r.blocs.forEach((b, i) => sets.push({ title: i === 0 ? titre : b.title, lines: b.lines }));
+      }
+      if (sets.length) vide = false;
+      const quality = qualiteDe(ge._i, langue);
+      infobulle[l] = {
+        tags,
+        props,
+        requires,
+        weapon: weapon ? [L.arme, fr ? weapon.fr : weapon.en] : null,
+        description: (fr ? descFr : descEn) || null,
+        sets,
+        quality: quality.length ? { title: `${L.qualite} (${L.qualiteValeur.replace('{0}', String(QUALITE_AFFICHEE))})`, lines: quality } : null,
+      };
     }
-    gem.category = isSupport ? (kind === 'lineage' ? 'Lignage' : 'Soutien') : category || 'Autre';
-    gem.classes = category && GEM_CATEGORY_CLASS[category] ? [GEM_CATEGORY_CLASS[category]] : ['common'];
-    gem.officialCategory = !!(catByKey[slugKey(g.name)] || catByKey[slugKey(g.baseTypeName)]);
-    if (f) matched++;
-    out.push(gem);
+
+    const gem = {
+      id,
+      skillId: ge.Id,
+      name,
+      nameEn,
+      kind,
+      obtention,
+      tags: infobulle.fr.tags,
+      tagsEn: infobulle.en.tags,
+      tagIds,
+      color,
+      req,
+      tier: sg.CraftingLevel || 0,
+      maxLevel,
+      icon,
+      iconUrl: iconUrl(icon),
+      description: descFr || descEn || null,
+      descriptionEn: descEn || null,
+      skillTypes: isSupport ? [] : (apt?.ActiveSkillTypes || []).map(typeId).filter(Boolean),
+      minionSkillTypes: isSupport ? [] : (apt?.MinionActiveSkillTypes || []).map(typeId).filter(Boolean),
+      castTime: ge.CastTime ? ge.CastTime / 1000 : null,
+      category,
+      classes,
+      families: fams,
+      weaponRequirements: weapon?.en || null,
+      weaponRequirementsFr: weapon?.fr || null,
+      weaponClasses: weapon?.classes || null,
+      spirit: !isSupport && spirit1 ? spirit1 : undefined,
+      tooltip: infobulle.fr,
+      tooltipEn: infobulle.en,
+    };
+    if (isSupport) {
+      Object.assign(gem, {
+        requireSkillTypes: (ge.AllowedActiveSkillTypes || []).map(typeId).filter(Boolean),
+        excludeSkillTypes: (ge.ExcludedActiveSkillTypes || []).map(typeId).filter(Boolean),
+        addedSkillTypes: (ge.AddedActiveSkillTypes || []).map(typeId).filter(Boolean),
+        addedMinionSkillTypes: (ge.AddedMinionActiveSkillTypes || []).map(typeId).filter(Boolean),
+        ignoreMinionTypes: !!ge.IgnoreMinionTypes,
+        supportsGemsOnly: !!ge.SupportsGemsOnly,
+        weaponRestrictions: restriction?.classes || null,
+        weaponRestrictionsFr: restriction?.fr || null,
+        weaponRestrictionsEn: restriction?.en || null,
+        gemFamily: (sup?.Family || []).map((f) => categories[f]?.Id).filter(Boolean),
+        supportCategories: (sup?.Family || []).map((f) => ({ id: categories[f]?.Id, name: nettoyer(categoriesFr[f]?.Text), nameEn: nettoyer(categories[f]?.Text) })),
+        supportAttribute: (sup?._c1 ?? 0) / 10,
+        globalPersistent: !!sup?._c8,
+        kalguuran: kalguurienne,
+        costMultiplier: n1.CostMultiplier || 100,
+        reservationMultiplier: n1.ReservationMultiplier || 100,
+        flavour: sup?.FlavourText != null ? nettoyer(ambiancesFr[sup.FlavourText]?.Text) || null : null,
+        flavourEn: sup?.FlavourText != null ? nettoyer(ambiances[sup.FlavourText]?.Text) || null : null,
+      });
+      if (!gem.flavour) delete gem.flavour;
+      if (!gem.flavourEn) delete gem.flavourEn;
+    } else {
+      gem.kalguuran = kalguurienne;
+      if (ge.CannotBeSupported) gem.cannotBeSupported = true;
+    }
+    if (asc) gem.grantedBy = asc.asc.id;
+    if (sg._c33) gem.spiritGem = true;
+    if (gem.spirit === undefined) delete gem.spirit;
+    // Nom sans français officiel : identique à l'anglais et description non traduite non plus
+    if (name === nameEn && /[a-z]/i.test(name) && (!descFr || descFr === descEn)) {
+      gem.frManquant = true;
+      bilan.nomsSansFr.push(nameEn);
+    }
+    // lignes d'effet ou description sans texte français officiel
+    if (repli || (descEn && (!descFr || descFr === descEn))) gem.texteAnglais = true;
+    if (vide && obtention !== 'indisponible') bilan.gemmesSansLigne.push(nameEn);
+    // Plusieurs objets peuvent porter le même effet (donc le même id) : on garde le plus facile à obtenir
+    const deja = parId.get(id);
+    if (deja !== undefined && RANG_OBTENTION[sortie[deja].obtention] <= RANG_OBTENTION[obtention]) {
+      bilan.doublons++;
+      continue;
+    }
+    if (deja !== undefined) {
+      bilan.doublons++;
+      sortie[deja] = gem;
+    } else {
+      parId.set(id, sortie.length);
+      sortie.push(gem);
+    }
+
+    // ---- valeurs par niveau (pour les calculs de l'Acte 3) : une colonne par niveau
+    const nivs = lignesNiv.map((r) => r.Level);
+    const jeuxGem = [ge.StatSet, ...(ge.AdditionalStatSets || [])].filter((x) => x != null).map((indice) => {
+      const s = jeux[indice];
+      const parLvl = {};
+      for (const lv of nivs) {
+        const r = jeuParNiveau.get(indice)?.get(lv);
+        if (!r) continue;
+        (r.FloatStats || []).forEach((x, j) => { (parLvl[statId(x)] ||= [])[nivs.indexOf(lv)] = r.BaseResolvedValues[j]; });
+        (r.AdditionalStats || []).forEach((x, j) => { (parLvl[statId(x)] ||= [])[nivs.indexOf(lv)] = r.AdditionalStatsValues[j]; });
+      }
+      return {
+        id: s?.Id,
+        label: s?.Label != null ? etiquettes[s.Label]?.Id : null,
+        flags: (s?.ImplicitStats || []).map(statId),
+        constants: Object.fromEntries((s?.ConstantStats || []).map((x, j) => [statId(x), s.ConstantStatsValues[j]])),
+        perLevel: parLvl,
+        crit: nivs.map((lv) => {
+          const r = jeuParNiveau.get(indice)?.get(lv);
+          return r ? r.SpellCritChance || r.AttackCritChance || 0 : 0;
+        }),
+      };
+    });
+    niveaux[id] = {
+      levels: nivs,
+      requiredLevel: nivs.map(reqNiv),
+      cost: Object.fromEntries((ge.CostTypes || []).map((c, j) => [couts[c].Id, lignesNiv.map((r) => r.CostAmounts?.[j] ?? 0)])),
+      reservation: lignesNiv.map((r) => r.Reservation || 0),
+      cooldown: lignesNiv.map((r) => r.Cooldown || 0),
+      storedUses: lignesNiv.map((r) => r.StoredUses || 0),
+      costMultiplier: lignesNiv.map((r) => r.CostMultiplier || 100),
+      attackSpeedMultiplier: lignesNiv.map((r) => r.AttackSpeedMultiplier || 0),
+      statSets: jeuxGem,
+      quality: (qualiteParEffet.get(ge._i) || []).flatMap((r) => (r.Stats || []).map((x, j) => ({ stat: statId(x), permille: r.StatsValuesPermille[j] }))),
+    };
   }
 
-  // Infobulles FR (une requête par gemme, mises en cache)
-  let done = 0;
-  const withHover = out.filter((g) => g.hoverUrl);
-  for (const g of withHover) {
-    try {
-      const html = await fetchText(g.hoverUrl, { referer: `${POE2DB}/fr/Skill_Gems` });
-      Object.assign(g, parseHover(html));
-    } catch (e) {
-      console.warn(`  ! infobulle ${g.nameEn} : ${e.message}`);
-    }
-    done++;
-    if (done % 100 === 0) console.log(`  infobulles gemmes : ${done}/${withHover.length}`);
-    delete g.hoverUrl;
+  sortie.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  for (const g of sortie) {
+    bilan.parType[g.kind] = (bilan.parType[g.kind] || 0) + 1;
+    bilan.parObtention[g.obtention] = (bilan.parObtention[g.obtention] || 0) + 1;
   }
-  for (const g of out) delete g.hoverUrl;
-  // Gemmes absentes des listes poe2db : on tente leur page individuelle (nom FR officiel + infobulle)
-  for (const g of out.filter((x) => !x.tooltipHtml && !/\{0\}/.test(x.nameEn))) {
-    const p = await fetchGemPage(g.nameEn);
-    if (!p) continue;
-    if (p.name && !/^PoE2DB/i.test(p.name)) g.name = p.name;
-    if (p.tooltipHtml) Object.assign(g, { description: p.description, tooltipHtml: p.tooltipHtml, tooltipText: p.tooltipText });
-    g.slug = p.slug;
-  }
-  // poe2db affiche « Objets enchâssables et empilables Delve » à la place de l'arme requise : on corrige
-  for (const g of out) {
-    const w = weaponReqFr(g.weaponRequirements);
-    g.weaponRequirementsFr = w;
-    for (const k of ['tooltipHtml', 'tooltipText']) {
-      if (g[k]?.includes('Objets enchâssables et empilables Delve')) g[k] = g[k].replace(/Objets enchâssables et empilables Delve/g, w || 'Arme requise');
-    }
-  }
-  // Infobulles anglaises officielles (bouton FR / EN de l'interface) : mêmes pages poe2db en /us/
-  const { bySlug: en } = await loadPoe2dbGems('us');
-  let doneEn = 0;
-  for (const g of out) {
-    const e = g.slug && en[g.slug];
-    try {
-      const p = e?.hover ? parseHover(await fetchText(e.hover, { referer: `${POE2DB}/us/Skill_Gems` })) : g.slug ? await fetchGemPage(g.nameEn, 'us', g.slug) : null;
-      if (p?.tooltipHtml) {
-        g.tooltipHtmlEn = p.tooltipHtml;
-        if (p.description && !g.descriptionEn) g.descriptionEn = p.description;
-        if (e?.tags?.length) g.tagsEn = e.tags;
-      }
-    } catch (err) {
-      console.warn(`  ! infobulle EN ${g.nameEn} : ${err.message}`);
-    }
-    doneEn++;
-    if (doneEn % 100 === 0) console.log(`  infobulles gemmes (anglais) : ${doneEn}/${out.length}`);
-  }
-  for (const g of out) {
-    if (g.tooltipHtmlEn?.includes('Delve Socketable')) g.tooltipHtmlEn = g.tooltipHtmlEn.replace(/Delve Socketable[^<]*/g, g.weaponRequirements || 'Weapon');
-  }
-  for (const g of out) if (/\{0\}/.test(g.name)) g.name = g.name.replace(/^Companion:/, 'Compagnon :').replace(/^Spectre:/, 'Spectre :');
-  console.log(`  ${out.length} gemmes (${matched} avec traduction FR)`);
-  out.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
-  return out;
+  bilan.fonctionsInconnues = [...bilan.fonctionsInconnues];
+  bilan.statsSansTexte = bilan.statsSansTexte.size;
+  return { gems: sortie, levels: niveaux, _bilan: bilan };
 }

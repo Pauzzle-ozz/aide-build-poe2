@@ -7,9 +7,12 @@ export function indexData({ tree, gems = [], items = { bases: [], uniques: [], c
   const graph = new TreeGraph(tree);
 
   const gemsById = new Map(gems.map((g) => [g.id, g]));
-  const gemsBySkillId = new Map(gems.map((g) => [g.skillId, g]));
+  // à nom égal, une gemme qu'on peut obtenir passe avant une gemme retirée du jeu (obtention « indisponible »)
+  const rank = (g) => (g.obtention === 'indisponible' ? 1 : 0);
+  const gemsBySkillId = new Map();
   const gemsByName = new Map();
-  for (const g of gems) {
+  for (const g of [...gems].sort((a, b) => rank(b) - rank(a))) {
+    gemsBySkillId.set(g.skillId, g);
     gemsByName.set(norm(g.name), g);
     gemsByName.set(norm(g.nameEn), g);
   }

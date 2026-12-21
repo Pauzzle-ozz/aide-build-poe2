@@ -1,6 +1,8 @@
 // Rangement de la bibliothèque par personnage (classe) : sections hiérarchiques pour
 // les passifs, gemmes, uniques et bases. Les éléments communs à toutes les classes sont en bas.
-import { CLASS_CATEGORY } from './gem-classes.js';
+import { classFamilies, obtainable } from './gem-classes.js';
+
+const isSupport = (g) => g.kind === 'support' || g.kind === 'lineage';
 
 // Palier de gemme -> niveau de personnage requis pour la tailler (tableau officiel des paliers)
 export const TIER_LEVEL = { 0: 1, 1: 1, 2: 3, 3: 6, 4: 10, 5: 14, 6: 18, 7: 22, 8: 26, 9: 31, 10: 36, 11: 41, 12: 46, 13: 52, 14: 58, 15: 64, 16: 66, 17: 72, 18: 78, 19: 84, 20: 90 };
@@ -150,52 +152,78 @@ function dedupeSmall(list) {
 }
 
 export function gemSections(data, classId) {
-  const { gems, graph } = data;
+  const { graph } = data;
+  const gems = data.gems.filter(obtainable);
+  const fams = classFamilies(data.gems);
   const out = [];
-  const byTier = (list, label, idBase, { common } = {}) => {
+  const shown = new Set();
+  const byTier = (list, label, idBase, { common, hint } = {}) => {
     const tiers = [...new Set(list.map((g) => g.tier ?? 0))].sort((a, b) => a - b);
     for (const t of tiers) {
       const items = list.filter((g) => (g.tier ?? 0) === t).sort(byName);
+      items.forEach((g) => shown.add(g.id));
       const lvl = TIER_LEVEL[t];
       out.push({
         id: `${idBase}-t${t}`,
         depth: 2,
         common,
         title: t === 0 ? `${label} — de base` : `${label} — palier ${t}`,
-        hint: t === 0 ? 'toujours disponibles' : lvl ? `taillable dès le niveau ${lvl}` : '',
+        hint: [t === 0 ? 'toujours disponibles' : lvl ? `taillable dès le niveau ${lvl}` : '', hint].filter(Boolean).join(' · '),
         items,
       });
     }
   };
+  const ofFamily = (g, classIds) => (g.families || []).some((f) => classIds.includes(f.classId));
   const classes = classId === 'all' ? graph.classes : [graph.classById[classId]];
   for (const c of classes) {
-    const fam = CLASS_CATEGORY[c.id];
-    const own = gems.filter((g) => g.category === fam);
-    out.push({ id: `fam-${c.id}`, depth: 1, title: `Famille « ${fam} »`, hint: `gemmes de la classe ${c.name}`, items: [] });
+    const fam = (fams.get(c.id) || []).join(' / ');
+    const own = gems.filter((g) => !isSupport(g) && !g.grantedBy && ofFamily(g, [c.id]));
+    out.push({ id: `fam-${c.id}`, depth: 1, title: fam ? `Famille « ${fam} »` : c.name, hint: `gemmes de la classe ${c.name}`, items: [] });
     byTier(own.filter((g) => g.kind === 'skill'), "Gemmes d'aptitude", `fam-${c.id}-skill`);
-    byTier(own.filter((g) => g.kind === 'spirit'), "Gemmes d'esprit", `fam-${c.id}-spirit`);
+    byTier(own.filter((g) => g.kind === 'spirit'), "Gemmes d'Esprit", `fam-${c.id}-spirit`);
     const meta = own.filter((g) => g.kind === 'meta');
-    if (meta.length) out.push({ id: `fam-${c.id}-meta`, depth: 2, title: 'Méta-gemmes', items: meta.sort(byTierName) });
+    meta.forEach((g) => shown.add(g.id));
+    if (meta.length) out.push({ id: `fam-${c.id}-meta`, depth: 2, title: 'Gemmes Méta', items: meta.sort(byTierName) });
     for (const a of c.ascendancies) {
       const asc = gems.filter((g) => g.grantedBy === a.id);
+      asc.forEach((g) => shown.add(g.id));
       if (asc.length) out.push({ id: `fam-${c.id}-asc-${a.id}`, depth: 2, title: `Conférées par l'ascendance ${a.name}`, items: asc.sort(byName) });
     }
+    byTier(gems.filter((g) => g.kind === 'support' && ofFamily(g, [c.id])), 'Soutiens de la famille', `fam-${c.id}-sup`, { hint: 'utilisables par toutes les classes' });
   }
-  const supports = gems.filter((g) => g.kind === 'support');
-  out.push({ id: 'common', depth: 1, common: true, title: 'Gemmes communes à toutes les classes', hint: 'soutiens, lignages et aptitudes conférées par des objets', items: [] });
-  for (const [color, label] of [['str', 'rouges (Force)'], ['dex', 'vertes (Dextérité)'], ['int', 'bleues (Intelligence)']]) {
-    byTier(supports.filter((g) => g.color === color), `Soutiens ${label}`, `sup-${color}`, { common: true });
+  out.push({ id: 'common', depth: 1, common: true, title: 'Gemmes communes à toutes les classes', hint: 'soutiens, Lignages et aptitudes conférées par des objets', items: [] });
+  // les gemmes kalguuriennes à part : elles ne se taillent pas (soutiens : limite selon le niveau)
+  const kal = gems.filter((g) => g.obtention === 'kalguurienne' && !shown.has(g.id));
+  kal.forEach((g) => shown.add(g.id));
+  // les soutiens des autres familles (ou sans classe), une section par famille, comme l'Artisanat de gemmes
+  const restSup = gems.filter((g) => g.kind === 'support' && !shown.has(g.id));
+  const famSections = new Map();
+  for (const g of restSup) {
+    const f = g.families?.[0];
+    const key = f ? f.name : '';
+    if (!famSections.has(key)) famSections.set(key, { f, items: [] });
+    famSections.get(key).items.push(g);
   }
-  const otherSup = supports.filter((g) => !['str', 'dex', 'int'].includes(g.color));
-  if (otherSup.length) out.push({ id: 'sup-other', depth: 2, common: true, title: 'Soutiens sans couleur', items: otherSup.sort(byTierName) });
-  out.push({ id: 'lineage', depth: 2, common: true, title: 'Soutiens de lignage', hint: 'objets rares de fin de jeu', items: gems.filter((g) => g.kind === 'lineage').sort(byName) });
+  for (const [key, { f, items }] of [...famSections.entries()].sort((a, b) => (a[0] ? 0 : 1) - (b[0] ? 0 : 1) || a[0].localeCompare(b[0], 'fr'))) {
+    const cls = f?.classId && graph.classById[f.classId];
+    out.push({
+      id: `sup-${key || 'autres'}`,
+      depth: 2,
+      common: true,
+      title: key ? `Soutiens de la famille « ${key} »` : 'Autres soutiens',
+      hint: cls ? `famille de la classe ${cls.name}` : key ? 'famille sans classe jouable' : '',
+      items: items.sort(byTierName),
+    });
+  }
+  if (kal.length) out.push({ id: 'kalguur', depth: 2, common: true, title: 'Gemmes kalguuriennes', hint: 'ne se taillent pas ; soutiens limités selon le niveau du personnage', items: kal.sort(byName) });
+  out.push({ id: 'lineage', depth: 2, common: true, title: 'Soutiens de Lignage', hint: 'trouvés en jeu, un seul exemplaire par personnage', items: gems.filter((g) => g.kind === 'lineage').sort(byName) });
   out.push({
     id: 'other',
     depth: 2,
     common: true,
     title: 'Autres aptitudes communes',
     hint: 'conférées par des objets ou des effets',
-    items: gems.filter((g) => g.kind !== 'support' && g.kind !== 'lineage' && (g.classes || ['common']).includes('common')).sort(byName),
+    items: gems.filter((g) => !isSupport(g) && !shown.has(g.id) && !g.grantedBy && !(g.families || []).some((f) => f.classId)).sort(byName),
   });
   return out;
 }
@@ -213,7 +241,8 @@ function itemSections(list, data, classId, { kind }) {
   };
   const classes = classId === 'all' ? [] : [graph.classById[classId]];
   for (const c of classes) {
-    const cw = CLASS_WEAPONS[c.id];
+    // Duelliste et Ombre (nouvelles en 1.0) : armes à compléter avec les objets 1.0 (S5)
+    const cw = CLASS_WEAPONS[c.id] || { weapons: [], offhand: [] };
     const defs = classDefences(c);
     const fits = (it) => {
       const s = sub(it);
@@ -221,7 +250,7 @@ function itemSections(list, data, classId, { kind }) {
       const parts = s.split('/');
       return parts.length < 3 && parts.every((p) => defs.includes(p));
     };
-    out.push({ id: 'class-weapons', depth: 1, title: `Armes de la classe : ${c.name}`, hint: `famille « ${CLASS_CATEGORY[c.id]} »`, items: [] });
+    out.push({ id: 'class-weapons', depth: 1, title: `Armes de la classe : ${c.name}`, hint: classFamilies(data.gems).get(c.id) ? `famille « ${classFamilies(data.gems).get(c.id).join(' / ')} »` : '', items: [] });
     for (const w of [...cw.weapons, ...cw.offhand]) {
       const items = take(list.filter((it) => it.itemClass === w && (w !== 'Shield' || fits(it) || !sub(it))));
       if (items.length) out.push({ id: `cw-${w}`, depth: 2, title: items[0].classFr ? plural(items[0].classFr, w) : w, items });

@@ -65,8 +65,10 @@ export function englishView(data) {
   const tree = { ...t, nodes, classes };
 
   const gems = data.gems.map((g) => ({
-    ...swap(g, [['name', 'nameEn'], ['tags', 'tagsEn'], ['description', 'descriptionEn'], ['tooltipHtml', 'tooltipHtmlEn']]),
+    ...swap(g, [['name', 'nameEn'], ['tags', 'tagsEn'], ['description', 'descriptionEn'], ['tooltip', 'tooltipEn'], ['flavour', 'flavourEn'], ['tooltipHtml', 'tooltipHtmlEn']]),
     unofficial: false,
+    frManquant: false,
+    texteAnglais: false,
   }));
 
   const ITEM = [['name', 'nameEn'], ['properties', 'propertiesEn'], ['requirements', 'requirementsEn'], ['implicits', 'implicitsEn']];

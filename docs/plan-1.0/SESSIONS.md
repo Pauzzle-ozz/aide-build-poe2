@@ -1,6 +1,6 @@
 # Sessions de travail — passage à la 1.0
 
-> ▶ **Prochaine session : S4 — Gemmes 1.0** (Acte 2, étape 2.3)
+> ▶ **Prochaine session : S5 — Objets 1.0 : données** (Acte 2, étape 2.4)
 >
 > ⚠ À partir de S1, ce fichier n'est tenu à jour que sur la branche **`passage-1.0`** : sur `main`, le ▶ reste sur
 > S1 jusqu'à la fusion (S11). Toujours changer de branche **avant** de lire la suite.
@@ -52,8 +52,9 @@ Plan général et décisions : [PLAN.md](PLAN.md). Recherche : [recherche/](rech
   `npm run data` **refuse de se lancer** (sauf `FORCER_CHAINE_05=1`). Pour régénérer seulement le glossaire 0.5 :
   importer `buildGlossary()`.
 - **Données 1.0 : `npm run donnees`** (`scripts/donnees.mjs`, depuis S2) régénère `data/tree.json` et
-  `data/meta.json` depuis l'export du jeu + PoB ; S4 et S5 y ajoutent les gemmes et les objets. Le test
-  `arbre-jeu.test.mjs` échoue si `data/tree.json` n'est plus à jour avec l'export.
+  `data/meta.json` depuis l'export du jeu + PoB ; S4 y a ajouté les gemmes (`npm run donnees -- gemmes` :
+  `data/gems.json`, `data/gem-levels.json`), S5 y ajoute les objets. Les tests `arbre-jeu.test.mjs` et
+  `gemmes-jeu.test.mjs` échouent si ces fichiers ne sont plus à jour avec l'export.
 - Tout fichier `data/*.json` est **copié dans le site** (`vite.config.mjs`, `copyGameData`) : les données brutes du
   jeu vont dans `sources/` (non publié), jamais à la racine de `data/`.
 - Les exports bruts (`sources/jeu-1.0.0c/`), le clone de PoB et les scripts de recherche archivés
@@ -220,12 +221,53 @@ Plan général et décisions : [PLAN.md](PLAN.md). Recherche : [recherche/](rech
 ### S4 — Gemmes 1.0 (2.3)
 - **À lire** : [05-gemmes.md](recherche/05-gemmes.md).
 - **À faire**
-  - [ ] `scripts/data/gems.mjs` depuis les tables (palier = `CraftingLevel`, familles par classe, valeurs par niveau).
-  - [ ] `gems-logic.mjs` : compatibilité complète (les 1 740 couples refusés à tort), restriction d'arme, Lignage
+  - [x] `scripts/data/gems.mjs` depuis les tables (palier = `CraftingLevel`, familles par classe, valeurs par niveau).
+  - [x] `gems-logic.mjs` : compatibilité complète (les 1 740 couples refusés à tort), restriction d'arme, Lignage
         une fois par personnage, limite kalguurienne, +5 d'attribut par soutien.
-  - [ ] Infobulles depuis les `.csd` ; `gem-classes.js`, `library-sections.js`, `SkillsPanel.jsx`.
+  - [x] Infobulles depuis les `.csd` ; `gem-classes.js`, `library-sections.js`, `SkillsPanel.jsx`.
 - **Terminé quand** : toutes les gemmes 1.0 sont présentes et les règles testées.
 - **Ce que tu vérifies** : chercher une gemme nouvelle de la 1.0, lui mettre des soutiens.
+- ✅ **Fait le 21/12/2026**. `scripts/data/gems.mjs` réécrit depuis les tables du jeu (l'ancien générateur 0.5
+  devient `scripts/data/gems-05.mjs`) : `npm run donnees -- gemmes` écrit `data/gems.json` (1 344 gemmes, 4,1 Mo)
+  et `data/gem-levels.json` (valeurs par niveau pour les calculs de l'Acte 3, 1,5 Mo). 777 taillables (486 soutiens
+  et 291 aptitudes, comme les listes du jeu), 93 Lignages, 94 d'ascendance, 174 conférées par un objet,
+  30 kalguuriennes, 176 qui ne se taillent plus ; 143 écartées (`[DNT]`, « Coming Soon »…). Familles des 10 classes
+  lues dans `SkillCraftingData` (Épée = Duelliste, Dague & Piège = Ombre ; Hache et Fléau d'armes n'ont pas de
+  classe jouable). Infobulles FR et EN générées depuis les `.csd` avec l'en-tête officiel (`ClientStrings` :
+  Palier, Niveau, Coût, Réservation, Prérequis, Type d'arme requis, Catégorie, Qualité…), valeurs du niveau 1 au
+  niveau 20 ; nouvelle fonction de format `degrees_per_second_to_degrees_2dp_if_required` (absente de PoB,
+  déduite du texte : 360 / x). `gems-logic.mjs` : types des Créatures (sauf `IgnoreMinionTypes`), types ajoutés
+  par les autres soutiens (passes jusqu'à stabilité), `CannotBeSupported`, arme exigée (aptitude et soutien),
+  Catégorie en double sur une aptitude, Lignage une fois par personnage, limite kalguurienne (table du jeu),
+  5 soutiens au plus, Prérequis de gemme de soutien cumulés (5 par soutien), avec les textes officiels.
+  Interface : infobulle structurée (FR / EN), sélecteur d'aptitudes par famille, sélecteur de soutiens par famille
+  qui tient compte des soutiens déjà enchâssés et signale « Catégorie déjà prise », alerte kalguurienne et
+  « Prérequis de gemme de soutien » sous les compétences ; bibliothèque rangée par famille (aptitudes, Esprit,
+  Méta, ascendances, soutiens de la famille ; en bas les autres familles, les kalguuriennes, les Lignages). MCP :
+  `rechercher_gemmes` (10 familles, obtention, `inclure_indisponibles`), `details_gemme` (fiche française sans
+  les doublons anglais), `soutiens_compatibles` (Catégories, arme), résumé avec les Prérequis de gemme de soutien.
+  18 tests de plus (`npm test` = 87). Vérifié dans la version en ligne construite, sur ordinateur et téléphone
+  tactile : Perforation (Duelliste) + Brutalité I, puis Brutalité II (alerte de Catégorie), carte en anglais,
+  bibliothèque du Duelliste et de l'Ombre.
+  **Choix faits** :
+  - Toutes les gemmes non écartées sont gardées avec un champ `obtention` (`taillable`, `lignage`,
+    `ascendance`, `objet`, `kalguurienne`, `indisponible`) : les anciens builds retrouvent leurs gemmes ; les
+    sélecteurs, la bibliothèque et la recherche cachent « indisponible » (ne se taille plus : retirée du jeu ou
+    obtention inconnue). Deux objets du même effet (même id, 5 cas) : on garde le plus facile à obtenir.
+  - Gemmes d'Esprit = colonne `SkillGems._c33` (60 taillables dont 10 Méta, comme poe2db) ; les `kind` restent
+    `skill`, `support`, `spirit`, `meta`, `lineage`.
+  - Soutiens utilisables par toutes les classes (`classes: ['common']`) mais avec leurs familles ; niveau maximal 1
+    sauf s'ils ont 5 niveaux ou moins dans les tables.
+  - Limite kalguurienne comptée sur les soutiens seulement (le texte du jeu parle de « Gemmes de soutien
+    kalguuriennes ») ; arme exigée contrôlée seulement si une arme équipée est connue (mains principale et
+    secondaire des deux ensembles, pour les aptitudes de Bouclier) ; Prérequis d'attributs à bas niveau = 0
+    (formule de PoB) ; icônes toujours servies par le CDN de poe2db (chemins lus dans le jeu).
+  - Objets encore en 0.5 : alias de classes PoB → jeu (Quarterstaff → Warstaff, Shield → TowerShield, Trap →
+    TrapTool) ; `CLASS_WEAPONS` (bibliothèque) n'a pas encore le Duelliste ni l'Ombre (pas de plantage, sections
+    d'armes vides) : à compléter avec les objets 1.0 (S5-S6).
+  - Points ouverts : 539 lignes d'effet sur 6 162 et 39 noms sans français officiel (affichés en anglais avec la
+    mention) ; obtention des gemmes kalguuriennes en 1.0 (voir « Quand tu joues ») ; fonction de format des degrés
+    déduite.
 
 ### S5 — Objets 1.0 : données (2.4)
 - **À lire** : [06-objets.md](recherche/06-objets.md) § 1 à 5 et « Ce qu'il faudra changer ».
@@ -392,5 +434,7 @@ Les ajouter ici sous forme de sessions S29, S30… quand tu les donnes.
 - Ta classe et ton ascendance : pour comprendre pourquoi ton épée demande 109 Force (voir
   [06 § 7.3](recherche/06-objets.md)).
 - Une copie (Ctrl+C) d'un **unique**, d'un objet **corrompu** ou **profané**.
+- Les gemmes **kalguuriennes** (ex. Infusion runique, Poing de Kalguur) : comment les obtient-on en 1.0 ? (l'outil
+  les propose sans le savoir). Et une gemme de **palier 3** se taille-t-elle au niveau 6 ou 7 ?
 - Une copie d'un objet avec de la **Régénération de Vie par seconde** : la valeur affichée a-t-elle une ou deux
   décimales ? (le jeu stocke une valeur par minute ; on ne sait pas encore s'il arrondit ou tronque, voir S1).

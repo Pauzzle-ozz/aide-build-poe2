@@ -16,7 +16,7 @@ import { pobXmlToBuild, buildToPobXml, itemFromText } from './pob.mjs';
 export function buildRoutes({ store, data, pob, extraState = () => ({}) }) {
   const ref = (req) => (req.params.id === 'active' ? null : req.params.id);
   const body = (req) => req.body || {};
-  const summary = (b, lang = 'fr') => summarizeBuild(b, { graph: data.graph, gemsById: data.gemsById, lang });
+  const summary = (b, lang = 'fr') => summarizeBuild(b, { graph: data.graph, gemsById: data.gemsById, basesByName: data.basesByName, lang });
   // classe de départ du bac à sable : id, ou nom FR/EN de classe ou d'ascendance
   const classId = (ref) => (ref ? resolveClass(data, ref).cls.id : undefined);
 

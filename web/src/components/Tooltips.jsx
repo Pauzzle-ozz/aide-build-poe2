@@ -253,9 +253,51 @@ export function ItemTooltip({ item: raw, x, y, floating = true, showEn = false, 
   );
 }
 
+/** Ligne « libellé : valeur » d'une infobulle de gemme (séparateur selon la langue, comme le jeu) */
+function GemProp({ p, lang, className = 'prop' }) {
+  if (!p) return null;
+  return (
+    <div className={className}>
+      {p[0]}{lang === 'en' ? ': ' : ' : '}<b><Lk>{p[1]}</Lk></b>
+    </div>
+  );
+}
+
+/** Infobulle structurée (gemmes 1.0, tirée des fichiers du jeu) */
+function GemTooltipBody({ t, gem, lang }) {
+  return (
+    <div className="gem-tt2">
+      {t.tags?.length > 0 && <div className="prop tags"><Lk>{t.tags.join(', ')}</Lk></div>}
+      {(t.props || []).map((p, i) => <GemProp key={i} p={p} lang={lang} />)}
+      {t.requires && <GemProp p={t.requires} lang={lang} className="req" />}
+      {t.weapon && <GemProp p={t.weapon} lang={lang} className="req" />}
+      {t.description && (
+        <>
+          <div className="gem-sep" />
+          <div className="gdesc"><Lk>{t.description}</Lk></div>
+        </>
+      )}
+      {(t.sets || []).map((s, i) => (
+        <div key={i} className="gset">
+          {s.title ? <div className="gtitle">{s.title}</div> : <div className="gem-sep" />}
+          {s.lines.map((l, j) => <div key={j} className="gline"><Lk>{l}</Lk></div>)}
+        </div>
+      ))}
+      {t.quality?.lines?.length > 0 && (
+        <div className="gset">
+          <div className="gem-sep" />
+          <div className="gqtitle">{t.quality.title}</div>
+          {t.quality.lines.map((l, j) => <div key={j} className="gline"><Lk>{l}</Lk></div>)}
+        </div>
+      )}
+      {gem.flavour && <div className="flavour">{gem.flavour}</div>}
+    </div>
+  );
+}
+
 export function GemTooltip({ gem, x, y, floating = true, level, card }) {
   const [ref, pos] = useFloating(x || 0, y || 0, card);
-  const { L } = useLang();
+  const { L, lang } = useLang();
   if (!gem) return null;
   return (
     <Frame floating={floating} card={card} setRef={ref} pos={pos} style={{ maxWidth: 480 }} className="tt-gem">
@@ -263,7 +305,9 @@ export function GemTooltip({ gem, x, y, floating = true, level, card }) {
         <span>{gem.name}{level ? ` (niv. ${level})` : ''}</span>
       </Header>
       <div className="tt-body">
-        {gem.tooltipHtml ? (
+        {gem.tooltip ? (
+          <GemTooltipBody t={gem.tooltip} gem={gem} lang={lang} />
+        ) : gem.tooltipHtml ? (
           <HtmlTerms className="gem-tt" html={gem.tooltipHtml} />
         ) : (
           <>
@@ -272,6 +316,7 @@ export function GemTooltip({ gem, x, y, floating = true, level, card }) {
           </>
         )}
         {gem.nameEn && gem.nameEn !== gem.name && <div className="en" style={{ marginTop: 6 }}>{L.otherName} : {gem.nameEn}</div>}
+        {lang === 'fr' && (gem.frManquant || gem.texteAnglais) && <div className="unofficial">Texte anglais du jeu : {gem.frManquant ? 'pas encore traduit en français dans le jeu' : 'certaines lignes ne sont pas encore traduites en français dans le jeu'}</div>}
         {gem.unofficial && <div className="unofficial">Traduction non officielle (pas encore traduite dans le jeu)</div>}
       </div>
     </Frame>

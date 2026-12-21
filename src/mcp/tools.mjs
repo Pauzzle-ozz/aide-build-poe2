@@ -53,6 +53,8 @@ function formatSummary(s) {
   s.skills.forEach((sk, i) => {
     L.push(`${i + 1}. [id ${sk.id}]${sk.label ? ` ${sk.label} :` : ''} ${sk.gems.map((g) => `${g.name} (niv ${g.level}${g.quality ? `, q${g.quality}` : ''}${g.enabled ? '' : ', désactivée'})`).join(' + ')}${sk.enabled ? '' : ' — désactivé'}`);
   });
+  const sr = s.supportRequirements;
+  if (sr && (sr.str || sr.dex || sr.int)) L.push(`Prérequis de gemme de soutien (cumulés, 5 points par soutien) : ${[sr.str && `Force ${sr.str}`, sr.dex && `Dextérité ${sr.dex}`, sr.int && `Intelligence ${sr.int}`].filter(Boolean).join(' · ')}`);
   if (s.skillWarnings?.length) L.push(`⚠ Problèmes de gemmes :\n${s.skillWarnings.map((w) => `- ${w}`).join('\n')}`);
   L.push(`\n## Équipement`);
   if (!s.items.length) L.push('(rien d\'équipé)');
@@ -368,25 +370,22 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
   // ---------- Gemmes
   server.registerTool('rechercher_gemmes', {
     title: 'Rechercher des gemmes',
-    description: "Cherche des gemmes (aptitude, soutien, esprit, méta, lignage) par nom, mot-clé ou description (FR/EN). Chaque gemme a une catégorie officielle (famille d'arme du jeu : Masse=Guerrier, Bâton de combat=Moine, Arc=Rôdeuse, Arbalète=Mercenaire, Lance=Chasseresse, Élémentaire=Magicienne, Occulte=Sorcière, Primitif=Druide) ; les soutiens sont communs à toutes les classes.",
+    description: "Cherche des gemmes (aptitude, soutien, esprit, méta, lignage) par nom, mot-clé ou description (FR/EN). Chaque gemme taillable appartient à une ou plusieurs familles de l'Artisanat de gemmes, liées à une classe : Masse=Guerrier, Bâton de combat=Moine, Arc=Rôdeuse, Arbalète=Mercenaire, Lance=Chasseresse, Élémentaire=Magicienne, Occulte=Sorcière, Primitif=Druide, Épée=Duelliste, Dague & Piège=Ombre (Hache et Fléau d'armes n'ont pas de classe jouable). Les soutiens ont aussi des familles mais restent utilisables par toutes les classes ; leur « catégorie de soutien » interdit d'en mettre deux de la même sur une aptitude. « obtention » dit comment l'avoir (taillable, Lignage, ascendance, objet) ; les gemmes qui ne se taillent plus (retirées du jeu ou obtention inconnue) sont masquées sauf avec inclure_indisponibles.",
     inputSchema: {
       recherche: z.string().optional(),
       type: z.enum(['any', 'skill', 'support', 'spirit', 'meta', 'lineage']).optional(),
       tag: z.string().optional().describe('Mot-clé exact, ex « Projectile », « Feu », « Minion »'),
       classe: z.string().optional().describe('Classe associée (FR/EN, ex « Moine », « Sorceress ») ou « commune »'),
       limite: z.number().int().min(1).max(100).optional(),
+      inclure_indisponibles: z.boolean().optional().describe("Inclure les gemmes qui ne se taillent plus (retirées du jeu ou obtention inconnue)"),
     },
-  }, tool(async ({ recherche, type, tag, classe, limite }) => api('GET', `/api/search/gems${q({ q: recherche, kind: type, tag, class: classe, limit: limite })}`)));
+  }, tool(async ({ recherche, type, tag, classe, limite, inclure_indisponibles }) => api('GET', `/api/search/gems${q({ q: recherche, kind: type, tag, class: classe, limit: limite, all: inclure_indisponibles ? 1 : undefined })}`)));
 
   server.registerTool('details_gemme', {
     title: "Détails d'une gemme",
-    description: "Infobulle complète d'une gemme en français (coût, prérequis, description, effets par niveau, qualité) + données PoB.",
+    description: "Fiche complète d'une gemme, tirée des fichiers du jeu : infobulle en français (palier, niveau, coût ou réservation d'Esprit, prérequis, arme requise, description, effets du niveau 1 au niveau maximal, qualité), familles, catégorie de soutien, types d'aptitude (pour la compatibilité) et façon de l'obtenir.",
     inputSchema: { gemme: z.string().describe('Nom FR/EN ou id') },
-  }, tool(async ({ gemme }) => {
-    const g = await api('GET', `/api/gems/${encodeURIComponent(gemme)}`);
-    const { tooltipHtml, ...rest } = g;
-    return rest;
-  }));
+  }, tool(async ({ gemme }) => api('GET', `/api/gems/${encodeURIComponent(gemme)}`)));
 
   server.registerTool('ajouter_competence', {
     title: 'Ajouter une compétence',
@@ -405,7 +404,7 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
 
   server.registerTool('soutiens_compatibles', {
     title: 'Soutiens compatibles',
-    description: "Liste les gemmes de soutien qui peuvent réellement modifier une aptitude donnée (règles de Path of Building), avec leur palier (tier). À utiliser AVANT de choisir des soutiens.",
+    description: "Liste les gemmes de soutien qui peuvent réellement modifier une aptitude donnée (types d'aptitude du jeu, types de Créatures compris), avec leur palier, leur catégorie de soutien (deux de la même catégorie sont interdites sur une aptitude) et l'arme exigée s'il y en a une. À utiliser AVANT de choisir des soutiens.",
     inputSchema: {
       gemme: z.string().describe("Gemme d'aptitude (nom FR/EN)"),
       recherche: z.string().optional().describe('Filtre (ex : « foudre », « critique », « zone »)'),

@@ -3,7 +3,7 @@
 // Chaque opération accepte des noms FR ou EN (ou des identifiants).
 import { SLOT_IDS, SLOT_LABEL, newId } from './build-model.mjs';
 import { translateLines } from './items-text.mjs';
-import { checkSkills } from './gems-logic.mjs';
+import { checkSkills, equippedWeaponClasses } from './gems-logic.mjs';
 import { norm, matchScore } from './text.mjs';
 import { itemFromText } from './pob.mjs';
 
@@ -108,11 +108,19 @@ export function resolveVariant(node, ref) {
   return hit;
 }
 
+/** Avertissements sur les gemmes du build (armes équipées comprises). */
+export function skillWarnings(data, build) {
+  return checkSkills(build, data.gemsById, { weapons: equippedWeaponClasses(build, data.basesByName) });
+}
+
 export function resolveGem(data, ref) {
   if (data.gemsById.has(ref)) return data.gemsById.get(ref);
   const g = data.gemsByName.get(norm(ref));
   if (g) return g;
-  const scored = data.gems.map((x) => [matchScore(ref, x.name, x.nameEn), x]).filter(([s]) => s > 0).sort((a, b) => b[0] - a[0]);
+  const scored = data.gems
+    .map((x) => [matchScore(ref, x.name, x.nameEn), x])
+    .filter(([s]) => s > 0)
+    .sort((a, b) => b[0] - a[0] || (a[1].obtention === 'indisponible') - (b[1].obtention === 'indisponible'));
   if (!scored.length) throw new Error(`Gemme inconnue : ${ref}`);
   return scored[0][1];
 }
@@ -249,7 +257,7 @@ export function applyOp(data, build, op) {
       build.skills.push(group);
       result.skill = group;
       result.gems = gems.map((g) => data.gemsById.get(g.gemId)?.name);
-      result.warnings = checkSkills(build, data.gemsById).filter((w) => w.skill === build.skills.length - 1 || w.duplicate).map((w) => w.text);
+      result.warnings = skillWarnings(data, build).filter((w) => w.skill === build.skills.length - 1 || w.duplicate || w.lineage || w.kalguuran).map((w) => w.text);
       break;
     }
     case 'updateSkill': {
@@ -265,7 +273,7 @@ export function applyOp(data, build, op) {
         });
       }
       result.skill = s;
-      result.warnings = checkSkills(build, data.gemsById).map((w) => w.text);
+      result.warnings = skillWarnings(data, build).map((w) => w.text);
       break;
     }
     case 'moveSkill': {

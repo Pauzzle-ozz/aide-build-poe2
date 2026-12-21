@@ -5,6 +5,28 @@ import { norm, matchScore } from './text.mjs';
 import { resolveNode, resolveGem, resolveClass } from './ops.mjs';
 import { canSupport } from './gems-logic.mjs';
 
+/** Classe d'une gemme : ses classes, ou les familles de l'Artisanat de gemmes (soutiens compris). */
+const gemOfClass = (g, classId) => (g.classes || ['common']).includes(classId) || (g.families || []).some((f) => f.classId === classId);
+
+/** Fiche d'une gemme pour Claude : textes français, sans les doublons anglais ni les détails d'affichage. */
+export function gemSheet(g) {
+  const { tooltip, tooltipEn, icon, iconUrl, tagsEn, descriptionEn, flavourEn, tagIds, ...rest } = g;
+  return {
+    ...rest,
+    infobulle: tooltip,
+    obtention: OBTENTION[g.obtention] || g.obtention,
+    familles: (g.families || []).map((f) => `${f.name}${f.classId ? ` (${f.classId})` : ''}`),
+  };
+}
+const OBTENTION = {
+  taillable: 'taillable (Artisanat de gemmes)',
+  lignage: 'soutien de Lignage (trouvé en jeu)',
+  ascendance: 'conférée par une ascendance',
+  objet: 'conférée par un objet',
+  kalguurienne: 'gemme kalguurienne (ne se taille pas ; obtention en 1.0 à confirmer)',
+  indisponible: 'ne se taille plus (retirée du jeu ou obtention inconnue)',
+};
+
 /** Particularités 1.0 d'un passif, pour Claude : quête, Ensemble d'armes, variantes, nœud caché. */
 function passiveFlags(g, b, n) {
   const out = {};
@@ -101,31 +123,62 @@ export function searchRoutes({ store, data, glossary }) {
       const tag = qs.tag ? norm(qs.tag) : null;
       let classId = null;
       if (qs.class) classId = /^(commune?s?|common)$/i.test(qs.class) ? 'common' : resolveClass(data, qs.class).cls.id;
+      const all = /^(1|true|oui)$/i.test(String(qs.all || ''));
       return data.gems
-        .filter((g) => !classId || (g.classes || ['common']).includes(classId))
+        .filter((g) => all || g.obtention !== 'indisponible')
+        .filter((g) => !classId || (classId === 'common' ? (g.classes || ['common']).includes('common') : gemOfClass(g, classId)))
         .filter((g) => kind === 'any' || g.kind === kind || (kind === 'skill' && ['skill', 'spirit', 'meta'].includes(g.kind)) || (kind === 'support' && g.kind === 'lineage'))
         .filter((g) => !tag || g.tags.some((t) => norm(t) === tag) || g.tagsEn.some((t) => norm(t) === tag))
         .map((g) => [q ? matchScore(q, g.name, g.nameEn, g.tags.join(' '), g.tagsEn.join(' '), g.description || '', g.descriptionEn || '') : 1, g])
         .filter(([s]) => s > 0)
         .sort((a, b) => b[0] - a[0])
         .slice(0, limit)
-        .map(([, g]) => ({ id: g.id, name: g.name, nameEn: g.nameEn, kind: g.kind, categorie: g.category, classes: g.classes, palier: g.tier, tags: g.tags, color: g.color, description: g.description || g.descriptionEn }));
+        .map(([, g]) => ({
+          id: g.id,
+          name: g.name,
+          nameEn: g.nameEn,
+          kind: g.kind,
+          categorie: g.category,
+          classes: g.classes,
+          familles: (g.families || []).map((f) => f.name),
+          ...(g.supportCategories?.length ? { categoriesDeSoutien: g.supportCategories.map((c) => c.name) } : {}),
+          palier: g.tier,
+          obtention: OBTENTION[g.obtention] || g.obtention,
+          ...(g.spirit ? { esprit: g.spirit } : {}),
+          ...(g.kalguuran ? { kalguurienne: true } : {}),
+          tags: g.tags,
+          color: g.color,
+          description: g.description || g.descriptionEn,
+        }));
     }],
-    ['get', '/api/gems/:ref', (req) => resolveGem(data, decodeURIComponent(req.params.ref))],
+    ['get', '/api/gems/:ref', (req) => gemSheet(resolveGem(data, decodeURIComponent(req.params.ref)))],
     ['get', '/api/gems/:ref/supports', (req) => {
       const qs = query(req);
       const active = resolveGem(data, decodeURIComponent(req.params.ref));
       const q = String(qs.q || '');
       const maxTier = qs.maxTier !== undefined ? Number(qs.maxTier) : null;
       const list = data.gems
-        .filter((g) => (g.kind === 'support' || g.kind === 'lineage') && canSupport(g, active))
+        .filter((g) => (g.kind === 'support' || g.kind === 'lineage') && g.obtention !== 'indisponible' && canSupport(g, active))
         .filter((g) => maxTier === null || (g.tier ?? 0) <= maxTier)
         .map((g) => [q ? matchScore(q, g.name, g.nameEn, g.tags.join(' '), g.description || '', g.descriptionEn || '') : 1, g])
         .filter(([sc]) => sc > 0)
         .sort((a, b) => b[0] - a[0] || (a[1].tier ?? 0) - (b[1].tier ?? 0))
         .slice(0, Math.min(200, Number(qs.limit) || 60))
-        .map(([, g]) => ({ id: g.id, name: g.name, nameEn: g.nameEn, kind: g.kind, tier: g.tier, color: g.color, description: g.description || g.descriptionEn }));
-      return { aptitude: { id: active.id, name: active.name, nameEn: active.nameEn, types: active.skillTypes }, compatibles: list };
+        .map(([, g]) => ({
+          id: g.id,
+          name: g.name,
+          nameEn: g.nameEn,
+          kind: g.kind,
+          tier: g.tier,
+          color: g.color,
+          categories: (g.supportCategories || []).map((c) => c.name),
+          ...(g.weaponRestrictionsFr ? { armes: g.weaponRestrictionsFr } : {}),
+          description: g.description || g.descriptionEn,
+        }));
+      return {
+        aptitude: { id: active.id, name: active.name, nameEn: active.nameEn, types: active.skillTypes, typesDesCreatures: active.minionSkillTypes?.length ? active.minionSkillTypes : undefined },
+        compatibles: list,
+      };
     }],
     ['get', '/api/search/items', (req) => {
       const qs = query(req);

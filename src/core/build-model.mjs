@@ -1,6 +1,6 @@
 // Modèle de build (format JSON stocké dans builds/) + résumé lisible.
 import { aggregateLines, computeAttributes } from './stats.mjs';
-import { checkSkills } from './gems-logic.mjs';
+import { checkSkills, equippedWeaponClasses, supportRequirements } from './gems-logic.mjs';
 
 export const SLOTS = [
   { id: 'Weapon 1', label: 'Arme principale' },
@@ -173,7 +173,8 @@ export function summarizeBuild(build, ctx) {
     passiveStats: aggregateLines(passiveLines).map((l) => l.text),
     itemStats: aggregateLines(itemLinesAll).map((l) => l.text),
     skills,
-    skillWarnings: checkSkills(build, gemsById).map((w) => w.text),
+    skillWarnings: checkSkills(build, gemsById, { weapons: ctx.basesByName ? equippedWeaponClasses(build, ctx.basesByName) : null }).map((w) => w.text),
+    supportRequirements: supportRequirements(build, gemsById),
     items,
     notes: build.notes || '',
   };

@@ -6,15 +6,28 @@ import { useHoverCard } from '../components/HoverCard.jsx';
 // la carte d'une gemme se colle au bord droit du panneau (elle ne cache plus la liste) et suit la souris en hauteur
 const panelEdge = (e) => e.currentTarget.closest('.window')?.getBoundingClientRect().right ?? e.clientX;
 import { img } from '../api.js';
-import { canSupport, checkSkills } from '@core/gems-logic.mjs';
-import { classFilters, gemMatchesClass, classRank } from '../gem-classes.js';
+import { canSupportInGroup, checkSkills, equippedWeaponClasses, supportRequirements } from '@core/gems-logic.mjs';
+import { classFilters, gemMatchesClass, classRank, obtainable, allFamilies } from '../gem-classes.js';
 import { isTouchInput, useIsMobile } from '../mobile.js';
 import { pressable } from '../a11y.js';
 
 /** Au doigt, toucher une gemme ouvre sa carte (sauf sur les champs et boutons de la ligne) */
 const tapOpens = (e) => isTouchInput() && !e.target.closest('button, input, select, textarea');
 
-const KIND_FR = { skill: "Gemme d'aptitude", support: 'Gemme de soutien', spirit: "Gemme d'esprit", meta: 'Méta-gemme', lineage: 'Soutien de lignage' };
+const KIND_FR = { skill: "Gemme d'aptitude", support: 'Gemme de soutien', spirit: "Gemme d'Esprit", meta: 'Gemme Méta', lineage: 'Soutien de Lignage' };
+const ATTR_FR = { str: 'For', dex: 'Dex', int: 'Int' };
+
+/** Ligne d'une gemme dans les listes : palier, Catégorie (soutiens) ou famille, mots-clés */
+function gemSub(g) {
+  const parts = [];
+  if (g.tier) parts.push(`Palier ${g.tier}`);
+  if (g.kind === 'support' || g.kind === 'lineage') {
+    if (g.supportCategories?.length) parts.push(`Catégorie : ${g.supportCategories.map((c) => c.name).join(', ')}`);
+    if (g.weaponRestrictionsFr) parts.push(g.weaponRestrictionsFr);
+  } else if (g.category) parts.push(g.category);
+  parts.push(g.tags.join(', '));
+  return parts.filter(Boolean).join(' · ');
+}
 
 export function GemIcon({ gem, support }) {
   return <span className={`gem-icon ${support ? 'support' : ''}`} style={{ backgroundImage: gem?.iconUrl ? `url(${img(gem.iconUrl)})` : undefined }} />;
@@ -30,7 +43,9 @@ export default function SkillsPanel({ data, build, doOps, onClose }) {
     onClick: (e) => gem && tapOpens(e) && hc.open(key, { gem, level }),
   });
 
-  const warnings = checkSkills(build, data.gemsById);
+  const warnings = checkSkills(build, data.gemsById, { weapons: equippedWeaponClasses(build, data.basesByName) });
+  const sreq = supportRequirements(build, data.gemsById);
+  const sreqText = ['str', 'dex', 'int'].filter((k) => sreq[k] > 0).map((k) => `${sreq[k]} ${ATTR_FR[k]}`).join(', ');
   const warnFor = (si, gi) => warnings.filter((w) => w.skill === si && w.gem === gi);
   const updateGems = (s, gems) => doOps({ op: 'updateSkill', skillId: s.id, gems: gems.map((g) => ({ gemId: g.gemId, level: g.level, quality: g.quality, enabled: g.enabled })) });
 
@@ -90,11 +105,19 @@ export default function SkillsPanel({ data, build, doOps, onClose }) {
               <div key={i} className="gem-warning">⚠ {w.text}</div>
             ))}
             {picker?.skillId === s.id && (
-              <GemPicker data={data} buildClass={build.class} kind="support" active={data.gemsById.get(main?.gemId)} exclude={s.gems.map((g) => g.gemId)} onPick={(gd) => { updateGems(s, [...s.gems, { gemId: gd.id, level: gd.maxLevel || 20, quality: 0, enabled: true }]); setPicker(null); }} onCancel={() => setPicker(null)} />
+              <GemPicker data={data} buildClass={build.class} kind="support" active={data.gemsById.get(main?.gemId)} others={supports.filter((g) => g.enabled !== false).map((g) => data.gemsById.get(g.gemId)).filter(Boolean)} exclude={s.gems.map((g) => g.gemId)} onPick={(gd) => { updateGems(s, [...s.gems, { gemId: gd.id, level: gd.maxLevel || 20, quality: 0, enabled: true }]); setPicker(null); }} onCancel={() => setPicker(null)} />
             )}
           </div>
         );
       })}
+      {warnings.filter((w) => w.skill === -1).map((w, i) => (
+        <div key={`b${i}`} className="gem-warning">⚠ {w.text}</div>
+      ))}
+      {sreqText && (
+        <div className="small muted" style={{ margin: '4px 0 8px' }} title="Chaque Gemme de soutien enchâssée ajoute un Prérequis d'Attributs cumulatif, généralement de cinq points">
+          Prérequis de gemme de soutien : {sreqText}
+        </div>
+      )}
       {picker?.mode === 'new' ? (
         <GemPicker data={data} buildClass={build.class} kind="skill" onPick={(gd) => { doOps({ op: 'addSkill', gems: [gd.id] }); setPicker(null); }} onCancel={() => setPicker(null)} />
       ) : (
@@ -105,25 +128,31 @@ export default function SkillsPanel({ data, build, doOps, onClose }) {
   );
 }
 
-export function GemPicker({ data, kind, active, exclude = [], onPick, onCancel, buildClass }) {
+export function GemPicker({ data, kind, active, others = [], exclude = [], onPick, onCancel, buildClass }) {
   const [q, setQ] = useState('');
   const [k, setK] = useState(kind);
   const [cls, setCls] = useState(kind === 'support' ? 'all' : buildClass || 'all');
   const [color, setColor] = useState('all');
+  const [fam, setFam] = useState('all');
+  const families = useMemo(() => allFamilies(data.gems.filter((g) => g.kind === 'support')), [data]);
+  // Catégories déjà prises dans le groupe : une seule gemme par Catégorie de soutien et par aptitude
+  const taken = useMemo(() => new Set(others.flatMap((g) => (g.supportCategories || []).map((c) => c.id))), [others]);
   const hc = useHoverCard();
   const mobile = useIsMobile();
   const list = useMemo(() => {
     const n = q.trim().toLowerCase();
     return data.gems
       .filter((g) => (k === 'support' ? g.kind === 'support' || g.kind === 'lineage' : k === 'any' ? true : g.kind !== 'support' && g.kind !== 'lineage'))
+      .filter(obtainable)
       .filter((g) => !exclude.includes(g.id))
-      .filter((g) => k !== 'support' || !active || canSupport(g, active))
+      .filter((g) => k !== 'support' || !active || canSupportInGroup(g, active, others))
       .filter((g) => k === 'support' || gemMatchesClass(g, cls))
       .filter((g) => k !== 'support' || color === 'all' || g.color === color)
+      .filter((g) => k !== 'support' || fam === 'all' || (g.families || []).some((f) => f.name === fam))
       .filter((g) => !n || g.name.toLowerCase().includes(n) || g.nameEn.toLowerCase().includes(n) || g.tags.some((t) => t.toLowerCase().includes(n)) || (g.description || '').toLowerCase().includes(n))
       .sort((a, b) => (k === 'support' ? (a.tier ?? 0) - (b.tier ?? 0) : classRank(a, buildClass) - classRank(b, buildClass) || (a.tier ?? 99) - (b.tier ?? 99)))
       .slice(0, 200);
-  }, [q, k, data, exclude, active, cls, color, buildClass]);
+  }, [q, k, data, exclude, active, others, cls, color, fam, buildClass]);
   return (
     <div className="gem-picker">
       <div className="row wrap" style={{ marginBottom: 6 }}>
@@ -131,7 +160,7 @@ export function GemPicker({ data, kind, active, exclude = [], onPick, onCancel, 
         {kind !== 'support' && (
           <>
             <select className="input" value={cls} onChange={(e) => setCls(e.target.value)} title="Classe associée (catégories officielles du jeu)">
-              {classFilters(data.graph).map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
+              {classFilters(data.graph, data.gems).map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
             </select>
             <select className="input" value={k} onChange={(e) => setK(e.target.value)}>
               <option value="skill">Aptitudes et esprit</option>
@@ -147,9 +176,15 @@ export function GemPicker({ data, kind, active, exclude = [], onPick, onCancel, 
             <option value="int">Intelligence (bleues)</option>
           </select>
         )}
+        {kind === 'support' && families.length > 0 && (
+          <select className="input" value={fam} onChange={(e) => setFam(e.target.value)} title="Famille de l'Artisanat de gemmes (les soutiens restent utilisables par toutes les classes)">
+            <option value="all">Toutes les familles</option>
+            {families.map((f) => <option key={f.name} value={f.name}>{f.name}{f.classId && data.graph.classById[f.classId] ? ` (${data.graph.classById[f.classId].name})` : ''}</option>)}
+          </select>
+        )}
         <button className="btn small ghost" onClick={onCancel}>Annuler</button>
       </div>
-      {k === 'support' && active && <div className="small muted" style={{ marginBottom: 4 }}>Les soutiens sont communs à toutes les classes. Seuls ceux compatibles avec « {active.name} » sont proposés (règles de Path of Building).</div>}
+      {k === 'support' && active && <div className="small muted" style={{ marginBottom: 4 }}>Les soutiens sont communs à toutes les classes. Seuls ceux qui peuvent modifier « {active.name} » sont proposés (types d'aptitude du jeu, avec les soutiens déjà enchâssés). Une seule gemme par Catégorie de soutien sur une aptitude.</div>}
       <div className="result-list gem-picker-list">
         {list.map((g) => (
           <div
@@ -160,10 +195,10 @@ export function GemPicker({ data, kind, active, exclude = [], onPick, onCancel, 
             onMouseMove={(e) => hc.follow(g.id, panelEdge(e), e.clientY)}
             onMouseLeave={hc.hide}
           >
-            <GemIcon gem={g} support={g.kind === 'support'} />
+            <GemIcon gem={g} support={g.kind === 'support' || g.kind === 'lineage'} />
             <div className="grow" style={{ minWidth: 0 }}>
-              <div className={`title gem-${g.color}`}>{g.name}</div>
-              <div className="sub">{g.tier ? `Palier ${g.tier} · ` : ''}{k === 'support' ? '' : `${g.category} · `}{g.tags.join(', ')}</div>
+              <div className={`title gem-${g.color}`}>{g.name}{(g.supportCategories || []).some((c) => taken.has(c.id)) && <span className="warn-badge" title="Une gemme de cette Catégorie est déjà enchâssée sur cette aptitude"> ⚠ Catégorie déjà prise</span>}</div>
+              <div className="sub">{gemSub(g)}</div>
             </div>
             {mobile && (
               <button

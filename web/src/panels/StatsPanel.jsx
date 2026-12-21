@@ -10,7 +10,7 @@ export default function StatsPanel({ data, build, onClose, setFocusCmd, setHighl
   const { lang, raw } = useLang();
   const terms = useTerms();
   const link = (t, k) => (terms ? terms.linkify(t, k) : t);
-  const s = useMemo(() => summarizeBuild(build, { graph: (raw || data).graph, gemsById: (raw || data).gemsById, lang }), [build, data, raw, lang]);
+  const s = useMemo(() => summarizeBuild(build, { graph: (raw || data).graph, gemsById: (raw || data).gemsById, basesByName: (raw || data).basesByName, lang }), [build, data, raw, lang]);
   const show = (id) => {
     setHighlight({ ids: [id], until: Date.now() + 5000 });
     setFocusCmd({ node: id, t: Date.now() });
