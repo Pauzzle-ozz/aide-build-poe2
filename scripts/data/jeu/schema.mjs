@@ -14,15 +14,21 @@ export const TABLES_UTILISEES = [
   // classes, arbre passif
   'Characters', 'Ascendancy', 'PassiveSkills', 'PassiveSkillTrees', 'PassiveSkillQuestStaticRewards',
   'PassiveJewelSlots', 'PassiveJewelRadii', 'PassiveSkillVariants', 'ClassPassiveSkillOverrides',
-  'AscendancyPassiveSkillOverrides', 'PassiveSkillMasteryEffects',
+  'AscendancyPassiveSkillOverrides', 'PassiveSkillMasteryEffects', 'QuestFlags', 'GameConstants',
   // gemmes
   'SkillGems', 'GemEffects', 'GrantedEffects', 'GrantedEffectsPerLevel', 'GrantedEffectStatSets',
   'GrantedEffectStatSetsPerLevel', 'GrantedEffectQualityStats', 'ActiveSkills', 'ActiveSkillType', 'SkillGemInfo',
   'SupportGemFamily', 'GemTags', 'SupportGems', 'UncutGems', 'UncutGemTiers', 'ItemSpirit', 'MinionStats',
+  'ActiveSkillWeaponRequirement', 'CostTypes', 'GrantedEffectLabels', 'SkillCraftingData', 'WieldableClasses',
+  'KalguuranSupportGemLimitPerLevel', 'ItemExperiencePerLevel',
   // objets
   'BaseItemTypes', 'ItemClasses', 'ItemClassCategories', 'ArmourTypes', 'WeaponTypes', 'ShieldTypes',
   'AttributeRequirements', 'Flasks', 'CharmEmpowerments', 'SoulCores', 'SoulCoreStats', 'SoulCoreStatCategories',
-  'Essences', 'EssenceMods', 'UniqueStashLayout', 'UniqueOrigins', 'Words', 'ItemVisualIdentity',
+  'Essences', 'EssenceMods', 'UniqueStashLayout', 'UniqueOrigins', 'Words', 'ItemVisualIdentity', 'Rarity',
+  'SoulCoreLimits', 'SoulCoreTypes', 'EssenceTargetItemCategories', 'ComponentCharges', 'UtilityFlaskBuffs',
+  'BuffDefinitions', 'ItemInherentSkills', 'ModGrantedSkills', 'CharacterSkillDisplayMods',
+  // fonctions de recherche des descriptions de stats des uniques (noms de clés de voûte, d'aptitudes…)
+  'SkillGemsForUniqueStat', 'UniqueMagesLegacy', 'PassiveKeystoneList', 'AffinityStats', 'Affinities',
   // modificateurs et statistiques
   'Mods', 'ModType', 'ModFamily', 'Tags', 'Stats', 'CharacterPanelStats', 'ModEffectStats', 'StatsFromSkillStats',
   // wiki : glossaire, zones, quêtes, fin de jeu, monnaies, textes

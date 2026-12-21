@@ -40,7 +40,7 @@ http://localhost:4747.
 > lancez **ni** `npm run data` **ni** `npm run setup -- --update`. Cette ancienne chaîne vise encore la 0.5 et
 > réécrirait `data/tree.json`, `gems.json`, `items.json`… avec un mélange 0.5 / 1.0 (`npm run data` refuse
 > désormais de se lancer). Elle est remplacée, étape par étape, par `npm run donnees`, qui lit l'export ci-dessous
-> (pour l'instant : l'arbre 1.0 ; gemmes et objets à venir).
+> (arbre, gemmes et données des objets 1.0 ; l'interface des objets lit encore `data/items.json` 0.5).
 
 ### Mettre à jour les données du jeu après un patch
 
@@ -53,7 +53,7 @@ Path of Exile 2 installé avec **Steam** (le client autonome n'est pas pris en c
 
    ```bash
    npm run jeu      # ~1 minute : exporte toutes les tables (EN + FR) et les fichiers utiles du jeu
-   npm run donnees  # quelques secondes : régénère data/ (arbre 1.0 pour l'instant) et data/meta.json
+   npm run donnees  # quelques secondes : régénère data/ (arbre, gemmes, objets 1.0) et data/meta.json
    npm test         # vérifie que tout se lit et que data/ est à jour
    ```
 
@@ -145,7 +145,8 @@ scripts/            génération des données (PoB + poe2db + API d'échange FR)
   extract-assets.mjs  textures DDS du jeu -> atlas WebP (web/public/assets)
   build-data.mjs      data/tree.json, gems.json, items.json, translations.json (chaîne 0.5)
   jeu.mjs             npm run jeu : export des fichiers du jeu installé -> sources/jeu-<version>/
-  donnees.mjs         npm run donnees : data/ 1.0 depuis l'export du jeu + PoB (arbre : data/tree.mjs)
+  donnees.mjs         npm run donnees [-- arbre|gemmes|objets] : data/ 1.0 depuis l'export du jeu + PoB
+                      (data/tree.mjs, gems.mjs, items.mjs + uniques.mjs)
   data/jeu/           lecture du jeu (index Steam, tables, descriptions de stats .csd, filtres) et de son export
 src/core/           logique partagée navigateur / serveur : arbre, stats, modèle de build, opérations,
                     stockage des builds (build-store), routes de l'API (build-routes, search-routes),

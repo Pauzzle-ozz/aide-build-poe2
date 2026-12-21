@@ -1,8 +1,10 @@
 // Génère les données 1.0 de data/ à partir de l'export du jeu (`npm run jeu`) et de Path of Building.
-// Usage : npm run donnees [-- arbre] [-- gemmes]
+// Usage : npm run donnees [-- arbre] [-- gemmes] [-- objets]
 //
 // Remplace pas à pas l'ancienne chaîne 0.5 (`npm run data`, scripts/build-data.mjs) pendant l'Acte 2 :
-// S2 = arbre (data/tree.json) ; S4 = gemmes (data/gems.json, data/gem-levels.json) ; S5 = objets.
+// S2 = arbre (data/tree.json) ; S4 = gemmes (data/gems.json, data/gem-levels.json) ; S5 = objets (data/bases.json,
+// data/mods.json, data/stat-texts.json, data/socketables.json, data/uniques.json ; data/items.json reste celui de la
+// 0.5 tant que l'interface ne lit pas les nouveaux fichiers, S6).
 // data/meta.json est réécrit à chaque fois.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,8 +13,9 @@ import { DATA_DIR, POB_DIR } from './lib/paths.mjs';
 import { metaExport, dossierExport } from './data/jeu/index.mjs';
 import { buildTree, VERSION_ARBRE } from './data/tree.mjs';
 import { buildGems } from './data/gems.mjs';
+import { buildItems } from './data/items.mjs';
 
-const DOMAINES = ['arbre', 'gemmes'];
+const DOMAINES = ['arbre', 'gemmes', 'objets'];
 const demandes = process.argv.slice(2);
 for (const d of demandes) {
   if (!DOMAINES.includes(d)) {
@@ -76,6 +79,30 @@ async function main() {
         `${b.lignesRepli} lignes d'effet sur ${b.lignes} sans français officiel ; ${b.nomsSansFr.length} noms sans français officiel`,
     );
     if (b.fonctionsInconnues.length) console.warn(`  ! fonctions de format inconnues : ${b.fonctionsInconnues.join(', ')}`);
+  }
+
+  if (veut('objets')) {
+    console.log('Objets...');
+    // les aptitudes conférées par les bases et les uniques renvoient aux gemmes
+    const gems = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'gems.json'), 'utf8'));
+    const r = buildItems({ gems });
+    const b = r._bilan;
+    enregistrer('bases.json', r.bases);
+    enregistrer('mods.json', r.mods);
+    enregistrer('stat-texts.json', r.statTexts);
+    enregistrer('socketables.json', r.socketables);
+    enregistrer('uniques.json', r.uniques);
+    const possibles = r.mods.mods.filter((m) => m.possible).length;
+    console.log(
+      `  ${r.bases.bases.length} bases (${r.bases.bases.filter((x) => !x.cachee).length} proposées, ${b.basesSansFr} sans nom français officiel) dans ${r.bases.classes.length} classes ; ` +
+        `${r.mods.mods.length} mods (${possibles} possibles, ${b.modsSansFr} sans texte français officiel) ; ` +
+        `${r.statTexts.descriptions.length} descriptions de stats ; ${r.socketables.augmentations.length} Augmentations ; ` +
+        `${r.uniques.uniques.length} uniques (${b.uniques.nomsSansFr.length} noms et ${b.uniques.lignesSansFr} lignes sans français officiel)`,
+    );
+    if (b.fonctionsInconnues.length) console.warn(`  ! fonctions de format inconnues : ${b.fonctionsInconnues.join(', ')}`);
+    if (b.fonctionsNonResolues.length) console.warn(`  ! noms non résolus (fonctions de recherche) : ${b.fonctionsNonResolues.join(', ')}`);
+    if (b.uniques.sansBase.length) console.warn(`  ! uniques sans base : ${b.uniques.sansBase.join(', ')}`);
+    for (const a of b.avertissements) console.warn(`  ! ${a}`);
   }
 
   const pob = versionPob();

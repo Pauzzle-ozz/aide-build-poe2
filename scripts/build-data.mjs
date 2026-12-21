@@ -5,7 +5,7 @@ import path from 'node:path';
 import { DATA_DIR, POB_DIR } from './lib/paths.mjs';
 import { buildTree } from './data/tree.mjs';
 import { buildGems } from './data/gems-05.mjs';
-import { buildItems } from './data/items.mjs';
+import { buildItems } from './data/items-05.mjs';
 import { buildTranslations } from './data/translations.mjs';
 import { francise } from './data/francisation.mjs';
 import { buildGlossary } from './data/glossary.mjs';

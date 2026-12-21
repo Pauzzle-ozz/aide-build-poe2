@@ -1,6 +1,6 @@
 # Sessions de travail — passage à la 1.0
 
-> ▶ **Prochaine session : S5 — Objets 1.0 : données** (Acte 2, étape 2.4)
+> ▶ **Prochaine session : S6 — Objets 1.0 : modèle et interface** (Acte 2, étape 2.4)
 >
 > ⚠ À partir de S1, ce fichier n'est tenu à jour que sur la branche **`passage-1.0`** : sur `main`, le ▶ reste sur
 > S1 jusqu'à la fusion (S11). Toujours changer de branche **avant** de lire la suite.
@@ -272,13 +272,54 @@ Plan général et décisions : [PLAN.md](PLAN.md). Recherche : [recherche/](rech
 ### S5 — Objets 1.0 : données (2.4)
 - **À lire** : [06-objets.md](recherche/06-objets.md) § 1 à 5 et « Ce qu'il faudra changer ».
 - **À faire**
-  - [ ] `bases.json` (39 classes, libellés officiels : Bagues, Bocles, Foci, Fléaux d'armes, Pavois / Targes / Écus),
+  - [x] `bases.json` (39 classes, libellés officiels : Bagues, Bocles, Foci, Fléaux d'armes, Pavois / Targes / Écus),
         `mods.json` (affixes, paliers, niveaux, étiquettes), `stat-texts.json`, `uniques.json` (PoB + noms FR du jeu),
         `socketables.json` (runes, cœurs d'âme, idoles…).
-  - [ ] Calcul « affixes possibles sur cette base » et numéro de **Palier** (1 = meilleur), testés contre PoB et
+  - [x] Calcul « affixes possibles sur cette base » et numéro de **Palier** (1 = meilleur), testés contre PoB et
         contre la Scie de ronces.
 - **Terminé quand** : les fichiers d'objets sont générés, chacun < 25 Mio, et les contrôles passent.
 - **Ce que tu vérifies** : rien de visible (l'interface vient en S6).
+- ✅ **Fait le 21/12/2026**. Nouveau générateur `scripts/data/items.mjs` (l'ancien 0.5 devient
+  `scripts/data/items-05.mjs`, reste de l'ancienne chaîne désactivée ; `data/items.json` 0.5, que l'interface lit
+  encore, est remplacé en S6) et `scripts/data/uniques.mjs` ; `npm run donnees -- objets` (≈ 1 s) écrit
+  `data/bases.json` (1,1 Mo), `mods.json` (2,3 Mo), `stat-texts.json` (0,9 Mo), `socketables.json` (0,3 Mo) et
+  `uniques.json` (0,8 Mo). Lecteur des modèles `.it` du jeu (`scripts/data/jeu/it.mjs` : étiquettes, raretés,
+  qualité maximale, châsses). Règles dans `src/core/items-logic.mjs` (sans module Node, utilisable par le site).
+  - **Bases** : 39 classes avec les libellés du client français (Bagues, Bocles, Foci, Fléaux d'armes, Pavois,
+    Targes, Écus…) ; 1 911 bases, dont 1 609 proposées (1 077 normales + 532 runeforgées), les autres gardées pour
+    les anciens objets ; 70 sans nom français dans le jeu (affichées en anglais). Défenses, dégâts, attributs,
+    Esprit, aptitudes octroyées, Flacons et Charmes, châsses, raretés possibles, icônes. Raretés (table `Rarity`)
+    et format des noms d'objets magiques (FR : « Base Préfixe Suffixe »).
+  - **Mods** : 4 812 (préfixes, suffixes, implicites, corruption, Profanés, Marques de sang, Pièce de Prospéro,
+    essences), dont 3 176 encore obtenables ; textes EN et FR rendus depuis les `.csd` (170 sans français
+    officiel) ; noms français avec leurs formes masculin / féminin, accordés au genre de la base.
+  - **Augmentations** : 226 Runes, 52 Noyaux d'âme, 35 Idoles, 4 Yeux abyssaux, 1 Brume figée, avec leurs effets
+    par catégorie d'objet, limites, effets liés et interdictions.
+  - **Uniques** : 499, d'après la liste de Path of Building (qui nomme les mods du jeu), version actuelle
+    seulement ; textes rendus depuis le jeu, noms FR du jeu (table `Words`), 11 noms pris à l'API d'échange
+    (marqués), 1 sans nom français (Byrnabas) et 200 lignes sans français officiel.
+  - **Contrôles** (23 tests de plus, `npm test` = 110) : niveau requis, étiquettes et qualité identiques à PoB
+    pour toutes les bases ; affixes possibles identiques à PoB pour les 32 classes d'équipement ; Tiare
+    kamasienne = 125 affixes, 9 corruptions, 12 Profanés, 3 Marques de sang (comme la recherche) ; Scie de ronces :
+    Paliers, noms (« Vicieuse », « du Champion »…) et lignes françaises identiques à la copie faite en jeu ;
+    uniques : 485 / 499 textes anglais identiques à PoB mot pour mot, 7 dans un autre ordre.
+  **Choix faits** :
+  - Identifiants : bases = `Id` du jeu (`Metadata/Items/…`), mods = `Mods.Id` (comme PoB), uniques = nom anglais
+    (comme l'outil 0.5 ; `__2` pour les deux homonymes).
+  - Palier = rang parmi les mods du même type possibles sur la base, **tous niveaux confondus** (1 = le plus haut
+    niveau), comme l'affiche le jeu ; le niveau d'objet ne filtre que les affixes proposés.
+  - Mods de poids 0 gardés avec `possible: false` (anciens objets, mods retirés) ; mods de l'Arbre de la genèse non
+    repris (façonnage à part, étiquettes ajoutées par PoB seulement).
+  - Base sans genre dans le jeu (ex. Dread Longsword) : féminin singulier par défaut (observé sur la Scie de
+    ronces). Base runeforgée = étiquette `runeforged` ou id en `Verisium` (l'étiquette manque sur
+    « Runeforged Morning Star »).
+  - Ligne « Octroie l'Aptitude » écrite d'après les textes du jeu (`ClientStrings`), niveau maximal de l'aptitude
+    lu dans `ItemExperiencePerLevel` ; noms des clés de voûte, aptitudes et héritages des uniques lus dans les
+    tables du jeu (fonctions de recherche des `.csd`).
+  - Points ouverts : PoB ajoute « Has (1-3) Charm Slot » aux ceintures uniques sans ligne de Charme, pas les
+    fichiers du jeu (voir « Quand tu joues ») ; les « affinités » (Grand Spectrum…) n'ont pas de nom français ;
+    les 8 uniques générés par PoB (`Special/Generated.lua`) ne sont pas repris ; sens exact de `socket_info` à
+    voir en S6 ; genre par défaut à confirmer sur d'autres bases.
 
 ### S6 — Objets 1.0 : modèle et interface (2.4)
 - **À lire** : [06-objets.md](recherche/06-objets.md) § 7 et « Ce qu'il faudra changer ».
@@ -436,5 +477,8 @@ Les ajouter ici sous forme de sessions S29, S30… quand tu les donnes.
 - Une copie (Ctrl+C) d'un **unique**, d'un objet **corrompu** ou **profané**.
 - Les gemmes **kalguuriennes** (ex. Infusion runique, Poing de Kalguur) : comment les obtient-on en 1.0 ? (l'outil
   les propose sans le savoir). Et une gemme de **palier 3** se taille-t-elle au niveau 6 ou 7 ?
+- Une copie (Ctrl+C) d'une **ceinture unique**, par exemple **La Grinceinture** : a-t-elle une ligne « Emplacements
+  de Charme » (Path of Building en ajoute de 1 à 3, les fichiers du jeu n'en ont pas) ? Et une copie d'une
+  **base sans genre** autre qu'une épée (masculin ou féminin dans le nom des affixes ?).
 - Une copie d'un objet avec de la **Régénération de Vie par seconde** : la valeur affichée a-t-elle une ou deux
   décimales ? (le jeu stocke une valeur par minute ; on ne sait pas encore s'il arrondit ou tronque, voir S1).
