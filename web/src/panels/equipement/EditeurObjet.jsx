@@ -2,7 +2,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { ItemTooltip } from '../../components/Tooltips.jsx';
 import { MarqueNonOfficiel } from '../../components/NonOfficiel.jsx';
-import { EffetObjet } from '../../components/Ecarts.jsx';
+import { EcartsDepuis, EffetObjet } from '../../components/Ecarts.jsx';
 import ChampNombre from '../../components/ChampNombre.jsx';
 import Icone from '../../components/Icone.jsx';
 import { useLang } from '../../lang.jsx';
@@ -10,9 +10,10 @@ import { useCalcul } from '../../calcul.js';
 import { img } from '../../api.js';
 import { SLOT_LABEL } from '@core/build-model.mjs';
 import { ensembleDe, nombre } from '@core/calc/fiche.mjs';
-import { augmentationsPossibles, creerObjet, decrireObjet, effetAugmentation, lignesMod, placesAffixes, qualiteMaxObjet, valeursMax } from '@core/items-model.mjs';
-import { affixesEnTrop, ajouterAffixe, changerBase, changerPalier, changerRarete, famillesAffixes, NIVEAU_OBJET_MAX, niveauManquant, prerequisManquants, raretesDeBase } from '@core/items-editeur.mjs';
+import { combinaisonsRunes, creerObjet, decrireObjet, effetRune, lignesMod, nbVariantes, placesAffixes, qualiteMaxObjet, reglesChasses, valeursMax, variantesDe } from '@core/items-model.mjs';
+import { affixesEnTrop, ajouterAffixe, changerBase, changerChasses, changerCorrompu, changerPalier, changerRarete, chassesMaxObjet, chassesObjet, corruptionsPossibles, famillesAffixes, lignesReglables, NIVEAU_OBJET_MAX, niveauManquant, poserCorruption, poserRune, prerequisManquants, raretesDeBase, reglerLigne } from '@core/items-editeur.mjs';
 import ChoixAffixe from './ChoixAffixe.jsx';
+import ChoixRune from './ChoixRune.jsx';
 import { ListeBases } from './ChoixObjet.jsx';
 import { dans, useObjet } from './commun.js';
 
@@ -23,7 +24,7 @@ const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 
 /**
  * Deux colonnes : l'objet, et à côté sa carte (ou ce qu'on peut y ajouter).
- * @param cote ce que montre la colonne de droite : null (la carte), 'prefixe', 'suffixe' ou 'base'
+ * @param cote ce que montre la colonne de droite : null (la carte), 'prefixe', 'suffixe', 'corruption', 'base' ou 'rune:0' (Châsse 1)
  */
 export default function EditeurObjet({ data, build, slot, doOps, showToast, cote, setCote, changerObjet, retour, mobile }) {
   const o = data.objets;
@@ -72,7 +73,13 @@ export default function EditeurObjet({ data, build, slot, doOps, showToast, cote
       </div>
     </section>
   );
-  const autres = affixesDe(null);
+  const corruptions = d.mods.map((l, i) => ({ l, i })).filter(({ l }) => o.mods.get(l.id)?.genre === 'corruption');
+  const autres = unique ? [] : affixesDe(null).filter((x) => !corruptions.some((c) => c.i === x.i));
+  const toutesVersions = variantesDe(unique, d.variante) || [];
+  const versions = toutesVersions.slice(0, nbVariantes(unique));
+  const fixe = toutesVersions[versions.length];
+  const reglables = unique ? lignesReglables(o, d) : [];
+  const chassesMax = chassesMaxObjet(o, d);
 
   const prendreBase = (b) => {
     const { spec, retires } = changerBase(o, d, b);
@@ -96,8 +103,12 @@ export default function EditeurObjet({ data, build, slot, doOps, showToast, cote
         <button className="btn small" onClick={changerObjet}>Changer d'objet</button>
         {!unique && <button className={`btn small ${cote === 'base' ? 'active' : ''}`} onClick={() => setCote(cote === 'base' ? null : 'base')}>Changer de base</button>}
         <button className="btn small ghost danger" onClick={() => doOps({ op: 'unequip', slot })}>Retirer</button>
-        {modifie && <button className="btn small ghost" onClick={() => changer(depart.current)}>Revenir à l'objet de départ</button>}
       </div>
+      {modifie && (
+        <EcartsDepuis build={build} slot={slot} depart={depart.current}>
+          <button className="lien" onClick={() => changer(() => depart.current)}>Revenir à cet objet</button>
+        </EcartsDepuis>
+      )}
 
       {(manquants.length > 0 || besoin || trop.prefixes > 0 || trop.suffixes > 0) && (
         <ul className="aptitude-alertes">
@@ -116,14 +127,14 @@ export default function EditeurObjet({ data, build, slot, doOps, showToast, cote
 
       <div className="objet-reglages">
         {unique ? (
-          unique.variantes?.length > 1 && (
-            <label className="objet-variante">
-              Variante
-              <select className="input" value={d.variante || 1} onChange={(e) => changer({ variante: Number(e.target.value) })}>
-                {unique.variantes.map((v, i) => <option key={i} value={i + 1}>{dans(v, lang)}</option>)}
+          versions.map((choisie, k) => (
+            <label key={k} className="objet-variante">
+              {versions.length > 1 ? `Variante ${k + 1}` : 'Variante'}
+              <select className="input" value={choisie} onChange={(e) => changer({ variante: versions.map((v, j) => (j === k ? Number(e.target.value) : v)) })}>
+                {unique.variantes.map((v, i) => (i + 1 === fixe ? null : <option key={i} value={i + 1} disabled={i + 1 !== choisie && versions.includes(i + 1)}>{dans(v, lang)}</option>))}
               </select>
             </label>
-          )
+          ))
         ) : (
           raretes.length > 1 && <div className="segments" role="radiogroup" aria-label="Rareté">
             {raretes.map((r) => (
@@ -137,7 +148,7 @@ export default function EditeurObjet({ data, build, slot, doOps, showToast, cote
           </label>
         )}
         {qualiteMax > 0 && <label>Qualité <ChampNombre value={d.qualite ?? 0} min={0} max={qualiteMax} onChange={(qualite) => changer({ qualite: qualite || undefined })} /> %</label>}
-        {!unique && <label><input type="checkbox" checked={!!d.corrompu} onChange={(e) => changer({ corrompu: e.target.checked || undefined })} /> Corrompu</label>}
+        <label><input type="checkbox" checked={!!d.corrompu} onChange={(e) => { changer(changerCorrompu(o, d, e.target.checked)); if (cote === 'corruption') setCote(null); }} /> Corrompu</label>
         {d.rarity === 'RARE' && (
           <label className="objet-nom">
             Nom <input className="input" placeholder="facultatif" maxLength={80} value={d.nom || ''} onChange={(e) => changer({ nom: e.target.value || undefined }, { delai: 500 })} />
@@ -149,21 +160,42 @@ export default function EditeurObjet({ data, build, slot, doOps, showToast, cote
         <>
           {groupe('prefixe', 'Préfixes', places.prefixes, places.maxPrefixes)}
           {groupe('suffixe', 'Suffixes', places.suffixes, places.maxSuffixes)}
-          {autres.length > 0 && (
-            <section>
-              <h3>Autres modificateurs</h3>
-              <div className="affixes">{autres.map(une('mods'))}</div>
-            </section>
-          )}
           {d.implicites?.length > 0 && (
             <section>
               <h3>Implicites de la base</h3>
               <div className="affixes">{d.implicites.map((l, i) => une('implicites')({ l, i }))}</div>
             </section>
           )}
-          {base.chassesMax > 0 && <Chasses o={o} d={d} base={base} lang={lang} changer={changer} />}
         </>
       )}
+      {reglables.length > 0 && (
+        <section>
+          <h3>Valeurs de votre exemplaire</h3>
+          <p className="muted">Réglez ce que dit votre objet. Sans réglage, le calcul prend la meilleure valeur.</p>
+          <div className="affixes">{reglables.map((l) => <LigneUnique key={l.id} o={o} l={l} lang={lang} regler={(valeurs, options) => changer((s) => reglerLigne(s, l, valeurs), options)} />)}</div>
+        </section>
+      )}
+      {d.corrompu && (corruptions.length > 0 || corruptionsPossibles(o, base).length > 0) && (
+        <section>
+          <h3>Corruption</h3>
+          <div className="affixes">
+            {corruptions.map(une('mods'))}
+            {!corruptions.length && (
+              <button className={`soutien libre ${cote === 'corruption' ? 'on' : ''}`} aria-expanded={cote === 'corruption'} onClick={() => setCote(cote === 'corruption' ? null : 'corruption')}>
+                <Icone nom="plus" taille={20} />
+                <span>Ajouter l'effet de la corruption</span>
+              </button>
+            )}
+          </div>
+        </section>
+      )}
+      {autres.length > 0 && (
+        <section>
+          <h3>Autres modificateurs</h3>
+          <div className="affixes">{autres.map(une('mods'))}</div>
+        </section>
+      )}
+      {chassesMax > 0 && <Chasses o={o} d={d} base={base} max={chassesMax} effets={desc.runes} lang={lang} changer={changer} cote={cote} setCote={setCote} />}
     </div>
   );
 
@@ -184,12 +216,37 @@ export default function EditeurObjet({ data, build, slot, doOps, showToast, cote
       </>
     );
   }
-  if (cote) {
+  if (cote?.startsWith('rune:')) {
+    const place = Number(cote.slice(5));
     return (
       <>
         {!mobile && objet}
         <div className="objet-cote" data-bord="">
-          <TeteCote titre="Affixes possibles" fermer={() => setCote(null)} mobile={mobile} />
+          <TeteCote titre={`Dans la Châsse ${place + 1}`} fermer={() => setCote(null)} mobile={mobile} />
+          <ChoixRune
+            data={data}
+            build={build}
+            slot={slot}
+            d={d}
+            place={place}
+            choisir={(id) => {
+              const suite = poserRune(d, place, id);
+              changer(suite);
+              // la Châsse vide suivante s'enchaîne ; sur téléphone on revient à l'objet
+              setCote(!mobile && place === (d.runes?.length || 0) && suite.runes.length < chassesObjet(o, suite) ? `rune:${suite.runes.length}` : null);
+            }}
+          />
+        </div>
+      </>
+    );
+  }
+  if (cote) {
+    const corruption = cote === 'corruption';
+    return (
+      <>
+        {!mobile && objet}
+        <div className="objet-cote" data-bord="">
+          <TeteCote titre={corruption ? 'Effets de la corruption' : 'Affixes possibles'} fermer={() => setCote(null)} mobile={mobile} />
           <ChoixAffixe
             data={data}
             build={build}
@@ -200,6 +257,10 @@ export default function EditeurObjet({ data, build, slot, doOps, showToast, cote
             setGenre={setCote}
             places={places}
             ajouter={(mod) => {
+              if (corruption) {
+                changer(poserCorruption(o, d, mod));
+                return setCote(null);
+              }
               const suite = ajouterAffixe(d, mod);
               changer(suite);
               const p = placesAffixes(o, suite);
@@ -237,12 +298,8 @@ const PLAGE = /\((-?[\d.,]+)-(-?[\d.,]+)\)/g;
 function Affixe({ o, l, lang, familles, niveau, changer, fixe }) {
   const mod = o.mods.get(l.id);
   if (!mod) return null;
-  const valeurs = l.valeurs || valeursMax(mod);
   const paliers = familles.get(`${mod.genre}|${mod.groupe}`);
   const place = paliers?.indexOf(mod) ?? -1;
-  const varient = (mod.stats || []).map(([id, min, max], i) => ({ id, i, min: Math.min(min, max), max: Math.max(min, max) })).filter((s) => s.min !== s.max);
-  // plages telles que le jeu les écrit (6,44 % et pas 644), quand on sait à quelle valeur elles répondent
-  const plages = [...lignesMod(o, mod, null, lang).join('\n').matchAll(PLAGE)];
   return (
     <div className="affixe">
       <div className="affixe-haut">
@@ -253,24 +310,43 @@ function Affixe({ o, l, lang, familles, niveau, changer, fixe }) {
         {!fixe && <button className="btn ghost carre" aria-label="Retirer cet affixe" title="Retirer" onClick={() => changer(null)}><Icone nom="croix" taille={16} /></button>}
       </div>
       {place >= 0 && paliers.length > 1 && <EchellePaliers o={o} paliers={paliers} place={place} niveau={niveau} lang={lang} choisir={(m) => changer(changerPalier(o, l, m))} />}
-      {varient.length > 0 && (
-        <div className="affixe-curseurs">
-          {varient.map(({ id, i, min, max }, k) => (
-            <label key={id}>
-              <span className="muted">{plages.length === varient.length ? `de ${plages[k][1]} à ${plages[k][2]}` : 'Valeur'}</span>
-              <input
-                type="range"
-                min={min}
-                max={max}
-                step="1"
-                value={valeurs[i]}
-                dir={max <= 0 ? 'rtl' : undefined}
-                onChange={(e) => changer({ ...l, valeurs: valeurs.map((v, j) => (j === i ? Number(e.target.value) : v)) }, { delai: 200 })}
-              />
-            </label>
-          ))}
+      <Curseurs stats={mod.stats} valeurs={l.valeurs} texte={lignesMod(o, mod, null, lang)} regler={(valeurs, options) => changer({ ...l, valeurs }, options)} />
+    </div>
+  );
+}
+
+/** Une ligne d'unique dont la valeur change d'un exemplaire à l'autre. */
+function LigneUnique({ o, l, lang, regler }) {
+  const plage = dans(l.texte, lang) || [];
+  return (
+    <div className="affixe">
+      <div className="affixe-haut">
+        <div className="affixe-texte">
+          {(l.valeurs ? lignesMod(o, l, l.valeurs, lang) : plage).map((t, i) => <div key={i}>{t}</div>)}
+          <MarqueNonOfficiel si={l.maison} />
         </div>
-      )}
+        {l.valeurs && <button className="btn ghost small" onClick={() => regler(null)}>Effacer</button>}
+      </div>
+      <Curseurs stats={l.stats} valeurs={l.valeurs} texte={plage} regler={regler} />
+    </div>
+  );
+}
+
+/** Un curseur par valeur qui varie. texte : les lignes avec leurs plages, écrites comme dans le jeu (6,44 % et pas 644). */
+function Curseurs({ stats, valeurs, texte, regler }) {
+  const v = valeurs || valeursMax({ stats });
+  // la corruption peut sortir une valeur de sa plage : le curseur va jusqu'à elle
+  const varient = (stats || []).map(([id, a, b], i) => ({ id, i, min: Math.min(a, b, v[i]), max: Math.max(a, b, v[i]) })).filter((s) => s.min !== s.max);
+  if (!varient.length) return null;
+  const plages = [...texte.join('\n').matchAll(PLAGE)];
+  return (
+    <div className="affixe-curseurs">
+      {varient.map(({ id, i, min, max }, k) => (
+        <label key={id}>
+          <span className="muted">{plages.length === varient.length ? `de ${plages[k][1]} à ${plages[k][2]}` : 'Valeur'}</span>
+          <input type="range" min={min} max={max} step="1" value={v[i]} dir={max <= 0 ? 'rtl' : undefined} onChange={(e) => regler(v.map((x, j) => (j === i ? Number(e.target.value) : x)), { delai: 200 })} />
+        </label>
+      ))}
     </div>
   );
 }
@@ -314,34 +390,58 @@ function EchellePaliers({ o, paliers, place, niveau, lang, choisir }) {
   );
 }
 
-function Chasses({ o, d, base, lang, changer }) {
-  const possibles = useMemo(() => augmentationsPossibles(o, base, { corrompu: !!d.corrompu }), [o, base, d.corrompu]);
-  const nb = Math.max(d.chasses || 0, d.runes?.length || 0);
+/** Les Châsses de l'objet et ce qu'elles contiennent. effets : lignes de l'effet total, quand on ne connaît que lui. */
+function Chasses({ o, d, base, max, effets, lang, changer, cote, setCote }) {
+  const nb = chassesObjet(o, d);
+  const runes = d.runes || [];
+  const total = !runes.length && (d.statsRunes || d.lignesRunes);
+  const regles = useMemo(() => reglesChasses(o, d), [o, d]);
+  const possibles = useMemo(() => (total && d.statsRunes ? combinaisonsRunes(o, base, d.statsRunes, nb || max, { unique: !!d.uniqueId, corrompu: !!d.corrompu, max: 4, regles }) : []), [o, base, d, nb, max, total, regles]);
+  const nommer = (ids) => [...new Set(ids)].map((id) => { const n = ids.filter((x) => x === id).length; return (n > 1 ? `${n} × ` : '') + dans(o.augmentations.get(id).nom, lang); }).join(', ').replace(/, ([^,]*)$/, ' et $1');
   return (
     <section>
       <h3>Châsses</h3>
       <div className="segments" role="radiogroup" aria-label="Nombre de Châsses">
-        {Array.from({ length: base.chassesMax + 1 }, (_, n) => (
-          <button key={n} role="radio" aria-checked={nb === n} onClick={() => changer({ chasses: n || undefined, runes: (d.runes || []).slice(0, n) })}>{n}</button>
+        {Array.from({ length: max + 1 }, (_, n) => (
+          <button key={n} role="radio" aria-checked={nb === n} onClick={() => { changer(changerChasses(d, n)); if (cote?.startsWith('rune:')) setCote(null); }}>{n}</button>
         ))}
       </div>
-      {Array.from({ length: nb }, (_, i) => (
-        <select
-          key={i}
-          className="input chasse"
-          value={d.runes?.[i] || ''}
-          aria-label={`Châsse ${i + 1}`}
-          onChange={(e) => {
-            const runes = [...(d.runes || [])];
-            runes[i] = e.target.value;
-            changer({ runes: runes.filter(Boolean), statsRunes: undefined, lignesRunes: undefined });
-          }}
-        >
-          <option value="">Châsse {i + 1} : vide</option>
-          {possibles.map((a) => <option key={a.id} value={a.id}>{dans(a.nom, lang)} : {dans(effetAugmentation(o, a, base)?.texte, lang)?.join(', ')}</option>)}
-        </select>
-      ))}
-      {d.statsRunes && !d.runes?.length && <p className="muted">Le texte copié ne donne que l'effet total de ces runes : il est gardé tel quel.</p>}
+      {total && (
+        <div className="affixe chasses-total">
+          <div className="affixe-texte">{effets.map((t, i) => <div key={i}>{t}</div>)}</div>
+          <p className="muted">
+            Le texte copié donne l'effet total, pas le nom des runes. {possibles.length ? 'Lesquelles avez-vous ?' : 'Choisir une rune ci-dessous remplace cet effet.'}
+          </p>
+          {possibles.map((ids) => <button key={ids.join()} className="btn small" onClick={() => changer((s) => ({ ...s, runes: ids, statsRunes: undefined, lignesRunes: undefined }))}>{nommer(ids)}</button>)}
+        </div>
+      )}
+      <div className="soutiens chasses">
+        {Array.from({ length: nb }, (_, i) => {
+          const aug = o.augmentations.get(runes[i]);
+          const cle = `rune:${i}`;
+          if (!aug) {
+            // on remplit les Châsses dans l'ordre : un seul bouton pour la première vide
+            if (i > runes.length) return <div key={i} className="soutien chasse-vide muted">Châsse vide</div>;
+            return (
+              <button key={i} className={`soutien libre ${cote === cle ? 'on' : ''}`} aria-expanded={cote === cle} onClick={() => setCote(cote === cle ? null : cle)}>
+                <Icone nom="plus" taille={20} />
+                <span>{regles.seulement === 'SoulCore' ? "Enchâsser un Noyau d'âme" : 'Enchâsser une rune'}</span>
+              </button>
+            );
+          }
+          return (
+            <div key={i} className={`soutien chasse ${cote === cle ? 'on' : ''}`}>
+              {aug.icone && <img src={img(aug.icone)} alt="" />}
+              <div className="soutien-texte">
+                <div className="chasse-nom">{dans(aug.nom, lang)}</div>
+                <div className="affixe-texte">{dans(effetRune(o, aug, regles)?.texte, lang)?.join(', ')}</div>
+              </div>
+              <button className="btn ghost small" aria-expanded={cote === cle} onClick={() => setCote(cote === cle ? null : cle)}>Changer</button>
+              <button className="btn ghost carre" aria-label={`Retirer ${dans(aug.nom, lang)}`} title="Retirer" onClick={() => { changer(poserRune(d, i, null)); if (cote?.startsWith('rune:')) setCote(null); }}><Icone nom="croix" taille={16} /></button>
+            </div>
+          );
+        })}
+      </div>
     </section>
   );
 }

@@ -67,6 +67,31 @@ export function EffetPassif({ node, build, graph, mode }) {
   );
 }
 
+/** Ce que les réglages d'un objet ont changé, depuis son état de départ. */
+export function EcartsDepuis({ build, slot, depart, children }) {
+  const calcul = useCalcul();
+  const liste = useMemo(() => {
+    const ensemble = ensembleDe(slot);
+    try {
+      const avant = calcul?.stats({ ...build, items: { ...build.items, [slot]: creerObjet(calcul.raw.objets, depart) } }, ensemble);
+      const apres = avant && calcul.stats(build, ensemble);
+      return apres ? ecarts(avant, apres) : [];
+    } catch {
+      return [];
+    }
+  }, [calcul, build, slot, depart]);
+  const vus = liste.filter((e) => e.principale);
+  const montres = vus.length ? vus : liste;
+  return (
+    <div className="objet-changement">
+      <span className="muted">Depuis l'objet de départ :</span>
+      {montres.slice(0, 8).map((e) => <span key={e.id}><Ecart e={e} /></span>)}
+      {!montres.length && <span className="muted">aucune valeur de la page Personnage ne change.</span>}
+      {children}
+    </div>
+  );
+}
+
 /**
  * Effet d'un objet sur le personnage. item : objet prêt ; spec : description pour creerObjet ; sans l'un ni l'autre,
  * ce qu'apporte l'objet déjà équipé dans cet emplacement.

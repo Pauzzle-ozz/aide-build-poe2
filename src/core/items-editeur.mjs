@@ -3,7 +3,8 @@
 // implicites, mods: [{ id, valeurs }], runes… }, celle que creerObjet accepte. Rien n'est modifié sur place : chaque
 // fonction rend une nouvelle description.
 // Sans module Node : utilisé par le navigateur, et prêt pour les outils MCP.
-import { affixesAjoutables, augmentationsPossibles, emplacementsBase, limitesAffixes, paliersBase, placesAffixes, qualiteMaxObjet, typeDefense, valeursMax } from './items-model.mjs';
+import { affixesPossibles } from './items-logic.mjs';
+import { affixesAjoutables, augmentationsPossibles, chassesUnique, effetRune, emplacementsBase, ligneVisible, limitesAffixes, memeLimite, paliersBase, placesAffixes, qualiteMaxObjet, reglesChasses, typeDefense, valeursMax, variantesDe } from './items-model.mjs';
 
 const RARETE_BASE = { NORMAL: 'normal', MAGIC: 'magic', RARE: 'rare' };
 export const RARETES_FABRICABLES = Object.keys(RARETE_BASE);
@@ -59,7 +60,8 @@ export function changerRarete(o, spec, rarity) {
 function affixeSurBase(o, base, ligne) {
   const mod = o.mods.get(ligne.id);
   if (!mod) return null;
-  if (mod.domaine !== base.domaine || !['prefixe', 'suffixe'].includes(mod.genre)) return ligne; // Profané, corruption…
+  if (mod.genre === 'corruption') return corruptionsPossibles(o, base).includes(mod) ? ligne : null;
+  if (mod.domaine !== base.domaine || !['prefixe', 'suffixe'].includes(mod.genre)) return ligne; // Profané…
   const pal = paliersBase(o, base);
   if (pal.has(mod.id)) return ligne;
   const famille = famillesAffixes(o, base).get(`${mod.genre}|${mod.groupe}`);
@@ -84,9 +86,10 @@ export function changerBase(o, spec, base) {
   const place = tenirDansLesLimites(o, { ...suite, mods: spec.mods.map((l) => gardes.get(l.id)).filter(Boolean) });
   const restent = new Set(place.mods.map((l) => l.id));
   place.qualite = Math.min(spec.qualite || 0, qualiteMaxObjet(o, place)) || undefined;
-  place.chasses = Math.min(spec.chasses || 0, base.chassesMax || 0) || undefined;
-  const possibles = new Set(augmentationsPossibles(o, base, { corrompu: !!spec.corrompu }).map((a) => a.id));
-  place.runes = (spec.runes || []).filter((id) => possibles.has(id)).slice(0, base.chassesMax || 0);
+  const max = chassesMaxObjet(o, { ...place, chasses: 0, runes: [] });
+  place.chasses = Math.min(spec.chasses || 0, max) || undefined;
+  const possibles = new Set(augmentationsPossibles(o, base, { corrompu: !!spec.corrompu, regles: reglesChasses(o, place) }).map((a) => a.id));
+  place.runes = (spec.runes || []).filter((id) => possibles.has(id)).slice(0, max);
   // l'effet total de runes inconnues ne vaut que pour la base du texte copié
   delete place.statsRunes;
   delete place.lignesRunes;
@@ -128,7 +131,7 @@ export function choixAffixes(o, spec, genre, { utiles = [] } = {}) {
   const base = o.bases.get(spec.baseId);
   const pal = paliersBase(o, base);
   const meilleurs = new Map();
-  for (const m of affixesAjoutables(o, spec, { genre, niveau: spec.niveauObjet })) {
+  for (const m of genre === 'corruption' ? corruptionsPossibles(o, base) : affixesAjoutables(o, spec, { genre, niveau: spec.niveauObjet })) {
     const vu = meilleurs.get(m.groupe);
     if (!vu || m.niveau > vu.niveau) meilleurs.set(m.groupe, m);
   }
@@ -168,6 +171,121 @@ export function niveauManquant(o, spec) {
 export function affixesEnTrop(o, spec) {
   const p = placesAffixes(o, spec);
   return { prefixes: Math.max(0, p.prefixes - p.maxPrefixes), suffixes: Math.max(0, p.suffixes - p.maxSuffixes) };
+}
+
+// ---------------------------------------------------------------------------------------------- Corruption
+
+const estCorruption = (o, l) => o.mods.get(l.id)?.genre === 'corruption';
+
+/** Effets que la corruption peut ajouter à un objet de cette base. */
+export const corruptionsPossibles = (o, base) => affixesPossibles(base, o.modsListe, { genres: ['corruption'] });
+
+/** Pose l'effet de corruption (un seul : il remplace le précédent) ; l'objet devient Corrompu. */
+export function poserCorruption(o, spec, mod) {
+  return { ...changerCorrompu(o, spec, true), mods: [...(spec.mods || []).filter((l) => !estCorruption(o, l)), { id: mod.id, valeurs: valeursMax(mod) }] };
+}
+
+/** Corrompu ou non : sans la corruption, son effet s'en va ; avec elle, les Augmentations interdites s'en vont. */
+export function changerCorrompu(o, spec, oui) {
+  if (!oui) return { ...spec, corrompu: undefined, mods: (spec.mods || []).filter((l) => !estCorruption(o, l)) };
+  return { ...spec, corrompu: true, runes: (spec.runes || []).filter((id) => !o.augmentations.get(id)?.interdite?.corrompu) };
+}
+
+// ---------------------------------------------------------------------------------------------- Valeurs d'un unique
+
+/**
+ * Lignes d'un unique dont la valeur change d'un exemplaire à l'autre, dans l'ordre de l'objet.
+ * @returns [{ id, stats, texte, implicite, valeurs (null : pas encore réglées) }]
+ */
+export function lignesReglables(o, spec) {
+  const u = o.uniques.get(spec.uniqueId);
+  if (!u) return [];
+  const choisies = new Map([...(spec.implicites || []), ...(spec.mods || [])].filter((l) => l.valeurs).map((l) => [l.id, l.valeurs]));
+  const versions = variantesDe(u, spec.variante);
+  const vues = new Set();
+  const out = [];
+  for (const [liste, implicite] of [[u.implicites, true], [u.mods, false]]) {
+    for (const l of liste || []) {
+      if (!l.mod || l.aptitude || vues.has(l.mod) || !l.stats?.some(([, a, b]) => a !== b)) continue;
+      if (!ligneVisible(l, versions)) continue;
+      vues.add(l.mod);
+      out.push({ id: l.mod, stats: l.stats, texte: l.texte, implicite, maison: l.maison, valeurs: choisies.get(l.mod) || null });
+    }
+  }
+  return out;
+}
+
+/** Règle les valeurs d'une ligne d'unique (null : on ne les connaît plus). */
+export function reglerLigne(spec, ligne, valeurs) {
+  const autres = (l) => (l || []).filter((x) => x.id !== ligne.id);
+  const cle = ligne.implicite ? 'implicites' : 'mods';
+  const suite = { ...spec, implicites: autres(spec.implicites), mods: autres(spec.mods) };
+  if (valeurs) suite[cle] = [...suite[cle], { id: ligne.id, valeurs }];
+  return suite;
+}
+
+// ---------------------------------------------------------------------------------------------- Augmentations (runes…)
+
+/** Nombre de Châsses qu'un objet peut avoir : celles de sa base, ou celles que l'unique apporte. */
+export function chassesMaxObjet(o, spec) {
+  const base = o.bases.get(spec.baseId);
+  const regles = reglesChasses(o, spec);
+  // un bijou qui reçoit des Augmentations « comme un casque » a une Châsse ; un objet copié garde toutes les siennes
+  const bijou = regles.bijou && regles.classe !== base?.classe ? 1 : 0;
+  return Math.max(base?.chassesMax || 0, bijou, chassesUnique(o.uniques.get(spec.uniqueId)), spec.chasses || 0, spec.runes?.length || 0);
+}
+
+/** Nombre de Châsses de l'objet tel qu'il est réglé. */
+export const chassesObjet = (o, spec) => Math.max(spec.chasses ?? chassesUnique(o.uniques.get(spec.uniqueId)), spec.runes?.length || 0);
+
+/** Change le nombre de Châsses : les Augmentations qui n'ont plus de place s'en vont. */
+export const changerChasses = (spec, n) => ({ ...spec, chasses: n, runes: (spec.runes || []).slice(0, n) });
+
+/** Met une Augmentation dans une Châsse (à la suite si elle est vide), ou la retire (id null). */
+export function poserRune(spec, place, id) {
+  const runes = [...(spec.runes || [])];
+  if (!id) runes.splice(place, 1);
+  else runes[Math.min(place, runes.length)] = id;
+  // l'effet total d'un texte copié laisse la place aux runes nommées
+  // un unique garde ses propres Châsses tant qu'on ne les a pas réglées
+  const chasses = spec.uniqueId && spec.chasses == null ? undefined : Math.max(spec.chasses || 0, spec.runes?.length || 0, runes.length) || undefined;
+  return { ...spec, runes, chasses, statsRunes: undefined, lignesRunes: undefined };
+}
+
+const ORDRE_AUG = ['Rune', 'SoulCore', 'Idol', 'AbyssalEye', 'CongealedMist'];
+
+/**
+ * Augmentations à proposer pour une Châsse. Une rune existe en plusieurs forces (mineure, majeure, parfaite) : on
+ * garde la plus forte que le personnage peut porter, sauf si on demande toutes les versions.
+ * @param options niveau (du personnage), place (Châsse à remplir), stats (moteur, pour ce qui est utile), toutes
+ * @returns [{ type, utiles, liste: [{ aug, effet, tropHaut }] }] ; le groupe « utiles » (type null) vient d'abord
+ */
+export function choixAugmentations(o, spec, { niveau = NIVEAU_OBJET_MAX, place = 0, stats = null, toutes = false } = {}) {
+  const base = o.bases.get(spec.baseId);
+  const regles = reglesChasses(o, spec);
+  const autres = (spec.runes || []).filter((_, i) => i !== place).map((id) => o.augmentations.get(id)).filter(Boolean);
+  const possibles = augmentationsPossibles(o, base, { unique: !!spec.uniqueId, corrompu: !!spec.corrompu, regles }).filter((a) => !a.limite || autres.filter((b) => memeLimite(a, b)).length < a.limite.nombre);
+  const ids = new Map(possibles.map((a) => [a.id, a]));
+  const gardees = possibles.filter((a) => {
+    if (toutes) return true;
+    if (a.niveau > niveau) return false;
+    return !(ids.has(a.superieure) && ids.get(a.superieure).niveau <= niveau);
+  });
+  const manque = resistancesManquantes(stats);
+  const utile = (e) => e.stats.some(([id, v]) => {
+    if (v <= 0) return false;
+    if (id === 'base_maximum_life') return !!stats && !stats.ChaosInoculation;
+    const m = /^base_(fire|cold|lightning|chaos)_damage_resistance_%$/.exec(id);
+    return m ? !!manque[`${m[1][0].toUpperCase()}${m[1].slice(1)}Resistance`] : id === 'base_resist_all_elements_%' && Object.keys(manque).some((k) => k !== 'ChaosResistance');
+  });
+  const groupes = new Map([[null, []], ...ORDRE_AUG.map((t) => [t, []])]);
+  for (const aug of gardees) {
+    const effet = effetRune(o, aug, regles);
+    const cle = utile(effet) ? null : aug.type;
+    if (!groupes.has(cle)) groupes.set(cle, []);
+    groupes.get(cle).push({ aug, effet, tropHaut: aug.niveau > niveau });
+  }
+  return [...groupes.entries()].filter(([, liste]) => liste.length).map(([type, liste]) => ({ type, liste }));
 }
 
 // ---------------------------------------------------------------------------------------------- Personnage

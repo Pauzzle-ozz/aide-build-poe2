@@ -78,7 +78,7 @@ range en miniature dans le menu.
 |---|---|
 | `M` | Mes builds, l'accueil : reprendre le build ouvert, en ouvrir un autre, en créer un en trois choix (classe, ascendance, niveau), importer, sauvegarder |
 | `P` / `Échap` | Arbre passif : glisser pour se déplacer, molette pour zoomer, survol = aperçu du chemin et du coût, clic = allouer / retirer, clic droit sur un nœud d'attribut = Force / Dextérité / Intelligence, barre de recherche (anneaux jaunes comme en jeu) |
-| `I` | Équipement, disposé comme l'inventaire du jeu : une case vide propose quoi y mettre ; éditeur d'objets avec seulement les affixes et les Paliers possibles ; objet copié dans le jeu (Ctrl+C) à coller avec Ctrl+V |
+| `I` | Équipement, disposé comme l'inventaire du jeu : une case vide propose quoi y mettre ; éditeur d'objets avec seulement les affixes, les Paliers, les runes et les effets de corruption possibles ; objet copié dans le jeu (Ctrl+C) à coller avec Ctrl+V |
 | `G` | Gemmes : les aptitudes du build, celle qu'on a choisie avec ses soutiens (5 au plus), et les soutiens possibles côte à côte. Aptitudes filtrées par classe (familles officielles du jeu), soutiens selon leur compatibilité réelle |
 | `C` | Personnage : attributs, Vie, Mana, Esprit, Bouclier d'énergie, Armure, Évasion, Blocage et Résistances, calculés en direct ; un clic sur une valeur montre d'où elle vient (niveau, passifs, objets). Les Résistances tiennent compte de la zone choisie |
 | `N` | Notes du build (Markdown), modifiées sur place ; le texte est gardé dans le brouillon dès qu'on quitte la page |

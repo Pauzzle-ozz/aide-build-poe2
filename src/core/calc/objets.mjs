@@ -3,7 +3,7 @@
 // structure (1.0), ce sont les stats du jeu qui le disent (identifiants « local_… ») ; pour un ancien objet en lignes de
 // texte, on suit la règle de Path of Building (Classes/Item.lua : effet sans condition, du type que porte l'objet).
 import { decrireStatsObjet, statsDuMod } from '../items-logic.mjs';
-import { effetAugmentation } from '../items-model.mjs';
+import { ligneVisible, modsAjoutes, reglesChasses, statsRunes, valeursMax, variantesDe } from '../items-model.mjs';
 import { norm } from '../text.mjs';
 import { KeywordFlag, ModFlag } from './drapeaux.mjs';
 import { arrondir, creerMod, mettreAEchelle } from './mods.mjs';
@@ -45,7 +45,7 @@ export function lignesObjet(o, item) {
       if (texte?.length) out.push({ lignes: texte.map(auMaximum), locales: texte.map(() => false), origine });
       return;
     }
-    const vals = valeurs || mod.stats.map(([, min, max]) => Math.max(min, max));
+    const vals = valeurs || valeursMax(mod);
     const l = decrire(statsDuMod(mod, vals));
     // ligne à valeurs fixes : le texte des données remplace certains nombres par un nom (passif, aptitude…)
     const fixe = !valeurs && mod.stats.every(([, min, max]) => min === max) && texte?.length === l.length;
@@ -53,20 +53,22 @@ export function lignesObjet(o, item) {
   };
   const u = item.uniqueId ? o.uniques.get(item.uniqueId) : null;
   if (u) {
+    const versions = variantesDe(u, item.variante);
     const choisies = new Map([...(item.mods || []), ...(item.implicites || [])].filter((l) => l.valeurs).map((l) => [l.id, l.valeurs]));
     for (const [liste, origine] of [[u.implicites, 'implicite'], [u.mods, 'affixe']]) {
       for (const l of liste || []) {
-        if (l.variantes && item.variante && !l.variantes.includes(item.variante)) continue;
+        if (!ligneVisible(l, versions)) continue;
         ajouter(l.aptitude ? { stats: [] } : l, l.mod ? choisies.get(l.mod) : null, origine, l.texte?.en);
       }
     }
+    for (const l of modsAjoutes(o, u, item)) ajouter(o.mods.get(l.id), l.valeurs, 'affixe', o.mods.get(l.id).texte?.en);
   } else {
     for (const l of item.implicites || []) if (o.mods.has(l.id)) ajouter(o.mods.get(l.id), l.valeurs, 'implicite', o.mods.get(l.id).texte?.en);
     for (const l of item.mods || []) if (o.mods.has(l.id)) ajouter(o.mods.get(l.id), l.valeurs, 'affixe', o.mods.get(l.id).texte?.en);
   }
   // runes : effets additionnés par stat, comme sur l'objet en jeu
-  const stats = {};
-  for (const id of item.runes || []) for (const [s, min] of (o.augmentations.has(id) && base && effetAugmentation(o, o.augmentations.get(id), base)?.stats) || []) stats[s] = (stats[s] || 0) + min;
+  const runes = base ? (item.runes || []).map((id) => o.augmentations.get(id)).filter(Boolean) : [];
+  const stats = statsRunes(o, runes, reglesChasses(o, item));
   if (!item.runes?.length && item.statsRunes) Object.assign(stats, item.statsRunes);
   if (Object.keys(stats).length) ajouter({ stats: Object.entries(stats).map(([id, v]) => [id, v, v]) }, null, 'rune');
   else if (item.lignesRunes?.en?.length) out.push({ lignes: item.lignesRunes.en, locales: null, origine: 'rune' });
@@ -124,8 +126,8 @@ export function lireObjetCalcul(data, table, item, slot, niveau) {
   const inconnues = [];
   const toutes = [];
   const groupes = lignesObjet(o, item).map((g) => ({ ...g, ...traduireLignes(table, g.lignes, source, g.locales) }));
-  // « x % d'Augmentation de l'effet des Runes enchâssées » (certains uniques)
-  const effetRunes = groupes.flatMap((g) => g.mods).reduce((s, m) => s + (m.n === 'SocketedRuneEffect' && m.t === 'INC' ? m.v : 0), 0);
+  // « x % d'Augmentation de l'effet des Runes enchâssées » : déjà dans les stats des runes d'un objet 1.0
+  const effetRunes = item.v === 2 ? 0 : groupes.flatMap((g) => g.mods).reduce((s, m) => s + (m.n === 'SocketedRuneEffect' && m.t === 'INC' ? m.v : 0), 0);
   for (const r of groupes) {
     toutes.push(...r.lignes);
     mods.push(...(effetRunes && r.origine === 'rune' ? r.mods.map((m) => mettreAEchelle(m, 1 + effetRunes / 100)) : r.mods));

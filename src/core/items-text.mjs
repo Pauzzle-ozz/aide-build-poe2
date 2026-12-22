@@ -117,12 +117,12 @@ export function itemToPobText(item) {
     L.push(item.baseEn || item.base || '');
     if (item.niveauObjet) L.push(`Item Level: ${item.niveauObjet}`);
     if (item.qualite) L.push(`Quality: ${item.qualite}`);
-    const chasses = Math.max(item.chasses || 0, item.runes?.length || 0);
+    const chasses = Math.max(item.pob?.chasses ?? item.chasses ?? 0, item.runes?.length || 0);
     if (chasses) L.push(`Sockets: ${Array(chasses).fill('S').join(' ')}`);
     for (const r of item.runesEn || []) L.push(`Rune: ${r}`);
     L.push(`Implicits: ${(item.implicits || []).length}`);
     L.push(...(item.implicits || []));
-    L.push(...(item.socketed || []).map((l) => `{rune}${l}`));
+    L.push(...(item.pob?.socketed || item.socketed || []).map((l) => `{rune}${l}`));
     L.push(...(item.explicits || []));
     if (item.corrompu) L.push('Corrupted');
     return L.join('\n');

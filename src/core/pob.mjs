@@ -148,7 +148,7 @@ export function pobXmlToBuild(xml, data, { name } = {}) {
       horsOutil.push(slot.name);
       continue;
     }
-    const lu = lireObjet(asText(raw), data, { variant: raw.variant });
+    const lu = lireObjet(asText(raw), data, { variant: raw.variant, variantAlt: raw.variantAlt, variantAlt2: raw.variantAlt2, variantAlt3: raw.variantAlt3 });
     b.items[slot.name] = lu.objet;
     if (lu.inconnues?.length) warnings.push(`${SLOT_LABEL[slot.name]} : ${lu.inconnues.length} ligne(s) non reconnue(s), gardée(s) telle(s) quelle(s) (${lu.inconnues.slice(0, 2).join(' ; ')}${lu.inconnues.length > 2 ? '…' : ''}).`);
   }
@@ -172,7 +172,7 @@ export function itemFromText(text, data, opts = {}) {
 function lireObjet(text, data, opts = {}) {
   if (data.objets) {
     try {
-      const r = lireTexteObjet(data.objets, text, { variante: opts.variant ? Number(opts.variant) : null });
+      const r = lireTexteObjet(data.objets, text, { variante: opts.variant ? [opts.variant, opts.variantAlt, opts.variantAlt2, opts.variantAlt3].filter(Boolean) : null });
       return { objet: r.objet, inconnues: r.inconnues || [] };
     } catch {
       // base inconnue (objet d'une ancienne version…) : lecture en lignes de texte ci-dessous

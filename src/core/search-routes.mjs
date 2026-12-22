@@ -4,7 +4,7 @@
 import { norm, matchScore } from './text.mjs';
 import { resolveNode, resolveGem, resolveClass, resolveSlot } from './ops.mjs';
 import { canSupport } from './gems-logic.mjs';
-import { trouverBase, paliersBase, augmentationsPossibles, effetAugmentation, emplacementDeBase } from './items-model.mjs';
+import { trouverBase, paliersBase, augmentationsPossibles, effetRune, emplacementDeBase, reglesChasses } from './items-model.mjs';
 import { affixesPossibles, nomAccorde, DOMAINES } from './items-logic.mjs';
 
 /**
@@ -17,8 +17,9 @@ function searchItemParts(data, { kind, q, base: ref, genre, niveau, limit }) {
   const base = trouverBase(o, ref);
   if (!base) throw new Error(`Indiquez la base de l'objet (nom FR ou EN) : « ${ref || ''} » est inconnue.`);
   if (kind === 'rune') {
-    return augmentationsPossibles(o, base)
-      .map((a) => [a, effetAugmentation(o, a, base)])
+    const regles = reglesChasses(o, { baseId: base.id, implicites: (base.implicites || []).map((id) => ({ id })) });
+    return augmentationsPossibles(o, base, { regles })
+      .map((a) => [a, effetRune(o, a, regles)])
       .map(([a, e]) => [q ? matchScore(q, a.nom.fr, a.nom.en, ...(e.texte.fr || []), ...(e.texte.en || [])) : 1, a, e])
       .filter(([s]) => s > 0)
       .sort((x, y) => y[0] - x[0] || (x[1].niveau || 0) - (y[1].niveau || 0))

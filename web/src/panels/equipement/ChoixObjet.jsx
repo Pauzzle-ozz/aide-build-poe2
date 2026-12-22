@@ -59,7 +59,7 @@ function Carte({ hc, data, build, slot, specDeBase }) {
   const it = hc.card.payload;
   const base = data.objets.bases.get(it.id);
   const spec = base ? specDeBase(base) : { uniqueId: it.id };
-  const note = base ? null : it.variantes?.length > 1 ? 'Calculé avec sa première version.' : null;
+  const note = base ? null : it.variantes?.length > 1 ? (it.plusieursVersions ? 'Calculé avec une partie de ses versions : vous les choisirez ensuite.' : 'Calculé avec sa première version.') : null;
   return <ItemTooltip key={hc.card.key} item={it} x={hc.card.x} y={hc.card.y} card={hc.cardProps} effet={<EffetObjet build={build} slot={slot} spec={spec} note={note} />} />;
 }
 
@@ -153,7 +153,7 @@ export default function ChoixObjet({ data, build, slot, equiper, annuler, retour
   const prise = deuxMains(o, build, slot);
 
   const prendreBase = (b) => equiper({ item: nouvelObjet(o.bases.get(b.id), { niveau }) }, { fabrique: true });
-  const prendreUnique = (u) => (u.variantes?.length > 1 ? setVersions(u) : equiper({ unique: u.id }));
+  const prendreUnique = (u) => (u.variantes?.length > 1 && !u.plusieursVersions ? setVersions(u) : equiper({ unique: u.id }));
   const ligne = { hc, mobile };
   const n = norm(q);
   const cherche = !!(n || classe);

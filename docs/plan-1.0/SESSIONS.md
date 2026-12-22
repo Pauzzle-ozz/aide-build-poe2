@@ -1,6 +1,6 @@
 # Sessions de travail — passage à la 1.0
 
-> ▶ **Prochaine session : S16 — Éditeur d'objets, partie 2** (Acte 3, A3)
+> ▶ **Prochaine session : S16 (suite) — Joyaux** (Acte 3, A3)
 >
 > ⚠ Le travail continue sur la branche **`passage-1.0`**, et ce fichier n'est à jour que là : `main` (= le site en
 > ligne, en 1.0 depuis le 22/12/2026) n'avance qu'aux mises en ligne, avec l'accord de l'utilisateur. Toujours changer
@@ -713,10 +713,29 @@ vérifiée contre PoB sur des builds de référence.
 - **Pour S16** : curseurs des valeurs d'un unique (seules sa version et sa qualité se règlent), runes en vraie liste avec
   leurs effets, modificateurs de corruption, joyaux.
 
-### S16 — Éditeur d'objets, partie 2 (A3)
+### S16 — ✅ Éditeur d'objets, partie 2 (A3)
 - **À faire** : implicites, runes et autres objets à enchâsser, corruption ; un objet collé depuis le jeu devient
   modifiable ; écarts de statistiques avant / après.
 - **Ce que tu vérifies** : coller un objet du jeu, changer une rune, voir l'effet.
+- **Fait le 22/12/2026** (sauf les joyaux, voir la suite). 9 tests.
+  - **Châsses** : nombre, liste des Augmentations possibles avec leur effet sur cet objet et ce que le personnage y
+    gagnerait (`ChoixRune.jsx`), la plus forte version que le personnage peut porter d'abord.
+  - **Règles écrites sur l'objet** (`reglesChasses` dans `items-model.mjs`, seule source pour la carte, le calcul et la
+    liste) : types acceptés, « comme s'il s'agissait d'un casque », effet des objets enchâssés augmenté. Path of Building
+    reçoit l'effet de départ (`item.pob`), car il applique l'Augmentation lui-même.
+  - **Texte copié** : il ne nomme pas les runes. Une seule combinaison possible : elles sont retrouvées ; sinon l'éditeur
+    propose les combinaisons. Les versions d'un unique copié se retrouvent d'après ses lignes.
+  - **Uniques** : un curseur par valeur qui varie ; plusieurs variantes à la fois (`variante` est alors une liste : Morior
+    Invictus 3, Splendeur d'Atziri 2, Sang de mage 4). « N'a pas de prérequis d'Attributs » est suivi.
+  - **Corruption** : case « Corrompu » puis un seul effet, parmi ceux possibles sur la base.
+  - « Depuis l'objet de départ » : ce que les réglages ont changé, et un bouton pour y revenir.
+  - Limite : les bijoux à Châsse (Amulette coronale…) en ont une seule d'après le wiki ; les fichiers du jeu ne le disent pas.
+
+### S16 (suite) — Joyaux (A3)
+- **À faire** : joyaux des châsses de l'arbre (Rubis, Émeraude, Saphir, joyaux à rayon, uniques) avec le même éditeur ;
+  leur place dans le build, leur effet dans le calcul (rayon compris), l'import et l'export Path of Building
+  (`<Sockets>`, aujourd'hui signalé et ignoré). Puis les Châsses de joyau de certains uniques (« J » dans `chasses`).
+- **Ce que tu vérifies** : mettre un joyau dans l'arbre et voir la Vie ou les Résistances changer.
 
 ### S17 — Ensembles d'armes (A4)
 - **À faire** : Ensembles d'armes I / II (et III pour le Maître d'armes), leurs points de passif, statistiques

@@ -122,7 +122,8 @@ export function creerObjet(o, spec) {
   const item = { v: VERSION_OBJET, rarity, baseId: base.id };
   if (u) {
     item.uniqueId = u.id;
-    if (u.variantes?.length > 1) item.variante = Math.min(Math.max(1, Number(spec.variante) || 1), u.variantes.length);
+    const versions = variantesDe(u, spec.variante);
+    if (versions) item.variante = nbVariantes(u) === 1 ? versions[0] : versions.slice(0, nbVariantes(u));
   }
   if (spec.nom && rarity === 'RARE') item.nom = String(spec.nom).slice(0, 80);
   for (const k of ['niveauObjet', 'qualite', 'chasses']) if (spec[k] != null && spec[k] !== '') item[k] = Math.max(0, Math.round(Number(spec[k]) || 0));
@@ -180,6 +181,10 @@ export function finaliserObjet(o, item) {
     runesEn: en.runesConnues.map((r) => r.nom),
     itemClass: fr.classeId,
   });
+  // Path of Building veut l'effet des runes sans son Augmentation, et le nombre de Châsses d'un unique
+  const brutes = item.runes?.length ? lignesRunes(o, item.runes.map((id) => o.augmentations.get(id)), reglesChasses(o, item), 'en', { brut: true }) : en.runes;
+  delete item.pob;
+  if (fr.chasses !== (item.chasses || 0) || brutes.join() !== en.runes.join()) item.pob = { chasses: fr.chasses, socketed: brutes };
   if (fr.inconnues.length) item.explicitsFr.push(...fr.inconnues);
   if (item.corrompu) item.corrupted = true;
   return item;
@@ -202,7 +207,41 @@ function lignesUnique(o, ligne, valeurs, lang) {
   return lignesMod(o, { stats: ligne.stats }, valeurs, lang);
 }
 
-const visible = (ligne, variante) => !ligne.variantes || !variante || ligne.variantes.includes(variante);
+/** Mods d'un unique qui ne sont pas à lui (effet de corruption) : [{ id, valeurs }]. */
+export function modsAjoutes(o, u, item) {
+  const siens = new Set([...(u.implicites || []), ...(u.mods || [])].map((l) => l.mod));
+  return (item.mods || []).filter((l) => !siens.has(l.id) && o.mods.has(l.id));
+}
+
+/** Version toujours présente d'un unique qui en a plusieurs à la fois (« Actuelle », sur Morior Invictus). */
+const versionFixe = (u) => (u?.variantesSimultanees > 1 ? u.variantes.findIndex((x) => x.en === 'Current') + 1 : 0);
+
+/** Nombre de versions à choisir sur un unique : 0 (une seule existe), 1, ou plusieurs à la fois (Morior Invictus, Sang de mage…). */
+export const nbVariantes = (u) => (u?.variantes?.length > 1 ? (u.variantesSimultanees || 1) - (versionFixe(u) ? 1 : 0) : 0);
+
+/**
+ * Versions d'un unique qui s'appliquent (numérotées à partir de 1) : celles choisies d'abord, complétées par des valeurs
+ * par défaut réparties dans la liste, puis la version toujours présente. null : l'unique n'a qu'une version.
+ */
+export function variantesDe(u, choix) {
+  const nb = nbVariantes(u);
+  if (!nb) return null;
+  const fixe = versionFixe(u);
+  const libres = u.variantes.map((_, i) => i + 1).filter((i) => i !== fixe);
+  const voulues = [choix ?? []].flat().map(Number).filter((x) => libres.includes(x));
+  const out = [...new Set(voulues)].slice(0, nb);
+  for (let i = out.length; i < nb; i++) out.push([libres[Math.floor((i * libres.length) / nb)], ...libres].find((x) => !out.includes(x)));
+  return fixe ? [...out, fixe] : out;
+}
+
+/** Une ligne d'unique existe-t-elle dans ces versions (variantesDe) ? */
+export const ligneVisible = (ligne, versions) => !ligne.variantes || !versions || ligne.variantes.some((v) => versions.includes(v));
+
+/**
+ * Châsses d'Augmentation qu'un unique a toujours : « S S S » (« J » : Châsse de joyau, pas encore gérée), ou la ligne
+ * « Possède 4 Châsses d'Augmentation ».
+ */
+export const chassesUnique = (u) => (u?.chasses?.match(/S/g) || []).length || Math.max(0, ...(u?.mods || []).map((l) => Number(/^Has (\d+) Augment Sockets$/.exec(l.texte?.en?.[0] || '')?.[1]) || 0));
 
 /**
  * Infobulle d'un objet 1.0, dans une langue : en-tête, propriétés (valeurs locales calculées), prérequis,
@@ -221,16 +260,22 @@ export function decrireObjet(o, item, lang = 'fr') {
   const implicites = [];
   const affixes = [];
   const modsCalcul = []; // [mod, valeurs] pour les propriétés locales et le niveau requis
+  const versions = variantesDe(u, item.variante);
   if (u) {
     const valeursDe = new Map((item.mods || []).concat(item.implicites || []).filter((l) => l.valeurs).map((l) => [l.id, l.valeurs]));
     for (const [liste, sortie] of [[u.implicites, implicites], [u.mods, affixes]]) {
       for (const l of liste || []) {
-        if (!visible(l, item.variante)) continue;
+        if (!ligneVisible(l, versions)) continue;
         const vals = l.mod ? valeursDe.get(l.mod) : null;
         const lignes = lignesUnique(o, l, vals, lang);
         if (lignes.length) sortie.push({ lignes, mod: l.mod || null, fracture: !!l.fracture, profane: !!l.profane, unique: sortie === affixes, maison: l.maison ? ['effets'] : null });
         if (l.stats?.length) modsCalcul.push([{ stats: l.stats, niveau: l.niveau }, vals]);
       }
+    }
+    for (const l of modsAjoutes(o, u, item)) {
+      const mod = o.mods.get(l.id);
+      affixes.push({ lignes: lignesMod(o, mod, l.valeurs, lang), mod: mod.id, genre: mod.genre, etiquettes: (mod.etiquettes || []).map((e) => pick(o.etiquettes[e], lang) || e), maison: mod.maison || null, frManquant: !!mod.frManquant });
+      modsCalcul.push([mod, l.valeurs]);
     }
   } else {
     for (const l of item.implicites || []) {
@@ -271,15 +316,18 @@ export function decrireObjet(o, item, lang = 'fr') {
   const runes = [];
   let runesMaison = false;
   const augmentations = [];
+  const regles = reglesChasses(o, item);
   for (const id of item.runes || []) {
     const a = o.augmentations.get(id);
     if (!a) continue;
     augmentations.push(a);
-    const effet = effetAugmentation(o, a, base);
-    if (effet) modsCalcul.push([{ stats: effet.stats }, null, true]);
+    const effet = effetRune(o, a, regles);
     if (a.maison?.includes('nom') || effet?.maison?.includes('effets')) runesMaison = true;
   }
-  if (augmentations.length) runes.push(...lignesRunes(o, augmentations, base, lang));
+  if (augmentations.length) {
+    runes.push(...lignesRunes(o, augmentations, regles, lang));
+    modsCalcul.push([{ stats: Object.entries(statsRunes(o, augmentations, regles)).map(([id, v]) => [id, v, v]) }, null, true]);
+  }
   else if (item.statsRunes) {
     // runes connues seulement par leur effet additionné (texte copié en jeu)
     runes.push(...decrireStatsObjet(o.statTexts, item.statsRunes, { langue: LANGUE[lang] }).lignes.map((x) => x.texte));
@@ -304,7 +352,8 @@ export function decrireObjet(o, item, lang = 'fr') {
   // prérequis : niveau (base, 80 % du plus haut mod, Augmentations), attributs (réduction locale)
   const niv = u ? Math.max(u.niveauRequis || 1, base.niveauRequis || 1) : niveauRequis(base, modsCalcul.filter(([m]) => m.niveau).map(([m]) => m), augmentations);
   const reduc = sommeStat(modsCalcul, 'local_attribute_requirements_+%');
-  const attr = (v) => (v ? Math.floor(v * (1 + reduc / 100) + 1e-9) : 0);
+  const sansAttributs = sommeStat(modsCalcul, 'local_no_attribute_requirements') > 0;
+  const attr = (v) => (v && !sansAttributs ? Math.floor(v * (1 + reduc / 100) + 1e-9) : 0);
   const morceaux = [];
   const attributsRequis = Object.fromEntries(['for', 'dex', 'int'].map((k) => [k, attr(base.attributs?.[k])]).filter(([, v]) => v));
   if (niv > 1) morceaux.push(`${T.niveau} ${niv}`);
@@ -340,7 +389,7 @@ export function decrireObjet(o, item, lang = 'fr') {
     icone: u?.icone || base.icone || null,
     qualite: item.qualite || 0,
     niveauObjet: item.niveauObjet || null,
-    chasses: Math.max(item.chasses || 0, item.runes?.length || 0),
+    chasses: Math.max(item.chasses ?? chassesUnique(u), item.runes?.length || 0),
     runesConnues: augmentations.map((a) => ({ id: a.id, nom: pick(a.nom, lang), icone: a.icone || null })),
     proprietes,
     prerequis,
@@ -472,23 +521,127 @@ export function effetAugmentation(o, a, base) {
   return null;
 }
 
-/** Augmentations qu'on peut enchâsser dans cette base. */
-export function augmentationsPossibles(o, base, { unique = false, corrompu = false } = {}) {
+const BIJOUX = ['Amulet', 'Ring', 'Belt'];
+// « Cet objet gagne les bonus des objets enchâssés comme s'il s'agissait de… » (boucliers : comme Path of Building)
+const COMME = { body_armour: 'Body Armour', boots: 'Boots', gloves: 'Gloves', helmet: 'Helmet', shield: 'Targe' };
+
+/**
+ * Ce que les effets d'un objet changent à ses Châsses.
+ * @param item objet ou sa description { baseId, uniqueId, variante, implicites, mods }
+ * @returns { classe : classe d'objet qui décide de l'effet des Augmentations, aussi : autres classes qui comptent pour les
+ *   Noyaux d'âme, seulement : seul type accepté (ou null), bijou, effet : { tous, Rune, SoulCore } % d'Augmentation de l'effet }
+ */
+export function reglesChasses(o, item) {
+  const u = item.uniqueId ? o.uniques.get(item.uniqueId) : null;
+  const base = o.bases.get(u ? u.base : item.baseId);
+  const r = { classe: base?.classe, aussi: [], seulement: null, bijou: BIJOUX.includes(base?.classe), effet: { tous: 0, Rune: 0, SoulCore: 0 } };
+  const lire = (mod, valeurs) => {
+    const vals = valeurs || valeursMax(mod);
+    (mod.stats || []).forEach(([id], i) => {
+      const comme = /^local_item_benefit_socketable_as_if_(\w+)$/.exec(id)?.[1];
+      const aussi = /^local_soul_core_gain_benefits_from_(\w+)_as_well$/.exec(id)?.[1];
+      if (COMME[comme]) r.classe = COMME[comme];
+      else if (COMME[aussi]) r.aussi.push(COMME[aussi]);
+      else if (id === 'local_can_only_socket_soul_cores') r.seulement = 'SoulCore';
+      else if (id === 'local_can_only_socket_runes') r.seulement = 'Rune';
+      else if (id === 'local_socketed_items_effect_+%') r.effet.tous += vals[i];
+      else if (id === 'local_soul_core_effect_+%') r.effet.SoulCore += vals[i];
+      else if (id === 'local_rune_effect_+%') r.effet.Rune += vals[i];
+    });
+  };
+  const siennes = [...(item.implicites || []), ...(item.mods || [])];
+  if (u) {
+    const versions = variantesDe(u, item.variante);
+    for (const l of [...(u.implicites || []), ...(u.mods || [])]) if (ligneVisible(l, versions)) lire(l, l.mod && siennes.find((x) => x.id === l.mod)?.valeurs);
+    for (const l of modsAjoutes(o, u, item)) lire(o.mods.get(l.id), l.valeurs);
+  } else for (const l of siennes) if (o.mods.has(l.id)) lire(o.mods.get(l.id), l.valeurs);
+  return r;
+}
+
+const reglesDeBase = (o, base) => reglesChasses(o, { baseId: base.id, implicites: (base.implicites || []).map((id) => ({ id })) });
+
+/** Effets d'une Augmentation qui comptent sur un objet (sa classe, plus les autres classes pour les Noyaux d'âme). */
+function effetsBruts(o, a, regles) {
+  if ((regles.seulement && a.type !== regles.seulement) || (regles.bijou && a.interdite?.bijou)) return [];
+  const classes = [regles.classe, ...(a.type === 'SoulCore' ? regles.aussi : [])];
+  return [...new Set(classes.map((classe) => effetAugmentation(o, a, { classe })).filter(Boolean))];
+}
+
+/** Stats données par des Augmentations enchâssées, additionnées comme en jeu. brut : sans l'Augmentation de leur effet. */
+export function statsRunes(o, augmentations, regles, { brut = false } = {}) {
+  const parType = new Map();
+  for (const a of augmentations) {
+    if (!parType.has(a.type)) parType.set(a.type, {});
+    const s = parType.get(a.type);
+    for (const e of effetsBruts(o, a, regles)) for (const [id, v] of e.stats || []) s[id] = (s[id] || 0) + v;
+  }
+  const out = {};
+  for (const [type, s] of parType) {
+    const echelle = brut ? 1 : 1 + (regles.effet.tous + (regles.effet[type] || 0)) / 100;
+    for (const [id, v] of Object.entries(s)) out[id] = (out[id] || 0) + (echelle === 1 ? v : Math.trunc(v * echelle + Math.sign(v) * 1e-9));
+  }
+  return out;
+}
+
+/** Effet d'une Augmentation sur cet objet, avec ses règles (reglesChasses) : { stats, texte, maison… }, ou null si elle n'y va pas. */
+export function effetRune(o, a, regles) {
+  const bruts = effetsBruts(o, a, regles);
+  if (!bruts.length) return null;
+  if (bruts.length === 1 && !regles.effet.tous && !regles.effet[a.type]) return bruts[0];
+  const stats = Object.entries(statsRunes(o, [a], regles));
+  const texte = Object.fromEntries(['fr', 'en'].map((l) => [l, decrireStatsObjet(o.statTexts, Object.fromEntries(stats), { langue: LANGUE[l] }).lignes.map((x) => x.texte)]));
+  return { ...bruts[0], stats: stats.map(([id, v]) => [id, v, v]), texte, maison: bruts.flatMap((e) => e.maison || []) };
+}
+
+/** Augmentations qu'on peut enchâsser dans cette base (regles : celles d'un objet précis, voir reglesChasses). */
+export function augmentationsPossibles(o, base, { unique = false, corrompu = false, regles = reglesDeBase(o, base) } = {}) {
   return o.augmentationsListe.filter((a) => {
     if (a.interdite?.unique && unique) return false;
     if (a.interdite?.corrompu && corrompu) return false;
-    return !!effetAugmentation(o, a, base);
+    return effetsBruts(o, a, regles).length > 0;
   });
 }
 
-/** Lignes des runes enchâssées, additionnées par stat comme dans le texte copié en jeu. */
-export function lignesRunes(o, augmentations, base, lang = 'fr') {
-  const stats = {};
-  for (const a of augmentations) {
-    const e = effetAugmentation(o, a, base);
-    for (const [id, min] of e?.stats || []) stats[id] = (stats[id] || 0) + min;
+/**
+ * Augmentations qui donnent exactement cet effet total (le texte copié en jeu n'en donne pas les noms).
+ * @param stats { idStat: valeur } ; nb : nombre de Châsses
+ * @returns [[id…]] : d'abord celles qui remplissent les Châsses, puis les plus uniformes. Un seul résultat = certain.
+ */
+export function combinaisonsRunes(o, base, stats, nb, { unique = false, corrompu = false, max = 6, regles = reglesDeBase(o, base) } = {}) {
+  const cible = Object.entries(stats).filter(([, v]) => v);
+  if (!cible.length || !nb) return [];
+  const candidats = [];
+  for (const a of augmentationsPossibles(o, base, { unique, corrompu, regles })) {
+    const s = effetRune(o, a, regles).stats;
+    if (s?.length && s.every(([id, v]) => v && stats[id] && Math.sign(v) === Math.sign(stats[id]) && Math.abs(v) <= Math.abs(stats[id]))) candidats.push([a, s]);
   }
-  return decrireStatsObjet(o.statTexts, stats, { langue: LANGUE[lang] }).lignes.map((l) => l.texte);
+  const out = [];
+  const reste = { ...stats };
+  const poser = (s, sens) => s.forEach(([id, v]) => { reste[id] = Math.round((reste[id] - sens * v) * 1000) / 1000; });
+  const chercher = (de, prises) => {
+    if (out.length > 200) return;
+    if (cible.every(([id]) => reste[id] === 0)) return void out.push(prises.map((a) => a.id));
+    if (prises.length >= nb) return;
+    for (let i = de; i < candidats.length; i++) {
+      const [a, s] = candidats[i];
+      if (a.limite && prises.some((p) => memeLimite(p, a))) continue;
+      if (!s.every(([id, v]) => Math.sign(reste[id]) === Math.sign(v) && Math.abs(v) <= Math.abs(reste[id]))) continue;
+      poser(s, 1);
+      chercher(i, [...prises, a]);
+      poser(s, -1);
+    }
+  };
+  chercher(0, []);
+  const sortes = (l) => new Set(l).size;
+  return out.sort((a, b) => b.length - a.length || sortes(a) - sortes(b)).slice(0, max);
+}
+
+/** Deux Augmentations qui comptent pour la même limite (« Limité à : 1 ») : la même, ou deux du même groupe nommé. */
+export const memeLimite = (a, b) => a.id === b.id || (!!a.limite?.nom && a.limite.id === b.limite?.id);
+
+/** Lignes des runes enchâssées, additionnées par stat comme dans le texte copié en jeu. */
+export function lignesRunes(o, augmentations, regles, lang = 'fr', options) {
+  return decrireStatsObjet(o.statTexts, statsRunes(o, augmentations, regles, options), { langue: LANGUE[lang] }).lignes.map((l) => l.texte);
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -610,7 +763,7 @@ export function vueObjets(o) {
   for (const u of o.uniquesListe) {
     const b = o.bases.get(u.base);
     if (!b) continue;
-    const item = { v: VERSION_OBJET, rarity: 'UNIQUE', baseId: b.id, uniqueId: u.id, variante: u.variantes?.length > 1 ? 1 : undefined, implicites: [], mods: [], runes: [] };
+    const item = { v: VERSION_OBJET, rarity: 'UNIQUE', baseId: b.id, uniqueId: u.id, implicites: [], mods: [], runes: [] };
     const fr = decrireObjet(o, item, 'fr');
     const en = decrireObjet(o, item, 'en');
     const c = o.classes.get(b.classe);
@@ -640,6 +793,7 @@ export function vueObjets(o) {
       maison: fr.maison.length ? fr.maison : undefined,
       variantes: u.variantes?.length > 1 ? u.variantes.map((v) => v.fr) : undefined,
       variantesEn: u.variantes?.length > 1 ? u.variantes.map((v) => v.en) : undefined,
+      plusieursVersions: nbVariantes(u) > 1 || undefined, // plusieurs versions à la fois : elles se choisissent dans l'éditeur
     });
   }
   const classes = Object.fromEntries(o.classesListe.map((c) => [c.id, [c.id, c.singulier.fr, emplacementsBase(o, { classe: c.id, etiquettes: [] })]]));

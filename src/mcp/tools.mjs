@@ -466,7 +466,7 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
     inputSchema: {
       emplacement: z.string().describe("Ex : « Casque », « Helmet », « Bague 2 », « Weapon 1 », « Arme principale (Ensemble d'armes II) »"),
       unique: z.string().optional().describe("Nom d'un objet unique"),
-      variante: z.number().int().min(1).optional().describe("Variante d'un unique qui en a plusieurs"),
+      variante: z.union([z.number().int().min(1), z.array(z.number().int().min(1))]).optional().describe("Variante d'un unique qui en a plusieurs ; liste pour ceux qui en ont plusieurs à la fois (Morior Invictus : 3, Splendeur d'Atziri : 2, Sang de mage : 4)"),
       base: z.string().optional().describe("Nom de l'objet de base (pour un rare / magique / normal)"),
       nom: z.string().optional().describe("Nom de l'objet rare"),
       rarete: z.enum(['NORMAL', 'MAGIC', 'RARE']).optional(),

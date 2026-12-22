@@ -5,8 +5,11 @@ import assert from 'node:assert/strict';
 import { loadData } from '../src/server/data.mjs';
 import { createBuild } from '../src/core/build-model.mjs';
 import { applyOp } from '../src/core/ops.mjs';
-import { affixesAjoutables, creerObjet, decrireObjet, limitesAffixes, paliersBase, placesAffixes, qualiteMaxObjet } from '../src/core/items-model.mjs';
-import { aChercher, affixesEnTrop, ajouterAffixe, armesDesAptitudes, basesConseillees, changerBase, changerPalier, changerRarete, choixAffixes, deuxMains, famillesAffixes, niveauManquant, nouvelObjet, prerequisManquants, raretesDeBase, resistancesManquantes, specDe } from '../src/core/items-editeur.mjs';
+import { affixesAjoutables, combinaisonsRunes, creerObjet, decrireObjet, effetAugmentation, effetRune, limitesAffixes, nbVariantes, paliersBase, placesAffixes, qualiteMaxObjet, reglesChasses, variantesDe } from '../src/core/items-model.mjs';
+import { lireTexteObjet } from '../src/core/items-copie.mjs';
+import { itemToPobText } from '../src/core/items-text.mjs';
+import { lignesObjet } from '../src/core/calc/objets.mjs';
+import { aChercher, affixesEnTrop, ajouterAffixe, armesDesAptitudes, basesConseillees, changerBase, changerChasses, changerCorrompu, changerPalier, changerRarete, chassesMaxObjet, chassesObjet, choixAffixes, choixAugmentations, corruptionsPossibles, lignesReglables, poserCorruption, poserRune, reglerLigne, deuxMains, famillesAffixes, niveauManquant, nouvelObjet, prerequisManquants, raretesDeBase, resistancesManquantes, specDe } from '../src/core/items-editeur.mjs';
 
 const data = loadData();
 const o = data.objets;
@@ -169,4 +172,159 @@ test('type d’arme : celui que les aptitudes demandent ; arme à deux mains et 
   assert.equal(deuxMains(o, b, 'Weapon 2 Swap'), null);
   applyOp(data, b, { op: 'equip', slot: 'Weapon 1', item: nouvelObjet(o.basesListe.find((x) => x.classe === 'Bow' && !x.cachee)) });
   assert.equal(deuxMains(o, b, 'Weapon 2'), null, 'un arc laisse sa place au Carquois');
+});
+
+// --- S16 : corruption, runes, valeurs d'un unique
+
+const rune = (en) => o.augmentationsListe.find((a) => a.nom.en === en);
+
+test('corruption : un seul effet, possible sur la base ; décocher « Corrompu » le retire', () => {
+  const possibles = corruptionsPossibles(o, TIARE);
+  assert.ok(possibles.length > 3 && possibles.every((m) => m.genre === 'corruption'));
+  assert.deepEqual(choixAffixes(o, nouvelObjet(TIARE), 'corruption').flatMap((t) => t.affixes.map((a) => a.mod.id)).sort(), possibles.map((m) => m.id).sort());
+  let s = remplir(nouvelObjet(TIARE, { niveau: 80 }), 'prefixe', 3);
+  s = poserCorruption(o, poserCorruption(o, s, possibles[0]), possibles[1]);
+  assert.equal(s.corrompu, true);
+  assert.equal(s.mods.length, 4);
+  assert.equal(s.mods.at(-1).id, possibles[1].id);
+  assert.equal(placesAffixes(o, s).prefixes, 3, 'il ne prend pas la place d\'un affixe');
+  const sans = changerCorrompu(o, s, false);
+  assert.equal(sans.corrompu, undefined);
+  assert.equal(sans.mods.length, 3);
+  // une base où cet effet n'existe pas : il est retiré
+  const bottes = base('Rough Greaves');
+  const esprit = possibles.find((m) => m.id === 'CorruptionIncreasedSpirit1');
+  assert.deepEqual(changerBase(o, poserCorruption(o, nouvelObjet(TIARE), esprit), bottes).retires, [esprit.id]);
+});
+
+test('corruption d\'un unique : affichée, comptée par le calcul, et relue dans un texte copié', () => {
+  const u = o.uniquesListe.find((x) => o.bases.get(x.base)?.classe === 'Helmet' && !x.variantes);
+  const esprit = mod('CorruptionIncreasedSpirit1');
+  const objet = creerObjet(o, poserCorruption(o, { rarity: 'UNIQUE', uniqueId: u.id, baseId: u.base, mods: [], implicites: [] }, esprit));
+  const d = decrireObjet(o, objet, 'en');
+  assert.ok(d.affixes.some((a) => a.mod === esprit.id && a.lignes[0] === '+30 to Spirit'));
+  assert.ok(lignesObjet(o, objet).some((g) => g.lignes.includes('+30 to Spirit')));
+  const texte = ['Item Class: Helmets', 'Rarity: Unique', u.nom.en, o.bases.get(u.base).nom.en, '--------', 'Item Level: 80', '--------', '+25 to Spirit', '--------', 'Corrupted'].join('\n');
+  const lu = lireTexteObjet(o, texte);
+  assert.deepEqual(lu.objet.mods, [{ id: esprit.id, valeurs: [25] }]);
+  assert.deepEqual(lu.inconnues, []);
+});
+
+test('runes : la plus forte que le personnage peut porter, sans dépasser les limites', () => {
+  const s = changerChasses(nouvelObjet(TIARE), 2);
+  const noms = (options, spec = s) => choixAugmentations(o, spec, options).flatMap((g) => g.liste.map((x) => x.aug.nom.en));
+  assert.ok(noms({ niveau: 20 }).includes('Desert Rune'));
+  assert.ok(!noms({ niveau: 20 }).includes('Lesser Desert Rune'), 'une plus faible de la même rune est cachée');
+  assert.ok(!noms({ niveau: 20 }).includes('Greater Desert Rune'), 'trop haut niveau');
+  assert.ok(noms({ niveau: 20, toutes: true }).includes('Lesser Desert Rune'));
+  // ce qui manque au personnage vient d'abord
+  const utiles = choixAugmentations(o, s, { niveau: 90, stats: { FireResist: 10, ColdResist: 75, LightningResist: 75, ChaosResist: 75 } })[0];
+  assert.equal(utiles.type, null);
+  assert.ok(utiles.liste.some((x) => x.aug.nom.en.includes('Desert Rune')) && !utiles.liste.some((x) => x.aug.nom.en.includes('Glacial Rune')));
+  // « Limité à : 1 »
+  const limitee = o.augmentationsListe.find((a) => a.limite?.nombre === 1 && !a.limite.nom && effetAugmentation(o, a, TIARE));
+  const avec = poserRune(s, 0, limitee.id);
+  assert.ok(!noms({ place: 1, toutes: true }, avec).includes(limitee.nom.en));
+  assert.ok(noms({ place: 0, toutes: true }, avec).includes(limitee.nom.en), 'on peut la remettre dans sa propre Châsse');
+});
+
+test('runes : poser, remplacer, retirer ; réduire les Châsses enlève celles qui débordent', () => {
+  const feu = rune('Desert Rune').id;
+  const froid = rune('Glacial Rune').id;
+  let s = poserRune({ ...nouvelObjet(TIARE), statsRunes: { 'base_fire_damage_resistance_%': 14 } }, 2, feu);
+  assert.deepEqual([s.runes, s.chasses, s.statsRunes], [[feu], 1, undefined]);
+  s = poserRune(s, 1, froid);
+  assert.deepEqual(poserRune(s, 0, froid).runes, [froid, froid]);
+  assert.deepEqual(poserRune(s, 0, null).runes, [froid]);
+  assert.deepEqual(changerChasses(s, 1).runes, [feu]);
+  assert.equal(chassesMaxObjet(o, s), TIARE.chassesMax);
+  const splendeur = o.uniquesListe.find((u) => u.nom.en === "Atziri's Splendour");
+  const unique = { uniqueId: splendeur.id, baseId: splendeur.base, rarity: 'UNIQUE', mods: [] };
+  assert.deepEqual([chassesMaxObjet(o, unique), chassesObjet(o, unique)], [6, 6], 'ses six Châsses sont toujours là');
+  assert.equal(chassesObjet(o, changerChasses(unique, 2)), 2);
+  const enchassee = poserRune(unique, 0, choixAugmentations(o, unique, { niveau: 90 })[0].liste[0].aug.id);
+  assert.equal(chassesObjet(o, enchassee), 6, 'enchâsser une rune ne retire pas les autres Châsses');
+  assert.equal(decrireObjet(o, creerObjet(o, enchassee)).chasses, 6);
+});
+
+const unique = (en, plus = {}) => {
+  const u = o.uniquesListe.find((x) => x.nom.en === en);
+  return { uniqueId: u.id, baseId: u.base, rarity: 'UNIQUE', implicites: [], mods: [], ...plus };
+};
+const carte = (spec, lang = 'en') => decrireObjet(o, creerObjet(o, spec), lang);
+
+test('Châsses : règles écrites sur l\'objet (types acceptés, effet augmenté, « comme un casque »)', () => {
+  // Splendeur d'Atziri : Noyaux d'âme seulement, qui comptent aussi comme sur un casque ; aucun prérequis d'attribut
+  const s = unique("Atziri's Splendour", { variante: [1, 6] });
+  assert.deepEqual([...new Set(choixAugmentations(o, s, { niveau: 90 }).flatMap((g) => g.liste.map((x) => x.aug.type)))], ['SoulCore']);
+  assert.deepEqual(carte(s).attributsRequis, {});
+  const r = reglesChasses(o, s);
+  assert.deepEqual([r.classe, r.aussi, r.seulement], ['Body Armour', ['Helmet'], 'SoulCore']);
+  const double = o.augmentationsListe.find((a) => a.type === 'SoulCore' && effetAugmentation(o, a, { classe: 'Helmet' }) && effetAugmentation(o, a, { classe: 'Body Armour' }) && effetAugmentation(o, a, { classe: 'Helmet' }) !== effetAugmentation(o, a, { classe: 'Body Armour' }));
+  if (double) assert.ok(effetRune(o, double, r).stats.length >= effetAugmentation(o, double, { classe: 'Body Armour' }).stats.length);
+  // essence « 60 % d'Augmentation de l'effet des objets enchâssés » : 14 % de Résistance devient 22 %
+  const augmentee = { ...nouvelObjet(TIARE), mods: [{ id: 'EssenceLocalRuneAndSoulCoreEffect1' }], runes: [rune('Desert Rune').id] };
+  assert.deepEqual(carte(augmentee).runes, ['+22% to Fire Resistance']);
+  assert.match(lignesObjet(o, creerObjet(o, augmentee)).find((g) => g.origine === 'rune').lignes[0], /\+22% to Fire/);
+  // Path of Building applique lui-même l'Augmentation : on lui donne l'effet de départ
+  assert.match(itemToPobText(creerObjet(o, augmentee)), /\{rune\}\+14% to Fire/);
+  // Appel du Chercheur de runes : des runes seulement, à effet doublé
+  assert.deepEqual([reglesChasses(o, unique("Runeseeker's Call")).seulement, reglesChasses(o, unique("Runeseeker's Call")).effet.Rune], ['Rune', 100]);
+  // Amulette coronale : une Châsse, runes de casque, sans celles interdites aux bijoux
+  const amulette = nouvelObjet(o.basesListe.find((b) => b.nom.en === 'Corona Amulet'));
+  assert.equal(chassesMaxObjet(o, amulette), 1);
+  const pour = choixAugmentations(o, amulette, { niveau: 90 }).flatMap((g) => g.liste);
+  assert.ok(pour.length > 5 && pour.every((x) => !x.aug.interdite?.bijou));
+  assert.equal(chassesMaxObjet(o, nouvelObjet(o.basesListe.find((b) => b.nom.en === 'Gold Amulet'))), 0);
+});
+
+test('uniques à plusieurs versions à la fois : trois au choix sur Morior Invictus, plus sa ligne fixe', () => {
+  const u = o.uniques.get(unique('Morior Invictus').uniqueId);
+  assert.equal(nbVariantes(u), 3);
+  assert.deepEqual(variantesDe(u, [2, 7]).slice(0, 2), [2, 7]);
+  assert.equal(variantesDe(u, [2, 7]).length, 4);
+  assert.equal(new Set(variantesDe(u, [5, 5, 99])).size, 4, 'jamais deux fois la même');
+  const lignes = carte(unique('Morior Invictus', { variante: [1, 2, 7] })).affixes.flatMap((a) => a.lignes).join('\n');
+  for (const attendu of [/Spirit per Socket/, /maximum Life per Socket/, /Chaos Resistance per Socket/, /increased Armour, Evasion and Energy Shield$/m]) assert.match(lignes, attendu);
+  assert.doesNotMatch(lignes, /maximum Mana per Socket/);
+  assert.equal(nbVariantes(o.uniques.get(unique('Mageblood').uniqueId)), 4);
+});
+
+test('unique copié en jeu : ses versions se retrouvent d\'après ses lignes', () => {
+  const r = lireTexteObjet(o, ['Item Class: Body Armours', 'Rarity: Unique', 'Morior Invictus', o.bases.get(unique('Morior Invictus').baseId).nom.en, '--------', 'Sockets: S S S S', '--------', 'Item Level: 80', '--------', '350% increased Armour, Evasion and Energy Shield', '+55 to maximum Mana per Socket filled', '+9% to all Elemental Resistances per Socket filled', '+80 to Stun Threshold per Socket filled'].join('\n'));
+  assert.deepEqual([[...r.objet.variante].sort(), r.inconnues], [[3, 5, 8], []]);
+  assert.equal(r.objet.chasses, 4);
+});
+
+test('runes retrouvées d\'après leur effet total : certaines, ou plusieurs possibilités', () => {
+  const total = (...noms) => {
+    const t = {};
+    for (const n of noms) for (const [id, v] of effetAugmentation(o, rune(n), TIARE).stats) t[id] = (t[id] || 0) + v;
+    return t;
+  };
+  assert.deepEqual(combinaisonsRunes(o, TIARE, total('Lesser Desert Rune'), 1), [[rune('Lesser Desert Rune').id]]);
+  const plusieurs = combinaisonsRunes(o, TIARE, total('Desert Rune', 'Greater Desert Rune'), 2);
+  assert.ok(plusieurs.length > 1, '14 + 18 = 10 + 22');
+  for (const c of plusieurs) {
+    const t = {};
+    for (const id of c) for (const [k, v] of effetAugmentation(o, o.augmentations.get(id), TIARE).stats) t[k] = (t[k] || 0) + v;
+    assert.deepEqual(t, { 'base_fire_damage_resistance_%': 32 });
+  }
+  assert.deepEqual(combinaisonsRunes(o, TIARE, { 'base_fire_damage_resistance_%': 11 }, 2), [], 'aucune rune ne donne 11');
+});
+
+test("valeurs d'un unique : seules les lignes variables de sa version, réglées sans toucher aux autres", () => {
+  const u = o.uniques.get('Hinekoras_Will');
+  const s = { rarity: 'UNIQUE', uniqueId: u.id, baseId: u.base, implicites: [], mods: [] };
+  const l = lignesReglables(o, s);
+  assert.ok(l.length >= 3 && l.every((x) => x.valeurs === null && x.stats.some(([, a, b]) => a !== b)));
+  const vie = l.find((x) => x.id === 'UniqueDamageTakenGainedAsLife3');
+  const regle = reglerLigne(s, vie, [23]);
+  assert.match(decrireObjet(o, creerObjet(o, regle), 'en').affixes.flatMap((a) => a.lignes).join('\n'), /^23% of Damage taken Recouped as Life$/m);
+  assert.deepEqual(lignesReglables(o, regle).find((x) => x.id === vie.id).valeurs, [23]);
+  assert.deepEqual(reglerLigne(regle, vie, null).mods, []);
+  // Œuf du Serpent : une version ne montre pas les lignes des autres
+  const oeuf = { rarity: 'UNIQUE', uniqueId: 'Serpents_Egg', baseId: o.uniques.get('Serpents_Egg').base, mods: [], implicites: [] };
+  const ids = (variante) => lignesReglables(o, { ...oeuf, variante }).map((x) => x.id);
+  assert.ok(ids(3).includes('UniqueHatchedSerpentsEggGlobalFireGemLevel1') && !ids(4).includes('UniqueHatchedSerpentsEggGlobalFireGemLevel1'));
 });

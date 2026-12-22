@@ -49,7 +49,7 @@ export default function HelpPanel({ connected, aller }) {
         <ul>
           <li><b>Importer mon personnage</b> (Mes builds) : votre personnage arrive avec son arbre, ses gemmes et son équipement, en passant par le programme gratuit Path of Building. <button className="lien" onClick={() => aller('import')}>Voir comment faire</button></li>
           <li><b>Envoyer dans le jeu</b> : votre build s'affiche dans le Planificateur de Build du jeu, comme un guide. Il ne place aucun point à votre place.</li>
-          <li>Un objet copié en jeu (Ctrl + C, souris dessus) se colle dans la page Équipement avec Ctrl + V.</li>
+          <li>Un objet copié en jeu (Ctrl + C, souris dessus) se colle dans la page Équipement avec Ctrl + V. Vous pouvez ensuite changer ses affixes et ses runes.</li>
         </ul>
 
         <h2>Raccourcis clavier</h2>

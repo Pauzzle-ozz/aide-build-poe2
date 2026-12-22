@@ -5,7 +5,7 @@
 //
 // Sans module Node : serveur local, navigateur (version en ligne), outils MCP.
 import { affixesPossibles, nomAccorde, decrireStatsObjet, DOMAINES } from './items-logic.mjs';
-import { LANGUE, trouverBase, trouverUnique, lignesMod, creerObjet, finaliserObjet, effetAugmentation, decrireObjet, paliersBase } from './items-model.mjs';
+import { LANGUE, trouverBase, trouverUnique, lignesMod, creerObjet, finaliserObjet, effetRune, decrireObjet, paliersBase, combinaisonsRunes, ligneVisible, nbVariantes, reglesChasses, variantesDe } from './items-model.mjs';
 import { norm } from './text.mjs';
 
 const pick = (v, lang) => (v ? (lang === 'en' ? v.en : (lang === 'client' && v.client) || (v.fr ?? v.en)) : null);
@@ -175,9 +175,9 @@ function prendreFamilles(ctx, mod) {
 
 // --- Lignes d'uniques ----------------------------------------------------------------------------------------
 
-function associerUnique(o, u, lignes, langue, variante) {
+function associerUnique(o, u, lignes, langue, versions) {
   const dispo = [...(u.implicites || []).map((l) => ['implicite', l]), ...(u.mods || []).map((l) => ['mod', l])]
-    .filter(([, l]) => !l.variantes || !variante || l.variantes.includes(variante));
+    .filter(([, l]) => ligneVisible(l, versions));
   const pris = new Set();
   const sortie = [];
   const inconnues = [];
@@ -205,6 +205,16 @@ function associerUnique(o, u, lignes, langue, variante) {
     } else inconnues.push(ligne);
   }
   return { sortie, inconnues };
+}
+
+/** Versions d'un unique d'après les lignes du texte copié en jeu, qui n'en donne pas le nom ([] : rien ne les distingue). */
+function versionsDuTexte(o, u, lignes, langue) {
+  const dansPlage = (x) => !x.valeurs || x.valeurs.every((v, i) => v >= Math.min(x.l.stats[i][1], x.l.stats[i][2]) && v <= Math.max(x.l.stats[i][1], x.l.stats[i][2]));
+  const lire = (versions) => associerUnique(o, u, lignes, langue, versions).sortie;
+  if (nbVariantes(u) > 1) return [...new Set(lire(null).flatMap((x) => (x.l.variantes?.length === 1 ? x.l.variantes : [])))];
+  const notes = u.variantes.map((_, i) => lire([i + 1]).reduce((s, x) => s + (dansPlage(x) ? 2 : 1), 0));
+  const mieux = Math.max(...notes);
+  return Math.min(...notes) === mieux ? [] : [notes.indexOf(mieux) + 1];
 }
 
 // --- Lecture du texte ------------------------------------------------------------------------------------------
@@ -319,7 +329,7 @@ export function lireTexteObjet(o, texte, { variante = null } = {}) {
   let contexte = {};
   let entete = 0;
   let implicitesPoB = null;
-  let varianteChoisie = variante;
+  let versions = [variante ?? []].flat().map(Number);
   for (const { t: l0, bloc: ib } of corps) {
     let l = l0;
     const e = lireEnTete(l);
@@ -335,7 +345,7 @@ export function lireTexteObjet(o, texte, { variante = null } = {}) {
     if ((m = /^(?:Châsses|Sockets)\s*:\s*(.*)$/i.exec(l))) { spec.chasses = (m[1].match(/\S+/g) || []).length; continue; }
     if (/^(?:Prérequis|Requires|Requirements|LevelReq)\b/i.test(l)) continue;
     if ((m = /^Rune\s*:\s*(.+)$/i.exec(l))) { const a = o.augParNom.get(norm(m[1])); if (a) runes.push(a.id); continue; }
-    if ((m = /^Selected Variant\s*:\s*(\d+)/i.exec(l))) { varianteChoisie = Number(m[1]); continue; }
+    if ((m = /^Selected (?:Alt )?Variant[^:]*:\s*(\d+)/i.exec(l))) { versions = [...new Set([...versions, Number(m[1])])]; continue; }
     if ((m = /^Implicits\s*:\s*(\d+)/i.exec(l))) { implicitesPoB = Number(m[1]); section = 'mod'; continue; }
     if (/^(Corrompu|Corrupted)$/i.test(l)) { spec.corrompu = true; continue; }
     if (/^(Reflété|Mirrored)$/i.test(l)) { spec.reflete = true; continue; }
@@ -352,7 +362,7 @@ export function lireTexteObjet(o, texte, { variante = null } = {}) {
       for (const [, cle, v] of tout.matchAll(/\{([a-z]+)(?::([^}]*))?\}/gi)) balises[cle.toLowerCase()] = v ?? true;
       return '';
     }).trim();
-    if (balises.variant && varianteChoisie && !String(balises.variant).split(',').map(Number).includes(Number(varianteChoisie))) continue;
+    if (balises.variant && versions.length && !String(balises.variant).split(',').some((v) => versions.includes(Number(v)))) continue;
     const marque = (MARQUES.exec(l) || [])[1]?.toLowerCase() || null;
     const t = sansPlagesCopiees(l.replace(MARQUES, '').replace(MARQUES, '').trim());
     if (!t) continue;
@@ -374,7 +384,6 @@ export function lireTexteObjet(o, texte, { variante = null } = {}) {
     });
   }
   if (runes.length) spec.runes = runes;
-  if (u?.variantes?.length > 1 && varianteChoisie) spec.variante = varianteChoisie;
 
   // texte de PoB : plages « (50-70) » avec la position du jet {range:0.5}
   for (const l of lignesMods) {
@@ -390,11 +399,21 @@ export function lireTexteObjet(o, texte, { variante = null } = {}) {
   const implicites = [];
   const mods = [];
   if (u) {
-    const r = associerUnique(o, u, lignesMods, lang, spec.variante || (u.variantes?.length > 1 ? 1 : null));
+    if (u.variantes?.length > 1) {
+      if (!versions.length) versions = versionsDuTexte(o, u, lignesMods, lang);
+      if (versions.length) spec.variante = versions;
+    }
+    const r = associerUnique(o, u, lignesMods, lang, variantesDe(u, spec.variante));
     for (const x of r.sortie) if (x.valeurs && x.l.mod) (x.type === 'implicite' ? implicites : mods).push({ id: x.l.mod, valeurs: x.valeurs });
     // texte d'ambiance de l'unique : les blocs après la dernière ligne reconnue
     const dernier = Math.max(-1, ...r.sortie.map((x) => x.ligne.bloc));
-    inconnues.push(...r.inconnues.filter((l) => l.bloc <= dernier).map((l) => l.texte));
+    // objet corrompu : une ligne en plus de celles de l'unique peut être son effet de corruption
+    const corruptions = spec.corrompu ? new Map(affixesPossibles(base, o.modsListe, { genres: ['corruption'] }).map((m) => [m.id, 0])) : null;
+    for (const l of r.inconnues) {
+      const c = corruptions && !mods.some((x) => corruptions.has(x.id)) && associer(o, [l.texte], lang, { base, rangs: corruptions, contexte: {}, section: 'mod', paliers: new Map(), familles: new Set() });
+      if (c && corruptions.has(c.mod.id)) mods.push({ id: c.mod.id, ...(c.valeurs ? { valeurs: c.valeurs } : {}) });
+      else if (l.bloc <= dernier) inconnues.push(l.texte);
+    }
   } else {
     const ctx = { base, rangs: rangsBase(o, base, spec.corrompu), paliers: paliersBase(o, base), familles: new Set() };
     // copie détaillée : chaque en-tête regroupe les lignes de son affixe ; sans en-tête, les lignes qui se suivent
@@ -431,8 +450,12 @@ export function lireTexteObjet(o, texte, { variante = null } = {}) {
 
   // runes : lignes additionnées « (rune) » → stats des runes (les runes elles-mêmes ne sont pas nommées)
   if (!runes.length && lignesRunes.length) {
-    const stats = statsDesLignesRunes(o, base, lignesRunes, lang);
-    if (stats) spec.statsRunes = stats;
+    const regles = reglesChasses(o, spec);
+    const stats = statsDesLignesRunes(o, regles, lignesRunes, lang);
+    // une seule façon d'obtenir cet effet : on connaît les runes ; sinon l'éditeur propose les possibilités
+    const runesSures = stats ? combinaisonsRunes(o, base, stats, spec.chasses || base.chassesMax || 0, { unique: !!u, corrompu: !!spec.corrompu, max: 2, regles }) : [];
+    if (runesSures.length === 1) spec.runes = runesSures[0];
+    else if (stats) spec.statsRunes = stats;
     else spec.lignesRunes = { [lang]: lignesRunes };
   }
   if (inconnues.length) spec.inconnues = inconnues;
@@ -454,10 +477,10 @@ function finaliserAvecCopie(o, objet, proprietesCopiees) {
 }
 
 /** Stats des runes depuis leurs lignes additionnées : la stat se retrouve par le texte des Augmentations. */
-function statsDesLignesRunes(o, base, lignes, lang) {
+function statsDesLignesRunes(o, regles, lignes, lang) {
   const parSquelette = new Map();
   for (const a of o.augmentationsListe) {
-    const e = effetAugmentation(o, a, base);
+    const e = effetRune(o, a, regles);
     if (!e || e.stats.length !== 1) continue;
     for (const x of lectures(lang)) {
       const t = pick(e.texte, x)?.[0];
