@@ -265,12 +265,12 @@ export default function App() {
   }
 
   // --- Opérations sur le build
-  const doOps = useCallback(async (ops, { quiet } = {}) => {
-    const b = buildRef.current;
-    if (!b) return null;
+  // pour : build visé, s'il n'est plus forcément celui qu'on regarde (changement envoyé après une pause)
+  const doOps = useCallback(async (ops, { quiet, pour = buildRef.current?.id } = {}) => {
+    if (!pour) return null;
     try {
-      const r = await post(`/api/builds/${b.id}/ops`, { ops: Array.isArray(ops) ? ops : [ops], source: 'ui' });
-      setBuild(r.build);
+      const r = await post(`/api/builds/${pour}/ops`, { ops: Array.isArray(ops) ? ops : [ops], source: 'ui' });
+      if (buildRef.current?.id === pour) setBuild(r.build);
       const errs = r.results.flatMap((x) => x?.errors || []);
       if (errs.length && !quiet) showToast(errs.join(' · '), 'error');
       return r;

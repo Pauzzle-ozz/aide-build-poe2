@@ -105,8 +105,8 @@ export const baseVaDans = (o, base, slot) => emplacementsBase(o, base).includes(
 // Création
 // ---------------------------------------------------------------------------------------------------------
 
-/** Valeur par défaut d'un affixe ajouté : le haut de chaque plage (null = plages affichées). */
-export const valeursMax = (mod) => (mod.stats || []).map(([, min, max]) => Math.max(min, max));
+/** Valeur par défaut d'un affixe ajouté : le haut de chaque plage telle qu'on la lit (« (10-15)% de Réduction », de −10 à −15 : 15). */
+export const valeursMax = (mod) => (mod.stats || []).map(([, min, max]) => (Math.max(min, max) <= 0 ? Math.min(min, max) : Math.max(min, max)));
 
 /**
  * Crée un objet 1.0 en structure, avec ses textes calculés.
@@ -306,8 +306,9 @@ export function decrireObjet(o, item, lang = 'fr') {
   const reduc = sommeStat(modsCalcul, 'local_attribute_requirements_+%');
   const attr = (v) => (v ? Math.floor(v * (1 + reduc / 100) + 1e-9) : 0);
   const morceaux = [];
+  const attributsRequis = Object.fromEntries(['for', 'dex', 'int'].map((k) => [k, attr(base.attributs?.[k])]).filter(([, v]) => v));
   if (niv > 1) morceaux.push(`${T.niveau} ${niv}`);
-  for (const k of ['for', 'dex', 'int']) if (attr(base.attributs?.[k])) morceaux.push(`${attr(base.attributs[k])} ${T[k]}`);
+  for (const [k, v] of Object.entries(attributsRequis)) morceaux.push(`${v} ${T[k]}`);
   const prerequis = morceaux.length ? morceaux.join(', ') : null;
 
   // parties affichées qui ne viennent pas du français du jeu (traductions du projet)
@@ -344,6 +345,7 @@ export function decrireObjet(o, item, lang = 'fr') {
     proprietes,
     prerequis,
     niveauRequis: niv,
+    attributsRequis,
     implicites,
     affixes,
     runes,
@@ -505,6 +507,30 @@ export function trouverUnique(o, ref) {
   return o.uniques.get(ref) || o.uniquesParNom.get(norm(ref)) || null;
 }
 
+/** Somme d'une stat sur les implicites et les affixes d'un objet (valeurs choisies, sinon le haut de la plage). */
+function statObjet(o, item, id) {
+  const lignes = [...(item.implicites || []), ...(item.mods || [])];
+  return sommeStat(lignes.map((l) => [o.mods.get(l.id), l.valeurs]).filter(([m]) => m), id);
+}
+
+/**
+ * Nombre maximal de préfixes et de suffixes : celui de la rareté, changé par certaines bases (« +1 Modificateur préfixe
+ * autorisé » de la Bague du crépuscule…). Bornes de Path of Building (Item:NormaliseAffixes) : 2 par genre sur un objet
+ * magique, 6 sur un rare.
+ */
+export function limitesAffixes(o, item) {
+  const lim = o.raretes[RARETE_DONNEES[item.rarity]] || { prefixes: 0, suffixes: 0 };
+  const plafond = lim.prefixes + lim.suffixes;
+  const borner = (n, id) => (n ? Math.min(plafond, Math.max(0, n + statObjet(o, item, id))) : 0);
+  return { prefixes: borner(lim.prefixes, 'local_maximum_prefixes_allowed_+'), suffixes: borner(lim.suffixes, 'local_maximum_suffixes_allowed_+') };
+}
+
+/** Qualité maximale d'un objet (0 : sa base n'en a pas) : 20 %, plus « +20% à la Qualité maximale » de certaines bases. */
+export function qualiteMaxObjet(o, item) {
+  const base = o.bases.get(item.baseId);
+  return base?.qualiteMax ? base.qualiteMax + statObjet(o, item, 'local_maximum_quality_+') : 0;
+}
+
 /** Affixes qu'on peut ajouter à un objet : possibles sur la base, familles libres, place selon la rareté. */
 export function affixesAjoutables(o, item, { genre = null, niveau = null } = {}) {
   const base = o.bases.get(item.baseId);
@@ -517,7 +543,7 @@ export function affixesAjoutables(o, item, { genre = null, niveau = null } = {})
     for (const f of m.familles || []) pris.add(f);
     if (compte[m.genre] !== undefined) compte[m.genre]++;
   }
-  const lim = o.raretes[RARETE_DONNEES[item.rarity]] || { prefixes: 0, suffixes: 0 };
+  const lim = limitesAffixes(o, item);
   const place = { prefixe: compte.prefixe < lim.prefixes, suffixe: compte.suffixe < lim.suffixes };
   const genres = (genre ? [genre] : ['prefixe', 'suffixe']).filter((g) => place[g]);
   return affixesPossibles(base, o.modsListe, { genres, niveau: niveau || undefined, familles: [...pris] });
@@ -525,7 +551,7 @@ export function affixesAjoutables(o, item, { genre = null, niveau = null } = {})
 
 /** Nombre d'affixes par genre et limites de la rareté. */
 export function placesAffixes(o, item) {
-  const lim = o.raretes[RARETE_DONNEES[item.rarity]] || { prefixes: 0, suffixes: 0 };
+  const lim = limitesAffixes(o, item);
   const n = { prefixe: 0, suffixe: 0 };
   for (const l of item.mods || []) {
     const g = o.mods.get(l.id)?.genre;

@@ -262,7 +262,8 @@ export function ItemTooltip({ item: raw, x, y, floating = true, showEn = false, 
 /** Infobulle d'un objet 1.0 (decrireObjet) : même ordre que le jeu ; details = nom, Palier et étiquettes des affixes */
 function ItemTooltip10({ d, item, setRef, pos, floating, card, showEn, details, L, effet }) {
   const rarity = d.rarete || 'NORMAL';
-  const double = rarity === 'RARE' || rarity === 'UNIQUE';
+  // un objet rare sans nom ne répète pas celui de sa base
+  const double = (rarity === 'RARE' || rarity === 'UNIQUE') && d.nom !== d.base;
   const kind = RARITY_HEADER[rarity];
   const T = d.textes;
   const info = (a) => {

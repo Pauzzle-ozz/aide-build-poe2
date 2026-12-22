@@ -1,0 +1,131 @@
+// L'équipement disposé comme l'inventaire du jeu. Une case vide montre en ombre l'objet qui y va.
+import { useMemo, useState } from 'react';
+import { ItemTooltip } from '../../components/Tooltips.jsx';
+import { useHoverCard } from '../../components/HoverCard.jsx';
+import { EffetObjet } from '../../components/Ecarts.jsx';
+import Icone from '../../components/Icone.jsx';
+import { pressable } from '../../a11y.js';
+import { img } from '../../api.js';
+import { SLOT_LABEL } from '@core/build-model.mjs';
+import { deuxMains } from '@core/items-editeur.mjs';
+import { CLASS_WEAPONS } from '../../library-sections.js';
+import { bord } from './commun.js';
+
+// Colonne, ligne, largeur, hauteur. Les armes suivent l'Ensemble d'armes choisi.
+const CASES = {
+  Helmet: [4, 1, 2, 2],
+  Amulet: [6, 2, 1, 1],
+  'Ring 1': [3, 3, 1, 1],
+  'Body Armour': [4, 3, 2, 3],
+  'Ring 2': [6, 3, 1, 1],
+  'Ring 3': [6, 4, 1, 1],
+  Gloves: [1, 5, 2, 2],
+  Belt: [4, 6, 2, 1],
+  Boots: [7, 5, 2, 2],
+  "Prospero's Coin 1": [3, 6, 1, 1],
+  "Prospero's Coin 2": [6, 6, 1, 1],
+  'Flask 1': [2, 7, 1, 2],
+  'Charm 1': [4, 7, 1, 1],
+  'Charm 2': [5, 7, 1, 1],
+  'Charm 3': [6, 7, 1, 1],
+  'Charm 4': [4, 8, 1, 1],
+  'Charm 5': [5, 8, 1, 1],
+  'Charm 6': [6, 8, 1, 1],
+  'Flask 2': [7, 7, 1, 2],
+};
+export const ENSEMBLES = [
+  { id: 0, label: 'I', slots: ['Weapon 1', 'Weapon 2'] },
+  { id: 1, label: 'II', slots: ['Weapon 1 Swap', 'Weapon 2 Swap'] },
+  { id: 2, label: 'III', slots: ['Weapon 1 Set 3', 'Weapon 2 Set 3'] },
+];
+const CASES_ARMES = [[1, 1, 2, 4], [7, 1, 2, 4]];
+export const MEMBRES = ['Arm 1', 'Arm 2', 'Leg 1', 'Leg 2'];
+export const ensembleDuSlot = (slot) => ENSEMBLES.findIndex((s) => s.slots.includes(slot));
+
+const RARETE = { UNIQUE: 'unique', RARE: 'rare', MAGIC: 'magic', NORMAL: '' };
+const CLASSE_OMBRE = { Helmet: 'Helmet', Amulet: 'Amulet', Ring: 'Ring', 'Body Armour': 'Body Armour', Gloves: 'Gloves', Belt: 'Belt', Boots: 'Boots', "Prospero's Coin": 'AssassinCoin', 'Flask 1': 'LifeFlask', 'Flask 2': 'ManaFlask', Charm: 'UtilityFlask', Arm: 'IncursionArm', Leg: 'IncursionLeg' };
+
+/** Image de l'objet qui va dans chaque case : l'arme de la classe, sinon la première base du type. */
+function useOmbres(data, build) {
+  return useMemo(() => {
+    const o = data.objets;
+    const icone = (classe) => o.basesListe.find((b) => b.classe === classe && b.icone && !b.cachee && !b.etiquettes.includes('not_for_sale'))?.icone;
+    const parType = Object.fromEntries(Object.entries(CLASSE_OMBRE).map(([k, c]) => [k, icone(c)]));
+    const armes = CLASS_WEAPONS[build.class];
+    const arme = icone(armes?.weapons[0] || 'One Hand Sword');
+    const secondaire = icone(armes?.offhand[0] || 'TowerShield');
+    return (id) => {
+      if (/^Weapon 1/.test(id)) return arme;
+      if (/^Weapon 2/.test(id)) return deuxMains(o, build, id)?.iconUrl || secondaire;
+      return parType[id] || parType[id.replace(/ \d$/, '')];
+    };
+  }, [data, build]);
+}
+
+function Case({ id, place: [c, r, w, h], item, ombre, choisie, alerte, onClick, hc }) {
+  const [sansOmbre, setSansOmbre] = useState(false);
+  const nom = SLOT_LABEL[id].replace(/ \(Ensemble d'armes I+\)$/, '');
+  const petite = w === 1;
+  return (
+    <div
+      {...pressable(onClick, { 'aria-label': `${SLOT_LABEL[id]}${item ? ` : ${item.name}` : ' (vide)'}${alerte ? ', prérequis manquants' : ''}`, 'aria-pressed': choisie })}
+      className={`slot ${item ? RARETE[item.rarity] || '' : 'vide-slot'} ${choisie ? 'selected' : ''}`}
+      style={{ gridColumn: `${c} / span ${w}`, gridRow: `${r} / span ${h}` }}
+      title={item ? undefined : nom}
+      onMouseEnter={(e) => item && hc.show(id, item, bord(e, 'right'), e.clientY, { dock: 'right', el: e.currentTarget })}
+      onMouseMove={(e) => item && hc.follow(id, bord(e, 'right'), e.clientY)}
+      onMouseLeave={hc.hide}
+    >
+      {item?.iconUrl ? (
+        <img src={img(item.iconUrl)} alt="" loading="lazy" />
+      ) : item ? (
+        <span className="itemname">{item.name}</span>
+      ) : (
+        <>
+          {ombre && !sansOmbre && <img className="ombre" src={img(ombre)} alt="" loading="lazy" onError={() => setSansOmbre(true)} />}
+          {(!petite || !ombre || sansOmbre) && <span className="label">{nom}</span>}
+        </>
+      )}
+      {alerte && <span className="slot-alerte"><Icone nom="alerte" taille={16} /></span>}
+    </div>
+  );
+}
+
+/**
+ * @param alertes emplacements dont l'objet demande plus que le personnage n'a (Set)
+ * @param visible (id) => l'emplacement existe pour ce personnage
+ */
+export default function Mannequin({ data, build, slot, choisir, ensemble, setEnsemble, membres, setMembres, visible, alertes }) {
+  const hc = useHoverCard();
+  const ombres = useOmbres(data, build);
+  const ensembles = ENSEMBLES.filter((s) => s.id < 2 || s.slots.some(visible));
+  const une = (id, place) => (
+    <Case key={id} id={id} place={place} item={build.items[id]} ombre={ombres(id)} choisie={slot === id} alerte={alertes.has(id)} hc={hc} onClick={() => { hc.close(); choisir(id); }} />
+  );
+  return (
+    <div className="mannequin" data-bord="">
+      <div className="row set-tabs" role="tablist" aria-label="Ensemble d'armes affiché">
+        <span className="muted">Ensemble d'armes</span>
+        {ensembles.map((s) => (
+          <button key={s.id} role="tab" aria-selected={ensemble === s.id} className={`btn small ${ensemble === s.id ? 'active' : ''}`} onClick={() => setEnsemble(s.id)}>
+            {s.label}
+          </button>
+        ))}
+      </div>
+      <div className="inventaire">
+        <div className="equip-grid">
+          {ENSEMBLES[ensemble].slots.map((id, i) => une(id, CASES_ARMES[i]))}
+          {Object.entries(CASES).filter(([id]) => visible(id)).map(([id, place]) => une(id, place))}
+        </div>
+        {membres && <div className="equip-grid membres">{MEMBRES.map((id, i) => une(id, [1 + i * 2, 1, 2, 2]))}</div>}
+      </div>
+      <div className="mannequin-pied">
+        <p className="muted">D'autres cases apparaissent quand un passif ou un objet les débloque : Bague 3, Charmes 4 à 6…</p>
+        <button className={`btn small ghost ${membres ? 'active' : ''}`} aria-pressed={membres} onClick={() => setMembres(!membres)}>Membres transcendants</button>
+      </div>
+      {hc.card && build.items[hc.card.key] && (
+        <ItemTooltip key={hc.card.key} item={build.items[hc.card.key]} x={hc.card.x} y={hc.card.y} card={hc.cardProps} buildItem effet={<EffetObjet build={build} slot={hc.card.key} />} />
+      )}
+    </div>
+  );
+}

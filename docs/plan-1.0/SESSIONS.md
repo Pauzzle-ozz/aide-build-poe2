@@ -1,6 +1,6 @@
 # Sessions de travail — passage à la 1.0
 
-> ▶ **Prochaine session : S15 — Page Équipement et éditeur d'objets, partie 1** (Acte 3, A3, A6)
+> ▶ **Prochaine session : S16 — Éditeur d'objets, partie 2** (Acte 3, A3)
 >
 > ⚠ Le travail continue sur la branche **`passage-1.0`**, et ce fichier n'est à jour que là : `main` (= le site en
 > ligne, en 1.0 depuis le 22/12/2026) n'avance qu'aux mises en ligne, avec l'accord de l'utilisateur. Toujours changer
@@ -49,6 +49,9 @@ Plan général et décisions : [PLAN.md](PLAN.md). Recherche : [recherche/](rech
 
 ### Pièges à connaître
 
+- **Construire l'interface depuis la racine, avec `npm run build:web`** (→ `web/dist-web`). Lancé depuis `web/`, `vite build`
+  ne trouve pas `vite.config.mjs` et écrase `web/dist`, que l'outil de l'utilisateur sert en direct (arrivé en S15). Pour
+  réparer : construire le dernier commit dans une copie à part, puis remettre son `web/dist`.
 - **Ne pas lancer `npm run data` ni `npm run setup -- --update`** tant que la chaîne n'a pas été refaite (S2 à S5) :
   `build-data.mjs` relance toujours `francise()`, qui **réécrit** `data/tree.json`, `gems.json`, `items.json`,
   `a-traduire.json` et `meta.json` (fichiers suivis par git et publiés). Résultat : un mélange 0.5 / 1.0. Depuis S2,
@@ -694,11 +697,21 @@ vérifiée contre PoB sur des builds de référence.
   n'était pas installé : le vrai essai reste à faire.
 - **Reste possible** : prévenir, à l'ouverture d'un build relié, qu'une version plus récente existe dans PoB.
 
-### S15 — Page Équipement et éditeur d'objets, partie 1 (A3, A6)
+### S15 — ✅ Page Équipement et éditeur d'objets, partie 1 (A3, A6)
 - **À faire** : page Équipement (mannequin et objet choisi côte à côte, cases vides qui proposent quoi mettre) ; choisir
   base, niveau d'objet, rareté ; ajouter des affixes **seulement parmi ceux possibles** sur cette base (nombre max de
   préfixes et suffixes, paliers selon le niveau d'objet) ; qualité.
 - **Ce que tu vérifies** : fabriquer une arme rare et voir les affixes proposés.
+- **Fait le 22/12/2026** : page refaite (`web/src/panels/equipement/`, styles `equipement.css`), règles de l'éditeur dans
+  `src/core/items-editeur.mjs` (sans interface, prêtes pour les outils MCP). 14 tests.
+  - Trois colonnes : mannequin (cases carrées, ombre de l'objet attendu, alerte si un prérequis manque), objet, et à côté
+    sa carte ou ce qu'on peut lui ajouter. Sur téléphone, l'un après l'autre.
+  - Case vide : bases que le personnage peut porter, ce qu'il lui manque (Vie, Résistances), uniques à son niveau, recherche.
+  - Affixes : un par famille, au meilleur Palier permis par le niveau de l'objet, avec ce que chacun rapporterait ;
+    échelle des Paliers, un curseur par valeur. Les bases qui changent le nombre d'affixes ou la qualité sont suivies.
+  - Chaque geste change le build en brouillon, sans bouton « Équiper ». Ctrl+V n'importe où sur la page ouvre l'objet copié.
+- **Pour S16** : curseurs des valeurs d'un unique (seules sa version et sa qualité se règlent), runes en vraie liste avec
+  leurs effets, modificateurs de corruption, joyaux.
 
 ### S16 — Éditeur d'objets, partie 2 (A3)
 - **À faire** : implicites, runes et autres objets à enchâsser, corruption ; un objet collé depuis le jeu devient

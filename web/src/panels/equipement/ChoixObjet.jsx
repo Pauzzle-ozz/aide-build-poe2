@@ -1,0 +1,221 @@
+// Que mettre dans une case : les bases qui conviennent au personnage, les objets uniques, et une recherche dans tout ce
+// qui va dans cette case. Choisir une base équipe l'objet tout de suite, on lui ajoute ses affixes ensuite.
+import { useMemo, useState } from 'react';
+import { ItemTooltip } from '../../components/Tooltips.jsx';
+import { useHoverCard } from '../../components/HoverCard.jsx';
+import { EffetObjet } from '../../components/Ecarts.jsx';
+import Icone from '../../components/Icone.jsx';
+import { useIsMobile } from '../../mobile.js';
+import { pressable } from '../../a11y.js';
+import { useCalcul } from '../../calcul.js';
+import { img } from '../../api.js';
+import { norm } from '@core/text.mjs';
+import { SLOT_LABEL } from '@core/build-model.mjs';
+import { ensembleDe, RESISTANCES_FICHE } from '@core/calc/fiche.mjs';
+import { aChercher, armesDesAptitudes, basesConseillees, deuxMains, nouvelObjet } from '@core/items-editeur.mjs';
+import { CLASS_WEAPONS, classDefences } from '../../library-sections.js';
+import { bord } from './commun.js';
+
+const UNIQUES_VUS = 12;
+const LISTE_MAX = 120;
+
+/** Classes d'objets à proposer dans une case d'arme : celles des aptitudes du build, sinon celles de la classe. */
+function classesVoulues(data, build, slot) {
+  if (!/^Weapon/.test(slot)) return null;
+  const aptitudes = armesDesAptitudes(data.objets, build, data.gemsById, slot);
+  if (aptitudes) return aptitudes;
+  const armes = CLASS_WEAPONS[build.class];
+  const liste = /^Weapon 2/.test(slot) ? armes?.offhand : armes?.weapons;
+  return liste?.length ? liste : null;
+}
+
+/** Une base ou un unique dans une liste ; sa carte s'ouvre au survol, ou par « Voir » au doigt. */
+function Ligne({ it, choisir, hc, mobile }) {
+  const unique = !!it.explicits;
+  const carte = { ...it, rarity: unique ? 'UNIQUE' : 'NORMAL' };
+  return (
+    <div
+      className="result"
+      {...pressable(() => { hc.close(); choisir(it); })}
+      onMouseEnter={(e) => hc.show(it.id, carte, bord(e), e.clientY, { dock: 'left', el: e.currentTarget })}
+      onMouseMove={(e) => hc.follow(it.id, bord(e), e.clientY)}
+      onMouseLeave={hc.hide}
+    >
+      {it.iconUrl && <img className="thumb" src={img(it.iconUrl)} alt="" loading="lazy" />}
+      <div className="grow">
+        <div className={unique ? 'title rarete-unique' : 'title'}>{it.name}</div>
+        <div className="sub">{[it.requirements?.[0], unique ? it.base : (it.properties[0] || it.implicits[0]), it.variantes && `${it.variantes.length} versions`].filter(Boolean).join(', ')}</div>
+      </div>
+      {mobile && (
+        <button className="btn small ghost info-btn" aria-label={`Voir la carte de ${it.name}`} onClick={(e) => { e.stopPropagation(); hc.open(it.id, carte); }}>Voir</button>
+      )}
+    </div>
+  );
+}
+
+/** Carte de la ligne survolée, avec ce que l'objet changerait. */
+function Carte({ hc, data, build, slot, specDeBase }) {
+  if (!hc.card) return null;
+  const it = hc.card.payload;
+  const base = data.objets.bases.get(it.id);
+  const spec = base ? specDeBase(base) : { uniqueId: it.id };
+  const note = base ? null : it.variantes?.length > 1 ? 'Calculé avec sa première version.' : null;
+  return <ItemTooltip key={hc.card.key} item={it} x={hc.card.x} y={hc.card.y} card={hc.cardProps} effet={<EffetObjet build={build} slot={slot} spec={spec} note={note} />} />;
+}
+
+const parNiveau = (a, b) => (b.level || 1) - (a.level || 1) || a.name.localeCompare(b.name, 'fr');
+const correspond = (n) => (it) => norm([it.name, it.nameEn, it.base, it.classFr, ...(it.implicits || []), ...(it.explicits || [])].join(' ')).includes(n);
+
+/** Recherche et type d'objet, communs aux deux listes. */
+function Filtres({ q, setQ, classe, setClasse, classes, texte }) {
+  return (
+    <div className="choix-filtres">
+      <input className="input" type="search" aria-label={texte} placeholder={texte} value={q} onChange={(e) => setQ(e.target.value)} />
+      {classes.length > 1 && (
+        <select className="input" aria-label="Type d'objet" value={classe} onChange={(e) => setClasse(e.target.value)}>
+          <option value="">Tous les types</option>
+          {classes.map(([id, nom]) => <option key={id} value={id}>{nom}</option>)}
+        </select>
+      )}
+    </div>
+  );
+}
+const classesDe = (liste) => [...new Map(liste.map((b) => [b.itemClass, b.classPluralFr || b.classFr])).entries()].sort((a, b) => a[1].localeCompare(b[1], 'fr'));
+
+/** Bases d'une liste : celles du niveau du personnage d'abord, les autres après. */
+function Bases({ liste, niveau, ...ligne }) {
+  const [tout, setTout] = useState(false);
+  const la = liste.filter((b) => b.level <= niveau).sort(parNiveau);
+  const apres = liste.filter((b) => b.level > niveau).sort((a, b) => -parNiveau(a, b));
+  const vues = (l) => (tout ? l : l.slice(0, LISTE_MAX));
+  return (
+    <>
+      {la.length > 0 && <div className="choix-grille">{vues(la).map((it) => <Ligne key={it.id} it={it} {...ligne} />)}</div>}
+      {apres.length > 0 && (
+        <>
+          <h4>Plus tard, à un niveau plus haut que le vôtre ({niveau})</h4>
+          <div className="choix-grille">{vues(apres).map((it) => <Ligne key={it.id} it={it} {...ligne} />)}</div>
+        </>
+      )}
+      {!tout && (la.length > LISTE_MAX || apres.length > LISTE_MAX) && <button className="btn small ghost" onClick={() => setTout(true)}>Voir toute la liste</button>}
+    </>
+  );
+}
+
+/** Liste de bases pour changer celle d'un objet. */
+export function ListeBases({ data, build, slot, classe: classe0, sauf, choisir, specDeBase }) {
+  const hc = useHoverCard();
+  const mobile = useIsMobile();
+  const [q, setQ] = useState('');
+  const [classe, setClasse] = useState(classe0 || '');
+  const toutes = useMemo(() => data.items.bases.filter((b) => b.slots?.includes(slot) && b.id !== sauf), [data, slot, sauf]);
+  const n = norm(q);
+  const liste = toutes.filter((b) => (!classe || b.itemClass === classe) && (n ? correspond(n)(b) : !data.objets.bases.get(b.id).runeforgee));
+  return (
+    <>
+      <Filtres q={q} setQ={setQ} classe={classe} setClasse={setClasse} classes={classesDe(toutes)} texte="Rechercher une base" />
+      {liste.length ? <Bases liste={liste} niveau={build.level} choisir={choisir} hc={hc} mobile={mobile} /> : <p className="empty">Aucune base ne correspond.</p>}
+      <Carte hc={hc} data={data} build={build} slot={slot} specDeBase={specDeBase} />
+    </>
+  );
+}
+
+const NOM_FAMILLE = { IncreasedLife: 'Vie maximale', MovementVelocity: 'Vitesse de déplacement', ...Object.fromEntries(RESISTANCES_FICHE.map((l) => [`${l.element}Resistance`, l.libelle])) };
+
+/**
+ * @param equiper (operation, { fabrique }) => équipe l'objet choisi ; fabrique : c'est une base à garnir d'affixes
+ * @param annuler retour à l'objet actuel, ou null si la case est vide
+ */
+export default function ChoixObjet({ data, build, slot, equiper, annuler, retour, mobile }) {
+  const o = data.objets;
+  const calcul = useCalcul();
+  const hc = useHoverCard();
+  const [q, setQ] = useState('');
+  const [classe, setClasse] = useState('');
+  const [tousUniques, setTousUniques] = useState(false);
+  const [toutesBases, setToutesBases] = useState(false);
+  const [versions, setVersions] = useState(null); // unique à plusieurs versions : on choisit la sienne
+  const niveau = build.level;
+
+  const ici = useMemo(() => ({
+    bases: data.items.bases.filter((b) => b.slots?.includes(slot)),
+    uniques: data.items.uniques.filter((b) => b.slots?.includes(slot)),
+  }), [data, slot]);
+  const { conseillees, chercher, classes } = useMemo(() => {
+    const stats = calcul?.stats(build, ensembleDe(slot)) || null;
+    const cls = data.tree.classes.find((c) => c.id === build.class);
+    const options = { niveau, stats, classes: classesVoulues(data, build, slot), defenses: cls ? classDefences(cls) : null };
+    let liste = basesConseillees(o, slot, options);
+    if (!liste.length) liste = basesConseillees(o, slot, { ...options, defenses: null });
+    const ligne = new Map(ici.bases.map((b) => [b.id, b]));
+    return { conseillees: liste.map((b) => ligne.get(b.id)).filter(Boolean), chercher: liste[0] ? aChercher(o, liste[0], { niveau, stats }) : [], classes: options.classes };
+  }, [o, data, build, slot, calcul, niveau, ici]);
+  const prise = deuxMains(o, build, slot);
+
+  const prendreBase = (b) => equiper({ item: nouvelObjet(o.bases.get(b.id), { niveau }) }, { fabrique: true });
+  const prendreUnique = (u) => (u.variantes?.length > 1 ? setVersions(u) : equiper({ unique: u.id }));
+  const ligne = { hc, mobile };
+  const n = norm(q);
+  const cherche = !!(n || classe);
+  const filtre = (it) => (!classe || it.itemClass === classe) && (!n || correspond(n)(it));
+  const bases = ici.bases.filter((b) => filtre(b) && (n || !o.bases.get(b.id).runeforgee));
+  const uniques = ici.uniques.filter(filtre);
+  // sans recherche, les armes que le personnage utilise passent devant
+  const voulu = (u) => (cherche || !classes || classes.includes(u.itemClass) ? 1 : 0);
+  const uniquesLa = uniques.filter((u) => (u.level || 1) <= niveau).sort((a, b) => voulu(b) - voulu(a) || parNiveau(a, b));
+  const uniquesApres = uniques.filter((u) => (u.level || 1) > niveau).sort((a, b) => -parNiveau(a, b));
+  const listeUniques = cherche || tousUniques ? [...uniquesLa, ...uniquesApres] : (uniquesLa.length ? uniquesLa : uniquesApres).slice(0, UNIQUES_VUS);
+
+  return (
+    <div className="choix-objet" data-bord="">
+      {mobile && <button className="btn ghost retour" onClick={annuler || retour}><Icone nom="retour" taille={18} /> {annuler ? "Revenir à l'objet" : "Tout l'équipement"}</button>}
+      <div className="objet-cote-tete">
+        <h2>{SLOT_LABEL[slot]}{annuler ? " : changer d'objet" : ''}</h2>
+        {annuler && !mobile && <button className="btn small ghost" onClick={annuler}>Annuler</button>}
+      </div>
+      {versions ? (
+        <>
+          <p>« {versions.name} » existe en plusieurs versions. Laquelle avez-vous ?</p>
+          <div className="result-list">
+            {versions.variantes.map((v, i) => <div key={i} className="result" {...pressable(() => equiper({ unique: versions.id, variante: i + 1 }))}><div className="title">{v}</div></div>)}
+          </div>
+          <button className="btn small ghost" onClick={() => setVersions(null)}>Choisir un autre objet</button>
+        </>
+      ) : (
+        <>
+          {prise && <p className="choix-note">{prise.name} se tient à deux mains : cette case reste vide tant qu'elle est équipée.</p>}
+          {!prise && !cherche && chercher.length > 0 && (
+            <p>
+              À chercher d'abord ici :{' '}
+              {chercher.map((x, i) => <span key={x.groupe}>{i > 0 && ', '}<b>{NOM_FAMILLE[x.groupe]}</b>{x.manque ? ` (il manque ${x.manque} %)` : ''}</span>)}.
+            </p>
+          )}
+          <Filtres q={q} setQ={setQ} classe={classe} setClasse={setClasse} classes={classesDe(ici.bases)} texte="Rechercher un objet ou un effet" />
+          {!cherche && conseillees.length > 0 && (
+            <section>
+              <h3>Fabriquer un objet</h3>
+              <p className="muted">Des bases que votre personnage peut porter au niveau {niveau}. Vous ajoutez ensuite les affixes.</p>
+              <div className="choix-grille">{conseillees.map((it) => <Ligne key={it.id} it={it} choisir={prendreBase} {...ligne} />)}</div>
+            </section>
+          )}
+          {listeUniques.length > 0 && (
+            <section>
+              <h3>Objets uniques {cherche && <span className="muted">{listeUniques.length}</span>}</h3>
+              <div className="choix-grille">{listeUniques.map((it) => <Ligne key={it.id} it={it} choisir={prendreUnique} {...ligne} />)}</div>
+              {listeUniques.length < uniques.length && <button className="btn small ghost" onClick={() => setTousUniques(true)}>Voir les {uniques.length} objets uniques de cette case</button>}
+            </section>
+          )}
+          {(cherche || toutesBases) && bases.length > 0 && (
+            <section>
+              <h3>{cherche ? 'Bases' : 'Toutes les bases'} <span className="muted">{bases.length}</span></h3>
+              <Bases liste={bases} niveau={niveau} choisir={prendreBase} {...ligne} />
+            </section>
+          )}
+          {!cherche && !toutesBases && bases.length > conseillees.length && <button className="btn" onClick={() => setToutesBases(true)}>Voir les {bases.length} bases de cette case</button>}
+          {cherche && !bases.length && !listeUniques.length && <p className="empty">Rien ne correspond dans cette case. Essayez un autre mot.</p>}
+        </>
+      )}
+      <Carte hc={hc} data={data} build={build} slot={slot} specDeBase={(b) => nouvelObjet(b, { niveau })} />
+    </div>
+  );
+}

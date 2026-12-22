@@ -15,7 +15,7 @@ export default function HelpPanel({ connected, aller }) {
         <ol>
           <li>Dans <button className="lien" onClick={() => aller('builds')}>Mes builds</button>, créez un build : classe, ascendance, niveau. Ou importez-en un depuis Path of Building.</li>
           <li>Dans <button className="lien" onClick={() => aller('tree')}>Arbre</button>, cliquez sur un passif : le chemin jusqu'à lui est pris avec.</li>
-          <li>Dans <button className="lien" onClick={() => aller('skills')}>Gemmes</button>, choisissez une aptitude, puis ses soutiens. Dans <button className="lien" onClick={() => aller('items')}>Équipement</button>, touchez une case pour y mettre un objet.</li>
+          <li>Dans <button className="lien" onClick={() => aller('skills')}>Gemmes</button>, choisissez une aptitude, puis ses soutiens. Dans <button className="lien" onClick={() => aller('items')}>Équipement</button>, touchez une case vide : l'outil propose quoi y mettre. Choisissez une base, puis ses affixes et leurs Paliers.</li>
           <li>En haut de l'écran, « Valider » enregistre vos changements.</li>
         </ol>
 
@@ -49,7 +49,7 @@ export default function HelpPanel({ connected, aller }) {
         <ul>
           <li><b>Importer mon personnage</b> (Mes builds) : votre personnage arrive avec son arbre, ses gemmes et son équipement, en passant par le programme gratuit Path of Building. <button className="lien" onClick={() => aller('import')}>Voir comment faire</button></li>
           <li><b>Envoyer dans le jeu</b> : votre build s'affiche dans le Planificateur de Build du jeu, comme un guide. Il ne place aucun point à votre place.</li>
-          <li>Un objet copié en jeu (Ctrl + C, souris dessus) se colle dans la page Équipement.</li>
+          <li>Un objet copié en jeu (Ctrl + C, souris dessus) se colle dans la page Équipement avec Ctrl + V.</li>
         </ul>
 
         <h2>Raccourcis clavier</h2>
