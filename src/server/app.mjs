@@ -10,10 +10,12 @@ import { buildRoutes } from '../core/build-routes.mjs';
 import { searchRoutes } from '../core/search-routes.mjs';
 import { makeGlossary } from '../core/glossary.mjs';
 import { nodePob } from './pob.mjs';
+import { creerEchanges, routesEchanges } from './echanges.mjs';
 
-export async function createApp() {
+/** disque, echanges : remplacés dans les tests (sinon : dossier builds/, Path of Building et le jeu de cet ordinateur). */
+export async function createApp({ disque, echanges } = {}) {
   const data = loadData();
-  const store = new BuildStore(data);
+  const store = new BuildStore(data, disque);
   const glossary = makeGlossary(data);
   const app = express();
   app.use(express.json({ limit: '5mb' }));
@@ -53,6 +55,9 @@ export async function createApp() {
   // ---------- Builds, brouillons, bac à sable, PoB, sauvegarde (routes partagées avec la version en ligne)
   const routes = buildRoutes({ store, data, pob: nodePob, extraState: () => ({ uiClients: clients.size, root: ROOT }) });
   for (const [method, route, handler] of routes) app[method](route, wrap((req) => handler(req)));
+
+  // ---------- Path of Building installé ici, Planificateur de Build du jeu
+  routesEchanges(app, { echanges: echanges || creerEchanges({ graph: data.graph }), store, data, wrap });
 
   // ---------- Recherche dans les données du jeu + glossaire (routes partagées avec la version en ligne)
   for (const [method, route, handler] of searchRoutes({ store, data, glossary })) app[method](route, wrap((req) => handler(req)));

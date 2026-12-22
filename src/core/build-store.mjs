@@ -102,7 +102,7 @@ export class BuildStore extends Emitter {
         const migre = b.migration ? { migration: { depuis: b.migration.depuis, vu: !!b.migration.vu } } : {};
         // aptitude principale : la première gemme de la première compétence active
         const aptitude = b.skills?.find((s) => s.enabled !== false && s.gems?.[0])?.gems[0].gemId || null;
-        out.push({ id: b.id, name: b.name, class: b.class, ascendancy: b.ascendancy, level: b.level, aptitude, updatedAt: b.updatedAt, pending: this.hasDraft(b.id), ...migre });
+        out.push({ id: b.id, name: b.name, class: b.class, ascendancy: b.ascendancy, level: b.level, aptitude, updatedAt: b.updatedAt, pending: this.hasDraft(b.id), ...(b.pob ? { pob: b.pob } : {}), ...migre });
       } catch {}
     }
     return out.sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
@@ -239,20 +239,27 @@ export class BuildStore extends Emitter {
     this.emit('list', this.list());
   }
 
-  /** « J'ai compris » sur le rapport de migration : noté dans la version enregistrée et dans le brouillon. */
-  markMigrationSeen(id) {
+  /** Change une information qui ne fait pas partie du build lui-même : dans la version enregistrée et le brouillon. */
+  noter(id, changer) {
     const names = [this.key(id), ...(this.hasDraft(id) ? [this.draftKey(id)] : [])];
     for (const name of names) {
       const b = this.read(name);
-      if (b?.migration && !b.migration.vu) {
-        b.migration.vu = true;
-        this.disk.write(name, b);
-      }
+      if (b && changer(b)) this.disk.write(name, b);
     }
     const w = this.working(id);
     this.emit('build', { build: w, source: 'ui' });
     this.emit('list', this.list());
     return w;
+  }
+
+  /** « J'ai compris » sur le rapport de migration. */
+  markMigrationSeen(id) {
+    return this.noter(id, (b) => b.migration && !b.migration.vu && (b.migration.vu = true));
+  }
+
+  /** Fichier de Path of Building d'où vient ce build, et sa date : { fichier, modifieLe }. */
+  noterPob(id, pob) {
+    return this.noter(id, (b) => (b.pob = pob));
   }
 
   setActive(id) {
@@ -279,6 +286,7 @@ export class BuildStore extends Emitter {
       delete src.pendingChanges;
       b = { ...structuredClone(src), name: `Bac à sable (copie de « ${src.name} »)`, copiedFrom: src.id };
       delete b.migration;
+      delete b.pob;
     } else {
       let cur = null;
       try {

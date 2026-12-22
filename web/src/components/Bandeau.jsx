@@ -10,7 +10,7 @@ import { useActionsBuild } from '../actions-build.js';
 import { pressable } from '../a11y.js';
 import Icone from './Icone.jsx';
 import ChampNombre from './ChampNombre.jsx';
-import { ImportModal, ExportModal } from './EchangePob.jsx';
+import { JeuModal, ExportModal } from './EchangePob.jsx';
 
 export function Portrait({ cls, taille = 52 }) {
   return <span className="portrait" aria-hidden="true" style={{ width: taille, height: taille, backgroundImage: cls?.background ? `url(/assets/${cls.background.image})` : undefined }} />;
@@ -168,8 +168,9 @@ export default function Bandeau({ data, build, builds, doOps, showToast, refresh
             {!sandbox && <button className="btn" onClick={puis(() => actions.dupliquer())}>Dupliquer</button>}
             {!sandbox && <button className="btn" onClick={puis(() => actions.copierEnBac())}>Essayer dans le bac à sable</button>}
             {sandbox && mobile && <button className="btn" onClick={puis(actions.viderBac)}>Vider le bac à sable</button>}
+            <button className="btn" onClick={puis(() => setModal('jeu'))}>Envoyer dans le jeu</button>
+            <button className="btn" onClick={puis(() => aller('import'))}>{build.pob ? 'Mettre à jour mon personnage' : 'Importer mon personnage'}</button>
             <button className="btn" onClick={puis(() => setModal('export'))}>Exporter vers PoB</button>
-            <button className="btn" onClick={puis(() => setModal('import'))}>Importer de PoB</button>
             {!sandbox && <button className="btn danger" onClick={puis(() => actions.supprimer())}>Supprimer</button>}
           </div>
           {autres.length > 0 && <div className="bandeau-menu-titre">Ouvrir un autre build</div>}
@@ -186,7 +187,7 @@ export default function Bandeau({ data, build, builds, doOps, showToast, refresh
           </div>
         </div>
       )}
-      {modal === 'import' && <ImportModal onClose={() => setModal(null)} showToast={showToast} setBuild={setBuild} refreshList={refreshList} />}
+      {modal === 'jeu' && <JeuModal onClose={() => setModal(null)} build={build} showToast={showToast} />}
       {modal === 'export' && <ExportModal onClose={() => setModal(null)} build={build} showToast={showToast} />}
     </header>
   );

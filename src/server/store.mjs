@@ -22,7 +22,7 @@ function fileDisk(dir) {
 }
 
 export class BuildStore extends CoreBuildStore {
-  constructor(data) {
-    super(data, fileDisk(BUILDS_DIR));
+  constructor(data, disque) {
+    super(data, disque || fileDisk(BUILDS_DIR));
   }
 }

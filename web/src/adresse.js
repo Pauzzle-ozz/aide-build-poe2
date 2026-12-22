@@ -2,6 +2,7 @@
 //   #/build/<id>/<page>   pages d'un build (arbre, équipement, gemmes, personnage, notes)
 //   #/<page>              pages sans build (mes builds, bibliothèque, aide)
 // Les builds sont enregistrés dans ce navigateur (ou ce serveur local) : une adresse ne partage pas un build.
+// `sous` : page ouverte depuis une autre, absente des menus (c'est l'autre qui y reste allumée).
 // Les identifiants (`id`) sont ceux qu'utilisent aussi les outils de Claude (messages « ui »).
 export const PAGES = [
   { id: 'builds', mot: 'mes-builds', label: 'Mes builds', icone: 'builds', touche: 'M', libre: true },
@@ -12,6 +13,7 @@ export const PAGES = [
   { id: 'notes', mot: 'notes', label: 'Notes', icone: 'notes', touche: 'N' },
   { id: 'library', mot: 'bibliotheque', label: 'Bibliothèque', icone: 'book', touche: 'B', libre: true },
   { id: 'help', mot: 'aide', label: 'Aide', icone: 'help', touche: 'H', libre: true },
+  { id: 'import', mot: 'importer', label: 'Importer mon personnage', libre: true, sous: 'builds' },
 ];
 export const pageParId = new Map(PAGES.map((p) => [p.id, p]));
 const parMot = new Map(PAGES.map((p) => [p.mot, p]));

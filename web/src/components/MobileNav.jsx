@@ -8,7 +8,7 @@ import { LangueBouton } from './Menu.jsx';
 import ClaudeButton from './ClaudeConnect.jsx';
 
 const ONGLETS = ['tree', 'items', 'skills', 'stats'];
-const PLUS = PAGES.filter((p) => !ONGLETS.includes(p.id));
+const PLUS = PAGES.filter((p) => !ONGLETS.includes(p.id) && !p.sous);
 
 export default function MobileNav({ page, aller, showToast }) {
   const [plus, setPlus] = useState(false);
@@ -55,7 +55,7 @@ export default function MobileNav({ page, aller, showToast }) {
             </button>
           );
         })}
-        <button className={plus || PLUS.some((p) => p.id === page) ? 'on' : ''} aria-expanded={plus} aria-haspopup="dialog" onClick={() => setPlus((v) => !v)}>
+        <button className={plus || !ONGLETS.includes(page) ? 'on' : ''} aria-expanded={plus} aria-haspopup="dialog" onClick={() => setPlus((v) => !v)}>
           <Icone nom="menu" />
           <span>Plus</span>
         </button>

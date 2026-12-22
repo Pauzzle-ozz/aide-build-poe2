@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Page, { Vide } from '../components/Page.jsx';
 import Icone from '../components/Icone.jsx';
 import ChampNombre from '../components/ChampNombre.jsx';
-import { ImportModal } from '../components/EchangePob.jsx';
+import { JeuModal } from '../components/EchangePob.jsx';
 import { Portrait } from '../components/Bandeau.jsx';
 import { GemIcon } from './SkillsPanel.jsx';
 import { get, post, WEB } from '../api.js';
@@ -18,12 +18,16 @@ const dateCourte = (d) => (d ? new Date(d).toLocaleDateString('fr-FR', { day: 'n
 export default function BuildsPanel({ data, build, builds, aller, switchBuild, refreshList, setBuild, showToast, doOps, showReport, premiereVisite }) {
   const { graph } = data;
   const [creation, setCreation] = useState(!!premiereVisite && !builds.length);
-  const [importer, setImporter] = useState(false);
+  const [jeu, setJeu] = useState(null); // build à envoyer dans le jeu
   const [q, setQ] = useState('');
   const actions = useActionsBuild({ build, setBuild, refreshList, showToast, doOps });
   useEffect(() => {
     refreshList();
   }, []);
+  // un build vient d'arriver (créé ou importé) : l'accueil montre la liste, plus le formulaire
+  useEffect(() => {
+    if (builds.length) setCreation(false);
+  }, [builds.length]);
 
   const liste = useMemo(() => {
     const mots = sansAccent(q).split(/\s+/).filter(Boolean);
@@ -49,7 +53,7 @@ export default function BuildsPanel({ data, build, builds, aller, switchBuild, r
       actions={
         !creation && (
           <>
-            <button className="btn" onClick={() => setImporter(true)}>Importer de PoB</button>
+            <button className="btn" onClick={() => aller('import')}>Importer mon personnage</button>
             <button className="btn principal" onClick={() => setCreation(true)}><Icone nom="plus" taille={18} /> Nouveau build</button>
           </>
         )
@@ -60,7 +64,7 @@ export default function BuildsPanel({ data, build, builds, aller, switchBuild, r
           data={data}
           premiere={!builds.length}
           onAnnuler={() => setCreation(false)}
-          onImporter={() => setImporter(true)}
+          onImporter={() => aller('import')}
           onBac={async () => {
             if (await actions.ouvrirBac()) {
               setCreation(false);
@@ -77,13 +81,13 @@ export default function BuildsPanel({ data, build, builds, aller, switchBuild, r
         />
       ) : (
         <>
-          <Reprendre data={data} build={build} bac={bac} actions={actions} aller={aller} showReport={showReport} />
+          <Reprendre data={data} build={build} bac={bac} actions={actions} aller={aller} showReport={showReport} onJeu={setJeu} />
           {builds.length > 6 && (
             <input className="input builds-recherche" type="search" aria-label="Rechercher un build" placeholder="Rechercher : nom, classe, ascendance, aptitude…" value={q} onChange={(e) => setQ(e.target.value)} />
           )}
           <ul className="builds-cartes">
             {liste.filter((x) => q || x.b.id !== build.id).map((x) => (
-              <CarteBuild key={x.b.id} {...x} ouvert={x.b.id === build.id} onOuvrir={() => ouvrir(x.b.id)} actions={actions} aller={aller} showReport={showReport} />
+              <CarteBuild key={x.b.id} {...x} ouvert={x.b.id === build.id} onOuvrir={() => ouvrir(x.b.id)} actions={actions} aller={aller} showReport={showReport} onJeu={setJeu} />
             ))}
           </ul>
           {q && !liste.length && <p className="empty">Aucun build ne correspond à « {q} ».</p>}
@@ -97,13 +101,13 @@ export default function BuildsPanel({ data, build, builds, aller, switchBuild, r
           <Sauvegarde refreshList={refreshList} showToast={showToast} vide={!builds.length} />
         </>
       )}
-      {importer && <ImportModal onClose={() => setImporter(false)} showToast={showToast} setBuild={setBuild} refreshList={refreshList} onFait={() => { setCreation(false); aller('tree'); }} />}
+      {jeu && <JeuModal onClose={() => setJeu(null)} build={jeu} showToast={showToast} />}
     </Page>
   );
 }
 
 /** Le build ouvert, en grand : ce qu'il est, et de quoi reprendre où on en était. */
-function Reprendre({ data, build, bac, actions, aller, showReport }) {
+function Reprendre({ data, build, bac, actions, aller, showReport, onJeu }) {
   const { graph, gemsById } = data;
   const cls = graph.classById[build.class];
   const asc = build.ascendancy ? graph.ascById[build.ascendancy] : null;
@@ -136,6 +140,7 @@ function Reprendre({ data, build, bac, actions, aller, showReport }) {
         <div className="reprendre-actions">
           <button className="btn principal" onClick={() => aller('tree')}>Continuer</button>
           {bac && <button className="btn" onClick={() => actions.enregistrerBac()}>Enregistrer comme build</button>}
+          {!bac && <button className="btn" onClick={() => onJeu(build)}>Envoyer dans le jeu</button>}
           {!bac && <MenuBuild b={build} actions={actions} aller={aller} showReport={showReport} />}
         </div>
       </div>
@@ -144,7 +149,7 @@ function Reprendre({ data, build, bac, actions, aller, showReport }) {
 }
 
 /** Les autres actions d'un build, derrière un bouton « … ». */
-function MenuBuild({ b, actions, aller, showReport }) {
+function MenuBuild({ b, actions, aller, showReport, onJeu }) {
   const [menu, setMenu] = useState(false);
   const ref = useRef(null);
   useEffect(() => {
@@ -169,6 +174,8 @@ function MenuBuild({ b, actions, aller, showReport }) {
       </button>
       {menu && (
         <div className="menu-build-liste">
+          {b.pob && <button className="btn ghost" onClick={puis(() => aller('import'))}>Mettre à jour mon personnage</button>}
+          {onJeu && <button className="btn ghost" onClick={puis(() => onJeu(b))}>Envoyer dans le jeu</button>}
           <button className="btn ghost" onClick={puis(() => actions.dupliquer(b))}>Dupliquer</button>
           <button className="btn ghost" onClick={puis(async () => (await actions.copierEnBac(b)) && aller('tree'))}>Essayer dans le bac à sable</button>
           {b.migration && <button className="btn ghost" onClick={puis(async () => showReport(await get(`/api/builds/${b.id}`)))}>Ce qui a changé en 1.0</button>}
@@ -179,7 +186,7 @@ function MenuBuild({ b, actions, aller, showReport }) {
   );
 }
 
-function CarteBuild({ b, cls, asc, gemme, ouvert, onOuvrir, actions, aller, showReport }) {
+function CarteBuild({ b, cls, asc, gemme, ouvert, onOuvrir, actions, aller, showReport, onJeu }) {
   return (
     <li className={`carte-build ${ouvert ? 'on' : ''}`}>
       <div className="carte-build-corps" {...pressable(onOuvrir, { 'aria-label': `Ouvrir ${b.name}` })}>
@@ -195,7 +202,7 @@ function CarteBuild({ b, cls, asc, gemme, ouvert, onOuvrir, actions, aller, show
           </div>
         </div>
       </div>
-      <MenuBuild b={b} actions={actions} aller={aller} showReport={showReport} />
+      <MenuBuild b={b} actions={actions} aller={aller} showReport={showReport} onJeu={onJeu} />
     </li>
   );
 }
@@ -280,7 +287,7 @@ function Creation({ data, premiere, onAnnuler, onCreer, onImporter, onBac }) {
         <button type="submit" className="btn principal" disabled={!cls || occupe}>{occupe ? 'Création…' : 'Créer le build'}</button>
         {premiere ? (
           <>
-            <button type="button" className="btn" onClick={onImporter}>Importer de Path of Building</button>
+            <button type="button" className="btn" onClick={onImporter}>Importer mon personnage</button>
             <button type="button" className="btn ghost" onClick={onBac}>Essayer sans créer de build</button>
           </>
         ) : (

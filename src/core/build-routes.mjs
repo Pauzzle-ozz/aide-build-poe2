@@ -7,6 +7,7 @@ import { summarizeBuild, normalizeBuild } from './build-model.mjs';
 import { applyOp, resolveClass } from './ops.mjs';
 import { pobXmlToBuild, buildToPobXml, itemFromText } from './pob.mjs';
 import { resumerMigration } from './migration.mjs';
+import { garderBuild, nomImporte, planJeu } from './echanges.mjs';
 
 /**
  * @param store  BuildStore (src/core/build-store.mjs)
@@ -72,7 +73,7 @@ export function buildRoutes({ store, data, pob, extraState = () => ({}) }) {
     }],
     ['post', '/api/builds/:id/duplicate', (req) => {
       const b = store.resolve(ref(req));
-      const copy = store.add({ ...b, id: undefined, name: body(req).name || `${b.name} (copie)`, createdAt: new Date().toISOString() });
+      const copy = store.add({ ...b, id: undefined, pob: undefined, name: body(req).name || `${b.name} (copie)`, createdAt: new Date().toISOString() });
       store.setActive(copy.id);
       return copy;
     }],
@@ -100,13 +101,27 @@ export function buildRoutes({ store, data, pob, extraState = () => ({}) }) {
 
     // ---------- PoB
     ['post', '/api/pob/import', async (req) => {
-      const code = await pob.resolveInput(body(req).code || body(req).url || '');
+      const { code: donne, url, name, fichier, modifieLe, dans, activate, source = 'ui' } = body(req);
+      const code = await pob.resolveInput(donne || url || '');
       const xml = code.trim().startsWith('<') ? code : await pob.decode(code);
-      const { build, warnings } = pobXmlToBuild(xml, data, { name: body(req).name });
-      const saved = store.add(build, { source: body(req).source || 'ui' });
-      if (body(req).activate !== false) store.setActive(saved.id);
-      return { build: saved, warnings };
+      const { build, warnings } = pobXmlToBuild(xml, data, { name });
+      if (!name && fichier) build.name = nomImporte(fichier, build, data.graph);
+      // fichier enregistré par Path of Building : on le note, pour proposer « Mettre à jour » plus tard
+      const lien = fichier ? { fichier: String(fichier), modifieLe: modifieLe || null } : null;
+      let id;
+      if (dans) {
+        // personnage déjà importé : le build existant est mis à jour, en brouillon comme toute modification
+        id = store.resolveId(dans);
+        store.commit(garderBuild(store.working(id), build), { source });
+        if (lien) store.noterPob(id, lien);
+      } else {
+        id = store.add(lien ? { ...build, pob: lien } : build, { source }).id;
+      }
+      if (activate !== false) store.setActive(id);
+      return { build: store.working(id), warnings };
     }],
+    // build au format du Planificateur de Build du jeu (l'outil local sait aussi le déposer dans le dossier du jeu)
+    ['get', '/api/builds/:id/jeu', (req) => planJeu(store.resolve(ref(req)), data)],
     ['get', '/api/builds/:id/pob', async (req) => {
       const b = store.resolve(ref(req));
       const xml = buildToPobXml(b, data);

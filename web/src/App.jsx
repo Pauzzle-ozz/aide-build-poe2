@@ -17,6 +17,7 @@ import NotesPanel from './panels/NotesPanel.jsx';
 import LibraryPanel from './panels/LibraryPanel.jsx';
 import HelpPanel from './panels/HelpPanel.jsx';
 import BuildsPanel from './panels/BuildsPanel.jsx';
+import ImportPanel from './panels/ImportPanel.jsx';
 import MobileNav from './components/MobileNav.jsx';
 import MigrationReport from './components/MigrationReport.jsx';
 import { TermsProvider } from './components/Terms.jsx';
@@ -95,6 +96,8 @@ export default function App() {
     const t = setTimeout(() => setToast(null), toast.kind === 'error' ? 6000 : 3000);
     return () => clearTimeout(t);
   }, [toast]);
+
+  const prevenir = useCallback((title, text) => setMessages((m) => [...m.slice(-4), { id: Date.now() + Math.random(), title, text }]), []);
 
   // --- Chargement des données
   useEffect(() => {
@@ -207,7 +210,7 @@ export default function App() {
 
   function handleUi(msg) {
     if (msg.action === 'message') {
-      setMessages((m) => [...m.slice(-4), { id: Date.now() + Math.random(), title: msg.title, text: msg.text }]);
+      prevenir(msg.title, msg.text);
       return;
     }
     if (msg.action === 'focus') {
@@ -304,13 +307,14 @@ export default function App() {
 
   visitees.current.add(page);
   const duBuild = PAGE_DU_BUILD.has(page);
-  const ctx = { data, build, doOps, showToast, aller, montrer, switchBuild, builds, refreshList, setBuild, showReport: setRapport };
+  const ctx = { data, build, doOps, showToast, aller, montrer, switchBuild, builds, refreshList, setBuild, showReport: setRapport, prevenir };
   const contenu = {
     builds: () => <BuildsPanel {...ctx} premiereVisite={premiereVisite} />,
     items: () => <ItemsPanel {...ctx} selectedSlot={itemsSlot} setSelectedSlot={setItemsSlot} />,
     skills: () => <SkillsPanel {...ctx} />,
     stats: () => <StatsPanel {...ctx} />,
     notes: () => <NotesPanel key={build.id} {...ctx} />,
+    import: () => <ImportPanel {...ctx} />,
     library: () => <LibraryPanel {...ctx} query={libraryQuery} />,
     help: () => <HelpPanel connected={connected} aller={aller} />,
   };

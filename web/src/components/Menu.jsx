@@ -1,6 +1,6 @@
 // Menu de gauche (ordinateur) : une icône et un mot par page, la miniature de l'arbre, puis l'aide, la langue et Claude.
 import { useEffect, useState } from 'react';
-import { PAGES } from '../adresse.js';
+import { PAGES, pageParId } from '../adresse.js';
 import { WEB } from '../api.js';
 import { useLang } from '../lang.jsx';
 import Icone from './Icone.jsx';
@@ -46,10 +46,11 @@ export default function Menu({ page, aller, data, build, connected, showToast })
     } catch {}
   };
 
+  const ici = pageParId.get(page)?.sous || page;
   const entree = (p) => (
     <button
       key={p.id}
-      className={`menu-entree ${page === p.id ? 'on' : ''}`}
+      className={`menu-entree ${ici === p.id ? 'on' : ''}`}
       aria-current={page === p.id ? 'page' : undefined}
       aria-label={p.label}
       title={replie ? p.label : `Raccourci : ${p.touche}`}
@@ -59,7 +60,7 @@ export default function Menu({ page, aller, data, build, connected, showToast })
       <span className="menu-mot">{p.label}</span>
     </button>
   );
-  const duBuild = PAGES.filter((p) => !p.libre);
+  const duBuild = PAGES.filter((p) => !p.libre && !p.sous);
   const par = (id) => PAGES.find((p) => p.id === id);
 
   return (

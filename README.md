@@ -84,8 +84,13 @@ range en miniature dans le menu.
 | `B` | Bibliothèque rangée par personnage : choisissez une classe (portraits en haut) et tout est trié pour elle, avec un sommaire cliquable. **Passifs** : ses ascendances, puis l'arbre commun trié par distance depuis son départ (et par thème). **Gemmes** : sa famille officielle par palier (aptitudes 1→13, esprit 4→14), ses aptitudes d'ascendance, puis les soutiens communs par couleur et palier. **Uniques / Bases** : ses armes, les armures adaptées à ses attributs (par emplacement et type de défense, triées par niveau), puis bijoux, flacons et charmes communs, et enfin les autres armes |
 | `H` | Aide + configuration de Claude |
 
-Menu du build (son nom, en haut) : créer, dupliquer, renommer, supprimer, **importer / exporter un code Path of Building**
-(liens pobb.in et poe.ninja acceptés). L'export permet de vérifier les dégâts et défenses calculés par PoB.
+**Importer mon personnage** (page Mes builds) : l'outil ouvre [Path of Building PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases),
+montre les boutons à y cliquer, puis ouvre le personnage dès qu'il y est enregistré ; le réimporter met à jour le même
+build. Un code, un fichier ou un lien (pobb.in, poe.ninja) marche aussi. **Envoyer dans le jeu** écrit le build pour le
+Planificateur de Build du jeu (`Documents/My Games/Path of Exile 2/BuildPlanner`) : un guide affiché en jeu, qui ne place
+aucun point. Sur le site, le navigateur lit un dossier choisi une fois (Chrome, Edge) et le fichier du jeu se télécharge.
+
+Menu du build (son nom, en haut) : créer, dupliquer, renommer, supprimer, exporter un code Path of Building. L'export permet de vérifier les dégâts et défenses calculés par PoB.
 
 Les builds sont de simples fichiers JSON dans `builds/`.
 
@@ -153,12 +158,12 @@ scripts/            génération des données (fichiers du jeu + PoB) et des ima
   data/jeu/           lecture du jeu (index Steam, tables, descriptions de stats .csd, filtres) et de son export
 src/core/           logique partagée navigateur / serveur : arbre, stats, modèle de build, opérations,
                     stockage des builds (build-store), routes de l'API (build-routes, search-routes),
-                    conversion PoB, glossaire, texte des statistiques du jeu (stat-format) ; objets 1.0 :
+                    conversion PoB, échanges (personnage de PoB, fichier du Planificateur du jeu), glossaire, texte des statistiques du jeu (stat-format) ; objets 1.0 :
                     items-logic (affixes, Paliers), items-model (objet en structure, infobulle, emplacements),
                     items-copie (lecture d'un objet copié en jeu ou depuis PoB) ;
                     calc/ = moteur de calcul (modificateurs avec leur provenance, objets, personnage, défenses)
 test/               npm test (node --test) ; les tests qui demandent le jeu ou son export sont sautés sans eux
-src/server/         serveur local : Express, WebSocket temps réel, fichiers builds/*.json
+src/server/         serveur local : Express, WebSocket temps réel, fichiers builds/*.json, dossiers de PoB et du jeu (echanges)
 src/mcp/            outils MCP pour Claude (tools.mjs, guide.mjs = skill expert, partagés) ; server.mjs = serveur MCP local (stdio)
 web/                interface React (Vite) ; web/src/web/ = version en ligne (builds dans le navigateur, relais Claude)
 cloudflare/         Worker de la version en ligne (serveur MCP, relais, skill embarqué) + code partagé avec functions/
