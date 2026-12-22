@@ -1,10 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Activity, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { TreeGraph } from '@core/tree-logic.mjs';
 import { norm } from '@core/text.mjs';
 import { indexerObjets10, vueObjets } from '@core/items-model.mjs';
-import { api, get, post, connectWs, WEB } from './api.js';
+import { get, post, connectWs, WEB } from './api.js';
+import { PAGES, pageParId, adresseDe, lireAdresse } from './adresse.js';
 import TreeView from './components/TreeView.jsx';
-import TopBar from './components/TopBar.jsx';
+import Scene from './components/Scene.jsx';
+import Menu from './components/Menu.jsx';
+import Bandeau from './components/Bandeau.jsx';
+import Icone from './components/Icone.jsx';
 import Markdown from './components/Markdown.jsx';
 import ItemsPanel from './panels/ItemsPanel.jsx';
 import SkillsPanel from './panels/SkillsPanel.jsx';
@@ -19,16 +23,22 @@ import { TermsProvider } from './components/Terms.jsx';
 import { LangCtx, readLang, saveLang, englishView, labelsFor } from './lang.jsx';
 import { useIsMobile } from './mobile.js';
 
-const PANELS = [
-  { id: 'builds', key: 'M', label: 'Mes builds', side: 'center' },
-  { id: 'items', key: 'I', label: 'Équipement', side: 'right' },
-  { id: 'skills', key: 'G', label: 'Gemmes', side: 'left' },
-  { id: 'stats', key: 'C', label: 'Personnage', side: 'left' },
-  { id: 'notes', key: 'N', label: 'Notes', side: 'right' },
-  { id: 'library', key: 'B', label: 'Bibliothèque', side: 'center' },
-  { id: 'help', key: '?', label: WEB ? 'Aide' : 'Aide & Claude', side: 'center' },
-];
-const NO_PANEL = { left: null, right: null, center: null };
+const PAGE_DU_BUILD = new Set(PAGES.filter((p) => !p.libre).map((p) => p.id));
+
+/** L'utilisateur est-il en train d'écrire ou de répondre à une fenêtre ? Claude ne change alors pas sa page. */
+function enSaisie() {
+  if (document.querySelector('.modal-back')) return true;
+  const a = document.activeElement;
+  if (a?.matches?.('textarea:not([readonly]), select, input:not([readonly]):not([type="range"]):not([type="checkbox"])')) return true;
+  return [...document.querySelectorAll('[data-saisie]')].some((e) => e.offsetParent !== null);
+}
+
+/** Ouvre un build : il devient le build actif de l'outil. */
+async function ouvrirBuild(id) {
+  const b = await get(`/api/builds/${encodeURIComponent(id)}`);
+  await post(`/api/builds/${encodeURIComponent(id)}/activate`);
+  return b;
+}
 
 /** Version en ligne : messages affichés à l'arrivée (première visite, mémoire du navigateur bloquée) */
 function webNotices(state) {
@@ -37,16 +47,15 @@ function webNotices(state) {
     out.push({
       id: 'memoire',
       title: 'Attention : rien ne sera gardé',
-      text: "Votre navigateur bloque l'enregistrement pour ce site (navigation privée ou cookies refusés) : vos builds seront **perdus en fermant la page**. Avant de partir, téléchargez une sauvegarde dans « Mes builds » (touche M).",
+      text: "Votre navigateur bloque l'enregistrement pour ce site (navigation privée ou cookies refusés) : vos builds seront **perdus en fermant la page**. Avant de partir, téléchargez une sauvegarde dans « Mes builds ».",
     });
   } else if (state.firstVisit) {
     out.push({
       id: 'bienvenue',
       title: 'Bienvenue',
       text: [
-        'Vos builds sont enregistrés **dans ce navigateur, sur cet appareil** : ils vous attendent à votre prochaine visite, sans compte à créer.',
-        'Commencez dans le **bac à sable** (mode libre), ou créez un build avec le menu en haut à gauche. Le bouton **« ✦ Claude »** (en haut à droite) permet de connecter Claude pour qu\'il crée et modifie vos builds avec vous.',
-        "Pour ne rien perdre, téléchargez de temps en temps une sauvegarde (« Mes builds » → « Télécharger une sauvegarde »). L'aide (touche H, ou « Menu » → « Aide » sur téléphone) explique le reste.",
+        'Vos builds sont enregistrés **dans ce navigateur, sur cet appareil** : pas de compte à créer.',
+        'Pour ne rien perdre, téléchargez de temps en temps une sauvegarde depuis **Mes builds**.',
       ].join('\n\n'),
     });
   }
@@ -67,7 +76,7 @@ export default function App() {
   const [build, setBuild] = useState(null);
   const [builds, setBuilds] = useState([]);
   const [connected, setConnected] = useState(false);
-  const [panels, setPanels] = useState({ left: null, right: null, center: null });
+  const [page, setPage] = useState(null); // page affichée (voir adresse.js) ; null pendant le chargement
   const [focusCmd, setFocusCmd] = useState(null);
   const [highlight, setHighlight] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -80,10 +89,11 @@ export default function App() {
   const rapportsVus = useRef(new Set());
   const buildRef = useRef(null);
   buildRef.current = build;
-  // téléphone : un seul panneau à la fois, en plein écran
+  const pageRef = useRef(null);
+  pageRef.current = page;
+  const visitees = useRef(new Set()); // pages déjà ouvertes : elles gardent leur état (recherche, objet en cours…)
+  const remplacer = useRef(true); // la prochaine adresse remplace la précédente dans l'historique
   const mobile = useIsMobile();
-  const mobileRef = useRef(mobile);
-  mobileRef.current = mobile;
 
   const showToast = useCallback((text, kind = 'info') => {
     setToast({ text, kind, id: Date.now() });
@@ -124,7 +134,19 @@ export default function App() {
         }
         setRaw({ tree, graph, gems, gemsById, basesByName, items, objets, sprites, glossary });
         setBuilds(list);
-        setBuild(await get(`/api/builds/${state.activeBuildId}`));
+        // page et build demandés par l'adresse ; sinon l'arbre du dernier build ouvert
+        const adresse = lireAdresse(window.location.hash);
+        let ouvert = null;
+        let arrivee = adresse?.page || 'tree';
+        if (adresse?.buildId && adresse.buildId !== state.activeBuildId) {
+          ouvert = await ouvrirBuild(adresse.buildId).catch(() => null);
+          if (!ouvert) {
+            arrivee = 'builds';
+            showToast("Ce build n'existe pas dans cet outil.", 'error');
+          }
+        }
+        setBuild(ouvert || (await get(`/api/builds/${state.activeBuildId}`)));
+        setPage(arrivee);
         if (state.web) setMessages(webNotices(state));
       } catch (e) {
         setError(String(e.message || e));
@@ -132,20 +154,45 @@ export default function App() {
     })();
   }, []);
 
-  const openPanel = useCallback((id) => {
-    const p = PANELS.find((x) => x.id === id);
-    if (!p) return;
-    setPanels((cur) => {
-      const next = cur[p.side] === id ? null : id;
-      if (mobileRef.current) return { ...NO_PANEL, [p.side]: next };
-      return { ...cur, [p.side]: next, ...(p.side === 'center' ? {} : { center: null }) };
-    });
+  // --- Pages : aller à une page, et tenir l'adresse à jour (« retour » du navigateur, rechargement au même endroit)
+  const aller = useCallback((id) => {
+    if (pageParId.has(id)) setPage(id);
   }, []);
-  const forcePanel = useCallback((id) => {
-    const p = PANELS.find((x) => x.id === id);
-    if (!p) return;
-    if (mobileRef.current) return setPanels({ ...NO_PANEL, [p.side]: id });
-    setPanels((cur) => ({ ...cur, [p.side]: id, ...(p.side === 'center' ? {} : { center: null }) }));
+  useEffect(() => {
+    if (!page || !build) return;
+    const adresse = adresseDe(page, build.id);
+    if (window.location.hash !== adresse) window.history[remplacer.current ? 'replaceState' : 'pushState'](null, '', adresse);
+    remplacer.current = false;
+  }, [page, build?.id]);
+  useEffect(() => {
+    if (!page || !build) return;
+    const p = pageParId.get(page);
+    document.title = p.libre ? `${p.label} - Aide Build PoE2` : `${p.label}, ${build.name} - Aide Build PoE2`;
+  }, [page, build?.name]);
+  useEffect(() => {
+    const versAdresse = async () => {
+      const adresse = lireAdresse(window.location.hash);
+      if (!adresse) return;
+      if (adresse.buildId && adresse.buildId !== buildRef.current?.id) {
+        try {
+          setBuild(await ouvrirBuild(adresse.buildId));
+        } catch {
+          remplacer.current = true;
+          setPage('builds');
+          return showToast("Ce build n'existe plus.", 'error');
+        }
+      }
+      setPage(adresse.page);
+    };
+    window.addEventListener('popstate', versAdresse);
+    return () => window.removeEventListener('popstate', versAdresse);
+  }, [showToast]);
+
+  /** Montre des passifs dans l'arbre : on y va, ils brillent quelques secondes, la vue se centre dessus. */
+  const montrer = useCallback((ids, { zoom, duree = 8000 } = {}) => {
+    setPage('tree');
+    setHighlight({ ids, until: Date.now() + duree });
+    setFocusCmd({ node: ids[0], highlight: ids, zoom, t: Date.now() });
   }, []);
 
   // --- Temps réel
@@ -171,16 +218,21 @@ export default function App() {
       return;
     }
     if (msg.action === 'focus') {
-      if (msg.panel === 'tree') setPanels((p) => ({ ...p, center: null }));
-      else if (msg.panel) forcePanel(msg.panel);
-      if (msg.slot) setItemsSlot(msg.slot);
-      if (msg.search) {
-        forcePanel('library');
-        setLibraryQuery({ q: msg.search, t: Date.now() });
-      }
       const ids = msg.highlight || msg.preview || (msg.node ? [msg.node] : null);
-      if (ids?.length) setHighlight({ ids: ids.map(Number), until: Date.now() + 9000 });
-      if (msg.node || ids?.length || msg.weaponSet != null) setFocusCmd({ node: msg.node, highlight: ids, zoom: msg.zoom, weaponSet: msg.weaponSet, t: Date.now() });
+      const voulue = msg.search ? 'library' : msg.panel || (ids?.length ? 'tree' : null);
+      const montrerPage = () => {
+        if (voulue) aller(voulue);
+        if (msg.slot) setItemsSlot(msg.slot);
+        if (msg.search) setLibraryQuery({ q: msg.search, t: Date.now() });
+        if (ids?.length) setHighlight({ ids: ids.map(Number), until: Date.now() + 9000 });
+        if (msg.node || ids?.length || msg.weaponSet != null) setFocusCmd({ node: msg.node, highlight: ids, zoom: msg.zoom, weaponSet: msg.weaponSet, t: Date.now() });
+      };
+      if (!voulue || !pageParId.has(voulue) || voulue === pageRef.current || !enSaisie()) return montrerPage();
+      // on ne coupe pas quelqu'un qui écrit : il ira voir quand il voudra
+      setMessages((m) => [
+        ...m.filter((x) => x.id !== 'voir').slice(-4),
+        { id: 'voir', title: 'Claude', text: `J'ai quelque chose à vous montrer : **${pageParId.get(voulue).label}**.`, voir: montrerPage },
+      ]);
     }
   }
 
@@ -217,34 +269,29 @@ export default function App() {
       setBuilds(await get('/api/builds'));
     } catch {}
   }, [rapport]);
-  const switchBuild = useCallback(async (id) => {
-    await post(`/api/builds/${id}/activate`);
-    setBuild(await get(`/api/builds/${id}`));
-  }, []);
+  const switchBuild = useCallback(async (id) => setBuild(await ouvrirBuild(id)), []);
 
   // --- Raccourcis clavier (comme en jeu)
   useEffect(() => {
     const onKey = (e) => {
       if (e.target?.closest?.('input, textarea, select') || e.ctrlKey || e.metaKey || e.altKey) return;
       const k = e.key.toUpperCase();
-      if (k === 'ESCAPE') setPanels({ left: null, right: null, center: null });
-      else if (k === 'P') setPanels({ left: null, right: null, center: null });
-      else {
-        const p = PANELS.find((x) => x.key === k || (k === 'L' && x.id === 'library') || (k === 'H' && x.id === 'help'));
-        if (p) {
-          e.preventDefault(); // évite que la lettre du raccourci s'écrive dans le champ de recherche du panneau
-          openPanel(p.id);
-        }
+      if (document.querySelector('.modal-back')) return;
+      if (k === 'ESCAPE') return aller('tree');
+      const p = PAGES.find((x) => x.touche === k || (k === 'L' && x.id === 'library') || (k === '?' && x.id === 'help'));
+      if (p) {
+        e.preventDefault(); // évite que la lettre du raccourci s'écrive dans le champ de recherche de la page
+        aller(p.id === pageRef.current ? 'tree' : p.id);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [openPanel]);
+  }, [aller]);
 
   if (error) {
     return (
-      <div style={{ padding: 40 }}>
-        <h2 style={{ fontFamily: 'var(--font-title)', color: 'var(--gold-2)' }}>Impossible de charger les données</h2>
+      <div className="attente erreur">
+        <h2>Impossible de charger les données</h2>
         <p>{error}</p>
         {WEB ? (
           <p className="muted">Vérifiez votre connexion à Internet, puis rechargez la page.</p>
@@ -254,105 +301,95 @@ export default function App() {
       </div>
     );
   }
-  if (!data || !build) {
+  if (!data || !build || !page) {
     return (
-      <div style={{ display: 'grid', placeItems: 'center', height: '100%', fontFamily: 'var(--font-title)', color: 'var(--gold)', letterSpacing: '0.1em' }}>
+      <div className="attente" role="status">
         Chargement de l'arbre passif…
       </div>
     );
   }
 
-  const ctx = { data, build, doOps, showToast, openPanel: forcePanel, setFocusCmd, setHighlight, builds, refreshList, setBuild, showReport: setRapport };
-  const renderPanel = (id) => {
-    const close = () => setPanels((p) => ({ ...p, [PANELS.find((x) => x.id === id).side]: null }));
-    switch (id) {
-      case 'items': return <ItemsPanel {...ctx} onClose={close} selectedSlot={itemsSlot} setSelectedSlot={setItemsSlot} />;
-      case 'skills': return <SkillsPanel {...ctx} onClose={close} />;
-      case 'stats': return <StatsPanel {...ctx} onClose={close} />;
-      case 'notes': return <NotesPanel {...ctx} onClose={close} />;
-      case 'library': return <LibraryPanel {...ctx} onClose={close} query={libraryQuery} />;
-      case 'help': return <HelpPanel {...ctx} onClose={close} connected={connected} />;
-      case 'builds': return <BuildsPanel {...ctx} onClose={close} />;
-      default: return null;
-    }
+  visitees.current.add(page);
+  const duBuild = PAGE_DU_BUILD.has(page);
+  const ctx = { data, build, doOps, showToast, aller, montrer, switchBuild, builds, refreshList, setBuild, showReport: setRapport };
+  const contenu = {
+    builds: () => <BuildsPanel {...ctx} />,
+    items: () => <ItemsPanel {...ctx} selectedSlot={itemsSlot} setSelectedSlot={setItemsSlot} />,
+    skills: () => <SkillsPanel {...ctx} />,
+    stats: () => <StatsPanel {...ctx} />,
+    notes: () => <NotesPanel key={build.id} {...ctx} />,
+    library: () => <LibraryPanel {...ctx} query={libraryQuery} />,
+    help: () => <HelpPanel connected={connected} />,
   };
 
   const termLibrary = (q) => {
-    forcePanel('library');
+    aller('library');
     setLibraryQuery({ q, t: Date.now() });
   };
-  const termNode = (id) => {
-    setPanels({ left: null, right: null, center: null });
-    setHighlight({ ids: [id], until: Date.now() + 8000 });
-    setFocusCmd({ node: id, t: Date.now() });
-  };
+  const termNode = (id) => montrer([id]);
+  const recherche = (
+    <div className="tree-search">
+      <Icone nom="loupe" taille={18} />
+      <input
+        className="input"
+        type="search"
+        enterKeyHint="search"
+        aria-label="Rechercher dans l'arbre"
+        placeholder="Rechercher : critique, vie, Résolution…"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+      />
+      {search && <button className="btn ghost carre" aria-label="Effacer la recherche" onClick={() => setSearch('')}><Icone nom="croix" taille={16} /></button>}
+      {highlight && <button className="btn" onClick={() => setHighlight(null)} title="Les passifs montrés ne brillent plus">Effacer le surlignage</button>}
+    </div>
+  );
 
   return (
     <LangCtx.Provider value={langValue}>
-    <TermsProvider data={data} onLibrary={termLibrary} onNode={termNode}>
+    <TermsProvider data={data} page={page} onLibrary={termLibrary} onNode={termNode}>
     <div className="app">
-      <TopBar
-        {...ctx}
-        connected={connected}
-        refreshList={refreshList}
-        switchBuild={switchBuild}
-        setBuild={setBuild}
-      />
+      {!mobile && <Menu page={page} aller={aller} data={data} build={build} connected={connected} showToast={showToast} />}
+      <div className="contenu">
+      {duBuild && <Bandeau {...ctx} />}
       <div className="main">
-        <TreeView
-          tree={data.tree}
-          graph={data.graph}
-          sprites={data.sprites}
-          build={build}
-          focusCmd={focusCmd}
-          search={search}
-          highlight={highlight}
-          onAllocate={(id, { attribute, variant, mode } = {}) =>
-            doOps([{ op: 'allocate', nodes: [id], weaponSet: mode || 0, variant }, ...(attribute ? [{ op: 'setAttribute', node: id, attribute }] : [])])
-          }
-          onDeallocate={(id) => doOps({ op: 'deallocate', nodes: [id] })}
-          onSetAttribute={(id, attribute) => doOps({ op: 'setAttribute', node: id, attribute })}
-          onChooseVariant={(id, variant) => doOps({ op: 'chooseVariant', node: id, variant })}
-        />
-        <div className="tree-search">
-          <input
-            className="input"
-            enterKeyHint="search"
-            aria-label="Rechercher dans l'arbre"
-            placeholder={mobile ? 'Rechercher (critique, vie…)' : "Rechercher dans l'arbre (ex : critique, vie, Résolution…)"}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
+        <Scene actif={page === 'tree'}>
+          <TreeView
+            tree={data.tree}
+            graph={data.graph}
+            sprites={data.sprites}
+            build={build}
+            actif={page === 'tree'}
+            outils={recherche}
+            focusCmd={focusCmd}
+            search={search}
+            highlight={highlight}
+            onAllocate={(id, { attribute, variant, mode } = {}) =>
+              doOps([{ op: 'allocate', nodes: [id], weaponSet: mode || 0, variant }, ...(attribute ? [{ op: 'setAttribute', node: id, attribute }] : [])])
+            }
+            onDeallocate={(id) => doOps({ op: 'deallocate', nodes: [id] })}
+            onSetAttribute={(id, attribute) => doOps({ op: 'setAttribute', node: id, attribute })}
+            onChooseVariant={(id, variant) => doOps({ op: 'chooseVariant', node: id, variant })}
           />
-          {search && <button className="btn small ghost" aria-label="Effacer la recherche" onClick={() => setSearch('')}>✕</button>}
-          {highlight && <button className="btn small" onClick={() => setHighlight(null)} title="Effacer le surlignage de Claude">Effacer ✦</button>}
-        </div>
-        {!mobile && (
-          <nav className="sidenav" aria-label="Panneaux">
-            <button className={!panels.left && !panels.right && !panels.center ? 'on' : ''} aria-label="Arbre passif" onClick={() => setPanels(NO_PANEL)}>
-              P<span className="tip">Arbre passif (P / Échap)</span>
-            </button>
-            {PANELS.map((p) => (
-              <button key={p.id} className={panels[p.side] === p.id ? 'on' : ''} aria-label={p.label} onClick={() => openPanel(p.id)}>
-                {p.key}
-                <span className="tip">{p.label} ({p.key === '?' ? 'H' : p.key})</span>
-              </button>
-            ))}
-          </nav>
-        )}
-        {!mobile && <div className="tree-legend">Glisser : déplacer · Molette : zoom · Clic : allouer / retirer · Clic droit (attribut, variante) : changer</div>}
-        {panels.left && renderPanel(panels.left)}
-        {panels.right && renderPanel(panels.right)}
-        {panels.center && renderPanel(panels.center)}
+          {!mobile && <div className="tree-legend">Glisser pour se déplacer, molette pour zoomer, clic pour allouer ou retirer, clic droit pour changer un attribut ou une variante</div>}
+        </Scene>
+        {PAGES.filter((p) => p.id !== 'tree' && visitees.current.has(p.id)).map((p) => (
+          <Activity key={p.id} mode={page === p.id ? 'visible' : 'hidden'}>
+            {contenu[p.id]()}
+          </Activity>
+        ))}
         <div className="claude-stack">
           {messages.map((m) => (
             <div key={m.id} className="claude-msg">
               <div className="head">
-                <span>✦ {m.title || 'Claude'}</span>
-                <button className="x" aria-label="Fermer le message" onClick={() => setMessages((l) => l.filter((x) => x.id !== m.id))}>✕</button>
+                <span>{m.title || 'Claude'}</span>
+                <button className="x" aria-label="Fermer le message" onClick={() => setMessages((l) => l.filter((x) => x.id !== m.id))}><Icone nom="croix" taille={16} /></button>
               </div>
               <div className="body">
                 <Markdown text={m.text} />
               </div>
+              {m.voir && (
+                <button className="btn principal" onClick={() => { setMessages((l) => l.filter((x) => x.id !== m.id)); m.voir(); }}>Voir</button>
+              )}
             </div>
           ))}
         </div>
@@ -368,21 +405,14 @@ export default function App() {
             onShowAll={async (ids) => {
               if (rapport.id !== buildRef.current?.id) await switchBuild(rapport.id);
               await fermerRapport();
-              setPanels(NO_PANEL);
-              setHighlight({ ids, until: Date.now() + 15000 });
-              setFocusCmd({ node: ids[0], highlight: ids, zoom: 0.05, t: Date.now() });
+              montrer(ids, { zoom: 0.05, duree: 15000 });
             }}
           />
         )}
         {toast && <div key={toast.id} className={`toast ${toast.kind}`} role={toast.kind === 'error' ? 'alert' : 'status'}>{toast.text}</div>}
       </div>
-      {mobile && (
-        <MobileNav
-          current={panels.center || panels.left || panels.right}
-          onOpen={forcePanel}
-          onTree={() => setPanels(NO_PANEL)}
-        />
-      )}
+      </div>
+      {mobile && <MobileNav page={page} aller={aller} showToast={showToast} />}
     </div>
     </TermsProvider>
     </LangCtx.Provider>

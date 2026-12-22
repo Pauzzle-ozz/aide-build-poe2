@@ -27,7 +27,7 @@ export function Sep({ kind = 'white' }) {
 /**
  * Positionne une infobulle flottante sans sortir de l'écran :
  * - par défaut à côté du curseur (x, y) ;
- * - card.dock = 'right' | 'left' : collée au bord d'un panneau (x = bord), y suit la souris.
+ * - card.dock = 'right' | 'left' : collée au bord d'une colonne (x = bord), y suit la souris.
  */
 function useFloating(x, y, card) {
   const ref = useRef(null);

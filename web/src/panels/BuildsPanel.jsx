@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import Window from '../components/Window.jsx';
+import Page from '../components/Page.jsx';
 import Markdown from '../components/Markdown.jsx';
 import { GemIcon } from './SkillsPanel.jsx';
 import { api, get, post, img, WEB } from '../api.js';
@@ -13,7 +13,7 @@ import { useDialog } from '../components/Dialog.jsx';
 const RARITY_COLOR = { UNIQUE: '#cf8a4a', RARE: 'var(--rare)', MAGIC: 'var(--magic)', NORMAL: 'var(--normal)' };
 
 /** Panneau « Mes builds » : tous les builds, et le détail trié (arbre, gemmes, équipement, notes) du build choisi */
-export default function BuildsPanel({ data, build, builds, onClose, openPanel, setFocusCmd, setHighlight, refreshList, setBuild, showToast, showReport }) {
+export default function BuildsPanel({ data, build, builds, aller, montrer, refreshList, setBuild, showToast, showReport }) {
   const { graph } = data;
   const [q, setQ] = useState('');
   const [selId, setSelIdState] = useState(build.id);
@@ -68,13 +68,12 @@ export default function BuildsPanel({ data, build, builds, onClose, openPanel, s
       setBuild(await get(`/api/builds/${sel.id}`));
     }
     if (panel === 'tree') {
-      onClose();
+      aller('tree');
       const ids = [...summary.keystones, ...summary.notables, ...summary.ascendancyNodes].map((n) => n.id);
       if (ids.length) {
-        setHighlight({ ids, until: Date.now() + 6000 });
-        setFocusCmd({ node: ids[ids.length - 1], zoom: 0.05, t: Date.now() });
+        montrer(ids, { zoom: 0.05, duree: 6000 });
       }
-    } else if (panel) openPanel(panel);
+    } else if (panel) aller(panel);
   };
   const remove = async () => {
     if (!(await dialog.confirm(`Supprimer définitivement le build « ${sel.name} » ?`, { title: 'Supprimer le build', okLabel: 'Supprimer', danger: true }))) return;
@@ -143,7 +142,7 @@ export default function BuildsPanel({ data, build, builds, onClose, openPanel, s
   };
 
   return (
-    <Window title="Mes builds" side="center" onClose={onClose}>
+    <Page titre="Mes builds">
       <div className="builds-layout">
         <div className="builds-list">
           <input className="input" style={{ width: '100%', marginBottom: 8 }} aria-label="Rechercher un build" placeholder="Rechercher un build…" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -284,6 +283,6 @@ export default function BuildsPanel({ data, build, builds, onClose, openPanel, s
           )}
         </div>
       </div>
-    </Window>
+    </Page>
   );
 }

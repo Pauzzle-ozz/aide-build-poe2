@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import Window from '../components/Window.jsx';
+import Page from '../components/Page.jsx';
 import Markdown from '../components/Markdown.jsx';
 
-export default function NotesPanel({ build, doOps, onClose }) {
+export default function NotesPanel({ build, doOps }) {
   const [edit, setEdit] = useState(false);
   const [text, setText] = useState(build.notes || '');
   useEffect(() => {
@@ -13,11 +13,10 @@ export default function NotesPanel({ build, doOps, onClose }) {
     setEdit(false);
   };
   return (
-    <Window
-      title="Notes du build"
-      side="right"
-      onClose={onClose}
-      tabs={
+    <Page
+      titre="Notes"
+      className="etroite"
+      actions={
         edit ? (
           <>
             <button className="btn small" onClick={save}>Enregistrer</button>
@@ -34,9 +33,9 @@ export default function NotesPanel({ build, doOps, onClose }) {
         <Markdown text={build.notes} />
       ) : (
         <div className="empty">
-          Pas encore de notes. Écrivez votre plan de progression ici, ou demandez à Claude d'expliquer le build : il écrira directement dans ce panneau.
+          Pas encore de notes. Écrivez votre plan de progression ici, ou demandez à Claude d'expliquer le build : il écrira directement ici.
         </div>
       )}
-    </Window>
+    </Page>
   );
 }

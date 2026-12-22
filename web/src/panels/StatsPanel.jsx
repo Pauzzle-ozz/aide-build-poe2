@@ -1,43 +1,34 @@
 import { useMemo } from 'react';
-import Window from '../components/Window.jsx';
+import Page from '../components/Page.jsx';
 import { summarizeBuild } from '@core/build-model.mjs';
 import { useLang } from '../lang.jsx';
 import { useTerms } from '../components/Terms.jsx';
 import { pressable } from '../a11y.js';
 
-export default function StatsPanel({ data, build, onClose, setFocusCmd, setHighlight }) {
+export default function StatsPanel({ data, build, montrer }) {
   // résumé calculé sur les données d'origine, dans la langue choisie (bouton FR / EN de la barre du haut)
   const { lang, raw } = useLang();
   const terms = useTerms();
   const link = (t, k) => (terms ? terms.linkify(t, k) : t);
   const s = useMemo(() => summarizeBuild(build, { graph: (raw || data).graph, gemsById: (raw || data).gemsById, basesByName: (raw || data).basesByName, lang }), [build, data, raw, lang]);
-  const show = (id) => {
-    setHighlight({ ids: [id], until: Date.now() + 5000 });
-    setFocusCmd({ node: id, t: Date.now() });
-  };
+  const show = (id) => montrer([id]);
   const cls = data.graph.classById[build.class];
-  const unassigned = build.tree.nodes.filter((id) => data.graph.node(id)?.isAttribute && !build.tree.attributes?.[id]).length;
+  const unassigned = build.tree.nodes.filter((id) => data.graph.node(id)?.isAttribute && !build.tree.attributes?.[id]);
   return (
-    <Window
-      title="Personnage"
-      side="left"
-      onClose={onClose}
-    >
-      <div style={{ textAlign: 'center', marginBottom: 10 }}>
-        <div style={{ fontFamily: 'var(--font-title)', fontSize: 20, color: 'var(--white)' }}>{build.name}</div>
-        <div className="muted">
-          Niveau {build.level} · {s.ascendancy ? `${s.ascendancy.name} (${s.class.name})` : s.class?.name}
-        </div>
-      </div>
+    <Page titre="Personnage" className="etroite">
       <div className="stat-grid">
         <div className="stat-box str"><div className="v">{s.attributes?.str}</div><div className="k">{link('Force', 'f')}</div></div>
         <div className="stat-box dex"><div className="v">{s.attributes?.dex}</div><div className="k">{link('Dextérité', 'd')}</div></div>
         <div className="stat-box int"><div className="v">{s.attributes?.int}</div><div className="k">{link('Intelligence', 'i')}</div></div>
       </div>
-      <p className="small muted" style={{ textAlign: 'center' }}>
-        Base de classe : {cls?.base.str} / {cls?.base.dex} / {cls?.base.int}
-        {unassigned > 0 && <> · <span style={{ color: '#e8b04a' }}>{unassigned} nœud(s) d'attribut sans choix (clic droit dessus)</span></>}
+      <p className="muted">
+        Attributs de départ de la classe : {cls?.base.str} / {cls?.base.dex} / {cls?.base.int}
       </p>
+      {unassigned.length > 0 && (
+        <button className="btn" onClick={() => montrer(unassigned, { zoom: 0.06 })}>
+          {unassigned.length > 1 ? `${unassigned.length} passifs d'attribut n'ont pas d'attribut choisi : les voir` : "1 passif d'attribut n'a pas d'attribut choisi : le voir"}
+        </button>
+      )}
       <div className="kv" style={{ marginTop: 8 }}>
         <span className="k">Points de passif</span><span>{s.points.passiveUsed} / {s.points.passiveAvailableAtLevel} (niv. {build.level}) — max {s.points.passiveMax}</span>
         <span className="k">Points d'ascendance</span><span>{s.points.ascendancyUsed} / {s.points.ascendancyMax}</span>
@@ -90,6 +81,6 @@ export default function StatsPanel({ data, build, onClose, setFocusCmd, setHighl
       <p className="small muted" style={{ marginTop: 14 }}>
         Les totaux additionnent les lignes identiques. Pour les dégâts / défenses calculés, exportez le build vers Path of Building (menu du build → Exporter PoB).
       </p>
-    </Window>
+    </Page>
   );
 }

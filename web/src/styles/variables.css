@@ -1,0 +1,59 @@
+@import '@fontsource/cinzel/600.css';
+@import '@fontsource/alegreya-sans/400.css';
+@import '@fontsource/alegreya-sans/500.css';
+@import '@fontsource/alegreya-sans/700.css';
+@import '@fontsource/alegreya-sans/400-italic.css';
+
+/* Couleurs, tailles et polices communes. L'or désigne ce qui est choisi ou ce sur quoi on agit ; les autres couleurs
+   ont un seul sens chacune (éléments, attributs, rareté, Ensembles d'armes, gain et perte). Tous les textes gardent
+   un contraste d'au moins 4,5 pour 1 sur --bg, --panel et --panel-2. */
+:root {
+  /* fonds, du plus profond au plus proche */
+  --bg: #0b0c0f;
+  --creux: #08090b;
+  --panel: #14151a;
+  --panel-2: #1c1e24;
+  --panel-3: #282b33;
+  --line: #2b2e36;
+  --line-2: #474c57;
+  /* or : choisi, cliquable */
+  --gold: #d1ac63;
+  --gold-2: #f0d8a0;
+  --gold-dim: #ab9261;
+  --or-voile: #d1ac631f;
+  /* textes */
+  --white: #f1ede4;
+  --text: #cfcabf;
+  --text-dim: #a39d92;
+  /* rareté des objets, gemmes */
+  --normal: #c8c8c8;
+  --magic: #9c9cff;
+  --rare: #f1eb74;
+  --unique: #dc9455;
+  --gem: #3fc2ba;
+  --craft: #b4b4ff;
+  /* éléments, attributs */
+  --fire: #ec7c58;
+  --cold: #76b4e8;
+  --light: #e8cc55;
+  --chaos: #d07adc;
+  --str: #ec7a7a;
+  --dex: #7bcf7b;
+  --int: #8aa8f2;
+  /* gain, perte, attention, bac à sable, Claude */
+  --gain: #86d392;
+  --perte: #ff9a86;
+  --alerte: #f2ab5c;
+  --bac: #92d8b7;
+  --claude: #e8937a;
+
+  --font-title: 'Cinzel', 'Times New Roman', serif;
+  --font: 'Alegreya Sans', 'Segoe UI', sans-serif;
+  --t-petit: 14px;
+  --t: 16px;
+  --t-grand: 18px;
+  --rayon: 4px;
+  --ombre: 0 8px 28px #000c;
+  --cible: 36px; /* hauteur minimale d'un bouton ; 44 px au doigt */
+  color-scheme: dark;
+}

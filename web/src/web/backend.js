@@ -197,7 +197,7 @@ function init() {
     const routes = [
       ...buildRoutes({ store, data, pob: browserPob, extraState: () => ({ web: true, firstVisit, persistent: disk.persistent, uiClients: 1 }) }),
       ...searchRoutes({ store, data, glossary }),
-      // commandes d'interface envoyées par Claude (centrer l'arbre, ouvrir un panneau, afficher un message)
+      // commandes d'interface envoyées par Claude (centrer l'arbre, ouvrir une page, afficher un message)
       ['post', '/api/ui', (req) => {
         dispatch({ type: 'ui', ...(req.body || {}) });
         return { ok: true, uiClients: 1 };

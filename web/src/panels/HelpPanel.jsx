@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import Window from '../components/Window.jsx';
+import Page from '../components/Page.jsx';
 import { get, WEB } from '../api.js';
 
 const REPO = 'https://github.com/Pauzzle-ozz/aide-build-poe2';
 
-export default function HelpPanel({ onClose, connected }) {
+export default function HelpPanel({ connected }) {
   const [state, setState] = useState(null);
   useEffect(() => {
     get('/api/state').then(setState).catch(() => {});
@@ -13,7 +13,7 @@ export default function HelpPanel({ onClose, connected }) {
   const mcpPath = `${root}\\src\\mcp\\server.mjs`;
   const desktopJson = JSON.stringify({ mcpServers: { 'aide-build-poe2': { command: 'node', args: [mcpPath] } } }, null, 2);
   return (
-    <Window title={WEB ? 'Aide' : 'Aide & connexion à Claude'} side="center" onClose={onClose}>
+    <Page titre="Aide" className="etroite">
       <div style={{ maxWidth: 820, margin: '0 auto' }}>
         <div className="section-title">Utilisation</div>
         <div className="help-keys" style={{ lineHeight: 1.9 }}>
@@ -86,6 +86,6 @@ export default function HelpPanel({ onClose, connected }) {
           <li>Outil de fan non officiel, non affilié à Grinding Gear Games. Images et textes du jeu © Grinding Gear Games.</li>
         </ul>
       </div>
-    </Window>
+    </Page>
   );
 }

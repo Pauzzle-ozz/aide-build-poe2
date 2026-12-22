@@ -78,7 +78,7 @@ function DialogBox({ dlg, onDone }) {
     <div className="modal-back dialog-back" onMouseDown={(e) => e.target === e.currentTarget && cancel()}>
       <div
         ref={ref}
-        className="window modal dialog"
+        className="modal dialog"
         role={dlg.danger ? 'alertdialog' : 'dialog'}
         aria-modal="true"
         aria-labelledby={titleId}

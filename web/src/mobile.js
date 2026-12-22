@@ -1,12 +1,12 @@
 // Téléphone / tablette : mise en page « mobile » et type de pointeur (doigt ou souris).
 import { useEffect, useState } from 'react';
 
-// Même requête que dans styles.css (@media) : écran étroit, ou téléphone tenu à l'horizontale
+// Même requête que dans styles/*.css (@media) : écran étroit, ou téléphone tenu à l'horizontale
 export const MOBILE_MQ = '(max-width: 820px), (pointer: coarse) and (max-height: 520px)';
 
 const mq = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(MOBILE_MQ) : null;
 
-/** true quand l'interface passe en mise en page mobile (barre d'onglets en bas, panneaux plein écran) */
+/** true quand l'interface passe en mise en page mobile (barre d'onglets en bas) */
 export function useIsMobile() {
   const [mobile, setMobile] = useState(() => !!mq?.matches);
   useEffect(() => {

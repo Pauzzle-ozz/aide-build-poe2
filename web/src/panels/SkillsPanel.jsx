@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
-import Window from '../components/Window.jsx';
+import Page from '../components/Page.jsx';
 import { GemTooltip } from '../components/Tooltips.jsx';
 import { useHoverCard } from '../components/HoverCard.jsx';
 
-// la carte d'une gemme se colle au bord droit du panneau (elle ne cache plus la liste) et suit la souris en hauteur
-const panelEdge = (e) => e.currentTarget.closest('.window')?.getBoundingClientRect().right ?? e.clientX;
+// la carte d'une gemme se colle au bord droit de sa colonne (elle ne cache plus la liste) et suit la souris en hauteur
+const panelEdge = (e) => e.currentTarget.closest('[data-bord]')?.getBoundingClientRect().right ?? e.clientX;
 import { img } from '../api.js';
 import { canSupportInGroup, checkSkills, equippedWeaponClasses, supportRequirements } from '@core/gems-logic.mjs';
 import { classFilters, gemMatchesClass, classRank, obtainable, allFamilies } from '../gem-classes.js';
@@ -33,7 +33,7 @@ export function GemIcon({ gem, support }) {
   return <span className={`gem-icon ${support ? 'support' : ''}`} style={{ backgroundImage: gem?.iconUrl ? `url(${img(gem.iconUrl)})` : undefined }} />;
 }
 
-export default function SkillsPanel({ data, build, doOps, onClose }) {
+export default function SkillsPanel({ data, build, doOps }) {
   const hc = useHoverCard();
   const [picker, setPicker] = useState(null); // { mode: 'new' } | { mode: 'support', skillId }
   const hov = (key, gem, level) => ({
@@ -50,7 +50,8 @@ export default function SkillsPanel({ data, build, doOps, onClose }) {
   const updateGems = (s, gems) => doOps({ op: 'updateSkill', skillId: s.id, gems: gems.map((g) => ({ gemId: g.gemId, level: g.level, quality: g.quality, enabled: g.enabled })) });
 
   return (
-    <Window title="Gemmes de compétence" side="left" onClose={onClose}>
+    <Page titre="Gemmes" className="gemmes">
+      <div data-bord="">
       {build.skills.length === 0 && !picker && (
         <div className="empty">Aucune compétence. Ajoutez une gemme d'aptitude, puis ses gemmes de soutien.</div>
       )}
@@ -124,7 +125,8 @@ export default function SkillsPanel({ data, build, doOps, onClose }) {
         <button className="btn" onClick={() => setPicker({ mode: 'new' })}>+ Ajouter une compétence</button>
       )}
       {hc.card?.payload?.gem && <GemTooltip key={hc.card.key} gem={data.gemsById.get(hc.card.payload.gem.id) || hc.card.payload.gem} level={hc.card.payload.level} x={hc.card.x} y={hc.card.y} card={hc.cardProps} />}
-    </Window>
+      </div>
+    </Page>
   );
 }
 

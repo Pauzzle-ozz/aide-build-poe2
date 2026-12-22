@@ -5,7 +5,7 @@
 // - un clic en dehors (ou Échap) la ferme. Ce premier clic ne fait rien d'autre, pour ne pas
 //   allouer un passif ou changer d'objet par mégarde.
 // Au doigt (téléphone), il n'y a pas de survol : le navigateur simule un survol à chaque toucher,
-// on l'ignore ; les panneaux ouvrent la carte d'un toucher avec open() (elle s'affiche alors en bas d'écran).
+// on l'ignore ; les pages ouvrent la carte d'un toucher avec open() (elle s'affiche alors en bas d'écran).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { isTouchInput } from '../mobile.js';
 
@@ -22,7 +22,7 @@ export function useHoverCard() {
     clearTimeout(st.current.showT);
   };
 
-  // opts.dock = 'right' | 'left' : carte collée au bord d'un panneau (x = bord), qui suit la souris en hauteur
+  // opts.dock = 'right' | 'left' : carte collée au bord d'une colonne (x = bord), qui suit la souris en hauteur
   const show = useCallback((key, payload, x, y, opts = {}) => {
     const s = st.current;
     const c = s.card;
@@ -72,6 +72,9 @@ export function useHoverCard() {
     st.current.over = false;
     setCard({ key, payload, x, y, dock: null, locked: true });
   }, []);
+
+  // page quittée : sa carte se ferme avec elle
+  useEffect(() => close, [close]);
 
   // Clic en dehors d'une carte bloquée : on la ferme et on « avale » ce clic (mousedown -> mouseup -> click)
   useEffect(() => {

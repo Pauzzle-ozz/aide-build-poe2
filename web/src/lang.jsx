@@ -1,6 +1,6 @@
 // Langue des textes du jeu (bouton FR / EN de la barre du haut).
 // Les données sont chargées une fois ; en anglais on fabrique une « vue » où les champs anglais officiels
-// prennent la place des champs français (et inversement), si bien que tous les panneaux suivent sans changement.
+// prennent la place des champs français (et inversement), si bien que toutes les pages suivent sans changement.
 // L'interface de l'outil (menus, boutons, aide) reste en français.
 import { createContext, useContext } from 'react';
 import { TreeGraph } from '@core/tree-logic.mjs';

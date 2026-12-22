@@ -1,6 +1,6 @@
 # Plan « Aide Build PoE2 » — passage à la 1.0
 
-> **Prochaine étape : session U1** (Acte 3, A6 : nouvelle structure de l'interface) ; site en ligne en 1.0 — voir le
+> **Prochaine étape : session U2** (Acte 3, A6 : pages Mes builds, Gemmes, Notes, Aide) ; site en ligne en 1.0 — voir le
 > **[plan de sessions](SESSIONS.md)**, qui dit quoi faire à chaque session. Acte 1 terminé le 21/12/2026
 > ([synthèse](recherche/09-synthese.md)) ; décisions D1, D2, D3 prises ; S1 à S7 (pipeline du jeu, arbre, gemmes,
 > objets, glossaire, outils MCP, Path of Building) faites le 21/12, S8 (skill expert en 1.0), S9 (migration des
@@ -194,3 +194,4 @@ Moteur et interface avancent ensemble. Choix d'interface : [refonte-interface.md
 | 22/12/2026 | S11 (2.8, recette) | Recette dans un clone neuf : 161 tests, site construit (33 Mo, plus gros fichier 4,4 Mo), Worker et site reliés en local, 36 outils MCP sur 36 par le lien personnel avec un vrai navigateur, passage du site 0.5 au site 1.0 dans le même navigateur (16 builds et un brouillon migrés, ordinateur et téléphone). Corrigés : `npm run setup`, Échap sur les fenêtres, README. |
 | 22/12/2026 | S11 (2.8, mise en ligne) | `main` avancée à 0bc48a2 avec l'accord de l'utilisateur : site et serveur MCP en ligne en 1.0.0c. Contrôlé sur le vrai site : 36 outils MCP, tous les panneaux, 16 builds 0.5 convertis (ordinateur et téléphone). Acte 2 terminé. |
 | 22/12/2026 | Plan de l'Acte 3 | Refonte de l'interface intégrée à l'Acte 3 (D4) : document [refonte-interface.md](refonte-interface.md) (constats mesurés, pages, page Dégâts, direction visuelle, critères de réussite), sessions U1 et U2 ajoutées avant S12, S14 à S23 ajustées. Aucun code changé. |
+| 22/12/2026 | U1 (A6) | Nouvelle structure de l'interface : pages avec leur adresse (`web/src/adresse.js`, retour / avance / rechargement), menu à icônes et mots repliable, bandeau du personnage, arbre rangé en miniature (`Scene.jsx`, `MiniArbre.jsx`, plus aucun dessin quand il est caché), cinq onglets sur téléphone, Équipement en deux colonnes. Claude ouvre les pages, mais laisse un message avec « Voir » si l'utilisateur écrit. Styles refaits dans `web/src/styles/` (plus de `styles.css`), changement de page en ~10 ms. Corrigé au passage : « d'Augmentation » affichait la définition des objets à enchâsser. 163 tests, 32 contrôles dans un navigateur (ordinateur et téléphone) |

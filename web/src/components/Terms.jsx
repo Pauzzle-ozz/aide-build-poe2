@@ -23,10 +23,18 @@ const B = '(?<![\\p{L}\\p{N}])';
 const A = '(?![\\p{L}\\p{N}])';
 // noms anglais de gemmes qui sont aussi des mots français (« Rend accessible… », « Invocation de Molosse infernal »)
 const MOTS_FRANCAIS = new Set(['Invocation', 'Rend', 'Requiem']);
+// « Augmentation » est aussi le nom des objets à enchâsser (runes, noyaux) : dans « 12 % d'Augmentation de… », ce serait
+// la mauvaise définition. On ne le souligne que dans les tournures qui parlent de ces objets.
+const TOURNURES = { augment: ["châsse d'augmentation", "châsses d'augmentation", 'augmentation enchâssée', 'augmentations enchâssées'] };
 
 function buildIndex(data) {
   // termes du glossaire (insensibles à la casse), formes françaises prioritaires
   const forms = { ...(data.glossary?.formsEn || {}), ...(data.glossary?.forms || {}) };
+  if (forms.augmentation) {
+    for (const t of TOURNURES.augment) forms[t] = forms.augmentation;
+    delete forms.augmentation;
+    delete forms.augmentations;
+  }
   const fkeys = Object.keys(forms).sort((a, b) => b.length - a.length);
   const kwRe = fkeys.length ? new RegExp(`${B}(${fkeys.map(esc).join('|')})${A}`, 'giu') : null;
 
@@ -109,8 +117,9 @@ export function makeLinkify(index, { enter, leave, click, tap }) {
   };
 }
 
-export function TermsProvider({ data, children, onLibrary, onNode }) {
+export function TermsProvider({ data, page, children, onLibrary, onNode }) {
   const [pop, setPop] = useState(null);
+  useEffect(() => setPop(null), [page]); // la définition ouverte ne suit pas d'une page à l'autre
   const closeT = useRef(null);
   const index = useMemo(() => buildIndex(data), [data]);
 

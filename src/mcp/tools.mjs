@@ -84,7 +84,7 @@ function instructions({ interfaceUrl, enLigne }) {
     "Les données (arbre passif, gemmes, objets, glossaire) viennent des fichiers du jeu, en anglais et en français officiels (les textes que le jeu n'a pas encore traduits sont traduits par le projet et signalés « traductionNonOfficielle » : le joueur les voit encore en anglais dans son jeu, donne alors aussi le nom anglais), complétés par Path of Building PoE2 (positions de l'arbre, liste des uniques). " +
     ouverte +
     onglet +
-    "Réponds toujours en français et utilise les noms FR du jeu. Avant de recommander un passif, une gemme ou un objet, vérifie qu'il existe avec les outils de recherche. Utilise naviguer_interface pour montrer à l'utilisateur ce dont tu parles (centrer l'arbre sur un passif, ouvrir un panneau, surligner des nœuds) et afficher_message pour laisser une explication visible dans l'interface. Pour un exemple de build, crée un nouveau build (creer_build) plutôt que d'écraser celui de l'utilisateur, sauf demande explicite. VOCABULAIRE : dans tout texte destiné à l'utilisateur (notes, messages), utilise UNIQUEMENT les termes officiels du client français : ceux du glossaire du jeu (outil glossaire) et les noms FR des gemmes, passifs et objets (outils de recherche). Pas de jargon ni d'anglais (crit, shock, AoE, leech, buff, DPS, minion, skill…). Les termes officiels sont soulignés dans l'interface avec leur définition officielle au survol ; ecrire_notes et verifier_texte te signalent les termes à corriger : corrige-les avant de terminer. Les modifications d'un build enregistré restent en BROUILLON tant que l'utilisateur n'a pas cliqué sur « Valider » dans l'interface : ne valide pas à sa place, sauf s'il te le demande (outil valider_modifications) ou si tu viens de créer ce build à sa demande et que tu as fini de le remplir. Pour tester une idée ou montrer une variante sans rien enregistrer, utilise le bac à sable (outil bac_a_sable, id « bac-a-sable ») : c'est un espace libre qui ne modifie aucun build ; « copier » y met une copie d'un build existant."
+    "Réponds toujours en français et utilise les noms FR du jeu. Avant de recommander un passif, une gemme ou un objet, vérifie qu'il existe avec les outils de recherche. Utilise naviguer_interface pour montrer à l'utilisateur ce dont tu parles (centrer l'arbre sur un passif, ouvrir une page, surligner des nœuds) et afficher_message pour laisser une explication visible dans l'interface. Pour un exemple de build, crée un nouveau build (creer_build) plutôt que d'écraser celui de l'utilisateur, sauf demande explicite. VOCABULAIRE : dans tout texte destiné à l'utilisateur (notes, messages), utilise UNIQUEMENT les termes officiels du client français : ceux du glossaire du jeu (outil glossaire) et les noms FR des gemmes, passifs et objets (outils de recherche). Pas de jargon ni d'anglais (crit, shock, AoE, leech, buff, DPS, minion, skill…). Les termes officiels sont soulignés dans l'interface avec leur définition officielle au survol ; ecrire_notes et verifier_texte te signalent les termes à corriger : corrige-les avant de terminer. Les modifications d'un build enregistré restent en BROUILLON tant que l'utilisateur n'a pas cliqué sur « Valider » dans l'interface : ne valide pas à sa place, sauf s'il te le demande (outil valider_modifications) ou si tu viens de créer ce build à sa demande et que tu as fini de le remplir. Pour tester une idée ou montrer une variante sans rien enregistrer, utilise le bac à sable (outil bac_a_sable, id « bac-a-sable ») : c'est un espace libre qui ne modifie aucun build ; « copier » y met une copie d'un build existant."
   );
 }
 
@@ -528,7 +528,7 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
 
   server.registerTool('ecrire_notes', {
     title: 'Écrire des notes',
-    description: "Écrit dans les notes du build (Markdown) : explications, ordre de progression, conseils. Visible dans le panneau Notes.",
+    description: "Écrit dans les notes du build (Markdown) : explications, ordre de progression, conseils. Visible dans la page Notes.",
     inputSchema: { texte: z.string(), ajouter: z.boolean().optional().describe('Ajouter à la suite (défaut : remplacer)'), build: z.string().optional() },
   }, tool(async ({ texte, ajouter, build }) => {
     const r = await ops(build, [{ op: 'setNotes', notes: texte, append: !!ajouter }]);
@@ -559,16 +559,16 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
 
   server.registerTool('naviguer_interface', {
     title: "Naviguer dans l'interface",
-    description: "Pilote l'interface graphique : ouvrir un panneau, centrer l'arbre sur un passif, surligner des nœuds, ouvrir une fiche de gemme/objet.",
+    description: "Pilote l'interface graphique : ouvrir une page, centrer l'arbre sur un passif, surligner des nœuds, ouvrir une fiche de gemme/objet.",
     inputSchema: {
-      panneau: z.enum(['arbre', 'equipement', 'gemmes', 'stats', 'notes', 'bibliotheque']).optional(),
+      panneau: z.enum(['arbre', 'equipement', 'gemmes', 'stats', 'notes', 'bibliotheque', 'mes_builds']).optional().describe("Page à ouvrir (« stats » = page Personnage). Si l'utilisateur est en train d'écrire, il reçoit un message avec un bouton « Voir » à la place"),
       centrer_sur: z.union([z.string(), z.number()]).optional().describe('Id ou nom de passif à centrer'),
       surligner: z.array(z.union([z.string(), z.number()])).optional().describe('Passifs à surligner (ids ou noms)'),
       zoom: z.number().min(0.05).max(2).optional(),
       recherche_bibliotheque: z.string().optional().describe('Texte à rechercher dans la bibliothèque'),
     },
   }, tool(async ({ panneau, centrer_sur, surligner, zoom, recherche_bibliotheque }) => {
-    const panelMap = { arbre: 'tree', equipement: 'items', gemmes: 'skills', stats: 'stats', notes: 'notes', bibliotheque: 'library' };
+    const panelMap = { arbre: 'tree', equipement: 'items', gemmes: 'skills', stats: 'stats', notes: 'notes', bibliotheque: 'library', mes_builds: 'builds' };
     const resolveId = async (ref) => (/^\d+$/.test(String(ref)) ? Number(ref) : (await api('GET', `/api/passives/${encodeURIComponent(ref)}`)).id);
     const node = centrer_sur !== undefined ? await resolveId(centrer_sur) : undefined;
     const highlight = surligner ? await Promise.all(surligner.map(resolveId)) : undefined;

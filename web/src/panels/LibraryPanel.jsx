@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import Window from '../components/Window.jsx';
+import Page from '../components/Page.jsx';
 import { PassiveTooltip, ItemTooltip, GemTooltip } from '../components/Tooltips.jsx';
 import { NonOfficiel } from '../components/NonOfficiel.jsx';
 import { GemIcon } from './SkillsPanel.jsx';
@@ -21,7 +21,7 @@ const TYPE_FR = { notable: 'Notable', keystone: 'Clé de voûte', normal: 'Petit
 const KIND_FR = { skill: 'Aptitude', support: 'Soutien', spirit: 'Esprit', meta: 'Méta', lineage: 'Lignage' };
 const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-export default function LibraryPanel({ data, build, doOps, onClose, setFocusCmd, setHighlight, openPanel, query }) {
+export default function LibraryPanel({ data, build, doOps, aller, montrer, query }) {
   const { graph } = data;
   const [cls, setCls] = useState(build.class);
   const [tab, setTab] = useState('gems');
@@ -80,13 +80,11 @@ export default function LibraryPanel({ data, build, doOps, onClose, setFocusCmd,
 
   const showInTree = (node) => {
     const ids = node.ids || [node.id];
-    setHighlight({ ids, until: Date.now() + 8000 });
-    setFocusCmd({ node: ids[0], zoom: ids.length > 1 ? 0.03 : undefined, t: Date.now() });
-    onClose();
+    montrer(ids, { zoom: ids.length > 1 ? 0.03 : undefined });
   };
 
   return (
-    <Window title="Bibliothèque" side="center" onClose={onClose} className="library">
+    <Page titre="Bibliothèque" className="library">
       {/* Choix du personnage (inutile pour le glossaire, commun à tous) */}
       {tab !== 'glossary' && <div className="lib-classes">
         <span className="lib-label">Personnage</span>
@@ -199,14 +197,14 @@ export default function LibraryPanel({ data, build, doOps, onClose, setFocusCmd,
               </p>
             </div>
           ) : (
-            <Detail tab={tab} sel={sel} data={data} build={build} cls={cls} dist={dist} doOps={doOps} openPanel={openPanel} showInTree={showInTree} lib={lib} selectTerm={(id) => {
+            <Detail tab={tab} sel={sel} data={data} build={build} cls={cls} dist={dist} doOps={doOps} openPanel={aller} showInTree={showInTree} lib={lib} selectTerm={(id) => {
               const it = sections.flatMap((x) => x.items).find((x) => x.id === id) || glossarySections(lib).flatMap((x) => x.items).find((x) => x.id === id);
               if (it) setSel({ it, sec: null });
             }} />
           )}
         </div>
       </div>
-    </Window>
+    </Page>
   );
 }
 
@@ -307,7 +305,7 @@ function Detail({ tab, sel, data, build, cls, dist, doOps, openPanel, showInTree
             <button className="btn small" onClick={() => { doOps({ op: 'addSkill', gems: [it.id] }); openPanel('skills'); }}>Ajouter au build</button>
           )}
         </div>
-        {(it.kind === 'support' || it.kind === 'lineage') && <p className="small muted" style={{ textAlign: 'center' }}>Ajoutez-la depuis le panneau Gemmes (G) : seuls les soutiens compatibles avec chaque aptitude y sont proposés.</p>}
+        {(it.kind === 'support' || it.kind === 'lineage') && <p className="small muted" style={{ textAlign: 'center' }}>Ajoutez-la depuis la page Gemmes : seuls les soutiens compatibles avec chaque aptitude y sont proposés.</p>}
       </>
     );
   }

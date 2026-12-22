@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { PassiveTooltip, blockedHint } from './Tooltips.jsx';
 import { useHoverCard } from './HoverCard.jsx';
 import { useIsMobile, isTouchInput } from '../mobile.js';
@@ -33,7 +33,7 @@ export function pathCost(graph, path) {
   return path ? path.filter((id) => !graph.node(id)?.isFreeAllocate).length : null;
 }
 
-export default function TreeView({ tree, graph, sprites, build, onAllocate, onDeallocate, onSetAttribute, onChooseVariant, focusCmd, search, highlight, onHoverNode }) {
+function TreeView({ tree, graph, sprites, build, onAllocate, onDeallocate, onSetAttribute, onChooseVariant, focusCmd, search, highlight, actif = true, outils }) {
   const canvasRef = useRef(null);
   const wrapRef = useRef(null);
   const view = useRef({ s: 0.08, ox: 0, oy: 0, init: false });
@@ -173,8 +173,17 @@ export default function TreeView({ tree, graph, sprites, build, onAllocate, onDe
     setPicked(null);
   }, [build.class, cls, tree]);
 
-  // --- Boucle de rendu
+  // --- Boucle de rendu (arrêtée quand une autre page est ouverte)
   useEffect(() => {
+    if (!actif) {
+      setHover(null);
+      setAttrPick(null);
+      setVariantPick(null);
+      drag.current = null;
+      hc.close();
+      return;
+    }
+    dirty.current = true;
     let raf;
     const loop = (now) => {
       raf = requestAnimationFrame(loop);
@@ -187,7 +196,7 @@ export default function TreeView({ tree, graph, sprites, build, onAllocate, onDe
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, []);
+  }, [actif]);
 
   function sprite(key) {
     const sp = sprites.items[key];
@@ -661,7 +670,10 @@ export default function TreeView({ tree, graph, sprites, build, onAllocate, onDe
         onPointerUp={onPointerEnd}
         onPointerCancel={onPointerEnd}
       />
-      <WeaponSetBar mode={mode} setMode={setMode} count={setCount} used={used.weaponSets} available={avail.weaponSet} />
+      <div className="tree-outils">
+        <WeaponSetBar mode={mode} setMode={setMode} count={setCount} used={used.weaponSets} available={avail.weaponSet} />
+        {outils}
+      </div>
       {mobile && (
         <div className="tree-zoom" role="group" aria-label="Zoom de l'arbre">
           <button className="btn" aria-label="Zoomer" onClick={() => zoomCenter(1.5)}>+</button>
@@ -722,6 +734,9 @@ export default function TreeView({ tree, graph, sprites, build, onAllocate, onDe
     </div>
   );
 }
+
+// arbre rangé dans sa miniature : rien à recalculer tant qu'il n'est pas de retour (seul un « montrer ce passif » le réveille)
+export default memo(TreeView, (avant, apres) => !avant.actif && !apres.actif && avant.focusCmd === apres.focusCmd);
 
 /** Choix du mode d'allocation : arbre commun ou Ensemble d'armes n°1 / n°2 (/ n°3), avec les points utilisés */
 function WeaponSetBar({ mode, setMode, count, used, available }) {

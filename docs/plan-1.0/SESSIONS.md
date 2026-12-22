@@ -1,6 +1,6 @@
 # Sessions de travail — passage à la 1.0
 
-> ▶ **Prochaine session : U1 — Nouvelle structure : pages, menu, bandeau** (Acte 3, A6), puis U2, puis S12
+> ▶ **Prochaine session : U2 — Pages Mes builds, Gemmes, Notes, Aide** (Acte 3, A6), puis S12
 >
 > ⚠ Le travail continue sur la branche **`passage-1.0`**, et ce fichier n'est à jour que là : `main` (= le site en
 > ligne, en 1.0 depuis le 22/12/2026) n'avance qu'aux mises en ligne, avec l'accord de l'utilisateur. Toujours changer
@@ -580,18 +580,18 @@ faire valider : on construit, l'utilisateur essaie, et ses corrections passent *
 Le moteur se construit par étapes (v0 à v3, voir [07-mecaniques.md](recherche/07-mecaniques.md#étapes)), chacune
 vérifiée contre PoB sur des builds de référence.
 
-### U1 — Nouvelle structure : pages, menu, bandeau (A6)
+### U1 — ✅ Nouvelle structure : pages, menu, bandeau (A6)
 - **À lire** : [refonte-interface.md](refonte-interface.md) ; `web/src/App.jsx`, `TopBar.jsx`, `MobileNav.jsx`,
   `Window.jsx`, `styles.css`.
 - **À faire**
-  - [ ] Variables de style communes (couleurs, tailles, espaces) ; contrastes corrigés.
-  - [ ] Pages à la place des panneaux ; une adresse par page (retour, avance, rechargement).
-  - [ ] Menu avec icônes et mots, repliable ; cinq onglets sur téléphone ; « Atelier » et « Bibliothèque » séparés (le
+  - [x] Variables de style communes (couleurs, tailles, espaces) ; contrastes corrigés.
+  - [x] Pages à la place des panneaux ; une adresse par page (retour, avance, rechargement).
+  - [x] Menu avec icônes et mots, repliable ; cinq onglets sur téléphone ; « Atelier » et « Bibliothèque » séparés (le
         wiki prendra la place de la Bibliothèque).
-  - [ ] Bandeau du personnage (classe, niveau, points restants, attributs, Valider / Annuler), sur toutes les pages.
-  - [ ] L'arbre se range en miniature et revient où on l'avait laissé ; il ne dessine plus quand il est caché.
-  - [ ] Outils de Claude (`naviguer_interface`, messages) reliés aux pages, sans couper l'utilisateur en pleine saisie.
-  - [ ] Les anciens panneaux Équipement et Personnage, tels quels mais en pleine page, en attendant S14 et S15.
+  - [x] Bandeau du personnage (classe, niveau, points restants, attributs, Valider / Annuler), sur toutes les pages.
+  - [x] L'arbre se range en miniature et revient où on l'avait laissé ; il ne dessine plus quand il est caché.
+  - [x] Outils de Claude (`naviguer_interface`, messages) reliés aux pages, sans couper l'utilisateur en pleine saisie.
+  - [x] Les anciens panneaux Équipement et Personnage, tels quels mais en pleine page, en attendant S14 et S15.
 - **Terminé quand** : tout ce qui marchait marche encore, plus aucun panneau ne recouvre l'arbre, `npm test` passe.
 - **Ce que tu vérifies** : te promener dans le menu, utiliser « retour », ouvrir l'outil sur ton téléphone.
 

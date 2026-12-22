@@ -1,0 +1,66 @@
+/* L'arbre passif et ce qui flotte dessus */
+.tree-wrap { position: absolute; inset: 0; }
+.tree-wrap canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.tree-wrap canvas.dragging { cursor: grabbing; }
+.tree-wrap canvas.hovering { cursor: pointer; }
+.tree-wrap.set-mode::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 3px var(--set); }
+
+/* rangée du haut : Ensembles d'armes à gauche, recherche à droite ; passe sur deux lignes si la place manque */
+.tree-outils { position: absolute; z-index: 15; top: 12px; left: 12px; right: 12px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none; }
+.tree-outils > * { pointer-events: auto; }
+.tree-search { display: flex; gap: 6px; align-items: center; padding: 5px 5px 5px 12px; background: var(--panel); border: 1px solid var(--line-2); border-radius: var(--rayon); color: var(--text-dim); }
+.tree-search:focus-within { border-color: var(--gold); }
+.tree-search .input { width: 270px; border: 0; background: none; outline: none; }
+.tree-search .input::-webkit-search-cancel-button { display: none; }
+.tree-modes-box { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.tree-modes { display: flex; flex-wrap: wrap; gap: 4px; padding: 5px; background: var(--panel); border: 1px solid var(--line-2); border-radius: var(--rayon); }
+.tree-modes .btn { background: transparent; color: var(--text); font-weight: 400; min-height: var(--cible); }
+.tree-modes .btn:hover { background: var(--panel-3); }
+.tree-modes .btn.active { background: var(--or-voile); color: var(--gold-2); }
+.tree-modes .set-btn b { color: var(--white); }
+.tree-modes .set-btn.active { background: color-mix(in srgb, var(--set) 20%, transparent); border-color: var(--set); color: var(--white); }
+.tree-modes .set-btn.over b { color: var(--perte); }
+.set-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--set); flex: none; }
+.tree-mode-banner { padding: 5px 12px; border: 1px solid var(--set); border-radius: var(--rayon); background: color-mix(in srgb, var(--set) 26%, var(--panel)); color: #fff; }
+.tree-legend { position: absolute; bottom: 10px; left: 12px; z-index: 15; max-width: calc(100% - 24px); padding: 3px 10px; background: #0b0c0fd9; border-radius: var(--rayon); font-size: var(--t-petit); color: var(--text-dim); pointer-events: none; }
+.tree-zoom { position: absolute; right: 10px; bottom: 14px; z-index: 15; display: flex; flex-direction: column; gap: 6px; }
+.tree-zoom .btn { width: 44px; height: 44px; padding: 0; font-size: 24px; line-height: 1; background: var(--panel); border-color: var(--line-2); }
+
+.attr-pick, .variant-pick { position: fixed; z-index: 90; padding: 8px; background: var(--panel-2); border: 1px solid var(--gold); border-radius: var(--rayon); box-shadow: var(--ombre); }
+.attr-pick { display: flex; gap: 6px; }
+.btn.str { color: var(--str); } .btn.dex { color: var(--dex); } .btn.int { color: var(--int); }
+.variant-pick { width: min(400px, calc(100vw - 16px)); max-height: 70vh; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.variant-pick-head { display: flex; justify-content: space-between; align-items: center; color: var(--text-dim); }
+.variant-opt { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 8px 12px; text-align: left; cursor: pointer; background: var(--panel-3); border: 1px solid transparent; border-radius: var(--rayon); color: var(--magic); font-size: 15px; }
+.variant-opt b { color: var(--white); font-size: var(--t); }
+.variant-opt:hover { background: #343842; }
+.variant-opt.on { border-color: var(--gold); }
+
+/* Fiche d'un passif touché au doigt */
+.sheet-close { width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: var(--rayon); background: var(--panel-3); color: var(--white); cursor: pointer; }
+.node-sheet {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 18; max-height: 66%; display: flex; flex-direction: column;
+  padding: 52px 10px 10px; background: var(--panel-2); border-radius: 10px 10px 0 0; box-shadow: 0 -10px 30px #000; animation: sheetin .2s ease-out;
+}
+.node-sheet > .sheet-close { position: absolute; top: 5px; right: 8px; background: none; }
+.node-sheet-body { overflow-y: auto; min-height: 0; }
+.node-sheet-body .tooltip.static { min-width: 0; }
+.node-sheet-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; padding-top: 10px; }
+.node-sheet-actions .btn { flex: 1 1 auto; }
+.node-sheet-actions > span { flex-basis: 100%; text-align: center; }
+
+.m-show { display: none; }
+@media (max-width: 820px), (pointer: coarse) and (max-height: 520px) {
+  .m-hide { display: none; }
+  .m-show { display: inline; }
+  .tree-outils { top: 8px; left: 8px; right: 8px; gap: 6px; }
+  .tree-search { order: -1; flex: 1 1 100%; min-width: 0; padding: 0 4px 0 10px; }
+  .tree-search .input { width: auto; flex: 1; min-width: 0; }
+  .tree-modes { padding: 3px; }
+  .tree-modes .btn { padding: 4px 9px; }
+}
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 520px), (max-width: 820px) and (orientation: landscape) and (max-height: 520px) {
+  .tree-search { order: 0; flex: 1 1 200px; }
+  .tree-zoom { flex-direction: row; }
+  .node-sheet { max-height: 92%; }
+}

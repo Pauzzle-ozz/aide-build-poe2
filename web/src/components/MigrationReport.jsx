@@ -75,7 +75,7 @@ export default function MigrationReport({ build, onClose, onNode, onShowAll }) {
 
   return (
     <div className="modal-back" onMouseDown={onClose}>
-      <div className="window modal mig" role="dialog" aria-modal="true" aria-labelledby="mig-titre" onMouseDown={(e) => e.stopPropagation()}>
+      <div className="modal mig" role="dialog" aria-modal="true" aria-labelledby="mig-titre" onMouseDown={(e) => e.stopPropagation()}>
         <div className="window-title" id="mig-titre">
           Ce build vient de la version {m.depuis}
           <button className="window-close" onClick={onClose} aria-label="Fermer">✕</button>

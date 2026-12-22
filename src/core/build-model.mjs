@@ -133,7 +133,7 @@ export function itemLines(item, lang = 'fr') {
 }
 
 /**
- * Résumé complet d'un build, utilisé par l'interface (panneau Stats) et par Claude (MCP).
+ * Résumé complet d'un build, utilisé par l'interface (page Personnage) et par Claude (MCP).
  * ctx = { graph: TreeGraph, gemsById: Map, lang }
  */
 export function summarizeBuild(build, ctx) {

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import Window from '../components/Window.jsx';
+import Page from '../components/Page.jsx';
 import { ItemTooltip } from '../components/Tooltips.jsx';
 import { MarqueNonOfficiel } from '../components/NonOfficiel.jsx';
 import { useHoverCard } from '../components/HoverCard.jsx';
@@ -12,8 +12,8 @@ import { lireTexteObjet } from '@core/items-copie.mjs';
 import { nomAccorde } from '@core/items-logic.mjs';
 import { img } from '../api.js';
 
-// la carte d'un objet se colle au bord gauche du panneau (elle ne cache plus l'équipement) et suit la souris en hauteur
-const panelEdge = (e) => e.currentTarget.closest('.window')?.getBoundingClientRect().left ?? e.clientX;
+// la carte d'un objet se colle au bord de sa colonne (à droite de l'inventaire, à gauche des listes) et suit la souris en hauteur
+const panelEdge = (e, cote = 'left') => e.currentTarget.closest('[data-bord]')?.getBoundingClientRect()[cote] ?? e.clientX;
 
 // Disposition façon inventaire du jeu (colonne, ligne, largeur, hauteur). Les armes suivent l'Ensemble d'armes choisi.
 const LAYOUT = {
@@ -55,7 +55,7 @@ const pick = (v, lang) => (v ? (lang === 'en' ? v.en : v.fr ?? v.en) : '');
 /** Avertissements renvoyés par l'opération (lignes non reconnues…) */
 const warningsOf = (r) => (r?.results || []).flatMap((x) => x?.warnings || []);
 
-export default function ItemsPanel({ data, build, doOps, onClose, selectedSlot, setSelectedSlot, showToast }) {
+export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelectedSlot, showToast }) {
   const hc = useHoverCard();
   const { lang } = useLang();
   const [picker, setPicker] = useState(null); // { slot, tab, draft }
@@ -91,8 +91,8 @@ export default function ItemsPanel({ data, build, doOps, onClose, selectedSlot, 
         {...pressable(() => choose(id), { 'aria-label': `${SLOT_LABEL[id]}${it ? ` : ${it.name}` : ' (vide)'}`, 'aria-pressed': slot === id })}
         className={`slot ${it ? RAR[it.rarity] || '' : ''} ${slot === id ? 'selected' : ''}`}
         style={{ gridColumn: `${c} / span ${w}`, gridRow: `${r} / span ${h}` }}
-        onMouseEnter={(e) => it && hc.show(id, it, panelEdge(e), e.clientY, { dock: 'left' })}
-        onMouseMove={(e) => it && hc.follow(id, panelEdge(e), e.clientY)}
+        onMouseEnter={(e) => it && hc.show(id, it, panelEdge(e, 'right'), e.clientY, { dock: 'right' })}
+        onMouseMove={(e) => it && hc.follow(id, panelEdge(e, 'right'), e.clientY)}
         onMouseLeave={hc.hide}
       >
         {it?.iconUrl ? <img src={img(it.iconUrl)} alt="" loading="lazy" /> : it ? <span className="itemname">{it.name}</span> : null}
@@ -104,7 +104,9 @@ export default function ItemsPanel({ data, build, doOps, onClose, selectedSlot, 
   const uniqueVariantes = item?.v === VERSION_OBJET && item.uniqueId ? data.objets?.uniques.get(item.uniqueId)?.variantes : null;
 
   return (
-    <Window title="Équipement" side="right" onClose={onClose}>
+    <Page titre="Équipement" className="equipement">
+      <div className="equipement-colonnes">
+      <div data-bord="">
       <div className="row wrap set-tabs" role="tablist" aria-label="Ensemble d'armes affiché">
         <span className="muted small">Ensemble d'armes</span>
         {sets.map((s) => (
@@ -130,7 +132,8 @@ export default function ItemsPanel({ data, build, doOps, onClose, selectedSlot, 
       )}
       {hc.card && build.items[hc.card.key] && <ItemTooltip key={hc.card.key} item={build.items[hc.card.key]} x={hc.card.x} y={hc.card.y} card={hc.cardProps} buildItem />}
 
-      <div ref={detailRef} style={{ scrollMarginTop: 8 }} />
+      </div>
+      <div className="equipement-detail" data-bord="" ref={detailRef}>
       {slot && (
         <>
           <div className="section-title">{SLOT_LABEL[slot]}</div>
@@ -166,7 +169,9 @@ export default function ItemsPanel({ data, build, doOps, onClose, selectedSlot, 
         <ItemPicker key={`${picker.slot}-${picker.tab}-${picker.draft ? 'm' : ''}`} data={data} {...picker} doOps={doOps} onDone={() => setPicker(null)} showToast={showToast} />
       )}
       {!slot && <p className="muted small" style={{ marginTop: 12 }}>Cliquez sur un emplacement pour équiper un objet unique, créer un objet rare ou coller un objet copié depuis le jeu (Ctrl+C sur l'objet).</p>}
-    </Window>
+      </div>
+      </div>
+    </Page>
   );
 }
 
@@ -192,7 +197,7 @@ function ItemPicker({ data, slot, tab: tab0, draft, doOps, onDone, showToast }) 
     onDone();
   };
   return (
-    <div style={{ marginTop: 10 }}>
+    <div data-saisie={tab === 'unique' ? undefined : ''}>
       <div className="section-title">{draft ? "Modifier l'objet" : 'Choisir un objet'}</div>
       <div className="row wrap" style={{ marginBottom: 8 }}>
         {!draft && (

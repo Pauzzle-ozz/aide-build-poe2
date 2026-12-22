@@ -2,7 +2,11 @@
 // Les termes du jeu sont soulignés (définition / infobulle au survol) quand un TermsProvider est présent.
 import { useTerms } from './Terms.jsx';
 
-function inline(text, keyBase, terms) {
+// ponctuation française : pas de retour à la ligne avant « : ; ! ? » ni au bord des guillemets
+const insecables = (t) => t.replace(/ (?=[:;!?»])/g, '\u00a0').replace(/« /g, '«\u00a0');
+
+function inline(texte, keyBase, terms) {
+  const text = insecables(texte);
   const out = [];
   const plain = (s, k) => (terms ? terms.linkify(s, k) : s);
   const re = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\[[^\]]+\]\((https?:\/\/[^)\s]+)\))/g;

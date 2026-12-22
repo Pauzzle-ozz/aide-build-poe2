@@ -94,8 +94,8 @@ les termes officiels sont soulignés comme en jeu, avec leur définition officie
 tiré des fichiers du jeu). Les noms de gemmes, passifs et uniques ouvrent leur fiche. Dans une
 définition, un clic sur un mot souligné ouvre le sien (avec « ← retour »).
 
-**Infobulles « cartes »** (arbre, équipement, gemmes) : elles restent en place ; dans les panneaux Gemmes et Équipement elles se
-collent au bord du panneau et suivent la souris en hauteur, puis s'arrêtent quand on va vers elles. Un clic sur la carte la bloque ;
+**Infobulles « cartes »** (arbre, équipement, gemmes) : elles restent en place ; dans les pages Gemmes et Équipement elles se
+collent au bord de la colonne et suivent la souris en hauteur, puis s'arrêtent quand on va vers elles. Un clic sur la carte la bloque ;
 un clic en dehors ou Échap la ferme (ce clic-là ne fait rien d'autre).
 
 **Définitions à côté des cartes** : survol d'un mot souligné = aperçu ; clic = définition gardée ouverte, en colonne à côté de la
@@ -126,7 +126,7 @@ Outils disponibles pour Claude : `etat_outil`, `ouvrir_interface`, `lister_build
 `rechercher_gemmes`, `details_gemme`, `soutiens_compatibles` (règles de compatibilité de PoB + « une gemme par catégorie de soutien et par aptitude »), `ajouter_competence`, `modifier_competence`, `retirer_competence`,
 `rechercher_objets`, `equiper_objet`, `retirer_objet`, `ecrire_notes`, `importer_pob`, `exporter_pob`,
 `valider_modifications`, `annuler_modifications`, `glossaire`, `verifier_texte`,
-`naviguer_interface` (centrer / surligner / ouvrir un panneau) et `afficher_message` (encart « Claude » dans l'interface).
+`naviguer_interface` (centrer / surligner / ouvrir une page) et `afficher_message` (encart « Claude » dans l'interface).
 
 **Vocabulaire officiel** : les consignes du serveur MCP imposent à Claude les termes du client français. `glossaire` donne
 les termes officiels et leur définition (on peut chercher en anglais : « shock » → Électrocution). `verifier_texte` repère

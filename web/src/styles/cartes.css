@@ -1,0 +1,108 @@
+/* Cartes du jeu (passif, gemme, objet), définitions, mots soulignés */
+.tooltip {
+  position: fixed; z-index: 100; pointer-events: none; max-width: 440px; min-width: 270px;
+  background: #060709f5; border: 1px solid var(--line-2); box-shadow: var(--ombre); text-align: center;
+}
+.tooltip.static { position: relative; pointer-events: auto; z-index: auto; max-width: none; box-shadow: none; }
+.tt-header { display: grid; grid-template-columns: auto 1fr auto; align-items: stretch; height: 34px; }
+.tt-header.double { height: 52px; }
+.tt-header > i { display: block; width: 28px; background-size: 100% 100%; }
+.tt-header.double > i { width: 42px; }
+.tt-header > div {
+  background-size: auto 100%; background-repeat: repeat-x; display: flex; flex-direction: column; justify-content: center; align-items: center;
+  font-weight: 700; font-size: 17px; line-height: 1.15; padding: 0 4px; text-shadow: 0 0 4px #000, 0 0 2px #000;
+}
+.tt-body { padding: 8px 16px 12px; line-height: 1.4; }
+.tt-body .line { color: var(--magic); }
+.tt-body .prop, .tt-body .req { color: var(--text-dim); }
+.tt-body .prop b { color: var(--white); font-weight: 500; }
+.tt-body .flavour { color: var(--unique); font-style: italic; margin-top: 6px; }
+.tt-body .desc { color: var(--white); }
+.tt-body .hint { color: var(--text-dim); font-size: var(--t-petit); margin-top: 8px; }
+.tt-body .en, .tt-body .affix-info { color: var(--text-dim); font-size: var(--t-petit); }
+.tt-body .affix-info { margin-top: 4px; }
+.tt-body .rune-line { color: #a9bdff; }
+.tt-body .affix.fractured .line { color: #c4b27b; }
+.tt-body .unknown-line { color: var(--text); font-style: italic; }
+.tt-body .tt-set { color: var(--set); }
+.tt-sep { height: 8px; margin: 5px auto; background-size: 100% 100%; background-repeat: no-repeat; width: 80%; }
+.tt-normal .tt-header > div { color: var(--normal); }
+.tt-magic .tt-header > div { color: var(--magic); }
+.tt-rare .tt-header > div { color: var(--rare); }
+.tt-unique .tt-header > div { color: var(--unique); }
+.tt-gem .tt-header > div { color: var(--gem); }
+.tt-passive .tt-header > div, .tt-keystone .tt-header > div, .tt-notable .tt-header > div { color: #f3e8cf; }
+.tt-variants { margin-top: 6px; }
+.tt-variant { margin-top: 4px; }
+.tt-variant b { color: var(--white); font-weight: 500; }
+.tt-radii { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 12px; margin-top: 4px; font-size: var(--t-petit); }
+
+.gem-tt2 .tags { color: var(--white); }
+.gem-tt2 .gdesc { color: var(--gem); margin: 2px 0; }
+.gem-tt2 .gline { color: var(--magic); white-space: pre-line; }
+.gem-tt2 .gtitle { color: var(--gem); font-weight: 700; margin-top: 8px; border-top: 1px solid #1ba29b44; padding-top: 4px; }
+.gem-tt2 .gqtitle { color: var(--text-dim); }
+.gem-tt2 .gem-sep { height: 1px; margin: 6px 10%; background: #1ba29b66; }
+.unofficial-tag { background: #35301f; color: #d6c394; }
+.unofficial { color: #c4b487; font-size: var(--t-petit); margin-top: 4px; }
+
+/* Mots soulignés : termes du jeu, et noms de gemmes / passifs / uniques */
+.kw, .ent { cursor: help; border-bottom: 1px solid; }
+.kw { border-bottom-color: #f0d8a08c; }
+.kw:hover { color: var(--gold-2); border-bottom-color: var(--gold-2); }
+.ent-gem { color: #82dad3; border-bottom-color: #1ba29b99; }
+.ent-node { color: var(--gold-2); border-bottom-color: #c8a96a99; }
+.ent-unique { color: #eaa96d; border-bottom-color: #af602599; }
+.kw.click, .ent.click { cursor: pointer; }
+.term-popup { position: fixed; z-index: 200; max-width: 440px; min-width: 270px; padding: 12px 14px; background: var(--panel-2); border: 1px solid var(--line-2); border-radius: var(--rayon); box-shadow: var(--ombre); }
+.term-popup .tooltip.static { border: none; }
+.term-popup:has(.tooltip.static) { padding: 6px; }
+.term-popup > .term-close { position: absolute; top: 4px; right: 4px; z-index: 2; }
+.kw-title { color: var(--white); font-size: 17px; font-weight: 700; }
+.kw-pop .kw-title { padding-right: 40px; }
+.kw-other { color: var(--text-dim); font-size: var(--t-petit); }
+.kw-def { color: var(--text); line-height: 1.45; margin-top: 4px; }
+.kw-def .kw { color: var(--gold-2); cursor: pointer; }
+.kw-foot, .def-foot { color: var(--text-dim); font-size: var(--t-petit); margin-top: 8px; }
+
+/* Cartes : elles restent en place, un clic les bloque */
+.tooltip.card { pointer-events: auto; cursor: pointer; display: flex; flex-direction: column; }
+.tooltip.card.locked { cursor: default; border-color: var(--gold); z-index: 150; }
+.tooltip.card > .card-hint { order: 10; }
+.card-hint { color: var(--text-dim); font-size: var(--t-petit); padding: 0 12px 8px; }
+.card-hint.locked { color: var(--gold-2); }
+.card-x { position: absolute; top: 4px; right: 4px; z-index: 2; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--rayon); background: var(--panel-3); color: var(--white); cursor: pointer; }
+.card-x:hover { background: #3a3e49; }
+
+/* Définitions ouvertes depuis une carte : en colonne, à côté d'elle */
+.card-defs { position: absolute; top: 0; width: 360px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; text-align: left; cursor: default; z-index: 3; padding: 0 2px; }
+.card-defs.right { left: calc(100% + 6px); }
+.card-defs.left { right: calc(100% + 6px); }
+.def-panel { flex-shrink: 0; padding: 8px 12px 10px; background: var(--panel-2); border: 1px solid var(--line-2); border-radius: var(--rayon); box-shadow: var(--ombre); }
+.def-panel:last-child { border-color: var(--gold); }
+.def-panel.preview { border-style: dashed; border-color: var(--gold-dim); }
+.def-panel.entity { padding: 4px; }
+.def-panel.entity .tooltip.static { border: none; min-width: 0; }
+.def-head { display: flex; align-items: center; gap: 6px; min-height: 28px; }
+.def-panel.entity .def-head { padding: 0 6px; }
+.def-depth { color: var(--gold-dim); }
+.def-title { flex: 1; color: var(--white); font-weight: 700; }
+.def-x, .def-pin { min-width: 28px; height: 28px; padding: 0 8px; border: 0; border-radius: var(--rayon); background: var(--panel-3); color: var(--white); font-size: var(--t-petit); cursor: pointer; }
+.def-x:hover, .def-pin:hover { background: #3a3e49; }
+
+@media (max-width: 820px), (pointer: coarse) and (max-height: 520px) {
+  /* fiche en bas de l'écran au lieu de flotter près du curseur */
+  .tooltip.card, .term-popup {
+    position: fixed; left: 8px !important; right: 8px; top: auto !important; bottom: calc(var(--mnav-h) + 8px);
+    min-width: 0; max-width: none !important; max-height: 62dvh; overflow-y: auto; overscroll-behavior: contain;
+    box-shadow: 0 -6px 30px #000, 0 0 0 100vmax #0008; animation: sheetin .2s ease-out;
+  }
+  .tooltip.card { background: #08090b; }
+  .tooltip.card > * { flex-shrink: 0; }
+  .card-x { width: 44px; height: 44px; }
+  .def-x, .def-pin { min-width: 44px; height: 44px; }
+  .card-defs { position: static; width: auto; max-height: none !important; overflow: visible; padding: 4px 8px 8px; }
+}
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 520px), (max-width: 820px) and (orientation: landscape) and (max-height: 520px) {
+  .tooltip.card, .term-popup { max-height: calc(100dvh - var(--mnav-h) - 24px); }
+}
