@@ -90,13 +90,37 @@ export const MAX_SUPPORTS = 5;
 // Classes d'objets de l'outil 0.5 (PoB) → classes du jeu (ItemClasses.Id), en attendant les objets 1.0 (S5)
 const ITEM_CLASS_ALIAS = { Quarterstaff: 'Warstaff', Shield: 'TowerShield', Trap: 'TrapTool' };
 
+const ARMES = { 1: ['Weapon 1', 'Weapon 2'], 2: ['Weapon 1 Swap', 'Weapon 2 Swap'], 3: ['Weapon 1 Set 3', 'Weapon 2 Set 3'] };
+
+/** Classes des armes de chaque Ensemble d'armes : { 1: ['Warstaff'], 2: [], 3: [] }. */
+export const armesParEnsemble = (build, basesByName) => Object.fromEntries([1, 2, 3].map((n) => [n, equippedWeaponClasses(build, basesByName, ARMES[n])]));
+
+/**
+ * Avec quels Ensembles d'armes une aptitude s'utilise. Comme en jeu, elle peut servir avec tous, sauf ceux dont les armes ne
+ * lui conviennent pas ; le joueur peut la réserver à certains (skill.ensembles).
+ * @param armes { 1: classes, 2: classes, 3: classes } (armesParEnsemble)
+ * @param nb nombre d'ensembles du personnage
+ * @returns [{ n, choisi, possible, raison: null | 'vide' (aucune arme : le jeu n'y passe pas) | 'arme' (aucune ne convient) }]
+ */
+export function ensemblesAptitude(skill, gem, armes, nb = 2) {
+  const armee = [1, 2, 3].some((n) => armes[n]?.length);
+  const reserves = (skill.ensembles || []).filter((n) => n <= nb);
+  return [1, 2, 3].slice(0, nb).map((n) => {
+    const ici = armes[n] || [];
+    let raison = null;
+    if (armee && !ici.length) raison = 'vide';
+    else if (armee && gem?.weaponClasses?.length && !ici.some((c) => gem.weaponClasses.includes(c))) raison = 'arme';
+    return { n, choisi: !reserves.length || reserves.includes(n), possible: !raison, raison };
+  });
+}
+
 /**
  * Classes des armes équipées (deux mains de chaque ensemble d'armes), si on les connaît. La main secondaire compte :
  * des aptitudes exigent un Bouclier (Charge au bouclier…) ou une Dague en main secondaire.
  */
-export function equippedWeaponClasses(build, basesByName) {
+export function equippedWeaponClasses(build, basesByName, slots = [...ARMES[1], ...ARMES[2], ...ARMES[3]]) {
   const out = [];
-  for (const slot of ['Weapon 1', 'Weapon 2', 'Weapon 1 Swap', 'Weapon 2 Swap', 'Weapon 1 Set 3', 'Weapon 2 Set 3']) {
+  for (const slot of slots) {
     const it = build?.items?.[slot];
     if (!it) continue;
     // objet 1.0 : classe du jeu enregistrée avec l'objet
@@ -137,23 +161,28 @@ export function supportRequirements(build, gemsById) {
  * - deux soutiens de la même Catégorie sur une aptitude (règle du jeu, par aptitude et non par personnage) ;
  * - plus de 5 soutiens ; un soutien de Lignage enchâssé deux fois dans le build ;
  * - trop de soutiens kalguuriens pour le niveau ; aptitude ou soutien qui exige une autre arme.
- * @param options level (niveau du personnage, défaut build.level), weapons (classes d'armes équipées : voir
- *   equippedWeaponClasses ; sans elles, pas de contrôle d'arme)
+ * @param options level (niveau du personnage, défaut build.level), weapons (classes d'armes équipées : la liste de
+ *   equippedWeaponClasses, ou celles de chaque ensemble d'armesParEnsemble ; sans elles, pas de contrôle d'arme)
  */
 export function checkSkills(build, gemsById, { level = build.level, weapons = null } = {}) {
   const warnings = [];
   const lineage = new Map(); // gemId -> [groupes]
   let kalguuran = 0;
-  const hasWeapon = Array.isArray(weapons) && weapons.length > 0;
-  const fitsWeapon = (classes) => !hasWeapon || !classes?.length || weapons.some((w) => classes.includes(w));
+  const toutes = Array.isArray(weapons) ? weapons : Object.values(weapons || {}).flat();
+  const convient = (armes, classes) => !toutes.length || !classes?.length || armes.some((w) => classes.includes(w));
 
   build.skills.forEach((s, si) => {
+    // aptitude réservée à certains Ensembles d'armes : seules leurs armes comptent
+    const reserves = !Array.isArray(weapons) && s.ensembles?.length ? s.ensembles : null;
+    const armes = reserves ? reserves.flatMap((n) => weapons?.[n] || []) : toutes;
+    const fitsWeapon = (classes) => convient(armes, classes);
+    const ailleurs = (classes) => (reserves && convient(toutes, classes) ? ` Elle est réservée à l'Ensemble d'armes ${reserves.map((n) => `n°${n}`).join(' et ')}, qui n'en a pas.` : '');
     const active = gemsById.get(s.gems[0]?.gemId);
     if (active && isSupportGem(active)) {
       warnings.push({ skill: si, gem: 0, text: `« ${active.name} » est une gemme de soutien : la première gemme d'un groupe doit être une aptitude.` });
     }
     if (active && !isSupportGem(active) && !fitsWeapon(active.weaponClasses)) {
-      warnings.push({ skill: si, gem: 0, text: `« ${active.name} » demande une de ces armes : ${active.weaponRequirementsFr}.`, weapon: true });
+      warnings.push({ skill: si, gem: 0, text: `« ${active.name} » demande une de ces armes : ${active.weaponRequirementsFr}.${ailleurs(active.weaponClasses)}`, weapon: true });
     }
     const supports = s.gems.slice(1).map((g) => (g.enabled === false ? null : gemsById.get(g.gemId)));
     const { added } = active && !isSupportGem(active) ? effectiveTypes(active, supports.filter(isSupportGem)) : { added: new Set() };
@@ -178,7 +207,7 @@ export function checkSkills(build, gemsById, { level = build.level, weapons = nu
       if (active && !isSupportGem(active) && !canSupport(sup, active, { addedTypes: added })) {
         warnings.push({ skill: si, gem: j + 1, text: `« ${sup.name} » ne peut pas modifier « ${active.name} ».`, incompatible: true });
       } else if (sup.weaponRestrictions?.length && !fitsWeapon(sup.weaponRestrictions)) {
-        warnings.push({ skill: si, gem: j + 1, text: `« ${sup.name} » ne fonctionne qu'avec : ${sup.weaponRestrictionsFr}.`, weapon: true });
+        warnings.push({ skill: si, gem: j + 1, text: `« ${sup.name} » ne fonctionne qu'avec : ${sup.weaponRestrictionsFr}.${ailleurs(sup.weaponRestrictions)}`, weapon: true });
       }
       for (const fam of supportFamilies(sup)) {
         const prev = seen.get(fam);

@@ -51,6 +51,12 @@ const TRAITS = {
   bas: <path d="m6 9 6 6 6-6" />,
   haut: <path d="m6 15 6-6 6 6" />,
   retour: <path d="M20 12H5M11 6l-6 6 6 6" />,
+  cadenas: (
+    <>
+      <path d="M5 11h14v10H5z" />
+      <path d="M8 11V7.5a4 4 0 0 1 8 0V11" />
+    </>
+  ),
   croix: <path d="M6 6l12 12M18 6 6 18" />,
   plus: <path d="M12 5v14M5 12h14" />,
   alerte: (

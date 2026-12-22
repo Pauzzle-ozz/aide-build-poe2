@@ -4,16 +4,18 @@ import { ItemTooltip } from '../../components/Tooltips.jsx';
 import { useHoverCard } from '../../components/HoverCard.jsx';
 import { EffetObjet } from '../../components/Ecarts.jsx';
 import Icone from '../../components/Icone.jsx';
+import ChoixEnsemble from '../../components/ChoixEnsemble.jsx';
+import { useEnsemble } from '../../ensemble.js';
 import { pressable } from '../../a11y.js';
 import { img } from '../../api.js';
-import { SLOT_LABEL } from '@core/build-model.mjs';
+import { armesEnsemble, SLOT_LABEL, slotEnsemble } from '@core/build-model.mjs';
 import { deuxMains } from '@core/items-editeur.mjs';
 import { CLASS_WEAPONS } from '../../library-sections.js';
 import { bord } from './commun.js';
 import Joyaux from './Joyaux.jsx';
 import { nomObjet, useLang } from '../../lang.jsx';
 
-// Colonne, ligne, largeur, hauteur. Les armes suivent l'Ensemble d'armes choisi.
+// Colonne, ligne, largeur, hauteur. Les armes sont celles de l'Ensemble d'armes tenu.
 const CASES = {
   Helmet: [4, 1, 2, 2],
   Amulet: [6, 2, 1, 1],
@@ -35,14 +37,8 @@ const CASES = {
   'Charm 6': [6, 8, 1, 1],
   'Flask 2': [7, 7, 1, 2],
 };
-export const ENSEMBLES = [
-  { id: 0, label: 'I', slots: ['Weapon 1', 'Weapon 2'] },
-  { id: 1, label: 'II', slots: ['Weapon 1 Swap', 'Weapon 2 Swap'] },
-  { id: 2, label: 'III', slots: ['Weapon 1 Set 3', 'Weapon 2 Set 3'] },
-];
 const CASES_ARMES = [[1, 1, 2, 4], [7, 1, 2, 4]];
 export const MEMBRES = ['Arm 1', 'Arm 2', 'Leg 1', 'Leg 2'];
-export const ensembleDuSlot = (slot) => ENSEMBLES.findIndex((s) => s.slots.includes(slot));
 
 const RARETE = { UNIQUE: 'unique', RARE: 'rare', MAGIC: 'magic', NORMAL: '' };
 const CLASSE_OMBRE = { Helmet: 'Helmet', Amulet: 'Amulet', Ring: 'Ring', 'Body Armour': 'Body Armour', Gloves: 'Gloves', Belt: 'Belt', Boots: 'Boots', "Prospero's Coin": 'AssassinCoin', 'Flask 1': 'LifeFlask', 'Flask 2': 'ManaFlask', Charm: 'UtilityFlask', Arm: 'IncursionArm', Leg: 'IncursionLeg' };
@@ -64,14 +60,14 @@ function useOmbres(data, build) {
   }, [data, build]);
 }
 
-function Case({ id, place: [c, r, w, h], item, ombre, choisie, alerte, onClick, hc }) {
+function Case({ id, place: [c, r, w, h], item, ombre, choisie, alerte, verrou, onClick, hc }) {
   const [sansOmbre, setSansOmbre] = useState(false);
   const { lang } = useLang();
-  const nom = SLOT_LABEL[id].replace(/ \(Ensemble d'armes I+\)$/, '');
+  const nom = SLOT_LABEL[id].replace(/ \(Ensemble d'armes n°\d\)$/, '');
   const petite = w === 1;
   return (
     <div
-      {...pressable(onClick, { 'aria-label': `${SLOT_LABEL[id]}${item ? ` : ${nomObjet(item, lang)}` : ' (vide)'}${alerte ? ', prérequis manquants' : ''}`, 'aria-pressed': choisie })}
+      {...pressable(onClick, { 'aria-label': `${SLOT_LABEL[id]}${item ? ` : ${nomObjet(item, lang)}` : ' (vide)'}${verrou ? ", verrouillé à tous les Ensembles d'armes" : ''}${alerte ? ', prérequis manquants' : ''}`, 'aria-pressed': choisie })}
       className={`slot ${item ? RARETE[item.rarity] || '' : 'vide-slot'} ${choisie ? 'selected' : ''}`}
       style={{ gridColumn: `${c} / span ${w}`, gridRow: `${r} / span ${h}` }}
       title={item ? undefined : nom}
@@ -89,6 +85,7 @@ function Case({ id, place: [c, r, w, h], item, ombre, choisie, alerte, onClick, 
           {(!petite || !ombre || sansOmbre) && <span className="label">{nom}</span>}
         </>
       )}
+      {verrou && <span className="slot-verrou"><Icone nom="cadenas" taille={16} /></span>}
       {alerte && <span className="slot-alerte"><Icone nom="alerte" taille={16} /></span>}
     </div>
   );
@@ -98,26 +95,22 @@ function Case({ id, place: [c, r, w, h], item, ombre, choisie, alerte, onClick, 
  * @param alertes emplacements dont l'objet demande plus que le personnage n'a (Set)
  * @param visible (id) => l'emplacement existe pour ce personnage
  */
-export default function Mannequin({ data, build, slot, choisir, ensemble, setEnsemble, membres, setMembres, visible, alertes, chasses, montrer }) {
+export default function Mannequin({ data, build, slot, choisir, membres, setMembres, visible, alertes, chasses, montrer }) {
   const hc = useHoverCard();
   const ombres = useOmbres(data, build);
-  const ensembles = ENSEMBLES.filter((s) => s.id < 2 || s.slots.some(visible));
+  const { ensemble, nb } = useEnsemble();
+  const armee = (n) => armesEnsemble(n).some((s) => build.items[s]);
+  const refuse = !armee(ensemble) && [1, 2, 3].slice(0, nb).some(armee);
   const une = (id, place) => (
-    <Case key={id} id={id} place={place} item={build.items[id]} ombre={ombres(id)} choisie={slot === id} alerte={alertes.has(id)} hc={hc} onClick={() => { hc.close(); choisir(id); }} />
+    <Case key={id} id={id} place={place} item={build.items[id]} ombre={ombres(id)} choisie={slot === id} alerte={alertes.has(id)} verrou={!!build.items[id] && !!build.armesPartagees?.includes(slotEnsemble(id, 1))} hc={hc} onClick={() => { hc.close(); choisir(id); }} />
   );
   return (
     <div className="mannequin" data-bord="">
-      <div className="row set-tabs" role="tablist" aria-label="Ensemble d'armes affiché">
-        <span className="muted">Ensemble d'armes</span>
-        {ensembles.map((s) => (
-          <button key={s.id} role="tab" aria-selected={ensemble === s.id} className={`btn small ${ensemble === s.id ? 'active' : ''}`} onClick={() => setEnsemble(s.id)}>
-            {s.label}
-          </button>
-        ))}
-      </div>
+      <ChoixEnsemble build={build} />
+      {refuse && <p className="muted mannequin-refus">Cet ensemble n'a pas d'arme : le jeu refuse d'y passer tant qu'il est vide.</p>}
       <div className="inventaire">
         <div className="equip-grid">
-          {ENSEMBLES[ensemble].slots.map((id, i) => une(id, CASES_ARMES[i]))}
+          {armesEnsemble(ensemble).map((id, i) => une(id, CASES_ARMES[i]))}
           {Object.entries(CASES).filter(([id]) => visible(id)).map(([id, place]) => une(id, place))}
         </div>
         {membres && <div className="equip-grid membres">{MEMBRES.map((id, i) => une(id, [1 + i * 2, 1, 2, 2]))}</div>}

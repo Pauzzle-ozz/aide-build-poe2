@@ -5,6 +5,7 @@ import { Ecart } from '../../components/Ecarts.jsx';
 import { MarqueNonOfficiel } from '../../components/NonOfficiel.jsx';
 import { useLang } from '../../lang.jsx';
 import { useCalcul, useMontrerApercu } from '../../calcul.js';
+import { useEnsemble } from '../../ensemble.js';
 import { isTouchInput } from '../../mobile.js';
 import { pressable } from '../../a11y.js';
 import { norm } from '@core/text.mjs';
@@ -33,7 +34,8 @@ export default function ChoixAffixe({ data, build, slot, d, base, genre, setGenr
   const [q, setQ] = useState('');
   const [pointe, setPointe] = useState(null);
   const champ = useRef(null);
-  const ensemble = ensembleDe(slot);
+  const { ensemble: tenu } = useEnsemble();
+  const ensemble = ensembleDe(slot, tenu);
   useEffect(() => {
     if (!isTouchInput()) champ.current?.focus({ preventScroll: true });
   }, []);
@@ -86,7 +88,7 @@ export default function ChoixAffixe({ data, build, slot, d, base, genre, setGenr
         ))}
         {!vus.length && <p className="empty">{q ? 'Aucun affixe ne correspond. Essayez un autre mot.' : 'Aucun affixe possible : montez le niveau de l\'objet.'}</p>}
       </div>
-      {pointe && ensemble === 1 && <Apercu cle={`affixe:${pointe}`} ecarts={effets.get(pointe)} />}
+      {pointe && ensemble === tenu && <Apercu cle={`affixe:${pointe}`} ecarts={effets.get(pointe)} />}
     </>
   );
 }

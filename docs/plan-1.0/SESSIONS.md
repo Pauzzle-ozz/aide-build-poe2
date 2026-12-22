@@ -1,6 +1,6 @@
 # Sessions de travail — passage à la 1.0
 
-> ▶ **Prochaine session : S17 — Ensembles d'armes** (Acte 3, A4)
+> ▶ **Prochaine session : S18 — Moteur v2 : dégâts au Toucher** (Acte 3, A1)
 >
 > ⚠ Le travail continue sur la branche **`passage-1.0`**, et ce fichier n'est à jour que là : `main` (= le site en
 > ligne, en 1.0 depuis le 22/12/2026) n'avance qu'aux mises en ligne, avec l'accord de l'utilisateur. Toujours changer
@@ -751,10 +751,29 @@ vérifiée contre PoB sur des builds de référence.
     signalé. Deux joyaux « perdus dans le temps » sur le même passif s'ajoutent ici ; PoB ne compte que le premier. **À
     confirmer en jeu.**
 
-### S17 — Ensembles d'armes (A4)
+### S17 — ✅ Ensembles d'armes (A4)
 - **À faire** : Ensembles d'armes I / II (et III pour le Maître d'armes), leurs points de passif, statistiques
   par ensemble ; choix de l'ensemble dans le bandeau, valable sur toutes les pages.
 - **Ce que tu vérifies** : passer d'un ensemble à l'autre et voir les stats changer.
+- **Fait le 22/12/2026.** 27 tests ajoutés (358 en tout). Banc de référence : 42 builds, dont 7 qui tiennent un ensemble
+  précis, 2 881 modificateurs et 3 067 stats identiques à Path of Building, aucun écart.
+  - **Ensemble tenu** : un seul choix pour toutes les pages (`web/src/ensemble.js`, `ChoixEnsemble.jsx`), affiché dans le
+    bandeau dès que le build se sert d'un autre ensemble que le n°1. En pointer un autre montre ce qu'il changerait. Tout
+    nouvel appel à `calcul.stats` ou `calcul.env` doit recevoir l'ensemble tenu (`useEnsemble`, `ensembleDe(slot, tenu)`).
+  - **Personnage** : ce que chaque autre ensemble ferait gagner et perdre. Un ensemble sans arme est signalé : le jeu refuse
+    d'y passer.
+  - **Équipement** : « Verrouiller à tous les Ensembles d'armes » (`build.armesPartagees`, opération `lockWeapon`) : une copie
+    dans chaque ensemble, tenues à jour par `accorderArmes` après chaque opération. Une case vide propose de garder l'arme
+    d'un autre ensemble.
+  - **Gemmes** : « Utilisé avec l'Ensemble d'armes » (`skill.ensembles`, absent = tous) ; un ensemble dont l'arme ne convient
+    pas dit pourquoi.
+  - **Arbre** : attribuer des points à un ensemble le fait tenir ; « Arbre commun » ne change rien.
+  - **Échanges** : Path of Building garde les ensembles des aptitudes et les armes verrouillées, dans les deux sens. Outils de
+    Claude complétés (`ensembles`, `tous_les_ensembles`, `ensemble`).
+  - **Corrigé en passant** : les Runes comptées étaient toujours celles de l'arme du n°1 ; le Toucher de Kalandra reflète
+    maintenant l'autre Bague.
+  - Le nom affiché est partout celui du jeu : « Ensemble d'armes n°2 » (et non « II », encore accepté en saisie).
+- **Pour S18** : l'aptitude principale dira quel ensemble tenir (`ensemblesAptitude` donne ceux qui lui conviennent).
 
 ### S18 — Moteur v2 : dégâts au Toucher (A1)
 - **À faire** : dégâts de l'aptitude principale : base de l'arme ou de l'aptitude, ajouts, conversion et gain,

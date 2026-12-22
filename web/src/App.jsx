@@ -4,9 +4,11 @@ import { norm } from '@core/text.mjs';
 import { indexerPassifs } from '@core/data-index.mjs';
 import { indexerObjets10, vueObjets } from '@core/items-model.mjs';
 import { brancherJoyaux, slotJoyau } from '@core/joyaux.mjs';
+import { ensembleDuSlot } from '@core/build-model.mjs';
 import { get, post, connectWs, WEB } from './api.js';
 import { PAGES, pageParId, adresseDe, lireAdresse } from './adresse.js';
 import { CalculCtx, creerCalcul, garderZone, lireZone } from './calcul.js';
+import { EnsembleCtx, useChoixEnsemble } from './ensemble.js';
 import TreeView from './components/TreeView.jsx';
 import Scene from './components/Scene.jsx';
 import Menu from './components/Menu.jsx';
@@ -78,6 +80,9 @@ export default function App() {
   const [error, setError] = useState(null);
   const [premiereVisite, setPremiereVisite] = useState(false);
   const [build, setBuild] = useState(null);
+  const tenu = useChoixEnsemble(build, raw?.graph); // Ensemble d'armes tenu, valable sur toutes les pages
+  const tenuRef = useRef(tenu);
+  tenuRef.current = tenu;
   const [builds, setBuilds] = useState([]);
   const [connected, setConnected] = useState(false);
   const [page, setPage] = useState(null); // page affichée (voir adresse.js) ; null pendant le chargement
@@ -220,10 +225,15 @@ export default function App() {
     setValeur({ id, t: Date.now() });
     setPage('stats');
   }, []);
-  const voirObjet = useCallback((slot) => {
+  // ouvrir la case d'une arme fait tenir son Ensemble d'armes
+  const ouvrirCase = useCallback((slot) => {
+    if (ensembleDuSlot(slot)) tenuRef.current.choisir(ensembleDuSlot(slot));
     setItemsSlot(slot);
-    setPage('items');
   }, []);
+  const voirObjet = useCallback((slot) => {
+    ouvrirCase(slot);
+    setPage('items');
+  }, [ouvrirCase]);
 
   // --- Temps réel
   useEffect(() => {
@@ -252,7 +262,8 @@ export default function App() {
       const voulue = msg.search ? 'library' : msg.panel || (ids?.length ? 'tree' : null);
       const montrerPage = () => {
         if (voulue) aller(voulue);
-        if (msg.slot) setItemsSlot(msg.slot);
+        if (msg.ensemble) tenuRef.current.choisir(msg.ensemble);
+        if (msg.slot) ouvrirCase(msg.slot);
         if (msg.search) setLibraryQuery({ q: msg.search, t: Date.now() });
         if (ids?.length) setHighlight({ ids: ids.map(Number), until: Date.now() + 9000 });
         if (msg.node || ids?.length || msg.weaponSet != null) setFocusCmd({ node: msg.node, highlight: ids, zoom: msg.zoom, weaponSet: msg.weaponSet, t: Date.now() });
@@ -344,7 +355,7 @@ export default function App() {
   const ctx = { data, build, doOps, showToast, aller, montrer, switchBuild, builds, refreshList, setBuild, showReport: setRapport, prevenir, expliquer };
   const contenu = {
     builds: () => <BuildsPanel {...ctx} premiereVisite={premiereVisite} />,
-    items: () => <ItemsPanel {...ctx} selectedSlot={itemsSlot} setSelectedSlot={setItemsSlot} />,
+    items: () => <ItemsPanel {...ctx} selectedSlot={itemsSlot} setSelectedSlot={ouvrirCase} />,
     skills: () => <SkillsPanel {...ctx} />,
     stats: () => <StatsPanel {...ctx} valeur={valeur} zone={zone} setZone={setZone} voirObjet={voirObjet} calculAbsent={tableCalcul === false} />,
     notes: () => <NotesPanel key={build.id} {...ctx} />,
@@ -378,6 +389,7 @@ export default function App() {
   return (
     <LangCtx.Provider value={langValue}>
     <CalculCtx.Provider value={calcul}>
+    <EnsembleCtx.Provider value={tenu}>
     <TermsProvider data={data} page={page} onLibrary={termLibrary} onNode={termNode}>
     <div className="app">
       {!mobile && <Menu page={page} aller={aller} data={data} build={build} connected={connected} showToast={showToast} />}
@@ -449,6 +461,7 @@ export default function App() {
       {mobile && <MobileNav page={page} aller={aller} showToast={showToast} />}
     </div>
     </TermsProvider>
+    </EnsembleCtx.Provider>
     </CalculCtx.Provider>
     </LangCtx.Provider>
   );

@@ -1,10 +1,10 @@
 // Modèle de build (format JSON stocké dans builds/) + résumé lisible.
 import { aggregateLines, computeAttributes } from './stats.mjs';
-import { checkSkills, equippedWeaponClasses, supportRequirements } from './gems-logic.mjs';
+import { armesParEnsemble, checkSkills, supportRequirements } from './gems-logic.mjs';
 import { chassesJoyaux, estSlotJoyau, nomChasse } from './joyaux.mjs';
 
 // Emplacements d'équipement (identifiants de Path of Building). « debloque » : emplacement qui n'existe qu'avec un
-// passif (Bague 3, Ensemble d'armes III, Pièces de Prospéro) ou des emplacements de Charme en plus (Charmes 4 à 6) ;
+// passif (Bague 3, Ensemble d'armes n°3, Pièces de Prospéro) ou des emplacements de Charme en plus (Charmes 4 à 6) ;
 // « special » : Membres transcendants, affichés à la demande.
 export const SLOTS = [
   { id: 'Weapon 1', label: 'Arme principale' },
@@ -26,10 +26,10 @@ export const SLOTS = [
   { id: 'Charm 4', label: 'Charme 4', debloque: 'charmes' },
   { id: 'Charm 5', label: 'Charme 5', debloque: 'charmes' },
   { id: 'Charm 6', label: 'Charme 6', debloque: 'charmes' },
-  { id: 'Weapon 1 Swap', label: "Arme principale (Ensemble d'armes II)" },
-  { id: 'Weapon 2 Swap', label: "Main secondaire (Ensemble d'armes II)" },
-  { id: 'Weapon 1 Set 3', label: "Arme principale (Ensemble d'armes III)", debloque: 'ensemble3' },
-  { id: 'Weapon 2 Set 3', label: "Main secondaire (Ensemble d'armes III)", debloque: 'ensemble3' },
+  { id: 'Weapon 1 Swap', label: "Arme principale (Ensemble d'armes n°2)" },
+  { id: 'Weapon 2 Swap', label: "Main secondaire (Ensemble d'armes n°2)" },
+  { id: 'Weapon 1 Set 3', label: "Arme principale (Ensemble d'armes n°3)", debloque: 'ensemble3' },
+  { id: 'Weapon 2 Set 3', label: "Main secondaire (Ensemble d'armes n°3)", debloque: 'ensemble3' },
   { id: 'Arm 1', label: 'Bras transcendant 1', special: true },
   { id: 'Arm 2', label: 'Bras transcendant 2', special: true },
   { id: 'Leg 1', label: 'Jambe transcendante 1', special: true },
@@ -50,6 +50,45 @@ export function nomEmplacement(slot, { graph = null, build = null, lang = 'fr' }
   return detail ? `${nom} ${detail.startsWith('près') ? detail : `(${detail})`}` : nom;
 }
 export const WEAPON_SLOTS = ['Weapon 1', 'Weapon 2', 'Weapon 1 Swap', 'Weapon 2 Swap', 'Weapon 1 Set 3', 'Weapon 2 Set 3'];
+
+// ---------- Ensembles d'armes : n°1 et n°2, n°3 pour le Maître d'armes
+const SUFFIXE_ENSEMBLE = { 1: '', 2: ' Swap', 3: ' Set 3' };
+/** Ensemble d'armes d'un emplacement (1 à 3), ou 0 s'il sert avec tous. */
+export const ensembleDuSlot = (slot) => (WEAPON_SLOTS.includes(slot) ? Math.floor(WEAPON_SLOTS.indexOf(slot) / 2) + 1 : 0);
+/** La même main dans un autre ensemble (« Weapon 2 », 2 → « Weapon 2 Swap ») ; les autres emplacements ne changent pas. */
+export const slotEnsemble = (slot, n) => (ensembleDuSlot(slot) ? slot.replace(/ (Swap|Set 3)$/, '') + SUFFIXE_ENSEMBLE[n] : slot);
+/** Les deux emplacements d'armes d'un ensemble. */
+export const armesEnsemble = (n) => ['Weapon 1', 'Weapon 2'].map((s) => slotEnsemble(s, n));
+
+/** Ensembles d'armes de ce personnage : 2, ou 3 (Maître d'armes, ou une arme encore rangée dans le n°3). */
+export function nombreEnsembles(build, graph) {
+  return graph.weaponSetCount(build) >= 3 || armesEnsemble(3).some((s) => build.items?.[s]) ? 3 : 2;
+}
+
+/** Le build se sert-il d'un autre ensemble que le n°1 (une arme, ou un passif) ? */
+export function plusieursEnsembles(build) {
+  return [2, 3].some((n) => armesEnsemble(n).some((s) => build.items?.[s]) || build.tree?.[`weaponSet${n}`]?.length > 0) || build.tree?.weaponSet1?.length > 0;
+}
+
+/**
+ * Armes « verrouillées à tous les Ensembles d'armes » (build.armesPartagees : « Weapon 1 », « Weapon 2 ») : la même arme est
+ * rangée dans chaque ensemble, et tout changement la suit. À appeler après une opération.
+ * @param slot emplacement qui vient de changer : c'est lui qui donne l'arme
+ */
+export function accorderArmes(build, graph, slot = null) {
+  if (!build.armesPartagees?.length) return void delete build.armesPartagees;
+  const nb = graph.weaponSetCount(build);
+  build.armesPartagees = build.armesPartagees.filter((main) => {
+    const modele = build.items[slot && slotEnsemble(slot, 1) === main ? slot : main];
+    for (const n of [1, 2, 3]) {
+      const s = slotEnsemble(main, n);
+      if (!modele || n > nb) delete build.items[s];
+      else if (build.items[s] !== modele) build.items[s] = structuredClone(modele);
+    }
+    return !!modele;
+  });
+  if (!build.armesPartagees.length) delete build.armesPartagees;
+}
 export const MAX_CHARMS = 6;
 
 /**
@@ -129,8 +168,11 @@ export function normalizeBuild(b) {
     s.id ||= newId();
     s.gems = Array.isArray(s.gems) ? s.gems : [];
     if (s.enabled === undefined) s.enabled = true;
+    // ensembles : Ensembles d'armes avec lesquels l'aptitude s'utilise ; absent = tous
+    if (!s.ensembles?.length) delete s.ensembles;
   }
   out.items = b.items && typeof b.items === 'object' ? b.items : {};
+  if (!b.armesPartagees?.length) delete out.armesPartagees;
   out.level = Math.max(1, Math.min(100, Number(out.level) || 1));
   return out;
 }
@@ -144,11 +186,12 @@ export function itemLines(item, lang = 'fr') {
 
 /**
  * Résumé complet d'un build, utilisé par l'interface (page Personnage) et par Claude (MCP).
- * ctx = { graph: TreeGraph, gemsById: Map, lang }
+ * ctx = { graph: TreeGraph, gemsById: Map, lang, ensemble } ; ensemble : Ensemble d'armes tenu (1), pour les lignes additionnées
  */
 export function summarizeBuild(build, ctx) {
   const { graph, gemsById } = ctx;
   const lang = ctx.lang || 'fr';
+  const tenu = ctx.ensemble || 1;
   const cls = graph.classById[build.class];
   const asc = build.ascendancy ? graph.ascById[build.ascendancy] : null;
   const used = graph.pointsUsed(build);
@@ -176,8 +219,8 @@ export function summarizeBuild(build, ctx) {
       entry.weaponSet = set;
       weaponSetNodes.push(entry);
     }
-    // Ensembles d'armes II et III : effets actifs seulement avec cet ensemble (le I est celui tenu par défaut)
-    if (set > 1) continue;
+    // passif d'un autre Ensemble d'armes : il n'agit pas avec celui qu'on tient
+    if (set && set !== tenu) continue;
     for (const s of graph.nodeStats(n, build, lang)) passiveLines.push({ text: s, source: label });
     for (const s of graph.nodeStats(n, build, 'en')) passiveLinesEn.push(s);
     if (graph.ascendancyOf(n, build)) ascNodes.push(entry);
@@ -200,8 +243,12 @@ export function summarizeBuild(build, ctx) {
       continue;
     }
     const label = it.name || it.base || slot;
-    for (const l of itemLines(it, lang)) itemLinesAll.push({ text: l, source: label });
-    for (const l of itemLines(it, 'en')) itemLinesEn.push(l);
+    // les armes d'un autre ensemble sont listées, mais n'agissent pas
+    const autre = ensembleDuSlot(slot) && ensembleDuSlot(slot) !== tenu;
+    if (!autre) {
+      for (const l of itemLines(it, lang)) itemLinesAll.push({ text: l, source: label });
+      for (const l of itemLines(it, 'en')) itemLinesEn.push(l);
+    }
     items.push({ slot, slotLabel: nomEmplacement(slot, { graph, build, lang }), rarity: it.rarity, name: lang === 'fr' ? it.name : it.nameEn || it.name, base: lang === 'fr' ? it.base : it.baseEn || it.base, mods: itemLines(it, lang) });
   }
 
@@ -211,6 +258,7 @@ export function summarizeBuild(build, ctx) {
     id: s.id,
     label: s.label || null,
     enabled: s.enabled !== false,
+    ensembles: s.ensembles || null,
     gems: s.gems.map((g) => {
       const gd = gemsById.get(g.gemId);
       return {
@@ -239,6 +287,8 @@ export function summarizeBuild(build, ctx) {
       weaponSetUsed: used.weaponSets.slice(0, avail.weaponSetCount),
       weaponSetAvailable: avail.weaponSet,
     },
+    ensembleTenu: plusieursEnsembles(build) ? tenu : null,
+    armesPartagees: build.armesPartagees || [],
     attributes,
     keystones,
     notables,
@@ -249,7 +299,7 @@ export function summarizeBuild(build, ctx) {
     passiveStats: aggregateLines(passiveLines).map((l) => l.text),
     itemStats: aggregateLines(itemLinesAll).map((l) => l.text),
     skills,
-    skillWarnings: checkSkills(build, gemsById, { weapons: ctx.basesByName ? equippedWeaponClasses(build, ctx.basesByName) : null }).map((w) => w.text),
+    skillWarnings: checkSkills(build, gemsById, { weapons: ctx.basesByName ? armesParEnsemble(build, ctx.basesByName) : null }).map((w) => w.text),
     supportRequirements: supportRequirements(build, gemsById),
     items,
     chassesVides: toutes.filter((c) => c.ouverte && !c.item).map((c) => ({ slot: c.slot, label: nomEmplacement(c.slot, { graph, build, lang }) })),
@@ -276,7 +326,7 @@ export function diffBuilds(saved, draft) {
   const vars = (t) => JSON.stringify(Object.entries(t?.variants || {}).map(([k, v]) => [Number(k), Number(v)]).sort((x, y) => x[0] - y[0]));
   if (vars(saved.tree) !== vars(draft.tree)) out.push('variantes');
   if (JSON.stringify(saved.skills || []) !== JSON.stringify(draft.skills || [])) out.push('gemmes');
-  if (JSON.stringify(saved.items || {}) !== JSON.stringify(draft.items || {})) out.push('équipement');
+  if (JSON.stringify([saved.items || {}, saved.armesPartagees || []]) !== JSON.stringify([draft.items || {}, draft.armesPartagees || []])) out.push('équipement');
   if ((saved.notes || '') !== (draft.notes || '')) out.push('notes');
   return out;
 }

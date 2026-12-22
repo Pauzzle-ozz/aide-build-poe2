@@ -18,7 +18,7 @@ import { garderBuild, nomImporte, planJeu } from './echanges.mjs';
 export function buildRoutes({ store, data, pob, extraState = () => ({}) }) {
   const ref = (req) => (req.params.id === 'active' ? null : req.params.id);
   const body = (req) => req.body || {};
-  const summary = (b, lang = 'fr') => summarizeBuild(b, { graph: data.graph, gemsById: data.gemsById, basesByName: data.basesByName, objets: data.objets, lang });
+  const summary = (b, lang = 'fr', ensemble = 1) => summarizeBuild(b, { graph: data.graph, gemsById: data.gemsById, basesByName: data.basesByName, objets: data.objets, lang, ensemble });
   // classe de départ du bac à sable : id, ou nom FR/EN de classe ou d'ascendance
   const classId = (ref) => (ref ? resolveClass(data, ref).cls.id : undefined);
 
@@ -79,7 +79,7 @@ export function buildRoutes({ store, data, pob, extraState = () => ({}) }) {
     }],
     ['get', '/api/builds/:id/summary', (req) => {
       const b = store.resolve(ref(req));
-      return { ...summary(b, req.query?.lang === 'en' ? 'en' : 'fr'), sandbox: b.id === SANDBOX_ID, pending: !!b.pending, pendingChanges: b.pendingChanges || [], migration: resumerMigration(b.migration) };
+      return { ...summary(b, req.query?.lang === 'en' ? 'en' : 'fr', [1, 2, 3].find((n) => n === Number(req.query?.ensemble))), sandbox: b.id === SANDBOX_ID, pending: !!b.pending, pendingChanges: b.pendingChanges || [], migration: resumerMigration(b.migration) };
     }],
     // rapport de migration 0.5 → 1.0 lu (« J'ai compris ») ; le rapport reste consultable
     ['post', '/api/builds/:id/migration/vu', (req) => store.markMigrationSeen(store.resolveId(ref(req)))],

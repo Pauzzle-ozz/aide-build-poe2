@@ -35,6 +35,7 @@ const RANGES_AUTREMENT = {
   JewelData: 'Les Chatoyants : effet appliqué par joyauxCalcul',
   GrantedPassive: 'Les Voix : Châsses ouvertes par chassesJoyaux',
   CanSocketJewelBaseRuby: 'Châsse de Joyau de la Bague : vérifiée par refusJoyau',
+  CanSocketJewelBaseSapphire: 'Châsse de Joyau de la Bague : vérifiée par refusJoyau',
   SocketedRuneEffect: 'déjà appliqué aux Runes par lireObjetCalcul',
   SocketedIdolsUseBondedModifiers: 'effets liés des Runes : pas encore comptés',
   MovementSpeedAppliesToEnergyShieldRecharge: 'effet de Rune écrit sur deux lignes : PoB lit chaque ligne à part et ne le reconnaît pas',
@@ -85,7 +86,7 @@ const DE_L_APTITUDE = /Recently$|^Channelling$|^Unarmed$/;
 /** Calcule un build dans les mêmes conditions que PoB : ennemi ordinaire de son niveau, pénalité de Résistances de sa zone. */
 export function calculerCommePob(b, data, commePob, ref) {
   const conditions = Object.fromEntries(ref.conditions.filter((c) => DE_L_APTITUDE.test(c)).map((c) => [c, true]));
-  const env = rassembler(b, data, commePob, { niveauZone: b.level, niveauEnnemi: ref.ennemi, conditions });
+  const env = rassembler(b, data, commePob, { ensemble: b.ensemble, niveauZone: b.level, niveauEnnemi: ref.ennemi, conditions });
   calculer(env);
   return env;
 }
@@ -127,7 +128,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   let identiques = 0;
   let stats = 0;
   for (const b of builds) {
-    const env = rassembler(b, data, commePob);
+    const env = rassembler(b, data, commePob, { ensemble: b.ensemble });
     const m = comparerModificateurs(env, pob[b.id]);
     identiques += m.identiques;
     for (const e of [...m.ecarts, ...comparerObjets(env, pob[b.id])]) ecarts.push({ id: b.id, ...e });

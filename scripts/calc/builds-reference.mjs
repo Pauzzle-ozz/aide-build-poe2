@@ -1,7 +1,7 @@
 // Builds de référence du banc de comparaison avec Path of Building : un par ascendance (toutes les classes), à des
 // niveaux variés, avec un équipement complet. Ils sont fabriqués par tirage reproductible (même graine = mêmes builds) :
 // ce ne sont pas de bons builds, ils servent à couvrir le plus de passifs, d'affixes, de runes et d'uniques possible.
-import { createBuild } from '../../src/core/build-model.mjs';
+import { createBuild, slotEnsemble } from '../../src/core/build-model.mjs';
 import { creerObjet, affixesAjoutables, augmentationsPossibles } from '../../src/core/items-model.mjs';
 import { chassesJoyaux, genreChasse, genrePassif, passifsDansRayon, rayonJoyau, slotJoyau } from '../../src/core/joyaux.mjs';
 
@@ -129,24 +129,66 @@ export function fabriquerBuildsJoyaux(data) {
   });
 }
 
+/**
+ * Builds de référence des Ensembles d'armes : des armes et des passifs propres à chaque ensemble. Le même build est calculé une
+ * fois par ensemble tenu (champ « ensemble » : 2 ou 3 ; le n°1 est couvert partout ailleurs, et par le premier de la série).
+ */
+export function fabriquerBuildsEnsembles(data) {
+  const { graph, objets: o } = data;
+  const THEMES = [
+    { class: 'Duelist', asc: 'Master at Arms', passifs: ['Manifold Master'], armes: { 1: ['Two Hand Sword'], 2: ['One Hand Sword', 'Targe'], 3: ['One Hand Axe', 'One Hand Axe'] }, tenus: [1, 2, 3] },
+    { class: 'Witch', armes: { 1: ['Wand', 'Focus'], 2: ['Sceptre', 'CrestShield'] }, tenus: [1, 2] },
+    { class: 'Huntress', armes: { 1: ['Spear', 'Buckler'], 2: ['Bow', 'Quiver'] }, tenus: [2] },
+    // un ensemble sans arme : à mains nues
+    { class: 'Monk', armes: { 1: ['Warstaff'] }, tenus: [2] },
+  ];
+  return THEMES.flatMap((theme, i) => {
+    const alea = hasard(9000 + i);
+    const cls = graph.classes.find((c) => c.id === theme.class);
+    const b = createBuild({ name: `Ensembles ${i + 1}`, class: cls.id, ascendancy: cls.ascendancies.find((a) => a.nameEn === theme.asc)?.id || null, level: [94, 80, 66, 88][i] });
+    b.createdAt = b.updatedAt = '2026-01-01T00:00:00.000Z';
+    for (const nom of theme.passifs || []) graph.allocate(b, Object.values(graph.nodes).find((n) => n.nameEn === nom).id);
+    const sets = Object.keys(theme.armes).length > 2 ? [1, 2, 3] : [1, 2];
+    // passifs communs, puis ceux de chaque ensemble
+    for (const mode of [0, 0, 0, 0, 0, ...sets, ...sets, ...sets, ...sets]) {
+      const dist = graph.distances(b, mode);
+      const l = Object.values(graph.nodes).filter((n) => n.type === 'notable' && !graph.ascendancyOf(n, b) && !b.tree.nodes.includes(n.id) && dist.get(n.id) > 0 && dist.get(n.id) <= 7 && graph.isAllocatable(n, b, mode));
+      if (l.length) essayerPassif(b, graph, choisir(l, alea).id, mode);
+    }
+    const attrs = ['Strength', 'Dexterity', 'Intelligence'];
+    for (const id of b.tree.nodes) if (graph.node(id)?.isAttribute) b.tree.attributes[id] = choisir(attrs, alea);
+    equipement(b, o, alea, [], 1);
+    for (const n of sets) (theme.armes[n] || []).forEach((classe, main) => {
+      const seul = { items: {}, level: b.level };
+      equipement(seul, o, alea, main ? [null, classe] : [classe], 1);
+      const it = seul.items[`Weapon ${main + 1}`];
+      if (it) b.items[slotEnsemble(`Weapon ${main + 1}`, n)] = it;
+    });
+    return theme.tenus.map((ensemble) => ({ ...structuredClone(b), id: `ensembles-${i + 1}-${ensemble}`, ensemble }));
+  });
+}
+
 /** Le joyau compterait-il dans cette Châsse ? */
 const accepte = (data, b, slot, it) => !!chassesJoyaux({ ...b, items: { ...b.items, [slot]: it } }, data).find((x) => x.slot === slot)?.actif;
 
 const choisir = (liste, alea) => liste[Math.floor(alea() * liste.length)];
 
+/** Attribue un passif si les points du personnage le permettent. */
+function essayerPassif(b, graph, id, mode = 0) {
+  const avant = structuredClone(b.tree);
+  try {
+    graph.allocate(b, id, { mode });
+  } catch {
+    return;
+  }
+  const u = graph.pointsUsed(b);
+  const d = graph.pointsAvailable(b);
+  if (u.passive > d.passive || u.ascendancy > d.ascendancy || u.weaponSets.some((x) => x > d.weaponSet)) b.tree = avant;
+}
+
 function passifs(b, graph, alea) {
   const tous = Object.values(graph.tree.nodes);
-  const essayer = (id, mode = 0) => {
-    const avant = structuredClone(b.tree);
-    try {
-      graph.allocate(b, id, { mode });
-    } catch {
-      return;
-    }
-    const u = graph.pointsUsed(b);
-    const d = graph.pointsAvailable(b);
-    if (u.passive > d.passive || u.ascendancy > d.ascendancy || u.weaponSets.some((x) => x > d.weaponSet)) b.tree = avant;
-  };
+  const essayer = (id) => essayerPassif(b, graph, id);
   // récompenses de quête : une sur deux
   for (const n of tous.filter((x) => x.isQuestReward)) if (alea() < 0.5 && b.level > 30) essayer(n.id);
   if (b.ascendancy) {
@@ -202,7 +244,7 @@ function equipement(b, o, alea, [arme, main2], num) {
     b.items[slot] = creerObjet(o, { ...it, runes, chasses: runes.length });
   };
   for (const [slot, classe] of Object.entries({ ...ARMURES, ...BIJOUX })) if (alea() < 0.93) poser(slot, classe);
-  poser('Weapon 1', arme, { uniqueChance: 0.1 });
+  if (arme) poser('Weapon 1', arme, { uniqueChance: 0.1 });
   if (main2) poser('Weapon 2', main2, { uniqueChance: 0.1 });
   if (num % 3 === 0) {
     poser('Charm 1', 'UtilityFlask', { uniqueChance: 0 });

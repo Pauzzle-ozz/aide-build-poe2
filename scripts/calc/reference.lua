@@ -1,5 +1,5 @@
 -- Calcule des builds dans Path of Building : résultats de référence du banc de comparaison.
--- Entrée (arg[1]) : { stats = [noms], builds = [{ id, xml, penalite }] }
+-- Entrée (arg[1]) : { stats = [noms], builds = [{ id, xml, penalite, ensemble }] }
 -- Sortie (arg[2]) : { [id] = { niveau, passifs, ennemi = niveau, conditions = [noms], stats = { nom = valeur }, objets = { emplacement = défenses },
 --   sommes = { "nom|type|drapeaux|mots-clés|origine" = { somme, nombre } } } }
 local ENTREE, SORTIE = arg[1], arg[2]
@@ -18,7 +18,24 @@ for _, b in ipairs(entree.builds) do
 	build.configTab:BuildModList()
 	build.buildFlag = true
 	runCallback("OnFrame")
+	-- PoB tient l'Ensemble d'armes de son aptitude principale : en prendre une de l'ensemble demandé, ou une place vide
+	-- (une Baguette sans aptitude n'en a pas)
+	if build.calcsTab.mainEnv.weaponSet ~= b.ensemble then
+		local groupes = build.skillsTab.socketGroupList
+		local choix
+		for i, groupe in ipairs(groupes) do
+			if not choix and build.skillsTab:GetSocketGroupWeaponSet(groupe) == b.ensemble then choix = i end
+		end
+		if not choix then
+			groupes[#groupes + 1] = { label = "", enabled = true, gemList = {}, set1 = true, set2 = true, set3 = true }
+			choix = #groupes
+		end
+		build.mainSocketGroup = choix
+		build.buildFlag = true
+		runCallback("OnFrame")
+	end
 	local env = build.calcsTab.mainEnv
+	assert(env.weaponSet == b.ensemble, b.id .. " : PoB tient l'ensemble " .. tostring(env.weaponSet))
 	local o = env.player.output
 	local stats = {}
 	for _, n in ipairs(entree.stats) do
@@ -26,13 +43,20 @@ for _, b in ipairs(entree.builds) do
 		if type(v) == "number" and v == v and math.abs(v) < 1e300 then stats[n] = v
 		elseif type(v) == "boolean" then stats[n] = v end
 	end
-	-- modificateurs bruts venus de l'arbre et de l'équipement, avant toute condition
+	-- modificateurs bruts venus de l'arbre et de l'équipement, avant toute condition (sauf l'Ensemble d'armes : PoB garde
+	-- les passifs de tous les ensembles et les départage par une condition)
 	local sommes = {}
+	local function autreEnsemble(m)
+		for _, t in ipairs(m) do
+			local n = t.type == "Condition" and type(t.var) == "string" and t.var:match("^WeaponSet(%d)$")
+			if n and tonumber(n) ~= b.ensemble then return true end
+		end
+	end
 	local function ajouter(db)
 		for nom, liste in pairs(db.mods) do
 			for _, m in ipairs(liste) do
 				local origine = type(m.source) == "string" and m.source:match("^(%a+):")
-				if origine == "Tree" or origine == "Item" then
+				if (origine == "Tree" or origine == "Item") and not autreEnsemble(m) then
 					local cle = table.concat({ nom, m.type, tostring(m.flags or 0), tostring(m.keywordFlags or 0), origine }, "|")
 					local s = sommes[cle] or { 0, 0 }
 					if type(m.value) == "number" then s[1] = s[1] + m.value end

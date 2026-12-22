@@ -5,6 +5,7 @@ import { ecarts, ensembleDe, essaisPassif } from '@core/calc/fiche.mjs';
 import { creerObjet } from '@core/items-model.mjs';
 import { estSlotJoyau } from '@core/joyaux.mjs';
 import { useCalcul, useMontrerApercu } from '../calcul.js';
+import { useEnsemble } from '../ensemble.js';
 import { weaponSetLabel } from '../tree-style.js';
 
 const TON = { 1: 'gain', 0: '', '-1': 'perte' };
@@ -32,10 +33,11 @@ function ListeEcarts({ liste, max = 7 }) {
 /** Effet d'un clic sur un passif : le prendre avec son chemin, ou le retirer. */
 export function EffetPassif({ node, build, graph, mode }) {
   const calcul = useCalcul();
+  const { ensemble: tenu } = useEnsemble();
   const effet = useMemo(() => {
     const r = calcul && essaisPassif(graph, build, node.id, { mode });
     if (!r) return null;
-    const ensemble = r.ensemble || 1;
+    const ensemble = r.ensemble || tenu;
     const avant = calcul.stats(build, ensemble);
     if (!avant) return null;
     const essais = r.essais.map(({ nom, ton, build: b }) => {
@@ -43,15 +45,15 @@ export function EffetPassif({ node, build, graph, mode }) {
       return { nom, ton, liste: apres ? ecarts(avant, apres) : [] };
     });
     return { ...r, ensemble, essais };
-  }, [calcul, build, graph, node, mode]);
-  // le bandeau montre l'Ensemble d'armes n°1 : on n'y annonce pas l'effet d'un autre ensemble, ni un choix pas encore fait
-  useMontrerApercu(`passif:${node.id}`, effet?.essais.length === 1 && effet.ensemble === 1 ? effet.essais[0].liste : null);
+  }, [calcul, build, graph, node, mode, tenu]);
+  // le bandeau montre l'Ensemble d'armes tenu : on n'y annonce pas l'effet d'un autre ensemble, ni un choix pas encore fait
+  useMontrerApercu(`passif:${node.id}`, effet?.essais.length === 1 && effet.ensemble === tenu ? effet.essais[0].liste : null);
   if (!effet) return null;
   const { retirer, nb, essais } = effet;
   const titre = retirer ? (nb > 1 ? `En retirant ces ${nb} passifs` : 'En le retirant') : nb > 1 ? `Avec les ${nb} passifs du chemin` : 'Avec ce passif';
   return (
     <div className="tt-effet">
-      <div className="tt-effet-titre">{titre}{effet.ensemble > 1 && `, ${weaponSetLabel(effet.ensemble)} équipé`}</div>
+      <div className="tt-effet-titre">{titre}{effet.ensemble !== tenu && `, ${weaponSetLabel(effet.ensemble)} équipé`}</div>
       {essais.length > 1 ? (
         essais.map((x) => (
           <div key={x.nom} className="tt-effet-choix">
@@ -71,8 +73,9 @@ export function EffetPassif({ node, build, graph, mode }) {
 /** Ce que les réglages d'un objet ont changé, depuis son état de départ. */
 export function EcartsDepuis({ build, slot, depart, children }) {
   const calcul = useCalcul();
+  const { ensemble: tenu } = useEnsemble();
   const liste = useMemo(() => {
-    const ensemble = ensembleDe(slot);
+    const ensemble = ensembleDe(slot, tenu);
     try {
       const avant = calcul?.stats({ ...build, items: { ...build.items, [slot]: creerObjet(calcul.raw.objets, depart) } }, ensemble);
       const apres = avant && calcul.stats(build, ensemble);
@@ -80,7 +83,7 @@ export function EcartsDepuis({ build, slot, depart, children }) {
     } catch {
       return [];
     }
-  }, [calcul, build, slot, depart]);
+  }, [calcul, build, slot, depart, tenu]);
   const vus = liste.filter((e) => e.principale);
   const montres = vus.length ? vus : liste;
   return (
@@ -99,11 +102,12 @@ export function EcartsDepuis({ build, slot, depart, children }) {
  */
 export function EffetObjet({ build, slot, item, spec, note }) {
   const calcul = useCalcul();
+  const { ensemble: tenu } = useEnsemble();
   const cleSpec = spec && JSON.stringify(spec);
   const essai = !!(item || spec);
   const effet = useMemo(() => {
     if (!calcul) return null;
-    const ensemble = ensembleDe(slot);
+    const ensemble = ensembleDe(slot, tenu);
     const avec = (objet) => ({ ...build, items: { ...build.items, [slot]: objet } });
     let autre = null;
     if (essai) {
@@ -117,8 +121,8 @@ export function EffetObjet({ build, slot, item, spec, note }) {
     const la = calcul.stats(avec(autre), ensemble);
     if (!ici || !la) return null;
     return { ensemble, liste: essai ? ecarts(ici, la) : ecarts(la, ici) };
-  }, [calcul, build, slot, item, cleSpec, essai]);
-  useMontrerApercu(`objet:${slot}:${cleSpec || item?.name || ''}`, essai && effet?.ensemble === 1 ? effet.liste : null);
+  }, [calcul, build, slot, item, cleSpec, essai, tenu]);
+  useMontrerApercu(`objet:${slot}:${cleSpec || item?.name || ''}`, essai && effet?.ensemble === tenu ? effet.liste : null);
   if (!effet) return null;
   const actuel = build.items[slot];
   const joyau = estSlotJoyau(slot);
@@ -126,7 +130,7 @@ export function EffetObjet({ build, slot, item, spec, note }) {
   const passager = /^(Flask|Charm)/.test(slot);
   return (
     <div className="tt-effet">
-      <div className="tt-effet-titre">{titre}{effet.ensemble > 1 && `, ${weaponSetLabel(effet.ensemble)} équipé`}</div>
+      <div className="tt-effet-titre">{titre}{effet.ensemble !== tenu && `, ${weaponSetLabel(effet.ensemble)} équipé`}</div>
       {effet.liste.length ? (
         <ListeEcarts liste={effet.liste} max={9} />
       ) : (

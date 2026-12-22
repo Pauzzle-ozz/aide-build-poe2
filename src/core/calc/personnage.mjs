@@ -4,12 +4,9 @@ import { BaseMods, creerMod, mettreAEchelle } from './mods.mjs';
 import { traduireLignes } from './lignes.mjs';
 import { INFO_ARMES, lireObjetCalcul } from './objets.mjs';
 import { joyauxCalcul } from './joyaux.mjs';
-import { SLOT_IDS } from '../build-model.mjs';
+import { armesEnsemble, ensembleDuSlot, SLOT_IDS, slotEnsemble } from '../build-model.mjs';
 
 const ATTRIBUTS = { str: 'Str', dex: 'Dex', int: 'Int' };
-/** Emplacements d'armes tenus avec chaque Ensemble d'armes. */
-const ARMES_ENSEMBLE = { 1: ['Weapon 1', 'Weapon 2'], 2: ['Weapon 1 Swap', 'Weapon 2 Swap'], 3: ['Weapon 1 Set 3', 'Weapon 2 Set 3'] };
-const EST_ARME = /^Weapon /;
 
 /**
  * Pénalité de Résistances élémentaires selon le niveau de zone (campagne puis fin de jeu).
@@ -80,13 +77,13 @@ export function rassembler(build, data, calcul, options = {}) {
   for (const p of passifs) modsArbre.ajouterListe(p.mods);
 
   // --- objets de l'ensemble tenu
-  const tenus = ARMES_ENSEMBLE[ensemble];
+  const tenus = armesEnsemble(ensemble);
   for (const slot of SLOT_IDS) {
     const it = build.items[slot];
-    if (!it || (EST_ARME.test(slot) && !tenus.includes(slot))) continue;
+    if (!it || (ensembleDuSlot(slot) && !tenus.includes(slot))) continue;
     if (slot === 'Ring 3' && !modsArbre.drapeau(null, 'AdditionalRingSlot')) continue;
     if (slot.startsWith('Prospero') && !modsArbre.drapeau(null, 'EnableProsperosCoins')) continue;
-    const place = slot.replace(/ (Swap|Set 3)$/, '');
+    const place = slotEnsemble(slot, 1);
     const lu = lireObjetCalcul(data, table, it, place, niveau);
     if (lu.inconnues.length) nonCompris.push({ source: `Item:${place}`, nom: lu.nom, lignes: lu.inconnues });
     joueur.objets[place] = lu;
@@ -98,6 +95,7 @@ export function rassembler(build, data, calcul, options = {}) {
     for (const m of lu.mods) for (const t of m.g || []) if (t.type === 'DisablesItem' && t.slotName !== place && joueur.objets[t.slotName]) desactives[t.slotName] = place;
   }
   for (const place in desactives) delete joueur.objets[place];
+  refletDesBagues(joueur.objets);
   // effet augmenté de certains objets
   const echelleObjet = (lu) => {
     if (lu.type === 'Wand') return modsArbre.multiplicateurDe(null, 'EffectOfBonusesFromWand');
@@ -126,10 +124,10 @@ export function rassembler(build, data, calcul, options = {}) {
     mods.conditions[`${rarete}In${place}`] = true;
     compter(lu.corrompu ? 'CorruptedItem' : 'NonCorruptedItem');
     compter(`${lu.type.replace(/ /g, '').replace(/.+Hand(?=[A-Z])/, '')}Item`);
-    const runes = build.items[place]?.runes?.length || 0;
-    M[`RunesSocketedIn${place}`] = runes;
-    if (runes) compter('RunesSocketedIn', runes);
-    for (const id of build.items[place]?.runes || []) {
+    const enchasses = build.items[slotEnsemble(place, ensemble)]?.runes || [];
+    M[`RunesSocketedIn${place}`] = enchasses.length;
+    if (enchasses.length) compter('RunesSocketedIn', enchasses.length);
+    for (const id of enchasses) {
       const type = data.objets.augmentations.get(id)?.type;
       if (type) compter(type === 'Idol' ? 'IdolsInEquipment' : 'NonIdolAugmentsInEquipment');
     }
@@ -141,7 +139,7 @@ export function rassembler(build, data, calcul, options = {}) {
   }
 
   // --- joyaux : comme un objet, sans compter parmi les objets équipés
-  const portes = new Set(Object.keys(joueur.objets).map((place) => (EST_ARME.test(place) ? tenus.find((s) => s.replace(/ (Swap|Set 3)$/, '') === place) : place)));
+  const portes = new Set(Object.keys(joueur.objets).map((place) => slotEnsemble(place, ensemble)));
   const joyaux = joyauxCalcul(build, data, table, { niveau, modsArbre, portes });
   joueur.joyaux = {};
   joueur.rayons = joyaux.liste.filter((j) => j.rayon); // joyaux à rayon : leur Châsse et les passifs qu'ils touchent
@@ -189,6 +187,17 @@ export function rassembler(build, data, calcul, options = {}) {
   effetDesBagues(joueur);
   conditionsEquipement(joueur);
   return { joueur, ennemi, niveau, ensemble, nonCompris, donnes, desactives, constantes: base };
+}
+
+/** « Reflète la Bague opposée » (Toucher de Kalandra) : la Bague prend les effets de celle de l'autre main. */
+function refletDesBagues(objets) {
+  const reflete = (lu) => lu?.lignes.includes('Reflects opposite Ring');
+  for (const [place, autre] of [['Ring 1', 'Ring 2'], ['Ring 2', 'Ring 1']]) {
+    const lu = objets[place];
+    if (!reflete(lu)) continue;
+    const modele = objets[autre];
+    lu.mods = modele && !reflete(modele) ? modele.mods.map((m) => ({ ...m, source: `Item:${place}` })) : [];
+  }
 }
 
 /**

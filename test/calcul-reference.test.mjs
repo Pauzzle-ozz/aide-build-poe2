@@ -20,7 +20,7 @@ test('le banc couvre assez de builds, de classes et de niveaux', () => {
 
 for (const b of builds) {
   test(`${b.id} : mêmes modificateurs et mêmes défenses d’objets que Path of Building`, () => {
-    const env = rassembler(b, data, commePob);
+    const env = rassembler(b, data, commePob, { ensemble: b.ensemble });
     const m = comparerModificateurs(env, pob[b.id]);
     assert.ok(m.identiques > 5);
     assert.equal(m.ecarts.length, 0, lisible(m.ecarts));

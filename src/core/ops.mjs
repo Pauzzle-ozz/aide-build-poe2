@@ -1,9 +1,9 @@
 // Opérations de modification d'un build (utilisées par l'interface ET par Claude via MCP,
 // sur le serveur local comme dans le navigateur pour la version en ligne).
 // Chaque opération accepte des noms FR ou EN (ou des identifiants).
-import { SLOT_IDS, SLOT_LABEL, newId, nomEmplacement } from './build-model.mjs';
+import { accorderArmes, ensembleDuSlot, newId, nombreEnsembles, nomEmplacement, SLOT_IDS, SLOT_LABEL, slotEnsemble, WEAPON_SLOTS } from './build-model.mjs';
 import { translateLines } from './items-text.mjs';
-import { checkSkills, equippedWeaponClasses } from './gems-logic.mjs';
+import { armesParEnsemble, checkSkills } from './gems-logic.mjs';
 import { norm, matchScore } from './text.mjs';
 import { itemFromText } from './pob.mjs';
 import { creerObjet, trouverBase, trouverUnique, emplacementsBase, emplacementDeBase } from './items-model.mjs';
@@ -35,8 +35,8 @@ const SLOT_ALIASES = {
 export function resolveSlot(slot) {
   if (!slot) throw new Error('Emplacement manquant');
   if (SLOT_IDS.includes(slot)) return slot;
-  // « Arme principale (Ensemble d'armes II) » → « arme principale ensemble 2 »
-  const n = norm(slot).replace(/[()]/g, ' ').replace(/ensemble d'armes/g, 'ensemble').replace(/\biii\b/g, '3').replace(/\bii\b/g, '2').replace(/\bi\b/g, '1').replace(/\s+/g, ' ').trim();
+  // « Arme principale (Ensemble d'armes n°2) » ou « … II » → « arme principale ensemble 2 »
+  const n = norm(slot).replace(/[()]/g, ' ').replace(/ensemble d'armes/g, 'ensemble').replace(/\bn°\s*/g, '').replace(/\biii\b/g, '3').replace(/\bii\b/g, '2').replace(/\bi\b/g, '1').replace(/\s+/g, ' ').trim();
   const hit = SLOT_IDS.find((s) => norm(s) === n) || SLOT_ALIASES[n] || SLOT_IDS.find((s) => norm(SLOT_LABEL[s]) === n);
   if (!hit) throw new Error(`Emplacement inconnu « ${slot} ». Valides : ${SLOT_IDS.map((s) => `${s} (${SLOT_LABEL[s]})`).join(', ')}`);
   return hit;
@@ -153,7 +153,7 @@ export function resolveVariant(node, ref) {
 
 /** Avertissements sur les gemmes du build (armes équipées comprises). */
 export function skillWarnings(data, build) {
-  return checkSkills(build, data.gemsById, { weapons: equippedWeaponClasses(build, data.basesByName) });
+  return checkSkills(build, data.gemsById, { weapons: armesParEnsemble(build, data.basesByName) });
 }
 
 export function resolveGem(data, ref) {
@@ -177,7 +177,23 @@ function nodeInfo(graph, build, id) {
   return out;
 }
 
+/** Ensembles d'armes d'une aptitude ([1, 3], « 2 »…) : null = tous ceux du personnage. */
+function resolveEnsembles(graph, build, v) {
+  const nb = nombreEnsembles(build, graph);
+  const liste = [...new Set([].concat(v ?? []).map(resolveWeaponSet))].filter(Boolean).sort();
+  const absent = liste.find((n) => n > nb);
+  if (absent) throw new Error(`Ce personnage n'a pas d'Ensemble d'armes n°${absent} (le n°3 vient de « Maître polyvalent », Maître d'armes).`);
+  return liste.length && liste.length < nb ? liste : null;
+}
+
 export function applyOp(data, build, op) {
+  const result = appliquer(data, build, op);
+  // armes verrouillées à tous les Ensembles d'armes : elles suivent le changement qui vient d'être fait
+  accorderArmes(build, data.graph, result.slot);
+  return result;
+}
+
+function appliquer(data, build, op) {
   const { graph } = data;
   const result = {};
   switch (op.op) {
@@ -297,6 +313,8 @@ export function applyOp(data, build, op) {
         return { gemId: gd.id, level: ref.level ?? op.level ?? gd.maxLevel ?? 20, quality: ref.quality ?? 0, enabled: true };
       });
       const group = { id: newId(), label: op.label || '', enabled: true, gems };
+      const ensembles = resolveEnsembles(graph, build, op.ensembles);
+      if (ensembles) group.ensembles = ensembles;
       build.skills.push(group);
       result.skill = group;
       result.gems = gems.map((g) => data.gemsById.get(g.gemId)?.name);
@@ -308,6 +326,11 @@ export function applyOp(data, build, op) {
       if (!s) throw new Error(`Groupe de gemmes introuvable : ${op.skillId ?? op.index}`);
       if (op.label !== undefined) s.label = op.label;
       if (op.enabled !== undefined) s.enabled = !!op.enabled;
+      if (op.ensembles !== undefined) {
+        const ensembles = resolveEnsembles(graph, build, op.ensembles);
+        if (ensembles) s.ensembles = ensembles;
+        else delete s.ensembles;
+      }
       if (op.gems) {
         s.gems = op.gems.map((r) => {
           const ref = typeof r === 'string' ? { name: r } : r;
@@ -349,6 +372,22 @@ export function applyOp(data, build, op) {
       delete build.items[slot];
       result.slot = slot;
       if (noeudDuSlot(slot)) verifierArbre(data, build, avant, result);
+      break;
+    }
+    case 'lockWeapon': {
+      // une même arme dans tous les Ensembles d'armes (« Verrouiller à tous les Ensembles d'Armes » en jeu), ou chacun la sienne
+      const slot = resolveSlot(op.slot);
+      if (!ensembleDuSlot(slot)) throw new Error('Seule une arme, ou ce que tient la main secondaire, se verrouille à tous les Ensembles d\'armes.');
+      const main = slotEnsemble(slot, 1);
+      const autres = (build.armesPartagees || []).filter((s) => s !== main);
+      if (op.lock === false) build.armesPartagees = autres;
+      else {
+        if (!build.items[slot]) throw new Error('Équipez d\'abord une arme dans cet emplacement.');
+        result.remplaces = WEAPON_SLOTS.filter((s) => s !== slot && slotEnsemble(s, 1) === main && build.items[s] && !build.armesPartagees?.includes(main))
+          .map((s) => build.items[s].name || SLOT_LABEL[s]);
+        build.armesPartagees = [...autres, main].sort();
+      }
+      result.slot = slot;
       break;
     }
     case 'setNotes':

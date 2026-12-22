@@ -13,7 +13,7 @@
 //   des équipements comprises (« Ring 1 Jewel Socket 1 », même nom dans l'outil), plus des emplacements que l'outil n'a
 //   pas encore : runes de l'Artiste martial (<RuneSlot slotName runeName>).
 import { XMLParser } from 'fast-xml-parser';
-import { createBuild, normalizeBuild, nomEmplacement, SLOT_IDS, newId } from './build-model.mjs';
+import { armesEnsemble, createBuild, ensembleDuSlot, newId, nombreEnsembles, nomEmplacement, normalizeBuild, SLOT_IDS, slotEnsemble } from './build-model.mjs';
 import { chassesJoyaux, estSlotJoyau, genreChasse, noeudDuSlot, slotJoyau } from './joyaux.mjs';
 import { parseItemText, itemToPobText, translateLines } from './items-text.mjs';
 import { lireTexteObjet } from './items-copie.mjs';
@@ -115,6 +115,7 @@ export function pobXmlToBuild(xml, data, { name } = {}) {
   const sets = skillsEl.SkillSet || [];
   const set = sets.find((s) => String(s.id) === String(skillsEl.activeSkillSet)) || sets[0];
   const skillList = set ? set.Skill || [] : skillsEl.Skill || [];
+  const reserves = [];
   for (const s of skillList) {
     const gems = [];
     for (const g of s.Gem || []) {
@@ -126,7 +127,11 @@ export function pobXmlToBuild(xml, data, { name } = {}) {
       gems.push({ gemId: gd.id, level: Number(g.level) || 20, quality: Number(g.quality) || 0, enabled: g.enabled !== 'false' });
     }
     if (!gems.length) continue;
-    b.skills.push({ id: newId(), label: s.label || origine(s.source, graph), enabled: s.enabled !== 'false', gems });
+    const groupe = { id: newId(), label: s.label || origine(s.source, graph), enabled: s.enabled !== 'false', gems };
+    // set1 à set3 : Ensembles d'armes de l'aptitude (absent = tous ; sans set3, écrit avant qu'il existe)
+    const utilise = [1, 2, 3].filter((n) => (n === 3 && s.set3 === undefined ? s.set1 !== 'false' && s.set2 !== 'false' : s[`set${n}`] !== 'false'));
+    reserves.push([groupe, utilise]);
+    b.skills.push(groupe);
   }
 
   // --- Objets
@@ -153,6 +158,15 @@ export function pobXmlToBuild(xml, data, { name } = {}) {
   if (horsOutil.length) warnings.push(`${horsOutil.length} objet(s) ignoré(s), emplacement pas encore géré par l'outil : ${horsOutil.join(', ')}.`);
   // l'arbre se vérifie une fois les joyaux connus : certains uniques attribuent des passifs sans lien, ou depuis un autre départ
   const { dropped } = graph.sanitize(b);
+  const nb = nombreEnsembles(b, graph);
+  for (const [groupe, utilise] of reserves) {
+    const ici = utilise.filter((n) => n <= nb);
+    if (ici.length && ici.length < nb) groupe.ensembles = ici;
+  }
+  // le même objet dans tous les ensembles : une arme verrouillée, pas des copies
+  const parSlot = Object.fromEntries((iset?.Slot || []).map((s) => [s.name, Number(s.itemId) || 0]));
+  const partagees = armesEnsemble(1).filter((s) => parSlot[s] && b.items[s] && [2, 3].slice(0, nb - 1).every((n) => parSlot[slotEnsemble(s, n)] === parSlot[s]));
+  if (partagees.length) b.armesPartagees = partagees;
   const perdus = new Set([...inconnus, ...dropped]);
   if (perdus.size) warnings.push(`${perdus.size} nœud(s) de l'arbre non reconnus ou déconnectés ont été ignorés (version d'arbre différente ?).`);
   if (data.objets) for (const c of chassesJoyaux(b, data)) if (c.item && !c.actif) warnings.push(`${nomEmplacement(c.slot, { graph, build: b })} : « ${c.item.name} » ne compte pas. ${c.raison}`);
@@ -207,7 +221,8 @@ function esc(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-export function buildToPobXml(build, data) {
+/** @param options { ensemble : Ensemble d'armes tenu à l'ouverture dans PoB } */
+export function buildToPobXml(build, data, { ensemble = 1 } = {}) {
   const { graph } = data;
   const cls = graph.classById[build.class];
   const asc = build.ascendancy ? graph.ascById[build.ascendancy] : null;
@@ -228,6 +243,8 @@ export function buildToPobXml(build, data) {
   if (build.tree.weaponSet3?.length) out.push(`      <WeaponSet3 nodes="${build.tree.weaponSet3.join(',')}"/>`);
   // les objets sont numérotés ici, dans l'ordre où ils sont écrits plus bas
   const numeros = new Map([...SLOT_IDS, ...Object.keys(build.items).filter(estSlotJoyau)].filter((s) => build.items[s]).map((s, i) => [s, i + 1]));
+  // une arme verrouillée à tous les Ensembles d'armes est un seul objet, dans plusieurs emplacements
+  for (const s of numeros.keys()) if (ensembleDuSlot(s) > 1 && build.armesPartagees?.includes(slotEnsemble(s, 1)) && numeros.has(slotEnsemble(s, 1))) numeros.set(s, numeros.get(slotEnsemble(s, 1)));
   const joyaux = [...numeros].filter(([s]) => noeudDuSlot(s));
   out.push(joyaux.length ? '      <Sockets>' : '      <Sockets/>');
   for (const [s, n] of joyaux) out.push(`        <Socket nodeId="${noeudDuSlot(s)}" itemId="${n}"/>`);
@@ -243,7 +260,8 @@ export function buildToPobXml(build, data) {
   out.push('  <Skills activeSkillSet="1" defaultGemLevel="normalMaximum" defaultGemQuality="0">');
   out.push('    <SkillSet id="1">');
   for (const s of build.skills) {
-    out.push(`      <Skill enabled="${s.enabled !== false}" includeInFullDPS="false" label="${esc(s.label || '')}" mainActiveSkill="1" mainActiveSkillCalcs="1">`);
+    const sets = s.ensembles?.length ? [1, 2, 3].map((n) => ` set${n}="${s.ensembles.includes(n)}"`).join('') : '';
+    out.push(`      <Skill enabled="${s.enabled !== false}" includeInFullDPS="false" label="${esc(s.label || '')}" mainActiveSkill="1" mainActiveSkillCalcs="1"${sets}>`);
     for (const g of s.gems) {
       const gd = data.gemsById.get(g.gemId);
       if (!gd) continue;
@@ -253,14 +271,16 @@ export function buildToPobXml(build, data) {
   }
   out.push('    </SkillSet>');
   out.push('  </Skills>');
-  out.push('  <Items activeItemSet="1" weaponSet="1">');
+  out.push(`  <Items activeItemSet="1" weaponSet="${ensemble}">`);
   const slots = [];
+  const ecrits = new Set();
   for (const [slot, n] of numeros) {
-    out.push(`    <Item id="${n}">${esc(itemToPobText(build.items[slot]))}</Item>`);
+    if (!ecrits.has(n)) out.push(`    <Item id="${n}">${esc(itemToPobText(build.items[slot]))}</Item>`);
+    ecrits.add(n);
     // les joyaux de l'arbre sont dans <Sockets>
     if (!noeudDuSlot(slot)) slots.push(`      <Slot name="${esc(slot)}" itemId="${n}"/>`);
   }
-  out.push('    <ItemSet id="1" title="Default" weaponSet="1">');
+  out.push(`    <ItemSet id="1" title="Default" weaponSet="${ensemble}">`);
   out.push(...slots);
   out.push('    </ItemSet>');
   out.push('  </Items>');

@@ -7,9 +7,12 @@ import ChampNombre from '../components/ChampNombre.jsx';
 import { GemTooltip } from '../components/Tooltips.jsx';
 import { useHoverCard } from '../components/HoverCard.jsx';
 import { img } from '../api.js';
-import { canSupportInGroup, checkSkills, equippedWeaponClasses, supportRequirements } from '@core/gems-logic.mjs';
+import { armesParEnsemble, canSupportInGroup, checkSkills, ensemblesAptitude, supportRequirements } from '@core/gems-logic.mjs';
 import { classFilters, gemMatchesClass, classRank, obtainable, allFamilies } from '../gem-classes.js';
 import { isTouchInput, useIsMobile } from '../mobile.js';
+import { useEnsemble } from '../ensemble.js';
+import { NumeroEnsemble } from '../components/ChoixEnsemble.jsx';
+import { weaponSetLabel } from '../tree-style.js';
 import { pressable } from '../a11y.js';
 
 // la carte d'une gemme se colle au bord de sa colonne (elle ne cache pas la liste) et suit la souris en hauteur
@@ -39,6 +42,47 @@ export function GemIcon({ gem, support }) {
   return <span className={`gem-icon ${support ? 'support' : ''}`} style={{ backgroundImage: gem?.iconUrl ? `url(${img(gem.iconUrl)})` : undefined }} />;
 }
 
+/**
+ * « Utilisé avec l'Ensemble d'armes », comme en jeu : les ensembles avec lesquels l'aptitude sert. Ceux dont l'arme ne lui
+ * convient pas disent pourquoi ; il en reste toujours un.
+ */
+function EnsemblesAptitude({ aptitude, gemme, armes, doOps }) {
+  const { nb } = useEnsemble();
+  const liste = ensemblesAptitude(aptitude, gemme, armes, nb);
+  // aucune arme du build ne convient : l'alerte de l'aptitude le dit déjà
+  if (!aptitude.ensembles && !liste.some((e) => e.possible)) return null;
+  const sert = (e) => e.choisi && (e.possible || !!aptitude.ensembles);
+  const pris = liste.filter(sert).map((e) => e.n);
+  const basculer = (n) => {
+    const suite = pris.includes(n) ? pris.filter((x) => x !== n) : [...pris, n];
+    // tous ceux qui conviennent : plus de réserve, l'aptitude suivra les changements d'arme
+    const tous = liste.filter((e) => e.possible).every((e) => suite.includes(e.n));
+    doOps({ op: 'updateSkill', skillId: aptitude.id, ensembles: tous ? [] : suite });
+  };
+  return (
+    <div className="aptitude-ensembles" role="group" aria-label="Ensembles d'armes de l'aptitude">
+      <span>Utilisé avec l'Ensemble d'armes :</span>
+      {liste.map((e) => {
+        const seul = pris.length === 1 && pris[0] === e.n;
+        return (
+          <button
+            key={e.n}
+            className="ensemble-bascule"
+            aria-pressed={sert(e)}
+            aria-label={weaponSetLabel(e.n)}
+            disabled={seul || (!e.possible && !sert(e))}
+            title={seul ? 'Une aptitude sert avec au moins un ensemble' : undefined}
+            onClick={() => basculer(e.n)}
+          >
+            <NumeroEnsemble n={e.n} />
+            {e.raison && <span className="muted">{e.raison === 'vide' ? 'sans arme' : 'arme inadaptée'}</span>}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function SkillsPanel({ data, build, doOps, showToast }) {
   const hc = useHoverCard();
   const mobile = useIsMobile();
@@ -55,7 +99,9 @@ export default function SkillsPanel({ data, build, doOps, showToast }) {
   const vide = !build.skills.length;
   const nouvelle = ajout || vide;
 
-  const warnings = checkSkills(build, gemsById, { weapons: equippedWeaponClasses(build, data.basesByName) }).map((w) => ({ ...w, text: w.text.replace(/« /g, '«\u00a0').replace(/ »/g, '\u00a0»') }));
+  const { plusieurs } = useEnsemble();
+  const armes = armesParEnsemble(build, data.basesByName);
+  const warnings = checkSkills(build, gemsById, { weapons: armes }).map((w) => ({ ...w, text: w.text.replace(/« /g, '«\u00a0').replace(/ »/g, '\u00a0»') }));
   const sreq = supportRequirements(build, gemsById);
   const sreqText = ['str', 'dex', 'int'].filter((k) => sreq[k] > 0).map((k) => `${sreq[k]} ${ATTR_FR[k]}`).join(', ');
   const changerGemmes = (s, gems) => doOps({ op: 'updateSkill', skillId: s.id, gems: gems.map((g) => ({ gemId: g.gemId, level: g.level, quality: g.quality, enabled: g.enabled })) });
@@ -94,7 +140,7 @@ export default function SkillsPanel({ data, build, doOps, showToast }) {
             <div className="ligne-aptitude-texte">
               <div className={`gem-${g?.color || 'none'}`}>{g?.name || s.gems[0]?.gemId}</div>
               <div className="muted ligne-aptitude-sous">
-                {s.label ? `${s.label}, ` : ''}{s.enabled === false ? 'désactivée' : `${s.gems.length - 1} soutien${s.gems.length > 2 ? 's' : ''}`}
+                {s.ensembles ? `n°${s.ensembles.join(' et n°')}, ` : ''}{s.label ? `${s.label}, ` : ''}{s.enabled === false ? 'désactivée' : `${s.gems.length - 1} soutien${s.gems.length > 2 ? 's' : ''}`}
               </div>
             </div>
             {alertes > 0 && <span className="warn-badge" title={`${alertes} point${alertes > 1 ? 's' : ''} à revoir`}><Icone nom="alerte" taille={18} /></span>}
@@ -148,6 +194,7 @@ export default function SkillsPanel({ data, build, doOps, showToast }) {
               <input className="input" key={choisie.label} placeholder="facultatif : dégâts sur les boss…" defaultValue={choisie.label} onBlur={(e) => e.target.value !== (choisie.label || '') && doOps({ op: 'updateSkill', skillId: choisie.id, label: e.target.value })} />
             </label>
           </div>
+          {(plusieurs || choisie.ensembles) && gd && <EnsemblesAptitude aptitude={choisie} gemme={gd} armes={armes} doOps={doOps} />}
           {alertes.length > 0 && (
             <ul className="aptitude-alertes">
               {alertes.map((w, i) => <li key={i}>{w.text}</li>)}

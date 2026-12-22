@@ -4,16 +4,19 @@ import { ItemTooltip } from '../../components/Tooltips.jsx';
 import { MarqueNonOfficiel } from '../../components/NonOfficiel.jsx';
 import { EcartsDepuis, EffetObjet } from '../../components/Ecarts.jsx';
 import ChampNombre from '../../components/ChampNombre.jsx';
+import { useDialog } from '../../components/Dialog.jsx';
 import Icone from '../../components/Icone.jsx';
-import { useLang } from '../../lang.jsx';
+import { nomObjet, useLang } from '../../lang.jsx';
 import { useCalcul } from '../../calcul.js';
+import { useEnsemble } from '../../ensemble.js';
 import { img } from '../../api.js';
 import { ensembleDe, nombre } from '@core/calc/fiche.mjs';
 import { combinaisonsRunes, creerObjet, decrireObjet, effetRune, lignesMod, nbVariantes, placesAffixes, qualiteMaxObjet, reglesChasses, valeursMax, variantesDe } from '@core/items-model.mjs';
-import { affixesEnTrop, ajouterAffixe, changerBase, changerChasses, changerCorrompu, changerPalier, changerRarete, chassesMaxObjet, chassesObjet, corruptionsPossibles, famillesAffixes, lignesReglables, NIVEAU_OBJET_MAX, niveauManquant, poserCorruption, poserRune, prerequisManquants, raretesDeBase, reglerLigne } from '@core/items-editeur.mjs';
+import { affixesEnTrop, ajouterAffixe, changerBase, changerChasses, changerCorrompu, changerPalier, changerRarete, chassesMaxObjet, chassesObjet, corruptionsPossibles, famillesAffixes, lignesReglables, NIVEAU_OBJET_MAX, niveauManquant, poserCorruption, poserRune, prerequisManquants, raretesDeBase, reglerLigne, specDe } from '@core/items-editeur.mjs';
 import ChoixAffixe from './ChoixAffixe.jsx';
 import ChoixRune from './ChoixRune.jsx';
 import { ListeBases } from './ChoixObjet.jsx';
+import { ensembleDuSlot, slotEnsemble, WEAPON_SLOTS } from '@core/build-model.mjs';
 import { CLASSE_JOYAU, chassesDeJoyau, chasseDuSlot, genrePassif, noeudDuSlot } from '@core/joyaux.mjs';
 import { ListeJoyaux } from './Joyaux.jsx';
 import { dans, nomCase, useObjet } from './commun.js';
@@ -31,6 +34,8 @@ export default function EditeurObjet({ data, build, slot, doOps, showToast, cote
   const o = data.objets;
   const { lang } = useLang();
   const calcul = useCalcul();
+  const dialog = useDialog();
+  const { ensemble } = useEnsemble();
   const item = build.items[slot];
   // le changement part vers ce build-ci, même si on en a ouvert un autre pendant la pause d'un curseur
   const [d, changer] = useObjet(item, async (spec) => !!(await doOps({ op: 'equip', slot, item: spec }, { pour: build.id })));
@@ -48,7 +53,7 @@ export default function EditeurObjet({ data, build, slot, doOps, showToast, cote
   const familles = useMemo(() => famillesAffixes(o, base), [o, base]);
   const places = placesAffixes(o, d);
   const modifie = JSON.stringify(depart.current) !== JSON.stringify(d);
-  const stats = calcul?.stats(build, ensembleDe(slot));
+  const stats = calcul?.stats(build, ensembleDe(slot, ensemble));
   const manquants = prerequisManquants(desc, { niveau: build.level, stats });
   const besoin = niveauManquant(o, d);
   const trop = affixesEnTrop(o, d);
@@ -86,6 +91,18 @@ export default function EditeurObjet({ data, build, slot, doOps, showToast, cote
   const fixe = toutesVersions[versions.length];
   const reglables = unique ? lignesReglables(o, d) : [];
   const chassesMax = chassesMaxObjet(o, d);
+
+  // une seule arme pour tous les ensembles : celles qu'elle remplace ne reviennent pas, on le dit avant
+  const verrou = !!build.armesPartagees?.includes(slotEnsemble(slot, 1));
+  const verrouiller = async (lock) => {
+    const pareil = JSON.stringify(specDe(item));
+    const perdues = lock ? WEAPON_SLOTS.filter((s) => s !== slot && slotEnsemble(s, 1) === slotEnsemble(slot, 1) && build.items[s] && JSON.stringify(specDe(build.items[s])) !== pareil) : [];
+    if (perdues.length) {
+      const noms = perdues.map((s) => `« ${nomObjet(build.items[s], lang)} » (n°${ensembleDuSlot(s)})`).join(' et ');
+      if (!(await dialog.confirm(`« ${nomObjet(item, lang)} » va remplacer ${noms}.`, { okLabel: 'Remplacer' }))) return;
+    }
+    doOps({ op: 'lockWeapon', slot, lock }, { pour: build.id });
+  };
 
   const prendreBase = (b) => {
     const { spec, retires } = changerBase(o, d, b);
@@ -159,6 +176,9 @@ export default function EditeurObjet({ data, build, slot, doOps, showToast, cote
         )}
         {qualiteMax > 0 && <label>Qualité <ChampNombre value={d.qualite ?? 0} min={0} max={qualiteMax} onChange={(qualite) => changer({ qualite: qualite || undefined })} /> %</label>}
         <label><input type="checkbox" checked={!!d.corrompu} onChange={(e) => { changer(changerCorrompu(o, d, e.target.checked)); if (cote === 'corruption') setCote(null); }} /> Corrompu</label>
+        {ensembleDuSlot(slot) > 0 && (
+          <label title="Le même objet dans chaque ensemble : seuls les passifs de l'ensemble changent"><input type="checkbox" checked={verrou} onChange={(e) => verrouiller(e.target.checked)} /> Verrouiller à tous les Ensembles d'armes</label>
+        )}
         {d.rarity === 'RARE' && (
           <label className="objet-nom">
             Nom <input className="input" placeholder="facultatif" maxLength={80} value={d.nom || ''} onChange={(e) => changer({ nom: e.target.value || undefined }, { delai: 500 })} />

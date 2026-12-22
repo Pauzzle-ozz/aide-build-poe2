@@ -5,10 +5,12 @@ import { useEffect, useRef, useState } from 'react';
 import { questPointsForLevel } from '@core/tree-logic.mjs';
 import { isSandbox } from '../sandbox.js';
 import { useIsMobile } from '../mobile.js';
+import { useEnsemble } from '../ensemble.js';
 import { useActionsBuild } from '../actions-build.js';
 import { pressable } from '../a11y.js';
 import Icone from './Icone.jsx';
 import Valeurs from './Valeurs.jsx';
+import ChoixEnsemble, { NumeroEnsemble } from './ChoixEnsemble.jsx';
 import ChampNombre from './ChampNombre.jsx';
 import { JeuModal, ExportModal } from './EchangePob.jsx';
 
@@ -56,6 +58,9 @@ export default function Bandeau({ data, build, builds, doOps, showToast, refresh
   const mobile = useIsMobile();
   const actions = useActionsBuild({ build, setBuild, refreshList, showToast, doOps });
   const sandbox = isSandbox(build);
+  const { ensemble, plusieurs } = useEnsemble();
+  // un build qui n'a qu'un ensemble n'a rien à choisir
+  const choixEnsemble = (plusieurs || ensemble > 1) && <ChoixEnsemble build={build} />;
   const cls = graph.classById[build.class];
   const asc = build.ascendancy ? graph.ascById[build.ascendancy] : null;
   const used = graph.pointsUsed(build);
@@ -118,11 +123,15 @@ export default function Bandeau({ data, build, builds, doOps, showToast, refresh
         </div>
         {mobile ? (
           <div className="bandeau-resume">
+            {ensemble > 1 && <><NumeroEnsemble n={ensemble} />, </>}
             <Valeurs build={build} resume />
             {asc?.name || cls?.name}, niveau {build.level}, <span className={used.passive > points.passive ? 'trop' : ''}>{used.passive}/{points.passive} passifs</span>
           </div>
         ) : (
-          chiffres
+          <div className="bandeau-sous">
+            {chiffres}
+            {choixEnsemble}
+          </div>
         )}
       </div>
       {!mobile && <Valeurs build={build} expliquer={expliquer} />}
@@ -158,6 +167,7 @@ export default function Bandeau({ data, build, builds, doOps, showToast, refresh
               {choixClasse}
               {niveau}
               {chiffres}
+              {choixEnsemble}
               <Valeurs build={build} expliquer={(id) => { setMenu(false); expliquer(id); }} />
             </div>
           )}

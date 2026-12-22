@@ -10,7 +10,7 @@
 //   Coût : un Point de Talent d'Ensemble d'armes paie un nœud dans CHAQUE ensemble → points de passif dépensés =
 //   nœuds communs + max(nœuds de chaque ensemble) ; chaque ensemble est limité aux points d'ensemble disponibles ;
 // - `isOnlyWeaponSet` (Maîtrises d'arme du Maître d'armes) : seulement en mode ensemble, un seul par parent et par
-//   ensemble ; `extraWeaponSet` (« Maître polyvalent ») ouvre l'Ensemble d'armes III ;
+//   ensemble ; `extraWeaponSet` (« Maître polyvalent ») ouvre l'Ensemble d'armes n°3 ;
 // - variantes (`isMultipleChoiceVariant`) : allouer le nœud choisit sa première option ; les nœuds dont
 //   `variantRequirement` ne correspond pas au choix restent cachés et inaccessibles ;
 // - `unlockConstraint` : nœud accessible seulement si tous les nœuds listés sont alloués ;

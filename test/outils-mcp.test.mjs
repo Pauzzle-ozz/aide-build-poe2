@@ -81,6 +81,33 @@ test('un build complet par les outils (arbre, gemmes, objets, notes, Path of Bui
   assert.ok(!(await ok('lister_builds')).json.some((b) => b.id === copie.id));
 });
 
+test('Ensembles d\'armes : objets, aptitudes, lecture et affichage', async () => {
+  await ok('creer_build', { nom: 'Essai ensembles', classe: 'Moine', niveau: 40 });
+  await ok('equiper_objet', { emplacement: 'Arme principale', base: 'Bâton de combat enveloppé' });
+  await ok('equiper_objet', { emplacement: "Arme principale (Ensemble d'armes n°2)", base: 'Arc sommaire' });
+  const comp = (await ok('ajouter_competence', { gemmes: ['Flèche de foudre'], ensembles: [2] })).json;
+  let lu = (await ok('lire_build')).texte;
+  assert.match(lu, /Flèche de foudre.*seulement avec l'Ensemble d'armes n°2/);
+  assert.match(lu, /ci-dessous : avec l'Ensemble d'armes n°1/);
+  assert.match((await ok('lire_build', { ensemble: 2 })).texte, /ci-dessous : avec l'Ensemble d'armes n°2/);
+  await ok('modifier_competence', { id: comp.id, ensembles: [] });
+  // la même arme partout, puis de nouveau une par ensemble
+  const partout = (await ok('equiper_objet', { emplacement: 'Arme principale', base: 'Bâton de combat long', tous_les_ensembles: true })).json;
+  assert.deepEqual(partout.remplaceAussi, ['Arc sommaire']);
+  lu = (await ok('lire_build')).texte;
+  assert.doesNotMatch(lu, /seulement avec/);
+  assert.match(lu, /Verrouillé à tous les Ensembles d'armes.*arme principale/);
+  assert.equal(lu.match(/Bâton de combat long \[/g).length, 2);
+  await ok('equiper_objet', { emplacement: "Arme principale (Ensemble d'armes n°2)", base: 'Arc court', tous_les_ensembles: false });
+  lu = (await ok('lire_build')).texte;
+  assert.match(lu, /Bâton de combat long \[/, 'le n°1 garde son arme');
+  assert.match(lu, /Arc court \[/);
+  assert.doesNotMatch(lu, /Verrouillé/);
+  await ok('naviguer_interface', { panneau: 'stats', ensemble: 2 });
+  assert.equal(banc.commandes.at(-1).ensemble, 2);
+  await ok('annuler_modifications');
+});
+
 test('glossaire : termes officiels du jeu, en français et en anglais', async () => {
   const shock = (await ok('glossaire', { recherche: 'shock' })).json;
   assert.equal(shock[0].terme, 'Électrocution');

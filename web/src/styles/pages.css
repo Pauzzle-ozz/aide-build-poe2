@@ -25,6 +25,14 @@
 .aptitude-reglages label { display: inline-flex; align-items: center; gap: 8px; }
 .aptitude-role { flex: 1 1 280px; }
 .aptitude-role .input { flex: 1; min-width: 0; }
+/* ensembles avec lesquels l'aptitude sert : autant de cases à cocher que d'ensembles */
+.aptitude-ensembles { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 14px; }
+.aptitude-ensembles > span { flex: 1 0 100%; }
+.ensemble-bascule { display: inline-flex; align-items: center; gap: 6px; min-height: var(--cible); padding: 2px 12px; background: var(--creux); border: 1px solid var(--line-2); border-radius: var(--rayon); color: var(--text); cursor: pointer; }
+.ensemble-bascule:not(:disabled):hover { border-color: var(--gold-dim); }
+.ensemble-bascule[aria-pressed='true'] { background: var(--or-voile); border-color: var(--gold); color: var(--white); }
+.ensemble-bascule:disabled { cursor: default; }
+.ensemble-bascule:disabled[aria-pressed='false'] { background: none; border-style: dashed; color: var(--text-dim); }
 .aptitude-alertes { margin: 14px 0 0; padding: 0; list-style: none; color: var(--perte); }
 .aptitude-alertes li + li { margin-top: 4px; }
 .soutiens { display: flex; flex-direction: column; gap: 6px; }
@@ -59,6 +67,11 @@
 .perso-zone > span { flex: none; }
 .perso-zone .input { flex: 1; min-width: 0; text-overflow: ellipsis; }
 .perso-alerte { max-width: 80ch; margin: 0 0 18px; color: var(--alerte); }
+.perso-ensembles { max-width: 100ch; margin: 0 0 20px; }
+.perso-ensembles p { margin: 0 0 6px; }
+.perso-ensembles > .ensembles { margin-bottom: 10px; }
+.perso-ecart { white-space: nowrap; }
+.perso-ecart b { font-variant-numeric: lining-nums tabular-nums; }
 .perso-colonnes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); gap: 40px; align-items: start; max-width: 1420px; }
 .perso-fiche { columns: 2 290px; column-gap: 40px; }
 .perso-rubrique { break-inside: avoid; margin-bottom: 26px; }
@@ -291,6 +304,7 @@ textarea.notes { width: 100%; min-height: 60vh; resize: vertical; line-height: 1
   .tuile-classe .portrait { width: 56px !important; height: 56px !important; }
   .creation-niveau .row { margin-left: 0; }
   .lien { min-height: 32px; }
+  .ensemble-bascule { min-height: 44px; }
   .perso-colonnes, .perso-fiche, .perso-arbre { display: block; columns: auto; }
   .perso-ligne { min-height: 44px; align-items: center; }
   .perso-fiche .provenance { margin: 4px 0 14px; padding: 14px; background: var(--panel); border-radius: 6px; }

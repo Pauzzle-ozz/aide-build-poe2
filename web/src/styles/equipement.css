@@ -22,8 +22,8 @@
 .segments-nb { margin-left: 4px; color: var(--text-dim); font-size: 15px; }
 
 /* ---------- Mannequin : cases carrées, à la largeur de la colonne */
-.set-tabs { gap: 6px; margin-bottom: 10px; }
-.set-tabs > .muted { margin-right: 4px; }
+.mannequin > .ensembles { margin-bottom: 10px; }
+.mannequin-refus { margin: 0 0 10px; }
 .inventaire { container-type: inline-size; }
 .equip-grid { --ecart: 6px; display: grid; gap: var(--ecart); grid-template-columns: repeat(8, minmax(0, 1fr)); grid-auto-rows: calc((100cqw - 7 * var(--ecart)) / 8); }
 .equip-grid.membres { margin-top: 14px; }
@@ -44,6 +44,7 @@
 .slot.rare .itemname { color: var(--rare); }
 .slot.magic .itemname { color: var(--magic); }
 .slot-alerte { position: absolute; top: 2px; right: 2px; display: flex; padding: 1px; border-radius: 3px; background: #0b0c0fcc; color: var(--perte); }
+.slot-verrou { position: absolute; top: 2px; left: 2px; display: flex; padding: 2px; border-radius: 3px; background: #0b0c0fcc; color: var(--text); }
 .mannequin-pied { margin-top: 12px; }
 .mannequin-pied p { margin: 0 0 4px; }
 .mannequin-pied .btn { margin-left: -10px; }
@@ -126,6 +127,7 @@
 .choix-objet .result .grow, .objet-cote .result .grow { min-width: 0; }
 .choix-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 2px 12px; }
 .choix-objet section > .btn { margin-top: 8px; }
+.choix-meme { margin: 12px 0 4px; max-width: 100%; white-space: normal; text-align: left; }
 .choix-note { padding: 10px 14px; background: var(--panel); border-radius: var(--rayon); }
 .choix-objet > .btn { margin-top: 18px; }
 .choix-objet > .btn.retour { margin-top: 0; }

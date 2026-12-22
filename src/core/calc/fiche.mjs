@@ -6,7 +6,7 @@
 // Sans module Node : utilisé par le navigateur, et prêt pour les outils MCP.
 import { rassembler, penaliteResistances } from './personnage.mjs';
 import { calculer } from './stats.mjs';
-import { SLOT_LABEL, WEAPON_SLOTS, nomEmplacement } from '../build-model.mjs';
+import { armesEnsemble, ensembleDuSlot, nombreEnsembles, SLOT_LABEL, slotEnsemble, nomEmplacement } from '../build-model.mjs';
 import { chassesJoyaux, estSlotJoyau, genreJoyau } from '../joyaux.mjs';
 import { decrireObjet } from '../items-model.mjs';
 
@@ -202,10 +202,22 @@ export function calculerFiche(build, data, calcul, { ensemble = 1, zone = null }
   return env;
 }
 
-/** Ensemble d'armes où sert un emplacement (1 pour ce qui n'est pas une arme). */
-export function ensembleDe(slot) {
-  const i = WEAPON_SLOTS.indexOf(slot);
-  return i < 0 ? 1 : Math.floor(i / 2) + 1;
+/** Ensemble d'armes à tenir pour voir l'effet d'un emplacement : le sien pour une arme, sinon celui qu'on regarde. */
+export const ensembleDe = (slot, actif = 1) => ensembleDuSlot(slot) || actif;
+
+/**
+ * Ce que le personnage gagne et perd en passant à chacun de ses autres Ensembles d'armes.
+ * @param stats (n) => stats du build avec l'ensemble n (ou null)
+ * @returns [{ n, sansArme (le jeu refuse d'y passer), liste: écarts }]
+ */
+export function autresEnsembles(build, graph, actif, stats) {
+  const ici = stats(actif);
+  if (!ici) return [];
+  const arme = (n) => armesEnsemble(n).some((s) => build.items[s]);
+  return [1, 2, 3].slice(0, nombreEnsembles(build, graph)).filter((n) => n !== actif).map((n) => {
+    const la = stats(n);
+    return { n, sansArme: !arme(n) && [1, 2, 3].some(arme), liste: la ? ecarts(ici, la) : [] };
+  });
 }
 
 /**
@@ -297,7 +309,7 @@ function lireSource(source, { graph, build, lang = 'fr', env, ligne }) {
     return { cle: `p:${nom}`, nom, ids: [Number(reste)] };
   }
   if (genre === 'Item') {
-    const slot = WEAPON_SLOTS.includes(reste) && env.ensemble > 1 ? `${reste}${env.ensemble === 2 ? ' Swap' : ' Set 3'}` : reste;
+    const slot = slotEnsemble(reste, env.ensemble);
     if (estSlotJoyau(reste)) return { cle: `o:${reste}`, nom: env.joueur.joyaux?.[reste]?.nom || 'Joyau', precision: nomEmplacement(reste, { graph, build, lang }), slot: reste };
     const objet = env.joueur.objets[reste];
     return { cle: `o:${reste}`, nom: objet?.nom || SLOT_LABEL[slot] || reste, precision: objet?.nom ? SLOT_LABEL[slot] : null, slot };

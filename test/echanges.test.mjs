@@ -248,8 +248,8 @@ test('fichier .build : identifiants du jeu, Ensembles d\'armes, choix écrits en
   assert.match(de('Lessons in War').additional_text, /^Choisir : /);
   // le format ne connaît que les Ensembles I et II : le troisième est dit en note
   assert.equal(de('Weapon Mastery: Malice').weapon_set, undefined);
-  assert.equal(de('Weapon Mastery: Malice').additional_text, "Ensemble d'armes III");
-  assert.ok(avertissements.some((a) => /Ensemble d'armes III/.test(a)));
+  assert.equal(de('Weapon Mastery: Malice').additional_text, "Ensemble d'armes n°3");
+  assert.ok(avertissements.some((a) => /Ensemble d'armes n°3/.test(a)));
   assert.ok(p.passives.some((x) => x.additional_text === 'Choisir : Force'));
 
   assert.equal(p.skills.length, 1);

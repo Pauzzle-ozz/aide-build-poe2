@@ -67,9 +67,12 @@ export function garderBuild(actuel, importe) {
   const deja = importe.skills.map((s) => prendre((x) => gemmes(x) === gemmes(s)));
   const skills = importe.skills.map((s, i) => {
     const avant = deja[i] || prendre((x) => x.gems[0]?.gemId === s.gems[0]?.gemId);
-    return avant ? { ...s, id: avant.id, label: s.label || avant.label || '' } : s;
+    if (!avant) return s;
+    // l'Ensemble d'armes réservé à une aptitude : celui de l'import, sinon celui choisi dans l'outil
+    const ensembles = s.ensembles || avant.ensembles;
+    return { ...s, id: avant.id, label: s.label || avant.label || '', ...(ensembles ? { ensembles } : {}) };
   });
-  const { pending, pendingChanges, ...garde } = actuel;
+  const { pending, pendingChanges, armesPartagees, ...garde } = actuel;
   return {
     ...garde,
     class: importe.class,
@@ -78,6 +81,7 @@ export function garderBuild(actuel, importe) {
     tree: importe.tree,
     skills,
     items: importe.items,
+    ...(importe.armesPartagees ? { armesPartagees: importe.armesPartagees } : {}),
     notes: actuel.notes || importe.notes,
   };
 }
@@ -145,7 +149,7 @@ export function planJeu(build, data) {
     if (variante) dire.push(`Choisir : ${variante.name}`);
     if (mode === 3) {
       ensemble3++;
-      dire.push("Ensemble d'armes III");
+      dire.push("Ensemble d'armes n°3");
     }
     const p = { id: n.stringId };
     if (mode === 1 || mode === 2) p.weapon_set = mode;
@@ -154,7 +158,7 @@ export function planJeu(build, data) {
     if (dire.length || joyau) p.additional_text = [...dire.map(texte), ...(joyau ? [texteObjet(joyau)] : [])].join('\n');
     passives.push(p);
   }
-  if (ensemble3) avertissements.push(`Les ${ensemble3} passifs de l'Ensemble d'armes III sont marqués par une note : le Planificateur ne connaît que les Ensembles I et II.`);
+  if (ensemble3) avertissements.push(`Les ${ensemble3} passifs de l'Ensemble d'armes n°3 sont marqués par une note : le Planificateur ne connaît que les n°1 et n°2.`);
 
   const skills = [];
   const metas = [];

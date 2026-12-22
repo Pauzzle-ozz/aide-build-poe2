@@ -5,6 +5,7 @@ import { Ecart } from '../../components/Ecarts.jsx';
 import { MarqueNonOfficiel } from '../../components/NonOfficiel.jsx';
 import { useLang } from '../../lang.jsx';
 import { useCalcul, useMontrerApercu } from '../../calcul.js';
+import { useEnsemble } from '../../ensemble.js';
 import { pressable } from '../../a11y.js';
 import { img } from '../../api.js';
 import { norm } from '@core/text.mjs';
@@ -24,7 +25,8 @@ export default function ChoixRune({ data, build, slot, d, place, choisir }) {
   const o = data.objets;
   const { lang } = useLang();
   const calcul = useCalcul();
-  const ensemble = ensembleDe(slot);
+  const { ensemble: tenu } = useEnsemble();
+  const ensemble = ensembleDe(slot, tenu);
   const niveau = build.level;
   const [q, setQ] = useState('');
   const [toutes, setToutes] = useState(false);
@@ -68,7 +70,7 @@ export default function ChoixRune({ data, build, slot, d, place, choisir }) {
         ))}
         {!vus.length && <p className="empty">Rien ne correspond. Essayez un autre mot.</p>}
       </div>
-      {pointe && ensemble === 1 && <Apercu cle={`rune:${pointe}`} ecarts={effets.get(pointe)} />}
+      {pointe && ensemble === tenu && <Apercu cle={`rune:${pointe}`} ecarts={effets.get(pointe)} />}
     </>
   );
 }

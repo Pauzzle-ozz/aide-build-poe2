@@ -146,5 +146,6 @@ test('un effet d’objet écrit sur deux lignes est reconnu', () => {
 });
 
 test('Ensemble d’armes d’un emplacement', () => {
-  assert.deepEqual(['Helmet', 'Weapon 1', 'Weapon 2', 'Weapon 1 Swap', 'Weapon 2 Set 3'].map(ensembleDe), [1, 1, 1, 2, 3]);
+  assert.deepEqual(['Helmet', 'Weapon 1', 'Weapon 2', 'Weapon 1 Swap', 'Weapon 2 Set 3'].map((x) => ensembleDe(x)), [1, 1, 1, 2, 3]);
+  assert.deepEqual(['Helmet', 'Weapon 1', 'Weapon 1 Swap'].map((x) => ensembleDe(x, 2)), [2, 1, 2], 'ce qui n’est pas une arme se voit avec l’ensemble tenu');
 });

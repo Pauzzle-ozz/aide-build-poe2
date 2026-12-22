@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ecarts as comparer, LIGNE_PAR_ID, RESISTANCES_FICHE, texteValeur } from '@core/calc/fiche.mjs';
 import { useApercu, useCalcul } from '../calcul.js';
+import { useEnsemble } from '../ensemble.js';
 
 const DUREE = 5000; // un changement qu'on vient de faire reste annoncé quelques secondes
 const RESERVES = ['Life', 'EnergyShield', 'Mana'].map((id) => LIGNE_PAR_ID.get(id));
@@ -39,7 +40,8 @@ function useEcarts(build, stats) {
 
 export default function Valeurs({ build, expliquer, resume = false }) {
   const calcul = useCalcul();
-  const stats = calcul?.stats(build) || null;
+  const { ensemble } = useEnsemble();
+  const stats = calcul?.stats(build, ensemble) || null;
   const { liste, recents } = useEcarts(build, stats);
   if (!stats) return null;
   const ecartDe = (id) => liste.find((e) => e.id === id);

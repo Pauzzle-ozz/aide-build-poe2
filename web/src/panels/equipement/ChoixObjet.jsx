@@ -8,6 +8,9 @@ import Icone from '../../components/Icone.jsx';
 import { useIsMobile } from '../../mobile.js';
 import { pressable } from '../../a11y.js';
 import { useCalcul } from '../../calcul.js';
+import { useEnsemble } from '../../ensemble.js';
+import { ensembleDuSlot, slotEnsemble } from '@core/build-model.mjs';
+import { nomObjet, useLang } from '../../lang.jsx';
 import { img } from '../../api.js';
 import { norm } from '@core/text.mjs';
 import { ensembleDe, RESISTANCES_FICHE } from '@core/calc/fiche.mjs';
@@ -138,9 +141,11 @@ const NOM_FAMILLE = { IncreasedLife: 'Vie maximale', MovementVelocity: 'Vitesse 
  * @param equiper (operation, { fabrique }) => équipe l'objet choisi ; fabrique : c'est une base à garnir d'affixes
  * @param annuler retour à l'objet actuel, ou null si la case est vide
  */
-export default function ChoixObjet({ data, build, slot, equiper, annuler, retour, mobile }) {
+export default function ChoixObjet({ data, build, slot, doOps, equiper, annuler, retour, mobile }) {
   const o = data.objets;
   const calcul = useCalcul();
+  const { ensemble } = useEnsemble();
+  const { lang } = useLang();
   const hc = useHoverCard();
   const [q, setQ] = useState('');
   const [classe, setClasse] = useState('');
@@ -157,15 +162,17 @@ export default function ChoixObjet({ data, build, slot, equiper, annuler, retour
   const { conseillees, chercher, classes } = useMemo(() => {
     // joyaux : huit bases seulement, on les montre toutes
     if (joyau) return { conseillees: ici.bases, chercher: [], classes: null };
-    const stats = calcul?.stats(build, ensembleDe(slot)) || null;
+    const stats = calcul?.stats(build, ensembleDe(slot, ensemble)) || null;
     const cls = data.tree.classes.find((c) => c.id === build.class);
     const options = { niveau, stats, classes: classesVoulues(data, build, slot), defenses: cls ? classDefences(cls) : null };
     let liste = basesConseillees(o, slot, options);
     if (!liste.length) liste = basesConseillees(o, slot, { ...options, defenses: null });
     const ligne = new Map(ici.bases.map((b) => [b.id, b]));
     return { conseillees: liste.map((b) => ligne.get(b.id)).filter(Boolean), chercher: liste[0] ? aChercher(o, liste[0], { niveau, stats }) : [], classes: options.classes };
-  }, [o, data, build, slot, calcul, niveau, ici, joyau]);
+  }, [o, data, build, slot, calcul, niveau, ici, joyau, ensemble]);
   const prise = deuxMains(o, build, slot);
+  // case d'arme vide : reprendre celle d'un autre ensemble, verrouillée à tous comme en jeu
+  const autre = ensembleDuSlot(slot) > 0 && !build.items[slot] && !prise ? [1, 2, 3].map((n) => slotEnsemble(slot, n)).find((s) => build.items[s]) : null;
 
   const prendreBase = (b) => equiper({ item: nouvelObjet(o.bases.get(b.id), { niveau }) }, { fabrique: true });
   const prendreUnique = (u) => (u.variantes?.length > 1 && !u.plusieursVersions ? setVersions(u) : equiper({ unique: u.id }));
@@ -199,6 +206,9 @@ export default function ChoixObjet({ data, build, slot, equiper, annuler, retour
       ) : (
         <>
           {prise && <p className="choix-note">{prise.name} se tient à deux mains : cette case reste vide tant qu'elle est équipée.</p>}
+          {autre && !cherche && (
+            <button className="btn choix-meme" onClick={() => doOps({ op: 'lockWeapon', slot: autre })}>Garder « {nomObjet(build.items[autre], lang)} », comme avec le n°{ensembleDuSlot(autre)}</button>
+          )}
           {!prise && !cherche && chercher.length > 0 && (
             <p>
               À chercher d'abord ici :{' '}

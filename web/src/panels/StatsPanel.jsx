@@ -2,9 +2,13 @@
 // valeur montre d'où elle vient. Ce que le calcul suppose, et ce qu'il ne compte pas, est dit sur la page.
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import Page from '../components/Page.jsx';
-import { summarizeBuild } from '@core/build-model.mjs';
-import { ficheDe, LIGNE_PAR_ID, nombre, nonComptes, origines, PALIERS_ZONE, palierZone, texteValeur } from '@core/calc/fiche.mjs';
+import { slotEnsemble, summarizeBuild } from '@core/build-model.mjs';
+import { autresEnsembles, ficheDe, LIGNE_PAR_ID, nombre, nonComptes, origines, PALIERS_ZONE, palierZone, texteValeur } from '@core/calc/fiche.mjs';
 import { useCalcul } from '../calcul.js';
+import { useEnsemble } from '../ensemble.js';
+import ChoixEnsemble from '../components/ChoixEnsemble.jsx';
+import { Ecart } from '../components/Ecarts.jsx';
+import { weaponSetLabel } from '../tree-style.js';
 import { useLang } from '../lang.jsx';
 import { useTerms } from '../components/Terms.jsx';
 import { useIsMobile } from '../mobile.js';
@@ -24,6 +28,36 @@ function ChoixZone({ build, zone, setZone }) {
         ))}
       </select>
     </label>
+  );
+}
+
+const ECARTS_VUS = { ordinateur: 12, telephone: 5 };
+
+/** Ce que le personnage gagne et perd en passant à chacun de ses autres Ensembles d'armes. */
+function AutresEnsembles({ build, graph, mobile, voirObjet }) {
+  const calcul = useCalcul();
+  const { ensemble, plusieurs, choisir } = useEnsemble();
+  const autres = useMemo(() => (plusieurs && calcul ? autresEnsembles(build, graph, ensemble, (n) => calcul.stats(build, n)) : []), [calcul, build, graph, ensemble, plusieurs]);
+  if (!autres.length) return null;
+  const max = mobile ? ECARTS_VUS.telephone : ECARTS_VUS.ordinateur;
+  return (
+    <section className="perso-ensembles" aria-label="Ensembles d'armes">
+      {mobile && <ChoixEnsemble build={build} />}
+      {autres.map(({ n, sansArme, liste }) => (
+        <p key={n}>
+          {sansArme ? (
+            <>L'{weaponSetLabel(n)} n'a pas d'arme : le jeu refuse d'y passer. <button className="lien" onClick={() => voirObjet(slotEnsemble('Weapon 1', n))}>Lui en donner une</button></>
+          ) : (
+            <>
+              En passant à l'<button className="lien" onClick={() => choisir(n)}>{weaponSetLabel(n)}</button> :{' '}
+              {liste.slice(0, max).map((e, i) => <Fragment key={e.id}>{i > 0 && ', '}<span className="perso-ecart"><Ecart e={e} /></span></Fragment>)}
+              {liste.length > max && <span className="muted"> et {liste.length - max} autres valeurs</span>}
+              {!liste.length && 'aucune valeur de cette page ne change'}.
+            </>
+          )}
+        </p>
+      ))}
+    </section>
   );
 }
 
@@ -127,10 +161,11 @@ export default function StatsPanel({ data, build, montrer, voirObjet, valeur, zo
   const link = (t, k) => (terms ? terms.linkify(t, k) : t);
   const mobile = useIsMobile();
   const calcul = useCalcul();
-  const env = calcul?.env(build);
+  const { ensemble } = useEnsemble();
+  const env = calcul?.env(build, ensemble);
   const [choisie, setChoisie] = useState(null);
   const corps = useRef(null);
-  const s = useMemo(() => summarizeBuild(build, { graph: (raw || data).graph, gemsById: (raw || data).gemsById, basesByName: (raw || data).basesByName, objets: (raw || data).objets, lang }), [build, data, raw, lang]);
+  const s = useMemo(() => summarizeBuild(build, { graph: (raw || data).graph, gemsById: (raw || data).gemsById, basesByName: (raw || data).basesByName, objets: (raw || data).objets, lang, ensemble }), [build, data, raw, lang, ensemble]);
   const sansChoix = build.tree.nodes.filter((id) => data.graph.node(id)?.isAttribute && !build.tree.attributes?.[id]);
   // valeur demandée depuis le bandeau : on l'ouvre et on l'amène à l'écran
   useEffect(() => {
@@ -157,6 +192,7 @@ export default function StatsPanel({ data, build, montrer, voirObjet, valeur, zo
             <button className="btn small" onClick={() => montrer(sansChoix, { zoom: 0.06 })}>{sansChoix.length > 1 ? 'Les voir' : 'Le voir'}</button>
           </p>
         )}
+        {stats && <AutresEnsembles build={build} graph={calcul.raw.graph} mobile={mobile} voirObjet={voirObjet} />}
         {stats ? (
           <div className="perso-colonnes">
             <div className="perso-fiche">

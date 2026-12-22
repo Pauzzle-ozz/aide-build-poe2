@@ -5,6 +5,7 @@ import { ecarts, ensembleDe } from '@core/calc/fiche.mjs';
 import { specDe } from '@core/items-editeur.mjs';
 import { nomEmplacement } from '@core/build-model.mjs';
 import { useCalcul } from '../../calcul.js';
+import { useEnsemble } from '../../ensemble.js';
 
 /** Bord de la colonne survolée : la carte d'un objet s'y colle (elle ne cache pas la liste) et suit la souris en hauteur. */
 export const bord = (e, cote = 'left') => e.currentTarget.closest('[data-bord]')?.getBoundingClientRect()[cote] ?? e.clientX;
@@ -64,10 +65,11 @@ export function useObjet(item, envoyer) {
  */
 export function useEssais(build, slot, essais) {
   const calcul = useCalcul();
+  const { ensemble: tenu } = useEnsemble();
   const [resultats, setResultats] = useState(() => new Map());
   useEffect(() => {
     if (!calcul || !essais?.length) return;
-    const ensemble = ensembleDe(slot);
+    const ensemble = ensembleDe(slot, tenu);
     const avant = calcul.stats(build, ensemble);
     if (!avant) return;
     const out = new Map();
@@ -87,6 +89,6 @@ export function useEssais(build, slot, essais) {
     };
     t = setTimeout(suite, 30);
     return () => clearTimeout(t);
-  }, [calcul, build, slot, essais]);
+  }, [calcul, build, slot, essais, tenu]);
   return resultats;
 }

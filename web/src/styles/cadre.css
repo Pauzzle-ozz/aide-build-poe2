@@ -53,7 +53,7 @@
   flex: none; position: relative; z-index: 30; display: flex; align-items: center; gap: 14px;
   min-height: 76px; padding: 10px 18px; background: var(--panel); border-bottom: 1px solid var(--line);
 }
-.bandeau-qui { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.bandeau-qui { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; container-type: inline-size; }
 .bandeau-ligne { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .bandeau-nom {
   display: inline-flex; align-items: center; gap: 4px; flex-shrink: 1; min-width: 130px; max-width: 420px; min-height: 32px; padding: 0 6px; margin-left: -6px;
@@ -82,6 +82,20 @@
 .valeur b { font-size: 18px; }
 .valeur-ecart { position: absolute; top: calc(100% - 4px); left: 50%; transform: translateX(-50%); font-size: 15px; font-weight: 700; line-height: 1.1; white-space: nowrap; animation: fadein .12s ease-out; }
 .valeurs-trait { width: 1px; height: 30px; margin: 0 8px; background: var(--line-2); }
+/* Ensemble d'armes tenu : sous le nom du build dans le bandeau, et dans les pages */
+.ensembles { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.ensembles-mot { color: var(--text-dim); }
+.ensembles .segments { flex-wrap: nowrap; }
+.ensembles .segments button { display: inline-flex; align-items: center; gap: 6px; }
+.bandeau-sous { display: flex; align-items: center; gap: 18px; }
+.bandeau-sous .bandeau-chiffres { flex: none; }
+.bandeau-sous .ensembles { flex-wrap: nowrap; white-space: nowrap; }
+.bandeau-sous .segments { padding: 1px; }
+.bandeau-sous .segments button { min-height: 26px; min-width: 0; padding: 0 9px; }
+.bandeau:has(.bandeau-sous .ensembles) { padding-block: 7px; }
+.bandeau:has(.bandeau-sous .ensembles) .bandeau-qui { gap: 2px; }
+@container (max-width: 540px) { .bandeau-sous .ensembles-mot { display: none; } }
+@container (max-width: 400px) { .bandeau-sous { gap: 10px; } .bandeau-sous .bandeau-chiffres { gap: 0 10px; } .bandeau-sous .segments button { padding: 0 5px; gap: 4px; } }
 .bandeau-etat { flex: none; min-width: 0; display: flex; align-items: center; gap: 8px; }
 .bandeau-etat .btn { flex: none; }
 .bandeau-info { display: inline-flex; align-items: center; gap: 8px; min-width: 0; color: var(--text-dim); font-size: 15px; }
@@ -106,6 +120,7 @@
 @media (max-width: 1400px) { .valeur { min-width: 50px; padding-inline: 5px; } .valeurs-trait { margin: 0 4px; } .bandeau { gap: 10px; } }
 /* étroit : les valeurs passent sous le nom */
 @media (min-width: 821px) and (max-width: 1140px) { .bandeau { flex-wrap: wrap; } .bandeau .valeurs { order: 3; width: 100%; padding: 0 0 8px 60px; } }
+@media (min-width: 821px) and (max-width: 1300px) { .bandeau:has(.bandeau-sous .ensembles) { flex-wrap: wrap; } .bandeau:has(.bandeau-sous .ensembles) .valeurs { order: 3; width: 100%; padding: 0 0 8px 60px; } }
 @media (max-width: 1580px) { .bandeau-libre { display: none; } }
 
 /* ---------- Page */
@@ -216,6 +231,7 @@ button.mig-nom:hover { background: #3a3e49; }
   .bandeau-nom { position: relative; font-size: 17px; min-height: 26px; max-width: 100%; }
   /* au doigt, toute la hauteur du bandeau ouvre le menu du build */
   .bandeau-nom::after { content: ''; position: absolute; inset: -14px 0 -28px -50px; }
+  .bandeau-resume .set-dot { width: 8px; height: 8px; }
   .bandeau-resume { font-size: 14px; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .bandeau-etat { gap: 2px; flex: none; }
   .bandeau-etat .btn { padding: 4px 10px; }

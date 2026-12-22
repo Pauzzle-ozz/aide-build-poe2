@@ -4,6 +4,7 @@ import { useHoverCard } from './HoverCard.jsx';
 import { EffetObjet, EffetPassif } from './Ecarts.jsx';
 import Icone from './Icone.jsx';
 import { useCalcul } from '../calcul.js';
+import { useEnsemble } from '../ensemble.js';
 import { nomObjet, useLang } from '../lang.jsx';
 import { chassesJoyaux, genreChasse } from '@core/joyaux.mjs';
 import { useIsMobile, isTouchInput } from '../mobile.js';
@@ -62,6 +63,12 @@ function TreeView({ tree, graph, sprites, build, onAllocate, onDeallocate, onSet
   const mobile = useIsMobile();
   // Mode d'allocation : 0 = arbre commun, 1 à 3 = Points de Talent de l'Ensemble d'armes n°N
   const [mode, setMode] = useState(0);
+  // attribuer des points à un ensemble, c'est aussi le tenir ; l'arbre commun ne change pas celui qu'on tient
+  const { ensemble, choisir: tenir } = useEnsemble();
+  const choisirMode = (m) => {
+    setMode(m);
+    if (m) tenir(m);
+  };
 
   // --- Images (atlas + fonds)
   useEffect(() => {
@@ -112,6 +119,8 @@ function TreeView({ tree, graph, sprites, build, onAllocate, onDeallocate, onSet
   useEffect(() => {
     if (mode > setCount) setMode(0);
   }, [mode, setCount]);
+  // un autre ensemble choisi dans le bandeau : les points vont à celui-là
+  useEffect(() => setMode((m) => (m ? ensemble : 0)), [ensemble]);
 
   // --- État partagé avec la boucle de rendu
   const alloc = new Set(build.tree.nodes);
@@ -120,7 +129,7 @@ function TreeView({ tree, graph, sprites, build, onAllocate, onDeallocate, onSet
   // Châsses de Joyau ouvertes : { id → Châsse } ; celles que donnent Les Voix ne sont pas des passifs attribués
   const chasses = useMemo(() => new Map(chassesJoyaux(build, { graph, objets }).filter((c) => c.id && c.ouverte).map((c) => [c.id, c])), [build, graph, objets]);
   const voix = [...chasses.values()].filter((c) => !alloc.has(c.id)).map((c) => tree.nodes[c.id]);
-  const rayons = useMemo(() => (calcul?.env(build)?.joueur.rayons || []).map(({ id, rayon }) => ({ id, rayon })), [calcul, build]);
+  const rayons = useMemo(() => (calcul?.env(build, ensemble)?.joueur.rayons || []).map(({ id, rayon }) => ({ id, rayon })), [calcul, build, ensemble]);
   const searchSet = new Set();
   if (search && search.trim().length >= 2) {
     const q = search.trim().toLowerCase();
@@ -142,7 +151,7 @@ function TreeView({ tree, graph, sprites, build, onAllocate, onDeallocate, onSet
   // --- Commandes de focus (Claude / bibliothèque)
   useEffect(() => {
     if (!focusCmd) return;
-    if (focusCmd.weaponSet != null) setMode(Number(focusCmd.weaponSet) || 0);
+    if (focusCmd.weaponSet != null) choisirMode(Number(focusCmd.weaponSet) || 0);
     const c = canvasRef.current;
     if (!c) return;
     const W = c.clientWidth;
@@ -725,7 +734,7 @@ function TreeView({ tree, graph, sprites, build, onAllocate, onDeallocate, onSet
         onPointerCancel={onPointerEnd}
       />
       <div className="tree-outils">
-        <WeaponSetBar mode={mode} setMode={setMode} count={setCount} used={used.weaponSets} available={avail.weaponSet} />
+        <WeaponSetBar mode={mode} setMode={choisirMode} count={setCount} used={used.weaponSets} available={avail.weaponSet} />
         {outils}
       </div>
       {mobile && (
@@ -755,7 +764,7 @@ function TreeView({ tree, graph, sprites, build, onAllocate, onDeallocate, onSet
           onSetAttribute={onSetAttribute}
           onChooseVariant={onChooseVariant}
           chasse={chasses.get(pickedNode.id)}
-          rayons={calcul?.env(build)?.joueur.rayons}
+          rayons={calcul?.env(build, ensemble)?.joueur.rayons}
           objets={objets}
           onJoyau={onJoyau}
         />
@@ -777,7 +786,7 @@ function TreeView({ tree, graph, sprites, build, onAllocate, onDeallocate, onSet
             pathLen={pathCost(graph, cPath)}
             card={hc.cardProps}
             chasse={chasses.get(cn.id)}
-            rayons={calcul?.env(build)?.joueur.rayons}
+            rayons={calcul?.env(build, ensemble)?.joueur.rayons}
             objets={objets}
             effet={chasses.get(cn.id)?.actif ? <EffetObjet build={build} slot={chasses.get(cn.id).slot} /> : !voix.includes(cn) && <EffetPassif node={cn} graph={graph} build={build} mode={mode} />}
           />

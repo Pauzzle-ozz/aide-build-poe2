@@ -41,6 +41,7 @@ function formatSummary(s) {
   if (s.points.weaponSetUsed) {
     L.push(`Points d'Ensemble d'armes (≈ ${s.points.weaponSetAvailable} disponibles) : ${s.points.weaponSetUsed.map((u, i) => `n°${i + 1} ${u}`).join(' · ')} (un point d'ensemble paie un passif dans chaque ensemble)`);
   }
+  if (s.ensembleTenu) L.push(`Ce build se sert de plusieurs Ensembles d'armes. Attributs et statistiques cumulées ci-dessous : avec l'Ensemble d'armes n°${s.ensembleTenu} (lire_build, « ensemble », pour un autre).`);
   if (s.weaponSetNodes?.length) {
     const parSet = {};
     for (const n of s.weaponSetNodes) (parSet[n.weaponSet] ||= []).push(n.name);
@@ -55,7 +56,7 @@ function formatSummary(s) {
   L.push(`\n## Compétences (gemmes)`);
   if (!s.skills.length) L.push('(aucune)');
   s.skills.forEach((sk, i) => {
-    L.push(`${i + 1}. [id ${sk.id}]${sk.label ? ` ${sk.label} :` : ''} ${sk.gems.map((g) => `${g.name} (niv ${g.level}${g.quality ? `, q${g.quality}` : ''}${g.enabled ? '' : ', désactivée'})`).join(' + ')}${sk.enabled ? '' : ' — désactivé'}`);
+    L.push(`${i + 1}. [id ${sk.id}]${sk.label ? ` ${sk.label} :` : ''} ${sk.gems.map((g) => `${g.name} (niv ${g.level}${g.quality ? `, q${g.quality}` : ''}${g.enabled ? '' : ', désactivée'})`).join(' + ')}${sk.enabled ? '' : ' — désactivé'}${sk.ensembles ? ` — seulement avec l'Ensemble d'armes ${sk.ensembles.map((n) => `n°${n}`).join(' et ')}` : ''}`);
   });
   const sr = s.supportRequirements;
   if (sr && (sr.str || sr.dex || sr.int)) L.push(`Prérequis de gemme de soutien (cumulés, 5 points par soutien) : ${[sr.str && `Force ${sr.str}`, sr.dex && `Dextérité ${sr.dex}`, sr.int && `Intelligence ${sr.int}`].filter(Boolean).join(' · ')}`);
@@ -63,6 +64,7 @@ function formatSummary(s) {
   L.push(`\n## Équipement`);
   if (!s.items.length) L.push('(rien d\'équipé)');
   for (const it of s.items) L.push(`- ${it.slotLabel} : ${it.name}${it.base && it.base !== it.name ? ` (${it.base})` : ''} [${it.rarity}]${it.inactif ? ` — NE COMPTE PAS : ${it.inactif}` : ''}${it.mods.length ? `\n    ${it.mods.join('\n    ')}` : ''}`);
+  if (s.armesPartagees?.length) L.push(`Verrouillé à tous les Ensembles d'armes (le même objet dans chacun) : ${s.armesPartagees.map((x) => (x === 'Weapon 1' ? 'arme principale' : 'main secondaire')).join(', ')}.`);
   if (s.chassesVides?.length) L.push(`Châsses de Joyau attribuées et vides (equiper_objet, emplacement = l'identifiant entre crochets) :\n${s.chassesVides.map((c) => `- [${c.slot}] ${c.label}`).join('\n')}`);
   L.push(`\n## Statistiques cumulées de l'arbre passif\n${s.passiveStats.join('\n') || '(aucune)'}`);
   if (s.itemStats.length) L.push(`\n## Statistiques cumulées de l'équipement\n${s.itemStats.join('\n')}`);
@@ -88,6 +90,9 @@ function instructions({ interfaceUrl, enLigne }) {
     "Réponds toujours en français et utilise les noms FR du jeu. Avant de recommander un passif, une gemme ou un objet, vérifie qu'il existe avec les outils de recherche. Utilise naviguer_interface pour montrer à l'utilisateur ce dont tu parles (centrer l'arbre sur un passif, ouvrir une page, surligner des nœuds) et afficher_message pour laisser une explication visible dans l'interface. Pour un exemple de build, crée un nouveau build (creer_build) plutôt que d'écraser celui de l'utilisateur, sauf demande explicite. VOCABULAIRE : dans tout texte destiné à l'utilisateur (notes, messages), utilise UNIQUEMENT les termes officiels du client français : ceux du glossaire du jeu (outil glossaire) et les noms FR des gemmes, passifs et objets (outils de recherche). Pas de jargon ni d'anglais (crit, shock, AoE, leech, buff, DPS, minion, skill…). Les termes officiels sont soulignés dans l'interface avec leur définition officielle au survol ; ecrire_notes et verifier_texte te signalent les termes à corriger : corrige-les avant de terminer. Les modifications d'un build enregistré restent en BROUILLON tant que l'utilisateur n'a pas cliqué sur « Valider » dans l'interface : ne valide pas à sa place, sauf s'il te le demande (outil valider_modifications) ou si tu viens de créer ce build à sa demande et que tu as fini de le remplir. Pour tester une idée ou montrer une variante sans rien enregistrer, utilise le bac à sable (outil bac_a_sable, id « bac-a-sable ») : c'est un espace libre qui ne modifie aucun build ; « copier » y met une copie d'un build existant."
   );
 }
+
+const ENSEMBLES = z.array(z.number().int().min(1).max(3));
+const ENSEMBLES_AIDE = "Ensembles d'armes avec lesquels l'aptitude s'utilise (« Utilisé avec l'Ensemble d'armes »), ex. [2]";
 
 /** Crée le serveur MCP. `api(méthode, url, corps)` renvoie la réponse JSON de l'API de l'outil. */
 export function createMcpServer({ api, interfaceUrl, openInterface = null, enLigne = false, lireGuide = null }) {
@@ -167,8 +172,9 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
     inputSchema: {
       build: z.string().optional().describe('Id ou nom (défaut : build actif)'),
       langue: z.enum(['fr', 'en']).optional().describe('fr par défaut ; en pour avoir les textes anglais'),
+      ensemble: z.number().int().min(1).max(3).optional().describe("Ensemble d'armes tenu, pour les attributs et les statistiques cumulées (1 par défaut)"),
     },
-  }, tool(async ({ build, langue }) => formatSummary(await api('GET', `/api/builds/${encodeURIComponent(build || 'active')}/summary${q({ lang: langue })}`)) + `\n\n---\n${RAPPEL_METHODE}`));
+  }, tool(async ({ build, langue, ensemble }) => formatSummary(await api('GET', `/api/builds/${encodeURIComponent(build || 'active')}/summary${q({ lang: langue, ensemble })}`)) + `\n\n---\n${RAPPEL_METHODE}`));
 
   server.registerTool('modifier_build', {
     title: 'Modifier un build',
@@ -400,10 +406,11 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
       gemmes: z.array(z.string()).min(1).describe('[gemme principale, soutien 1, soutien 2, ...] (noms FR/EN)'),
       niveau: z.number().int().min(1).max(40).optional(),
       libelle: z.string().optional(),
+      ensembles: ENSEMBLES.optional().describe(`${ENSEMBLES_AIDE} ; absent = tous`),
       build: z.string().optional(),
     },
-  }, tool(async ({ gemmes, niveau, libelle, build }) => {
-    const r = await ops(build, [{ op: 'addSkill', gems: gemmes, level: niveau, label: libelle }]);
+  }, tool(async ({ gemmes, niveau, libelle, ensembles, build }) => {
+    const r = await ops(build, [{ op: 'addSkill', gems: gemmes, level: niveau, label: libelle, ensembles }]);
     await ui({ action: 'focus', panel: 'skills' });
     return { id: r.results[0].skill.id, gemmes: r.results[0].gems, avertissements: r.results[0].warnings };
   }));
@@ -421,16 +428,17 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
 
   server.registerTool('modifier_competence', {
     title: 'Modifier une compétence',
-    description: "Remplace les gemmes, le libellé ou l'activation d'un groupe de gemmes (id donné par lire_build).",
+    description: "Remplace les gemmes, le libellé, l'activation ou les Ensembles d'armes d'un groupe de gemmes (id donné par lire_build).",
     inputSchema: {
       id: z.string(),
       gemmes: z.array(z.string()).optional(),
       libelle: z.string().optional(),
       active: z.boolean().optional(),
+      ensembles: ENSEMBLES.optional().describe(`${ENSEMBLES_AIDE} ; [] = tous`),
       build: z.string().optional(),
     },
-  }, tool(async ({ id, gemmes, libelle, active, build }) => {
-    const r = await ops(build, [{ op: 'updateSkill', skillId: id, gems: gemmes, label: libelle, enabled: active }]);
+  }, tool(async ({ id, gemmes, libelle, active, ensembles, build }) => {
+    const r = await ops(build, [{ op: 'updateSkill', skillId: id, gems: gemmes, label: libelle, enabled: active, ensembles }]);
     return { gemmes: r.results[0].skill.gems.map((g) => g.gemId), avertissements: r.results[0].warnings };
   }));
 
@@ -463,9 +471,9 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
 
   server.registerTool('equiper_objet', {
     title: 'Équiper un objet',
-    description: "Équipe un objet 1.0 dans un emplacement : un unique (par nom), un objet de base avec ses affixes (rare / magique : identifiants donnés par rechercher_objets type affixe, ou lignes de texte FR / EN avec leurs valeurs), ou le texte d'un objet copié en jeu (Ctrl+C, français ou anglais) ou de Path of Building. L'objet est enregistré en structure (base, affixes du jeu, valeurs, Palier). Refuse un objet qui ne va pas dans l'emplacement. Emplacements en plus selon le build : Bague 3, Charmes 4 à 6, Ensemble d'armes III, Pièces de Prospéro. JOYAUX : une Châsse de Joyau attribuée dans l'arbre (« Jewel » suivi de l'id du nœud), une Châsse d'un objet équipé (« Ring 1 Jewel Socket 1 »), ou « joyau » : la première Châsse libre. Bases : Rubis (Force), Émeraude (Dextérité), Saphir (Intelligence), Diamant, et les mêmes « perdus dans le temps », qui renforcent les passifs attribués de leur rayon. 2 préfixes et 2 suffixes au plus.",
+    description: "Équipe un objet 1.0 dans un emplacement : un unique (par nom), un objet de base avec ses affixes (rare / magique : identifiants donnés par rechercher_objets type affixe, ou lignes de texte FR / EN avec leurs valeurs), ou le texte d'un objet copié en jeu (Ctrl+C, français ou anglais) ou de Path of Building. L'objet est enregistré en structure (base, affixes du jeu, valeurs, Palier). Refuse un objet qui ne va pas dans l'emplacement. Emplacements en plus selon le build : Bague 3, Charmes 4 à 6, Ensemble d'armes n°3, Pièces de Prospéro. ARMES : chaque Ensemble d'armes a les siennes ; « tous_les_ensembles » met le même objet dans tous (les passifs propres à chaque ensemble changent alors avec la même arme). JOYAUX : une Châsse de Joyau attribuée dans l'arbre (« Jewel » suivi de l'id du nœud), une Châsse d'un objet équipé (« Ring 1 Jewel Socket 1 »), ou « joyau » : la première Châsse libre. Bases : Rubis (Force), Émeraude (Dextérité), Saphir (Intelligence), Diamant, et les mêmes « perdus dans le temps », qui renforcent les passifs attribués de leur rayon. 2 préfixes et 2 suffixes au plus.",
     inputSchema: {
-      emplacement: z.string().describe("Ex : « Casque », « Helmet », « Bague 2 », « Weapon 1 », « Arme principale (Ensemble d'armes II) », « joyau », « Jewel 11753 »"),
+      emplacement: z.string().describe("Ex : « Casque », « Helmet », « Bague 2 », « Weapon 1 », « Arme principale (Ensemble d'armes n°2) », « joyau », « Jewel 11753 »"),
       unique: z.string().optional().describe("Nom d'un objet unique"),
       variante: z.union([z.number().int().min(1), z.array(z.number().int().min(1))]).optional().describe("Variante d'un unique qui en a plusieurs ; liste pour ceux qui en ont plusieurs à la fois (Morior Invictus : 3, Splendeur d'Atziri : 2, Sang de mage : 4)"),
       base: z.string().optional().describe("Nom de l'objet de base (pour un rare / magique / normal)"),
@@ -477,16 +485,20 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
       niveau_objet: z.number().int().min(1).max(100).optional(),
       qualite: z.number().int().min(0).max(30).optional(),
       texte: z.string().optional().describe("Texte complet de l'objet (copié du jeu ou de PoB)"),
+      tous_les_ensembles: z.boolean().optional().describe("Arme ou main secondaire seulement : true = verrouiller à tous les Ensembles d'armes (remplace celles des autres ensembles), false = déverrouiller"),
       build: z.string().optional(),
     },
-  }, tool(async ({ emplacement, unique, variante, base, nom, rarete, mods, implicites, runes, niveau_objet, qualite, texte, build }) => {
-    const r = await ops(build, [{ op: 'equip', slot: emplacement, unique, variante, base, name: nom, rarity: rarete, mods, implicits: implicites, runes, itemLevel: niveau_objet, quality: qualite, text: texte }]);
+  }, tool(async ({ emplacement, unique, variante, base, nom, rarete, mods, implicites, runes, niveau_objet, qualite, texte, tous_les_ensembles, build }) => {
+    // déverrouiller d'abord : l'objet ne va alors que dans cet emplacement
+    if (tous_les_ensembles === false) await ops(build, [{ op: 'lockWeapon', slot: emplacement, lock: false }]);
+    const r = await ops(build, [{ op: 'equip', slot: emplacement, unique, variante, base, name: nom, rarity: rarete, mods, implicits: implicites, runes, itemLevel: niveau_objet, quality: qualite, text: texte }, ...(tous_les_ensembles ? [{ op: 'lockWeapon', slot: emplacement }] : [])]);
     await ui({ action: 'focus', panel: 'items', slot: r.results[0].slot });
     const res = r.results[0];
     const it = res.item;
     return {
       emplacement: res.slot,
       objet: { nom: it.name, base: it.base, rarete: it.rarity, proprietes: it.properties, prerequis: it.requirements, implicites: it.implicitsFr, runes: it.socketedFr, mods: it.explicitsFr },
+      ...(r.results[1]?.remplaces?.length ? { remplaceAussi: r.results[1].remplaces } : {}),
       ...(res.warnings?.length ? { avertissements: res.warnings } : {}),
     };
   }));
@@ -567,13 +579,14 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
       surligner: z.array(z.union([z.string(), z.number()])).optional().describe('Passifs à surligner (ids ou noms)'),
       zoom: z.number().min(0.05).max(2).optional(),
       recherche_bibliotheque: z.string().optional().describe('Texte à rechercher dans la bibliothèque'),
+      ensemble: z.number().int().min(1).max(3).optional().describe("Ensemble d'armes à montrer : toutes les valeurs affichées deviennent celles de cet ensemble"),
     },
-  }, tool(async ({ panneau, centrer_sur, surligner, zoom, recherche_bibliotheque }) => {
+  }, tool(async ({ panneau, centrer_sur, surligner, zoom, recherche_bibliotheque, ensemble }) => {
     const panelMap = { arbre: 'tree', equipement: 'items', gemmes: 'skills', stats: 'stats', notes: 'notes', bibliotheque: 'library', mes_builds: 'builds' };
     const resolveId = async (ref) => (/^\d+$/.test(String(ref)) ? Number(ref) : (await api('GET', `/api/passives/${encodeURIComponent(ref)}`)).id);
     const node = centrer_sur !== undefined ? await resolveId(centrer_sur) : undefined;
     const highlight = surligner ? await Promise.all(surligner.map(resolveId)) : undefined;
-    const r = await ui({ action: 'focus', panel: panneau ? panelMap[panneau] : node ? 'tree' : undefined, node, highlight, zoom, search: recherche_bibliotheque });
+    const r = await ui({ action: 'focus', panel: panneau ? panelMap[panneau] : node ? 'tree' : undefined, node, highlight, zoom, search: recherche_bibliotheque, ensemble });
     if (!r?.uiClients) return `Commande envoyée, mais l'interface n'est pas ouverte${openInterface ? ' (utilise ouvrir_interface)' : ''}.`;
     return 'Interface mise à jour.';
   }));

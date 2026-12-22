@@ -2,13 +2,14 @@
 // Une case vide propose quoi y mettre. Sur téléphone, les trois s'affichent l'un après l'autre.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Page from '../components/Page.jsx';
-import Mannequin, { ensembleDuSlot, MEMBRES } from './equipement/Mannequin.jsx';
+import Mannequin, { MEMBRES } from './equipement/Mannequin.jsx';
 import EditeurObjet, { ObjetAncien } from './equipement/EditeurObjet.jsx';
 import ChoixObjet from './equipement/ChoixObjet.jsx';
 import ColleObjet, { lireColle } from './equipement/ColleObjet.jsx';
 import { useIsMobile } from '../mobile.js';
 import { useCalcul } from '../calcul.js';
-import { SLOT_LABEL, slotShown, unlockedSlots } from '@core/build-model.mjs';
+import { useEnsemble } from '../ensemble.js';
+import { SLOT_LABEL, slotEnsemble, slotShown, unlockedSlots } from '@core/build-model.mjs';
 import { ensembleDe } from '@core/calc/fiche.mjs';
 import { decrireObjet, placesAffixes, VERSION_OBJET } from '@core/items-model.mjs';
 import { prerequisManquants, specDe } from '@core/items-editeur.mjs';
@@ -17,20 +18,21 @@ import { chassesJoyaux } from '@core/joyaux.mjs';
 /** Cases dont l'objet demande plus que ce que le personnage a. */
 function useAlertes(data, build) {
   const calcul = useCalcul();
+  const { ensemble } = useEnsemble();
   return useMemo(() => {
     const cases = Object.entries(build.items).filter(([slot, item]) => {
       if (item?.v !== VERSION_OBJET) return false;
-      const stats = calcul?.stats(build, ensembleDe(slot));
+      const stats = calcul?.stats(build, ensembleDe(slot, ensemble));
       return prerequisManquants(decrireObjet(data.objets, item), { niveau: build.level, stats }).length > 0;
     });
     return new Set(cases.map(([slot]) => slot));
-  }, [data.objets, build, calcul]);
+  }, [data.objets, build, calcul, ensemble]);
 }
 
 export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelectedSlot, showToast, montrer }) {
   const mobile = useIsMobile();
   const page = useRef(null);
-  const [ensemble, setEnsemble] = useState(0);
+  const { ensemble } = useEnsemble();
   const [membres, setMembres] = useState(false);
   const [mode, setMode] = useState(null); // null : l'objet de la case ; 'changer' ; 'coller'
   const [cote, setCote] = useState(null); // à côté de l'objet : null (sa carte), 'prefixe', 'suffixe' ou 'base'
@@ -44,17 +46,17 @@ export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelect
   // sur ordinateur une case est toujours ouverte ; sur téléphone on commence par le mannequin
   const defaut = useMemo(() => Object.keys(SLOT_LABEL).find((s) => build.items[s]) || 'Weapon 1', [build.id]);
   const voulue = SLOT_LABEL[selectedSlot] || chasses.some((c) => c.slot === selectedSlot) ? selectedSlot : null;
-  const slot = voulue || (mobile ? null : defaut);
+  // une arme se montre toujours dans l'Ensemble d'armes tenu
+  const slot = voulue || !mobile ? slotEnsemble(voulue || defaut, ensemble) : null;
   const item = slot ? build.items[slot] : null;
   const etape = mode === 'coller' ? 'choix' : !slot ? 'mannequin' : cote ? 'cote' : 'objet';
 
-  // case choisie ici ou ailleurs (Claude, un lien) : on montre son Ensemble d'armes, et l'objet d'abord
+  // case choisie ici ou ailleurs (Claude, un lien) : on montre l'objet d'abord
   const [vue, setVue] = useState(`${build.id}|${slot}`);
   if (vue !== `${build.id}|${slot}`) {
     setVue(`${build.id}|${slot}`);
     setMode(null);
     setCote(null);
-    if (ensembleDuSlot(slot) >= 0) setEnsemble(ensembleDuSlot(slot));
     if (MEMBRES.includes(slot)) setMembres(true);
   }
   useEffect(() => {
@@ -133,7 +135,7 @@ export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelect
   return (
     <Page titre="Équipement" className="equipement" actions={<button className="btn small" onClick={coller}>Coller un objet du jeu</button>}>
       <div className={`equipement-colonnes ${large ? 'large' : ''} etape-${etape}`} ref={page}>
-        <Mannequin data={data} build={build} slot={slot} choisir={choisir} ensemble={ensemble} setEnsemble={setEnsemble} membres={membres} setMembres={setMembres} visible={visible} alertes={alertes} chasses={chasses} montrer={montrer} />
+        <Mannequin data={data} build={build} slot={slot} choisir={choisir} membres={membres} setMembres={setMembres} visible={visible} alertes={alertes} chasses={chasses} montrer={montrer} />
         {contenu}
       </div>
     </Page>

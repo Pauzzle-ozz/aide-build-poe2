@@ -4,6 +4,7 @@
 // fonction rend une nouvelle description.
 // Sans module Node : utilisé par le navigateur, et prêt pour les outils MCP.
 import { affixesPossibles } from './items-logic.mjs';
+import { ensembleDuSlot } from './build-model.mjs';
 import { affixesAjoutables, augmentationsPossibles, chassesUnique, effetRune, emplacementsBase, ligneVisible, limitesAffixes, memeLimite, paliersBase, placesAffixes, qualiteMaxObjet, reglesChasses, typeDefense, valeursMax, variantesDe } from './items-model.mjs';
 
 const RARETE_BASE = { NORMAL: 'normal', MAGIC: 'magic', RARE: 'rare' };
@@ -394,7 +395,8 @@ export function basesConseillees(o, slot, { niveau = 1, stats = null, classes = 
 }
 
 /**
- * Types d'armes (ou de boucliers, selon la case) que toutes les aptitudes du build acceptent.
+ * Types d'armes (ou de boucliers, selon la case) que toutes les aptitudes du build acceptent, sans celles réservées à un
+ * autre Ensemble d'armes.
  * @returns classes d'objets, ou null si rien de précis n'est exigé (ou si les aptitudes ne s'accordent pas)
  */
 export function armesDesAptitudes(o, build, gemsById, slot) {
@@ -405,7 +407,7 @@ export function armesDesAptitudes(o, build, gemsById, slot) {
   };
   let classes = null;
   for (const s of build.skills || []) {
-    if (s.enabled === false) continue;
+    if (s.enabled === false || (s.ensembles && !s.ensembles.includes(ensembleDuSlot(slot)))) continue;
     const exige = (gemsById.get(s.gems?.[0]?.gemId)?.weaponClasses || []).filter(ici);
     if (exige.length) classes = classes ? classes.filter((c) => exige.includes(c)) : exige;
   }
