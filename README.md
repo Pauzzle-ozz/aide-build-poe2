@@ -24,6 +24,7 @@ sur **`lancer`**.
 - Si Windows affiche « Windows a protégé votre ordinateur » : cliquez sur **« Informations complémentaires »**, puis
   sur **« Exécuter quand même »**.
 - Pour arrêter l'outil, fermez la fenêtre noire. Pour le rouvrir, double-cliquez à nouveau sur `lancer`.
+- Si une ancienne version tourne encore en arrière-plan (démarrée par Claude, par exemple), `lancer` la remplace.
 
 **Mettre à jour** : refaites les étapes 2 à 4, puis copiez le dossier `builds` de l'ancien dossier dans le nouveau pour
 garder vos builds.

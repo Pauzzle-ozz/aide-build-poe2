@@ -688,6 +688,10 @@ vérifiée contre PoB sur des builds de référence.
   personnage enregistré arrive en 2 à 3 s. 13 tests.
 - **Pas encore vu en vrai** (PoB n'est pas installé sur l'ordinateur de travail) : la recherche du programme et le lien
   `pob2:` avec une vraie installation ; le fichier `.build` lu par le jeu. À corriger dès le premier essai de l'utilisateur.
+- **Premier essai de l'utilisateur** (22/12/2026) : « Erreur HTTP 404 ». L'outil démarré par Claude avant E1 tournait encore, et
+  `lancer` gardait ce vieux serveur avec l'interface neuve. Corrigé : `src/server/version.mjs` (empreinte donnée par `/api/state`),
+  `scripts/lib/outil-en-cours.mjs` (`lancer` remplace un outil ancien), message clair à la place du 404. Path of Building
+  n'était pas installé : le vrai essai reste à faire.
 - **Reste possible** : prévenir, à l'ouverture d'un build relié, qu'une version plus récente existe dans PoB.
 
 ### S15 — Page Équipement et éditeur d'objets, partie 1 (A3, A6)

@@ -11,9 +11,11 @@ import { searchRoutes } from '../core/search-routes.mjs';
 import { makeGlossary } from '../core/glossary.mjs';
 import { nodePob } from './pob.mjs';
 import { creerEchanges, routesEchanges } from './echanges.mjs';
+import { versionCode } from './version.mjs';
 
 /** disque, echanges : remplacés dans les tests (sinon : dossier builds/, Path of Building et le jeu de cet ordinateur). */
 export async function createApp({ disque, echanges } = {}) {
+  const version = versionCode();
   const data = loadData();
   const store = new BuildStore(data, disque);
   const glossary = makeGlossary(data);
@@ -53,7 +55,7 @@ export async function createApp({ disque, echanges } = {}) {
   });
 
   // ---------- Builds, brouillons, bac à sable, PoB, sauvegarde (routes partagées avec la version en ligne)
-  const routes = buildRoutes({ store, data, pob: nodePob, extraState: () => ({ uiClients: clients.size, root: ROOT }) });
+  const routes = buildRoutes({ store, data, pob: nodePob, extraState: () => ({ uiClients: clients.size, root: ROOT, version }) });
   for (const [method, route, handler] of routes) app[method](route, wrap((req) => handler(req)));
 
   // ---------- Path of Building installé ici, Planificateur de Build du jeu

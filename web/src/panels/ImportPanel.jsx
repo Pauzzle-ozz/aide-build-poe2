@@ -126,6 +126,7 @@ export default function ImportPanel({ data, builds, aller, setBuild, refreshList
             {WEB && <a className="btn ghost" href={TELECHARGER_POB} target="_blank" rel="noreferrer">Le télécharger</a>}
           </div>
           <p className="muted" role="status">
+            {etat?.erreur}
             {absent && "Nous ne l'avons pas trouvé sur cet ordinateur. Installez-le puis revenez ici. S'il est déjà installé, ouvrez-le vous-même : la suite est la même."}
             {ouverture === 'ouvert' && "Il s'ouvre dans sa propre fenêtre. La première fois, il peut prendre quelques secondes."}
             {ouverture === 'deja' && 'Il était déjà ouvert : passez sur sa fenêtre, dans la barre des tâches.'}

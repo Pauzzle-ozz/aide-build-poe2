@@ -13,6 +13,8 @@ export async function api(method, url, body) {
     body: body ? JSON.stringify(body) : undefined,
   });
   const j = await r.json().catch(() => ({}));
+  // adresse inconnue du serveur : il date d'avant l'interface (lancer.bat le remplace, voir src/server/version.mjs)
+  if (r.status === 404 && !j.error) throw new Error("L'outil qui tourne sur votre ordinateur est une ancienne version. Double-cliquez sur « lancer » pour le mettre à jour, puis rechargez cette page.");
   if (!r.ok) throw new Error(j.error || `Erreur HTTP ${r.status}`);
   return j;
 }
