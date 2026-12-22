@@ -8,14 +8,15 @@ import Icone from '../../components/Icone.jsx';
 import { useLang } from '../../lang.jsx';
 import { useCalcul } from '../../calcul.js';
 import { img } from '../../api.js';
-import { SLOT_LABEL } from '@core/build-model.mjs';
 import { ensembleDe, nombre } from '@core/calc/fiche.mjs';
 import { combinaisonsRunes, creerObjet, decrireObjet, effetRune, lignesMod, nbVariantes, placesAffixes, qualiteMaxObjet, reglesChasses, valeursMax, variantesDe } from '@core/items-model.mjs';
 import { affixesEnTrop, ajouterAffixe, changerBase, changerChasses, changerCorrompu, changerPalier, changerRarete, chassesMaxObjet, chassesObjet, corruptionsPossibles, famillesAffixes, lignesReglables, NIVEAU_OBJET_MAX, niveauManquant, poserCorruption, poserRune, prerequisManquants, raretesDeBase, reglerLigne } from '@core/items-editeur.mjs';
 import ChoixAffixe from './ChoixAffixe.jsx';
 import ChoixRune from './ChoixRune.jsx';
 import { ListeBases } from './ChoixObjet.jsx';
-import { dans, useObjet } from './commun.js';
+import { CLASSE_JOYAU, chassesDeJoyau, chasseDuSlot, genrePassif, noeudDuSlot } from '@core/joyaux.mjs';
+import { ListeJoyaux } from './Joyaux.jsx';
+import { dans, nomCase, useObjet } from './commun.js';
 
 const RARETE_FR = { NORMAL: 'Normal', MAGIC: 'Magique', RARE: 'Rare' };
 const TON_RARETE = { NORMAL: 'normal', MAGIC: 'magic', RARE: 'rare', UNIQUE: 'unique' };
@@ -26,7 +27,7 @@ const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
  * Deux colonnes : l'objet, et à côté sa carte (ou ce qu'on peut y ajouter).
  * @param cote ce que montre la colonne de droite : null (la carte), 'prefixe', 'suffixe', 'corruption', 'base' ou 'rune:0' (Châsse 1)
  */
-export default function EditeurObjet({ data, build, slot, doOps, showToast, cote, setCote, changerObjet, retour, mobile }) {
+export default function EditeurObjet({ data, build, slot, doOps, showToast, cote, setCote, changerObjet, retour, mobile, chasses, choisir, montrer }) {
   const o = data.objets;
   const { lang } = useLang();
   const calcul = useCalcul();
@@ -53,6 +54,9 @@ export default function EditeurObjet({ data, build, slot, doOps, showToast, cote
   const trop = affixesEnTrop(o, d);
   const qualiteMax = qualiteMaxObjet(o, d);
   const raretes = raretesDeBase(base);
+  const noeud = noeudDuSlot(slot); // joyau d'une Châsse de l'arbre
+  const estJoyau = base.classe === CLASSE_JOYAU;
+  const raison = chasseDuSlot(build, data, slot)?.raison;
 
   const ligne = (liste, i, nouvelle, options) => changer((s) => ({ ...s, [liste]: nouvelle ? s[liste].map((l, k) => (k === i ? nouvelle : l)) : s[liste].filter((_, k) => k !== i) }), options);
   const affixesDe = (genre) => d.mods.map((l, i) => ({ l, i })).filter(({ l }) => { const g = o.mods.get(l.id)?.genre; return genre ? g === genre : g !== 'prefixe' && g !== 'suffixe'; });
@@ -73,6 +77,8 @@ export default function EditeurObjet({ data, build, slot, doOps, showToast, cote
       </div>
     </section>
   );
+  // sans ceux que le jeu n'écrit pas (rayon d'un joyau, Dégâts de Foudre de base d'une arme) : ils sont dans les propriétés
+  const implicites = (d.implicites || []).map((l, i) => ({ l, i })).filter(({ l }) => o.mods.get(l.id)?.texte?.fr?.length);
   const corruptions = d.mods.map((l, i) => ({ l, i })).filter(({ l }) => o.mods.get(l.id)?.genre === 'corruption');
   const autres = unique ? [] : affixesDe(null).filter((x) => !corruptions.some((c) => c.i === x.i));
   const toutesVersions = variantesDe(unique, d.variante) || [];
@@ -95,23 +101,27 @@ export default function EditeurObjet({ data, build, slot, doOps, showToast, cote
         {desc.icone && <img src={img(desc.icone)} alt="" />}
         <div>
           <h2 className={`rarete-${TON_RARETE[d.rarity]}`}>{desc.nom}</h2>
-          <div className="muted">{[SLOT_LABEL[slot], desc.nom !== desc.base && desc.base].filter(Boolean).join(', ')}</div>
+          <div className="muted">{[nomCase(data, build, slot), desc.nom !== desc.base && desc.base].filter(Boolean).join(', ')}</div>
         </div>
       </header>
       {desc.proprietes.length > 0 && <p className="objet-proprietes">{desc.proprietes.filter((p) => p.libelle !== desc.textes.qualite).map((p, i) => <span key={i}>{p.libelle ? <>{p.libelle} <b>{p.valeur}</b></> : p.texte}</span>)}</p>}
       <div className="objet-actions">
-        <button className="btn small" onClick={changerObjet}>Changer d'objet</button>
+        {noeud && <button className="btn small" onClick={() => montrer([noeud], { zoom: 0.16 })}>Voir dans l'arbre</button>}
+        <button className="btn small" onClick={changerObjet}>{estJoyau ? 'Changer de joyau' : "Changer d'objet"}</button>
         {!unique && <button className={`btn small ${cote === 'base' ? 'active' : ''}`} onClick={() => setCote(cote === 'base' ? null : 'base')}>Changer de base</button>}
         <button className="btn small ghost danger" onClick={() => doOps({ op: 'unequip', slot })}>Retirer</button>
       </div>
       {modifie && (
         <EcartsDepuis build={build} slot={slot} depart={depart.current}>
-          <button className="lien" onClick={() => changer(() => depart.current)}>Revenir à cet objet</button>
+          <button className="lien" onClick={() => changer(() => depart.current)}>{estJoyau ? 'Revenir à ce joyau' : 'Revenir à cet objet'}</button>
         </EcartsDepuis>
       )}
 
-      {(manquants.length > 0 || besoin || trop.prefixes > 0 || trop.suffixes > 0) && (
+      <Rayon data={data} build={build} slot={slot} />
+
+      {(raison || manquants.length > 0 || besoin || trop.prefixes > 0 || trop.suffixes > 0) && (
         <ul className="aptitude-alertes">
+          {raison && <li>{raison} Ce joyau ne compte pas.</li>}
           {manquants.map((m) => (
             <li key={m.genre}>{m.genre === 'niveau' ? `Demande le niveau ${m.requis} : votre personnage est au niveau ${m.actuel}.` : `Demande ${m.requis} ${ATTRIBUT_FR[m.genre]} : votre personnage en a ${nombre(m.actuel)}.`}</li>
           ))}
@@ -160,10 +170,10 @@ export default function EditeurObjet({ data, build, slot, doOps, showToast, cote
         <>
           {groupe('prefixe', 'Préfixes', places.prefixes, places.maxPrefixes)}
           {groupe('suffixe', 'Suffixes', places.suffixes, places.maxSuffixes)}
-          {d.implicites?.length > 0 && (
+          {implicites.length > 0 && (
             <section>
               <h3>Implicites de la base</h3>
-              <div className="affixes">{d.implicites.map((l, i) => une('implicites')({ l, i }))}</div>
+              <div className="affixes">{implicites.map(une('implicites'))}</div>
             </section>
           )}
         </>
@@ -195,6 +205,12 @@ export default function EditeurObjet({ data, build, slot, doOps, showToast, cote
           <div className="affixes">{autres.map(une('mods'))}</div>
         </section>
       )}
+      {chassesDeJoyau(o, apercu) > 0 && (
+        <section>
+          <h3>Châsses de Joyau</h3>
+          <ListeJoyaux data={data} build={build} chasses={chasses.filter((c) => c.parent === slot)} choisir={choisir} />
+        </section>
+      )}
       {chassesMax > 0 && <Chasses o={o} d={d} base={base} max={chassesMax} effets={desc.runes} lang={lang} changer={changer} cote={cote} setCote={setCote} />}
     </div>
   );
@@ -209,7 +225,7 @@ export default function EditeurObjet({ data, build, slot, doOps, showToast, cote
       <>
         {!mobile && objet}
         <div className="objet-cote" data-bord="">
-          <TeteCote titre="Changer de base" fermer={() => setCote(null)} mobile={mobile} />
+          <TeteCote titre="Changer de base" joyau={estJoyau} fermer={() => setCote(null)} mobile={mobile} />
           <p className="muted">Les affixes qui existent aussi sur la nouvelle base sont gardés.</p>
           <ListeBases data={data} build={build} slot={slot} classe={base.classe} sauf={base.id} choisir={(b) => prendreBase(o.bases.get(b.id))} specDeBase={(b) => changerBase(o, d, b).spec} />
         </div>
@@ -246,7 +262,7 @@ export default function EditeurObjet({ data, build, slot, doOps, showToast, cote
       <>
         {!mobile && objet}
         <div className="objet-cote" data-bord="">
-          <TeteCote titre={corruption ? 'Effets de la corruption' : 'Affixes possibles'} fermer={() => setCote(null)} mobile={mobile} />
+          <TeteCote titre={corruption ? 'Effets de la corruption' : 'Affixes possibles'} joyau={estJoyau} fermer={() => setCote(null)} mobile={mobile} />
           <ChoixAffixe
             data={data}
             build={build}
@@ -283,11 +299,27 @@ export default function EditeurObjet({ data, build, slot, doOps, showToast, cote
   );
 }
 
-function TeteCote({ titre, fermer, mobile }) {
+/** Joyau à rayon : les passifs qu'il touche autour de sa Châsse. */
+function Rayon({ data, build, slot }) {
+  const r = useCalcul()?.env(build)?.joueur.rayons.find((x) => x.slot === slot);
+  if (!r) return null;
+  const compte = (genre) => {
+    const l = [...r.passifs].map((id) => data.graph.node(id)).filter((n) => genrePassif(n) === genre);
+    return { n: l.length, pris: l.filter((n) => build.tree.nodes.includes(n.id)).length };
+  };
+  const [m, e] = [compte('mineurs'), compte('eminents')];
+  return (
+    <p className="objet-rayon">
+      Dans son rayon, vous avez attribué <b>{m.pris}</b> des {m.n} Talents mineurs et <b>{e.pris}</b> des {e.n} Talents éminents.
+    </p>
+  );
+}
+
+function TeteCote({ titre, fermer, mobile, joyau }) {
   return (
     <div className="objet-cote-tete">
       <h2>{titre}</h2>
-      <button className="btn small ghost" onClick={fermer}>{mobile ? "Revenir à l'objet" : "Voir la carte de l'objet"}</button>
+      <button className="btn small ghost" onClick={fermer}>{mobile ? `Revenir ${joyau ? 'au joyau' : "à l'objet"}` : `Voir la carte ${joyau ? 'du joyau' : "de l'objet"}`}</button>
     </div>
   );
 }
@@ -447,11 +479,11 @@ function Chasses({ o, d, base, max, effets, lang, changer, cote, setCote }) {
 }
 
 /** Objet venu d'un ancien texte, que l'éditeur ne sait pas ouvrir : sa carte, le changer ou le retirer. */
-export function ObjetAncien({ build, slot, doOps, changerObjet, retour, mobile }) {
+export function ObjetAncien({ data, build, slot, doOps, changerObjet, retour, mobile }) {
   return (
     <div className="objet" data-bord="">
       {mobile && <button className="btn ghost retour" onClick={retour}><Icone nom="retour" taille={18} /> Tout l'équipement</button>}
-      <h2>{SLOT_LABEL[slot]}</h2>
+      <h2>{nomCase(data, build, slot)}</h2>
       <ItemTooltip item={build.items[slot]} floating={false} showEn buildItem details effet={<EffetObjet build={build} slot={slot} />} />
       <div className="objet-actions">
         <button className="btn small" onClick={changerObjet}>Changer d'objet</button>

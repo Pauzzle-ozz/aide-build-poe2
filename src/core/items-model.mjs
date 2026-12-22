@@ -98,8 +98,8 @@ export function emplacementsBase(o, base) {
 /** Même emplacement pour les trois Ensembles d'armes (« Weapon 1 Swap » → « Weapon 1 »). */
 export const emplacementDeBase = (slot) => String(slot).replace(/ (Swap|Set 3)$/, '');
 
-/** La base va-t-elle dans cet emplacement ? */
-export const baseVaDans = (o, base, slot) => emplacementsBase(o, base).includes(slot);
+/** La base va-t-elle dans cet emplacement ? (joyaux : toute Châsse de Joyau ; ses règles sont dans joyaux.mjs) */
+export const baseVaDans = (o, base, slot) => (base.classe === 'Jewel' ? /(^| )Jewel (Socket )?\d+$/.test(slot) : emplacementsBase(o, base).includes(slot));
 
 // ---------------------------------------------------------------------------------------------------------
 // Création
@@ -184,7 +184,7 @@ export function finaliserObjet(o, item) {
   // Path of Building veut l'effet des runes sans son Augmentation, et le nombre de Châsses d'un unique
   const brutes = item.runes?.length ? lignesRunes(o, item.runes.map((id) => o.augmentations.get(id)), reglesChasses(o, item), 'en', { brut: true }) : en.runes;
   delete item.pob;
-  if (fr.chasses !== (item.chasses || 0) || brutes.join() !== en.runes.join()) item.pob = { chasses: fr.chasses, socketed: brutes };
+  if (fr.chasses !== (item.chasses || 0) || brutes.join() !== en.runes.join() || fr.chassesJoyau) item.pob = { chasses: fr.chasses, socketed: brutes, ...(fr.chassesJoyau ? { joyaux: fr.chassesJoyau } : {}) };
   if (fr.inconnues.length) item.explicitsFr.push(...fr.inconnues);
   if (item.corrompu) item.corrupted = true;
   return item;
@@ -194,11 +194,17 @@ export function finaliserObjet(o, item) {
 // Affichage
 // ---------------------------------------------------------------------------------------------------------
 
+/** « Les Talents Mineurs dans le Rayon octroient également … » : effet d'un joyau « perdu dans le temps » (mod.passifs). */
+export function ligneRayon(o, passifs, texte, lang = 'fr') {
+  const T = txt(o, lang);
+  return (passifs === 'eminents' ? T.rayonEminents : T.rayonMineurs).replace('{0}', () => texte);
+}
+
 /** Lignes affichées d'un mod (valeurs choisies, sinon plages) ; texte du jeu gardé quand rien ne change. */
 export function lignesMod(o, mod, valeurs, lang = 'fr') {
   if (!valeurs) return [...(pick(mod.texte, lang) || [])];
   const r = decrireStatsObjet(o.statTexts, statsDuMod(mod, valeurs), { langue: LANGUE[lang] || LANGUE.fr, client: lang === 'client' });
-  return r.lignes.map((l) => l.texte);
+  return r.lignes.map((l) => (mod.passifs ? ligneRayon(o, mod.passifs, l.texte, lang) : l.texte));
 }
 
 /** Lignes d'une ligne d'unique (avec ses plages propres, parfois plus étroites que celles du mod). */
@@ -238,7 +244,7 @@ export function variantesDe(u, choix) {
 export const ligneVisible = (ligne, versions) => !ligne.variantes || !versions || ligne.variantes.some((v) => versions.includes(v));
 
 /**
- * Châsses d'Augmentation qu'un unique a toujours : « S S S » (« J » : Châsse de joyau, pas encore gérée), ou la ligne
+ * Châsses d'Augmentation qu'un unique a toujours : « S S S » (« J » : Châsse de Joyau, voir joyaux.mjs), ou la ligne
  * « Possède 4 Châsses d'Augmentation ».
  */
 export const chassesUnique = (u) => (u?.chasses?.match(/S/g) || []).length || Math.max(0, ...(u?.mods || []).map((l) => Number(/^Has (\d+) Augment Sockets$/.exec(l.texte?.en?.[0] || '')?.[1]) || 0));
@@ -348,6 +354,7 @@ export function decrireObjet(o, item, lang = 'fr') {
   const proprietes = item.proprietesCopiees?.[lang]
     ? item.proprietesCopiees[lang].map((texte) => ({ texte, copiee: true }))
     : proprietesObjet(o, base, modsCalcul, item.qualite || 0, lang);
+  if (base.classe === 'Jewel') proprietes.push(...proprietesJoyau(o, base, u, modsCalcul, lang));
 
   // prérequis : niveau (base, 80 % du plus haut mod, Augmentations), attributs (réduction locale)
   const niv = u ? Math.max(u.niveauRequis || 1, base.niveauRequis || 1) : niveauRequis(base, modsCalcul.filter(([m]) => m.niveau).map(([m]) => m), augmentations);
@@ -390,6 +397,7 @@ export function decrireObjet(o, item, lang = 'fr') {
     qualite: item.qualite || 0,
     niveauObjet: item.niveauObjet || null,
     chasses: Math.max(item.chasses ?? chassesUnique(u), item.runes?.length || 0),
+    chassesJoyau: (u?.chasses?.match(/J/g) || []).length,
     runesConnues: augmentations.map((a) => ({ id: a.id, nom: pick(a.nom, lang), icone: a.icone || null })),
     proprietes,
     prerequis,
@@ -418,6 +426,18 @@ function sommeStat(mods, id, borne = 'max') {
     });
   }
   return s;
+}
+
+const RAYONS_TEMPS = { fr: ['Petit', 'Moyen', 'Grand', 'Très grand'], en: ['Small', 'Medium', 'Large', 'Very Large'] };
+/** « Rayon : Petit » et « Maximum de : 1 » d'un joyau. */
+function proprietesJoyau(o, base, u, mods, lang) {
+  const T = txt(o, lang);
+  const l = lang === 'en' ? 'en' : 'fr';
+  const rayon = base.implicites?.includes('JewelRadiusImplicit') ? RAYONS_TEMPS[l][Math.min(3, sommeStat(mods, 'local_jewel_display_radius_change'))] : pick(u?.rayon, lang);
+  const out = [];
+  if (u?.limite) out.push([T.limite, /historic/i.test(u.limite) ? T.limiteHistorique : String(u.limite)]);
+  if (rayon) out.push([T.rayon, rayon]);
+  return out.map(([libelle, valeur]) => ({ libelle, valeur, texte: `${libelle}: ${valeur}` }));
 }
 
 const ELEMENTS = [['feu', 'fire'], ['froid', 'cold'], ['foudre', 'lightning'], ['chaos', 'chaos']];
@@ -654,10 +674,12 @@ export function trouverBase(o, ref) {
   return o.bases.get(ref) || o.basesParNom.get(norm(ref)) || null;
 }
 
-/** Unique par identifiant ou nom (FR / EN). */
-export function trouverUnique(o, ref) {
+/** Unique par identifiant ou nom (FR / EN) ; `base` départage les uniques de même nom (les trois Nuance du Spectre). */
+export function trouverUnique(o, ref, base = null) {
   if (!ref) return null;
-  return o.uniques.get(ref) || o.uniquesParNom.get(norm(ref)) || null;
+  const u = o.uniques.get(ref) || o.uniquesParNom.get(norm(ref)) || null;
+  const b = u && !o.uniques.has(ref) && trouverBase(o, base);
+  return (b && b.id !== u.base && o.uniquesListe.find((x) => x.base === b.id && x.nom.en === u.nom.en)) || u;
 }
 
 /** Somme d'une stat sur les implicites et les affixes d'un objet (valeurs choisies, sinon le haut de la plage). */
@@ -669,10 +691,12 @@ function statObjet(o, item, id) {
 /**
  * Nombre maximal de préfixes et de suffixes : celui de la rareté, changé par certaines bases (« +1 Modificateur préfixe
  * autorisé » de la Bague du crépuscule…). Bornes de Path of Building (Item:NormaliseAffixes) : 2 par genre sur un objet
- * magique, 6 sur un rare.
+ * magique, 6 sur un rare (4 sur un joyau rare).
  */
 export function limitesAffixes(o, item) {
-  const lim = o.raretes[RARETE_DONNEES[item.rarity]] || { prefixes: 0, suffixes: 0 };
+  let lim = o.raretes[RARETE_DONNEES[item.rarity]] || { prefixes: 0, suffixes: 0 };
+  // un joyau rare a quatre affixes au plus : 2 préfixes et 2 suffixes
+  if (item.rarity === 'RARE' && o.bases.get(item.baseId)?.classe === 'Jewel') lim = { prefixes: 2, suffixes: 2 };
   const plafond = lim.prefixes + lim.suffixes;
   const borner = (n, id) => (n ? Math.min(plafond, Math.max(0, n + statObjet(o, item, id))) : 0);
   return { prefixes: borner(lim.prefixes, 'local_maximum_prefixes_allowed_+'), suffixes: borner(lim.suffixes, 'local_maximum_suffixes_allowed_+') };

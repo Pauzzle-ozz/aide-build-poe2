@@ -3,7 +3,7 @@
 // structure (1.0), ce sont les stats du jeu qui le disent (identifiants « local_… ») ; pour un ancien objet en lignes de
 // texte, on suit la règle de Path of Building (Classes/Item.lua : effet sans condition, du type que porte l'objet).
 import { decrireStatsObjet, statsDuMod } from '../items-logic.mjs';
-import { ligneVisible, modsAjoutes, reglesChasses, statsRunes, valeursMax, variantesDe } from '../items-model.mjs';
+import { ligneRayon, ligneVisible, modsAjoutes, reglesChasses, statsRunes, valeursMax, variantesDe } from '../items-model.mjs';
 import { norm } from '../text.mjs';
 import { KeywordFlag, ModFlag } from './drapeaux.mjs';
 import { arrondir, creerMod, mettreAEchelle } from './mods.mjs';
@@ -31,7 +31,13 @@ const PLAGE = /\((-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)\)/g;
 /** Ligne écrite avec des plages : le haut de chaque plage (comme les valeurs par défaut de l'éditeur). */
 const auMaximum = (l) => l.replace(PLAGE, '$2').replace(/\+-/g, '-');
 
-/** Lignes anglaises d'un objet : [{ lignes: [texte…], locales: [bool…], origine }] par effet. */
+/** Stats d'un joyau qui règlent le joyau lui-même ou l'arbre : lues à part (joyaux.mjs), elles ne donnent rien au personnage. */
+const STATS_JOYAU = /^(local_jewel_(effect_base_radius|display_radius_change|small_passive_in_radius|notable_passive_in_radius|can_allocate_passives_from)|local_unique_jewel_passive_jewel_socket_|unique_jewel_grants_x_voices_)/;
+
+/**
+ * Lignes anglaises d'un objet : [{ lignes: [texte…], locales: [bool…], origine, passifs? }] par effet.
+ * passifs ('mineurs' ou 'eminents') : effet qu'un joyau « perdu dans le temps » donne aux passifs de son rayon.
+ */
 export function lignesObjet(o, item) {
   if (item.v !== 2) {
     const groupe = (l, origine) => (l?.length ? [{ lignes: l.map(auMaximum), locales: null, origine }] : []);
@@ -46,10 +52,10 @@ export function lignesObjet(o, item) {
       return;
     }
     const vals = valeurs || valeursMax(mod);
-    const l = decrire(statsDuMod(mod, vals));
+    const l = decrire(statsDuMod(mod, vals)).filter((x) => !x.stats.every((s) => STATS_JOYAU.test(s)));
     // ligne à valeurs fixes : le texte des données remplace certains nombres par un nom (passif, aptitude…)
-    const fixe = !valeurs && mod.stats.every(([, min, max]) => min === max) && texte?.length === l.length;
-    if (l.length) out.push({ lignes: l.map((x, i) => (fixe ? texte[i] : x.texte)), locales: l.map((x) => x.stats.every((s) => s.startsWith('local_'))), origine });
+    const fixe = !valeurs && !mod.passifs && mod.stats.every(([, min, max]) => min === max) && texte?.length === l.length;
+    if (l.length) out.push({ lignes: l.map((x, i) => (fixe ? texte[i] : x.texte)), locales: l.map((x) => x.stats.every((s) => s.startsWith('local_'))), origine, ...(mod.passifs ? { passifs: mod.passifs } : {}) });
   };
   const u = item.uniqueId ? o.uniques.get(item.uniqueId) : null;
   if (u) {
@@ -115,7 +121,8 @@ const DEFENSES = [
 /**
  * Lit un objet équipé.
  * @returns { type, classe, base, rarete, corrompu, qualite, lignes, mods (pour le personnage), defenses, blocage, esprit,
- *   arme, inconnues: [lignes que le moteur ne compte pas] }
+ *   arme, rayon: { mineurs, eminents } (joyau « perdu dans le temps » : modificateurs donnés aux passifs de son rayon),
+ *   inconnues: [lignes que le moteur ne compte pas] }
  */
 export function lireObjetCalcul(data, table, item, slot, niveau) {
   const o = data.objets;
@@ -128,7 +135,15 @@ export function lireObjetCalcul(data, table, item, slot, niveau) {
   const groupes = lignesObjet(o, item).map((g) => ({ ...g, ...traduireLignes(table, g.lignes, source, g.locales) }));
   // « x % d'Augmentation de l'effet des Runes enchâssées » : déjà dans les stats des runes d'un objet 1.0
   const effetRunes = item.v === 2 ? 0 : groupes.flatMap((g) => g.mods).reduce((s, m) => s + (m.n === 'SocketedRuneEffect' && m.t === 'INC' ? m.v : 0), 0);
+  const rayon = {};
   for (const r of groupes) {
+    if (r.passifs) {
+      const habiller = (l) => ligneRayon(o, r.passifs, l, 'en');
+      toutes.push(...r.lignes.map(habiller));
+      inconnues.push(...r.inconnues.map(habiller));
+      (rayon[r.passifs] ||= []).push(...r.mods.map(({ local, ...m }) => m));
+      continue;
+    }
     toutes.push(...r.lignes);
     mods.push(...(effetRunes && r.origine === 'rune' ? r.mods.map((m) => mettreAEchelle(m, 1 + effetRunes / 100)) : r.mods));
     inconnues.push(...r.inconnues);
@@ -148,6 +163,7 @@ export function lireObjetCalcul(data, table, item, slot, niveau) {
   const lu = {
     slot, type: typeObjet(base?.classe || item.itemClass), classe: base?.classe || null, base, nom: item.name || base?.nom.fr || slot, rarete: item.rarity,
     corrompu: !!(item.corrompu || item.corrupted), qualite, lignes: toutes, inconnues, mods, etiquettes: etiquettesObjet(o, item),
+    ...(Object.keys(rayon).length ? { rayon } : {}),
   };
   if (qualite) mods.push(creerMod(`Multiplier:QualityOn${emplacement}`, 'BASE', qualite, 'Quality'));
   if (!base) return lu;

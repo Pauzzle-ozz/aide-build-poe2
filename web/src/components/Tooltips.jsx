@@ -1,12 +1,13 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { RARITY_FR } from '@core/build-model.mjs';
 import { decrireObjet } from '@core/items-model.mjs';
+import { genreChasse, genrePassif, lignesRenfort } from '@core/joyaux.mjs';
 import { useTerms, Lk } from './Terms.jsx';
 import { useLang, englishItem } from '../lang.jsx';
 import { CardChrome, cardRootProps } from './HoverCard.jsx';
 import { CardTerms } from './CardDefs.jsx';
 import { NonOfficiel } from './NonOfficiel.jsx';
-import { WEAPON_SET_COLOR, weaponSetLabel, jewelRadiiShown } from '../tree-style.js';
+import { COULEUR_RAYON, WEAPON_SET_COLOR, weaponSetLabel, jewelRadiiShown } from '../tree-style.js';
 
 const U = (f) => `url(/assets/ui/${f})`;
 
@@ -98,9 +99,49 @@ export function HtmlTerms({ html, className }) {
   return <div className={className}>{[...root.childNodes].map((c) => conv(c, false))}</div>;
 }
 
+/** Joyau enchâssé dans une Châsse de l'arbre : son nom, ce qu'il dit, son rayon et les passifs qu'il touche. */
+function JoyauEnchasse({ chasse, rayon, objets, graph, build, lang }) {
+  const { item, raison } = chasse;
+  const d = decrireObjet(objets, item, lang);
+  const compte = (genre) => {
+    const l = [...rayon.passifs].map((id) => graph.node(id)).filter((n) => genrePassif(n) === genre);
+    return [l.filter((n) => build.tree.nodes.includes(n.id)).length, l.length];
+  };
+  return (
+    <div className="tt-joyau">
+      <div><b className={`rarete-${RARITY_CLASS[item.rarity]}`}>{d?.nom || item.name}</b>{d && d.nom !== d.base && <span className="muted">, {d.base}</span>}</div>
+      {raison ? <div className="perte">{raison}</div> : [...(d?.implicites || []), ...(d?.affixes || [])].flatMap((x) => x.lignes).map((l, i) => <div key={i} className="line"><Lk>{l}</Lk></div>)}
+      {rayon && (
+        <div className="tt-joyau-rayon">
+          <i style={{ background: COULEUR_RAYON[rayon.rayon.id] }} aria-hidden="true" />
+          {[['mineurs', 'Talents mineurs'], ['eminents', 'Talents éminents']].map(([g, nom]) => { const [a, n] = compte(g); return `${a} ${nom} attribués sur ${n}`; }).join(', ')} dans son rayon
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Ce que les joyaux à rayon du build ajoutent à ce passif. */
+function RenfortsJoyaux({ node, rayons, objets, lang }) {
+  const genre = genrePassif(node);
+  const touches = genre ? (rayons || []).filter((r) => r.passifs.has(node.id)) : [];
+  return touches.map((r) => {
+    const { lignes, effet } = lignesRenfort(objets, r.item, lang)[genre];
+    if (!lignes.length && !effet) return null;
+    return (
+      <div key={r.slot} className="tt-joyau">
+        <div><span className="muted">Dans le rayon du joyau</span> <b className={`rarete-${RARITY_CLASS[r.item.rarity]}`}>{decrireObjet(objets, r.item, lang)?.nom || r.item.name}</b></div>
+        {lignes.map((l, i) => <div key={i} className="line"><Lk>{l}</Lk></div>)}
+        {effet !== 0 && <div className="line">{Math.abs(effet)} % {effet > 0 ? "d'Augmentation" : 'de Réduction'} d'Effet de ce passif</div>}
+      </div>
+    );
+  });
+}
+
 const PASSIVE_HEADER = { normal: 'normal', notable: 'notable', keystone: 'keystone', jewel: 'jewel' };
 
-export function PassiveTooltip({ node, graph, build, mode = 0, x, y, allocated, pathLen, floating = true, card, effet }) {
+/** chasse : Châsse de Joyau ouverte (chassesJoyaux), si ce passif en est une ; rayons : joyaux à rayon du build (moteur). */
+export function PassiveTooltip({ node, graph, build, mode = 0, x, y, allocated, pathLen, floating = true, card, effet, chasse, rayons, objets }) {
   const [ref, pos] = useFloating(x, y, card);
   const { L, lang } = useLang();
   const ascId = graph.ascendancyOf(node, build);
@@ -111,12 +152,12 @@ export function PassiveTooltip({ node, graph, build, mode = 0, x, y, allocated, 
   const labelOther = graph.nodeLabel(node, build, 'en');
   const typeFr = node.isQuestReward
     ? 'Récompense de quête'
-    : { normal: 'Passif', notable: 'Passif notable', keystone: 'Clé de voûte', jewel: 'Châsse de joyau', ascendancyStart: "Départ d'ascendance" }[node.type];
+    : { normal: 'Passif', notable: 'Passif notable', keystone: 'Clé de voûte', jewel: 'Châsse de Joyau', ascendancyStart: "Départ d'ascendance" }[node.type];
   const variants = node.isMultipleChoiceVariant && node.variants?.length > 1 ? node.variants : null;
   const chosen = graph.variantOf(node, build);
   const set = allocated ? graph.modeOf(build, node.id) : 0;
   const m = graph.modeFor(node, build, mode);
-  const radii = node.type === 'jewel' ? jewelRadiiShown(graph.tree) : null;
+  const radii = genreChasse(node) === 'arbre' && !chasse?.item ? jewelRadiiShown(graph.tree) : null;
   let reveal = null;
   if (node.variantRequirement) {
     const parent = graph.node(node.variantRequirement.nodeId);
@@ -125,7 +166,9 @@ export function PassiveTooltip({ node, graph, build, mode = 0, x, y, allocated, 
   }
   let hint = null;
   if (floating) {
-    if (allocated) {
+    // les Châsses Sénestres viennent des Voix : on ne les retire pas une par une
+    if (chasse) hint = (chasse.item ? 'Clic : voir ce joyau' : 'Clic : choisir un joyau') + (allocated ? ' ou retirer la Châsse' : '');
+    else if (allocated) {
       hint = node.isAttribute ? "Clic : retirer · Clic droit : changer d'attribut" : variants ? 'Clic : retirer · Clic droit : changer de variante' : 'Clic : retirer ce passif (et ceux qui en dépendent)';
     } else if (pathLen != null) {
       const cost = pathLen ? `${pathLen} point${pathLen > 1 ? 's' : ''}` : 'gratuit';
@@ -138,7 +181,7 @@ export function PassiveTooltip({ node, graph, build, mode = 0, x, y, allocated, 
         <span>{label}</span>
       </Header>
       <div className="tt-body">
-        <div className="prop">{asc ? `${typeFr} — ${asc.name}` : typeFr}</div>
+        {typeFr !== label && <div className="prop">{asc ? `${typeFr} — ${asc.name}` : typeFr}</div>}
         {set > 0 && (
           <div className="prop tt-set" style={{ '--set': WEAPON_SET_COLOR[set] }}>
             <i className="set-dot" aria-hidden="true" /> Attribué à l'{weaponSetLabel(set)} : n'agit que quand cet ensemble est équipé
@@ -167,9 +210,11 @@ export function PassiveTooltip({ node, graph, build, mode = 0, x, y, allocated, 
               ))}
           </div>
         )}
+        {chasse?.item && <JoyauEnchasse chasse={chasse} rayon={rayons?.find((r) => r.slot === chasse.slot)} objets={objets} graph={graph} build={build} lang={lang} />}
+        {objets && <RenfortsJoyaux node={node} rayons={allocated ? rayons : null} objets={objets} lang={lang} />}
         {radii && (
           <div className="tt-radii">
-            <span className="prop">Rayons :</span>
+            <span className="prop">Rayons possibles :</span>
             {radii.map((r) => (
               <span key={r.id} style={{ color: r.color }}>● {r.name}</span>
             ))}

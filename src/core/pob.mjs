@@ -6,14 +6,15 @@
 // - <Spec> : classInternalId / ascendancyInternalId (classId = integerId de la classe, ascendClassId = rang de
 //   l'ascendance dans PoB), nodes = tous les nœuds alloués (départs compris), <WeaponSet1..3 nodes>,
 //   <Overrides><VariantOverride nodeId effectId/><AttributeOverride strNodes dexNodes intNodes/></Overrides>,
-//   <Sockets><Socket nodeId itemId/></Sockets> (joyaux, pas encore gérés par l'outil) ;
+//   <Sockets><Socket nodeId itemId/></Sockets> (joyaux de l'arbre : emplacement « Jewel <nodeId> » de l'outil) ;
 // - <Gem> : gemId = identifiant de l'objet du jeu (BaseItemTypes), variantId = GemEffects.Id, skillId ; PoB cherche
 //   d'abord gemId (et ne regarde skillId que sans gemId) ;
-// - <ItemSet weaponSet> et <Slot name itemId> (« Weapon 1 Swap », « Weapon 1 Set 3 », « Charm 4 »…), plus des
-//   emplacements que l'outil n'a pas encore : châsses de joyaux des équipements (« Helmet Jewel Socket 1 ») et runes
-//   de l'Artiste martial (<RuneSlot slotName runeName>).
+// - <ItemSet weaponSet> et <Slot name itemId> (« Weapon 1 Swap », « Weapon 1 Set 3 », « Charm 4 »…), Châsses de Joyau
+//   des équipements comprises (« Ring 1 Jewel Socket 1 », même nom dans l'outil), plus des emplacements que l'outil n'a
+//   pas encore : runes de l'Artiste martial (<RuneSlot slotName runeName>).
 import { XMLParser } from 'fast-xml-parser';
-import { createBuild, normalizeBuild, SLOT_IDS, SLOT_LABEL, newId } from './build-model.mjs';
+import { createBuild, normalizeBuild, nomEmplacement, SLOT_IDS, newId } from './build-model.mjs';
+import { chassesJoyaux, estSlotJoyau, genreChasse, noeudDuSlot, slotJoyau } from './joyaux.mjs';
 import { parseItemText, itemToPobText, translateLines } from './items-text.mjs';
 import { lireTexteObjet } from './items-copie.mjs';
 import { norm } from './text.mjs';
@@ -107,11 +108,6 @@ export function pobXmlToBuild(xml, data, { name } = {}) {
     const id = Number(v.nodeId);
     if (id && v.effectId != null && v.effectId !== '') b.tree.variants[id] = Number(v.effectId);
   }
-  const { dropped } = graph.sanitize(b);
-  const perdus = new Set([...inconnus, ...dropped]);
-  if (perdus.size) warnings.push(`${perdus.size} nœud(s) de l'arbre non reconnus ou déconnectés ont été ignorés (version d'arbre différente ?).`);
-  const joyauxArbre = (spec.Sockets?.Socket || []).filter((x) => Number(x.itemId) > 0);
-  if (joyauxArbre.length) warnings.push(`${joyauxArbre.length} joyau(x) enchâssé(s) dans l'arbre ignoré(s) : l'outil ne gère pas encore les joyaux de l'arbre.`);
   if (spec.treeVersion && spec.treeVersion !== graph.tree.version) warnings.push(`Arbre exporté en version ${spec.treeVersion}, outil en version ${graph.tree.version}.`);
 
   // --- Gemmes
@@ -140,19 +136,26 @@ export function pobXmlToBuild(xml, data, { name } = {}) {
   const itemSets = itemsEl.ItemSet || [];
   const iset = itemSets.find((s) => String(s.id) === String(itemsEl.activeItemSet)) || itemSets[0];
   const horsOutil = [];
-  for (const slot of iset?.Slot || []) {
+  // joyaux de l'arbre, puis équipement
+  const joyaux = (spec.Sockets?.Socket || []).map((x) => ({ name: slotJoyau(x.nodeId), itemId: x.itemId }));
+  for (const slot of [...joyaux, ...(iset?.Slot || [])]) {
     if (!Number(slot.itemId)) continue;
     const raw = itemById[slot.itemId];
     if (!raw) continue;
-    if (!SLOT_IDS.includes(slot.name)) {
+    if (!SLOT_IDS.includes(slot.name) && !(noeudDuSlot(slot.name) ? genreChasse(graph.node(noeudDuSlot(slot.name))) : estSlotJoyau(slot.name))) {
       horsOutil.push(slot.name);
       continue;
     }
     const lu = lireObjet(asText(raw), data, { variant: raw.variant, variantAlt: raw.variantAlt, variantAlt2: raw.variantAlt2, variantAlt3: raw.variantAlt3 });
     b.items[slot.name] = lu.objet;
-    if (lu.inconnues?.length) warnings.push(`${SLOT_LABEL[slot.name]} : ${lu.inconnues.length} ligne(s) non reconnue(s), gardée(s) telle(s) quelle(s) (${lu.inconnues.slice(0, 2).join(' ; ')}${lu.inconnues.length > 2 ? '…' : ''}).`);
+    if (lu.inconnues?.length) warnings.push(`${nomEmplacement(slot.name, { graph, build: b })} : ${lu.inconnues.length} ligne(s) non reconnue(s), gardée(s) telle(s) quelle(s) (${lu.inconnues.slice(0, 2).join(' ; ')}${lu.inconnues.length > 2 ? '…' : ''}).`);
   }
   if (horsOutil.length) warnings.push(`${horsOutil.length} objet(s) ignoré(s), emplacement pas encore géré par l'outil : ${horsOutil.join(', ')}.`);
+  // l'arbre se vérifie une fois les joyaux connus : certains uniques attribuent des passifs sans lien, ou depuis un autre départ
+  const { dropped } = graph.sanitize(b);
+  const perdus = new Set([...inconnus, ...dropped]);
+  if (perdus.size) warnings.push(`${perdus.size} nœud(s) de l'arbre non reconnus ou déconnectés ont été ignorés (version d'arbre différente ?).`);
+  if (data.objets) for (const c of chassesJoyaux(b, data)) if (c.item && !c.actif) warnings.push(`${nomEmplacement(c.slot, { graph, build: b })} : « ${c.item.name} » ne compte pas. ${c.raison}`);
   const runes = (iset?.RuneSlot || []).filter((r) => r.runeName && r.runeName !== 'None');
   if (runes.length) warnings.push(`Runes de l'Artiste martial ignorées (pas encore gérées) : ${runes.map((r) => `${r.slotName} : ${r.runeName}`).join(', ')}.`);
   // codes de couleur de PoB (^7, ^xRRGGBB) retirés des notes
@@ -223,7 +226,12 @@ export function buildToPobXml(build, data) {
   if (build.tree.weaponSet1?.length) out.push(`      <WeaponSet1 nodes="${build.tree.weaponSet1.join(',')}"/>`);
   if (build.tree.weaponSet2?.length) out.push(`      <WeaponSet2 nodes="${build.tree.weaponSet2.join(',')}"/>`);
   if (build.tree.weaponSet3?.length) out.push(`      <WeaponSet3 nodes="${build.tree.weaponSet3.join(',')}"/>`);
-  out.push('      <Sockets/>');
+  // les objets sont numérotés ici, dans l'ordre où ils sont écrits plus bas
+  const numeros = new Map([...SLOT_IDS, ...Object.keys(build.items).filter(estSlotJoyau)].filter((s) => build.items[s]).map((s, i) => [s, i + 1]));
+  const joyaux = [...numeros].filter(([s]) => noeudDuSlot(s));
+  out.push(joyaux.length ? '      <Sockets>' : '      <Sockets/>');
+  for (const [s, n] of joyaux) out.push(`        <Socket nodeId="${noeudDuSlot(s)}" itemId="${n}"/>`);
+  if (joyaux.length) out.push('      </Sockets>');
   out.push('      <Overrides>');
   for (const [id, effectId] of Object.entries(build.tree.variants || {})) {
     if (build.tree.nodes.includes(Number(id)) && effectId != null) out.push(`        <VariantOverride nodeId="${id}" effectId="${effectId}"/>`);
@@ -247,13 +255,10 @@ export function buildToPobXml(build, data) {
   out.push('  </Skills>');
   out.push('  <Items activeItemSet="1" weaponSet="1">');
   const slots = [];
-  let n = 1;
-  for (const slot of SLOT_IDS) {
-    const it = build.items[slot];
-    if (!it) continue;
-    out.push(`    <Item id="${n}">${esc(itemToPobText(it))}</Item>`);
-    slots.push(`      <Slot name="${esc(slot)}" itemId="${n}"/>`);
-    n++;
+  for (const [slot, n] of numeros) {
+    out.push(`    <Item id="${n}">${esc(itemToPobText(build.items[slot]))}</Item>`);
+    // les joyaux de l'arbre sont dans <Sockets>
+    if (!noeudDuSlot(slot)) slots.push(`      <Slot name="${esc(slot)}" itemId="${n}"/>`);
   }
   out.push('    <ItemSet id="1" title="Default" weaponSet="1">');
   out.push(...slots);

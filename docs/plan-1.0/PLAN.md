@@ -1,6 +1,6 @@
 # Plan « Aide Build PoE2 » — passage à la 1.0
 
-> **Prochaine étape : S16 (suite)** (joyaux)
+> **Prochaine étape : S17** (Ensembles d'armes)
 > **[plan de sessions](SESSIONS.md)**, qui dit quoi faire à chaque session. Acte 1 terminé le 21/12/2026
 > ([synthèse](recherche/09-synthese.md)) ; décisions D1, D2, D3 prises ; S1 à S7 (pipeline du jeu, arbre, gemmes,
 > objets, glossaire, outils MCP, Path of Building) faites le 21/12, S8 (skill expert en 1.0), S9 (migration des
@@ -140,7 +140,7 @@ Moteur et interface avancent ensemble. Choix d'interface : [refonte-interface.md
       classe et du niveau, arbre, objets, gemmes, configuration ; formules de 1.6 ; comparaison avec PoB pour valider.
 - [ ] **A2 Feuille de personnage en temps réel**, comme l'écran Personnage du jeu, et **écarts en direct** : survoler
       un passif ou un objet affiche ce qu'il change (« +12 Vie, −3 % de Résistance au Feu »).
-- [ ] **A3 Éditeur d'objets** : base, niveau d'objet, rareté, puis ajout d'affixes **uniquement parmi ceux possibles**
+- [x] **A3 Éditeur d'objets** : base, niveau d'objet, rareté, puis ajout d'affixes **uniquement parmi ceux possibles**
       sur cette base (préfixes/suffixes max, paliers selon le niveau d'objet), qualité, runes, corruption ; l'import
       d'un objet copié en jeu est conservé.
 - [ ] **A4 Ensembles d'armes** I / II (et **III** pour le Maître d'armes) et leurs points de passif.
@@ -205,3 +205,4 @@ Moteur et interface avancent ensemble. Choix d'interface : [refonte-interface.md
 | 22/12/2026 | S. S14 | **Page Personnage en temps réel** : vraies valeurs dans le bandeau, écart quand on pointe ou change un passif ou un objet, « D'où ça vient » sur chaque valeur, zone choisie pour les Résistances, effets non comptés nommés. 272 tests |
 | 22/12/2026 | S. S15 | **Page Équipement et éditeur d'objets** : une case vide propose des bases adaptées au personnage ; rareté, niveau d'objet, qualité, affixes possibles seulement, échelle des Paliers, valeurs ; ce que chaque affixe rapporterait ; objet collé par Ctrl+V. 289 tests |
 | 22/12/2026 | S. S16 | **Éditeur d'objets, partie 2** : runes et autres objets à enchâsser avec leur gain, effet de corruption, valeurs et variantes des uniques, runes et versions retrouvées dans un objet copié, « Depuis l'objet de départ ». Règles de Châsses propres à un objet suivies partout (carte, calcul, liste). 298 tests. Joyaux : session à part |
+| 22/12/2026 | S. S16 (suite) | **Joyaux** : Châsses de l'arbre, des Voix, du Phylactère cristallin et des objets (Tabula Rasa…), même éditeur que les objets, rayon et effet sur les passifs, joyaux dessinés dans l'arbre, import et export Path of Building, joyau copié en jeu. Banc de référence porté à 35 builds, aucun écart. 331 tests. A3 terminé ; Joyaux intemporels non calculés |

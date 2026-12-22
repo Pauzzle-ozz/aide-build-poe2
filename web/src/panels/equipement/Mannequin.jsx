@@ -10,6 +10,8 @@ import { SLOT_LABEL } from '@core/build-model.mjs';
 import { deuxMains } from '@core/items-editeur.mjs';
 import { CLASS_WEAPONS } from '../../library-sections.js';
 import { bord } from './commun.js';
+import Joyaux from './Joyaux.jsx';
+import { nomObjet, useLang } from '../../lang.jsx';
 
 // Colonne, ligne, largeur, hauteur. Les armes suivent l'Ensemble d'armes choisi.
 const CASES = {
@@ -64,11 +66,12 @@ function useOmbres(data, build) {
 
 function Case({ id, place: [c, r, w, h], item, ombre, choisie, alerte, onClick, hc }) {
   const [sansOmbre, setSansOmbre] = useState(false);
+  const { lang } = useLang();
   const nom = SLOT_LABEL[id].replace(/ \(Ensemble d'armes I+\)$/, '');
   const petite = w === 1;
   return (
     <div
-      {...pressable(onClick, { 'aria-label': `${SLOT_LABEL[id]}${item ? ` : ${item.name}` : ' (vide)'}${alerte ? ', prérequis manquants' : ''}`, 'aria-pressed': choisie })}
+      {...pressable(onClick, { 'aria-label': `${SLOT_LABEL[id]}${item ? ` : ${nomObjet(item, lang)}` : ' (vide)'}${alerte ? ', prérequis manquants' : ''}`, 'aria-pressed': choisie })}
       className={`slot ${item ? RARETE[item.rarity] || '' : 'vide-slot'} ${choisie ? 'selected' : ''}`}
       style={{ gridColumn: `${c} / span ${w}`, gridRow: `${r} / span ${h}` }}
       title={item ? undefined : nom}
@@ -79,7 +82,7 @@ function Case({ id, place: [c, r, w, h], item, ombre, choisie, alerte, onClick, 
       {item?.iconUrl ? (
         <img src={img(item.iconUrl)} alt="" loading="lazy" />
       ) : item ? (
-        <span className="itemname">{item.name}</span>
+        <span className="itemname">{nomObjet(item, lang)}</span>
       ) : (
         <>
           {ombre && !sansOmbre && <img className="ombre" src={img(ombre)} alt="" loading="lazy" onError={() => setSansOmbre(true)} />}
@@ -95,7 +98,7 @@ function Case({ id, place: [c, r, w, h], item, ombre, choisie, alerte, onClick, 
  * @param alertes emplacements dont l'objet demande plus que le personnage n'a (Set)
  * @param visible (id) => l'emplacement existe pour ce personnage
  */
-export default function Mannequin({ data, build, slot, choisir, ensemble, setEnsemble, membres, setMembres, visible, alertes }) {
+export default function Mannequin({ data, build, slot, choisir, ensemble, setEnsemble, membres, setMembres, visible, alertes, chasses, montrer }) {
   const hc = useHoverCard();
   const ombres = useOmbres(data, build);
   const ensembles = ENSEMBLES.filter((s) => s.id < 2 || s.slots.some(visible));
@@ -123,6 +126,7 @@ export default function Mannequin({ data, build, slot, choisir, ensemble, setEns
         <p className="muted">D'autres cases apparaissent quand un passif ou un objet les débloque : Bague 3, Charmes 4 à 6…</p>
         <button className={`btn small ghost ${membres ? 'active' : ''}`} aria-pressed={membres} onClick={() => setMembres(!membres)}>Membres transcendants</button>
       </div>
+      <Joyaux data={data} build={build} chasses={chasses} slot={slot} choisir={choisir} hc={hc} montrer={montrer} />
       {hc.card && build.items[hc.card.key] && (
         <ItemTooltip key={hc.card.key} item={build.items[hc.card.key]} x={hc.card.x} y={hc.card.y} card={hc.cardProps} buildItem effet={<EffetObjet build={build} slot={hc.card.key} />} />
       )}

@@ -25,6 +25,8 @@ export function collecterLignes({ tree, mods, statTexts, uniques, socketables })
   const out = [];
   const decrire = (stats) => decrireStatsObjet(statTexts, stats, { langue: 'English' }).lignes.map((l) => l.texte);
   const effets = (mod) => {
+    // joyau « perdu dans le temps » : l'effet donné aux passifs, sans « Les Talents Mineurs dans le Rayon octroient également »
+    if (mod.passifs) mod = { ...mod, texte: { en: decrire(statsDuMod(mod, mod.stats.map(([, min]) => min))) } };
     // valeurs fixes : le texte des données (certains nombres y sont remplacés par un nom)
     if (!mod.stats?.length || mod.stats.every(([, min, max]) => min === max)) return texteSeul(mod.texte?.en);
     const bornes = [0, 1].map((k) => mod.stats.map(([, min, max]) => (k ? max : min)));

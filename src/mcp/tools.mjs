@@ -62,7 +62,8 @@ function formatSummary(s) {
   if (s.skillWarnings?.length) L.push(`⚠ Problèmes de gemmes :\n${s.skillWarnings.map((w) => `- ${w}`).join('\n')}`);
   L.push(`\n## Équipement`);
   if (!s.items.length) L.push('(rien d\'équipé)');
-  for (const it of s.items) L.push(`- ${it.slotLabel} : ${it.name}${it.base && it.base !== it.name ? ` (${it.base})` : ''} [${it.rarity}]${it.mods.length ? `\n    ${it.mods.join('\n    ')}` : ''}`);
+  for (const it of s.items) L.push(`- ${it.slotLabel} : ${it.name}${it.base && it.base !== it.name ? ` (${it.base})` : ''} [${it.rarity}]${it.inactif ? ` — NE COMPTE PAS : ${it.inactif}` : ''}${it.mods.length ? `\n    ${it.mods.join('\n    ')}` : ''}`);
+  if (s.chassesVides?.length) L.push(`Châsses de Joyau attribuées et vides (equiper_objet, emplacement = l'identifiant entre crochets) :\n${s.chassesVides.map((c) => `- [${c.slot}] ${c.label}`).join('\n')}`);
   L.push(`\n## Statistiques cumulées de l'arbre passif\n${s.passiveStats.join('\n') || '(aucune)'}`);
   if (s.itemStats.length) L.push(`\n## Statistiques cumulées de l'équipement\n${s.itemStats.join('\n')}`);
   if (s.notes) L.push(`\n## Notes\n${s.notes}`);
@@ -445,14 +446,14 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
   // ---------- Objets
   server.registerTool('rechercher_objets', {
     title: 'Rechercher des objets',
-    description: "Cherche dans les objets de la 1.0 (fichiers du jeu, noms FR officiels) : uniques, objets de base, affixes possibles sur une base (avec leur Palier : 1 = le meilleur, et leur niveau d'objet minimal) ou Augmentations (Runes, Noyaux d'âme, Idoles…) qu'on peut enchâsser dans une base. Filtrable par emplacement ou classe d'objet.",
+    description: "Cherche dans les objets de la 1.0 (fichiers du jeu, noms FR officiels) : uniques, objets de base, affixes possibles sur une base (avec leur Palier : 1 = le meilleur, et leur niveau d'objet minimal) ou Augmentations (Runes, Noyaux d'âme, Idoles…) qu'on peut enchâsser dans une base. Filtrable par emplacement ou classe d'objet. Les Joyaux en font partie : emplacement « joyau ».",
     inputSchema: {
       recherche: z.string().optional().describe('Nom ou effet (FR ou EN)'),
       type: z.enum(['unique', 'base', 'affixe', 'rune']).optional().describe('unique (défaut), base, affixe (demande « base ») ou rune (Augmentations, demande « base »)'),
       base: z.string().optional().describe("Pour type affixe / rune : nom FR ou EN de la base, ex « Tiare kamasienne »"),
       genre: z.enum(['prefixe', 'suffixe', 'corruption']).optional().describe('Pour type affixe : préfixes, suffixes ou implicites de corruption'),
       niveau_objet: z.number().int().min(1).max(100).optional().describe("Pour type affixe : niveau de l'objet (les affixes de niveau plus haut sont exclus)"),
-      emplacement: z.string().optional().describe('Helmet, Body Armour, Gloves, Boots, Amulet, Ring 1, Belt, Weapon 1, Weapon 2, Flask 1, Charm 1…'),
+      emplacement: z.string().optional().describe('Helmet, Body Armour, Gloves, Boots, Amulet, Ring 1, Belt, Weapon 1, Weapon 2, Flask 1, Charm 1… ou « joyau »'),
       classe: z.string().optional().describe("Classe d'objet, ex « Bow », « Arc », « Pavois », « Foci »"),
       limite: z.number().int().min(1).max(200).optional(),
     },
@@ -462,9 +463,9 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
 
   server.registerTool('equiper_objet', {
     title: 'Équiper un objet',
-    description: "Équipe un objet 1.0 dans un emplacement : un unique (par nom), un objet de base avec ses affixes (rare / magique : identifiants donnés par rechercher_objets type affixe, ou lignes de texte FR / EN avec leurs valeurs), ou le texte d'un objet copié en jeu (Ctrl+C, français ou anglais) ou de Path of Building. L'objet est enregistré en structure (base, affixes du jeu, valeurs, Palier). Refuse un objet qui ne va pas dans l'emplacement. Emplacements en plus selon le build : Bague 3, Charmes 4 à 6, Ensemble d'armes III, Pièces de Prospéro.",
+    description: "Équipe un objet 1.0 dans un emplacement : un unique (par nom), un objet de base avec ses affixes (rare / magique : identifiants donnés par rechercher_objets type affixe, ou lignes de texte FR / EN avec leurs valeurs), ou le texte d'un objet copié en jeu (Ctrl+C, français ou anglais) ou de Path of Building. L'objet est enregistré en structure (base, affixes du jeu, valeurs, Palier). Refuse un objet qui ne va pas dans l'emplacement. Emplacements en plus selon le build : Bague 3, Charmes 4 à 6, Ensemble d'armes III, Pièces de Prospéro. JOYAUX : une Châsse de Joyau attribuée dans l'arbre (« Jewel » suivi de l'id du nœud), une Châsse d'un objet équipé (« Ring 1 Jewel Socket 1 »), ou « joyau » : la première Châsse libre. Bases : Rubis (Force), Émeraude (Dextérité), Saphir (Intelligence), Diamant, et les mêmes « perdus dans le temps », qui renforcent les passifs attribués de leur rayon. 2 préfixes et 2 suffixes au plus.",
     inputSchema: {
-      emplacement: z.string().describe("Ex : « Casque », « Helmet », « Bague 2 », « Weapon 1 », « Arme principale (Ensemble d'armes II) »"),
+      emplacement: z.string().describe("Ex : « Casque », « Helmet », « Bague 2 », « Weapon 1 », « Arme principale (Ensemble d'armes II) », « joyau », « Jewel 11753 »"),
       unique: z.string().optional().describe("Nom d'un objet unique"),
       variante: z.union([z.number().int().min(1), z.array(z.number().int().min(1))]).optional().describe("Variante d'un unique qui en a plusieurs ; liste pour ceux qui en ont plusieurs à la fois (Morior Invictus : 3, Splendeur d'Atziri : 2, Sang de mage : 4)"),
       base: z.string().optional().describe("Nom de l'objet de base (pour un rare / magique / normal)"),
@@ -492,8 +493,8 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
 
   server.registerTool('retirer_objet', {
     title: 'Retirer un objet',
-    description: "Vide un emplacement d'équipement.",
-    inputSchema: { emplacement: z.string(), build: z.string().optional() },
+    description: "Vide un emplacement d'équipement ou une Châsse de Joyau.",
+    inputSchema: { emplacement: z.string().describe('Ex : « Casque », « Bague 2 », « Jewel 11753 »'), build: z.string().optional() },
   }, tool(async ({ emplacement, build }) => {
     await ops(build, [{ op: 'unequip', slot: emplacement }]);
     return 'Objet retiré.';

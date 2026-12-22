@@ -3,10 +3,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { creerObjet } from '@core/items-model.mjs';
 import { ecarts, ensembleDe } from '@core/calc/fiche.mjs';
 import { specDe } from '@core/items-editeur.mjs';
+import { nomEmplacement } from '@core/build-model.mjs';
 import { useCalcul } from '../../calcul.js';
 
 /** Bord de la colonne survolée : la carte d'un objet s'y colle (elle ne cache pas la liste) et suit la souris en hauteur. */
 export const bord = (e, cote = 'left') => e.currentTarget.closest('[data-bord]')?.getBoundingClientRect()[cote] ?? e.clientX;
+
+/** Nom d'une case, Châsses de Joyau comprises : « Casque », « Châsse de Joyau près de « … » ». */
+export const nomCase = (data, build, slot) => nomEmplacement(slot, { graph: data.graph, build });
 
 /** Texte dans la langue choisie. */
 export const dans = (v, lang) => (v ? (lang === 'en' ? v.en : v.fr ?? v.en) : '');

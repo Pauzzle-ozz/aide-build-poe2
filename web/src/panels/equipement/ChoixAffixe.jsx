@@ -10,6 +10,7 @@ import { pressable } from '../../a11y.js';
 import { norm } from '@core/text.mjs';
 import { ensembleDe } from '@core/calc/fiche.mjs';
 import { lignesMod } from '@core/items-model.mjs';
+import { CLASSE_JOYAU } from '@core/joyaux.mjs';
 import { aChercher, ajouterAffixe, choixAffixes, poserCorruption } from '@core/items-editeur.mjs';
 import { dans, useEssais } from './commun.js';
 
@@ -50,6 +51,7 @@ export default function ChoixAffixe({ data, build, slot, d, base, genre, setGenr
     .map((t) => ({ ...t, affixes: t.affixes.filter((a) => !n || norm(a.texte.join(' ')).includes(n) || (a.mod.etiquettes || []).some((e) => norm(dans(o.etiquettes[e], lang)).includes(n))) }))
     .filter((t) => t.affixes.length);
 
+  const unSeulPalier = themes.length > 0 && !themes.some((t) => t.affixes.some((a) => a.nombre > 1));
   return (
     <>
       {!corruption && <div className="segments" role="tablist" aria-label="Genre d'affixe">
@@ -61,7 +63,7 @@ export default function ChoixAffixe({ data, build, slot, d, base, genre, setGenr
       </div>}
       <input ref={champ} className="input affixe-recherche" type="search" aria-label="Rechercher un affixe" placeholder="Rechercher : vie, feu, vitesse…" value={q} onChange={(e) => setQ(e.target.value)} />
       <p className="muted affixe-note">
-        {corruption ? "Ce qu'un Orbe vaal peut ajouter à cet objet, une seule fois." : `Le meilleur Palier possible ${d.niveauObjet ? `sur un objet de niveau ${d.niveauObjet}` : 'de chaque affixe'}.`}
+        {corruption ? `Ce qu'un Orbe vaal peut ajouter à ${base.classe === CLASSE_JOYAU ? 'ce joyau' : 'cet objet'}, une seule fois.` : unSeulPalier ? 'Chacun de ces affixes n\'a qu\'un Palier.' : `Le meilleur Palier possible ${d.niveauObjet ? `sur un objet de niveau ${d.niveauObjet}` : 'de chaque affixe'}.`}
         {effets.size > 0 && ' À droite, ce que votre personnage y gagnerait au plus.'}
       </p>
       <div className="affixes-possibles" onMouseLeave={() => setPointe(null)}>
@@ -74,7 +76,7 @@ export default function ChoixAffixe({ data, build, slot, d, base, genre, setGenr
                 <div key={mod.id} className="result affixe-possible" {...pressable(() => ajouter(mod))} onMouseEnter={() => setPointe(mod.id)} onFocus={() => setPointe(mod.id)}>
                   <div className="grow">
                     <div className="affixe-texte">{texte.map((x, i) => <div key={i}>{x}</div>)}</div>
-                    <div className="sub">{palier && `Palier ${palier} sur ${nombre}`} <MarqueNonOfficiel si={mod.maison?.includes('effets')} /></div>
+                    <div className="sub">{palier && nombre > 1 && `Palier ${palier} sur ${nombre}`} <MarqueNonOfficiel si={mod.maison?.includes('effets')} /></div>
                   </div>
                   {effet.length > 0 && <div className="affixe-gain">{effet.slice(0, 2).map((e) => <div key={e.id}><Ecart e={e} /></div>)}</div>}
                 </div>

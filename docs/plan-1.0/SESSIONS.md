@@ -1,6 +1,6 @@
 # Sessions de travail — passage à la 1.0
 
-> ▶ **Prochaine session : S16 (suite) — Joyaux** (Acte 3, A3)
+> ▶ **Prochaine session : S17 — Ensembles d'armes** (Acte 3, A4)
 >
 > ⚠ Le travail continue sur la branche **`passage-1.0`**, et ce fichier n'est à jour que là : `main` (= le site en
 > ligne, en 1.0 depuis le 22/12/2026) n'avance qu'aux mises en ligne, avec l'accord de l'utilisateur. Toujours changer
@@ -731,11 +731,25 @@ vérifiée contre PoB sur des builds de référence.
   - « Depuis l'objet de départ » : ce que les réglages ont changé, et un bouton pour y revenir.
   - Limite : les bijoux à Châsse (Amulette coronale…) en ont une seule d'après le wiki ; les fichiers du jeu ne le disent pas.
 
-### S16 (suite) — Joyaux (A3)
+### S16 (suite) — ✅ Joyaux (A3)
 - **À faire** : joyaux des châsses de l'arbre (Rubis, Émeraude, Saphir, joyaux à rayon, uniques) avec le même éditeur ;
   leur place dans le build, leur effet dans le calcul (rayon compris), l'import et l'export Path of Building
   (`<Sockets>`, aujourd'hui signalé et ignoré). Puis les Châsses de joyau de certains uniques (« J » dans `chasses`).
 - **Ce que tu vérifies** : mettre un joyau dans l'arbre et voir la Vie ou les Résistances changer.
+- **Fait le 22/12/2026.** 17 tests ajoutés (331 en tout). Banc de référence : 35 builds, dont 8 de joyaux, 2 437
+  modificateurs et 2 554 stats identiques à Path of Building.
+  - **Rangement** : dans `build.items`, sous les noms de PoB : `Jewel <idNœud>` et `<emplacement> Jewel Socket <n>`. Un
+    joyau reste gardé, sans effet, si sa Châsse n'est plus attribuée (la raison est affichée).
+  - **Règles** : `src/core/joyaux.mjs` (Châsses de l'arbre, Sénestres des Voix, Phylactère cristallin, objets comme Tabula
+    Rasa ; joyaux acceptés, exemplaires permis, rayon et passifs touchés). `src/core/calc/joyaux.mjs` pour le calcul.
+    `brancherJoyaux` est à appeler sur **chaque** `TreeGraph` : le navigateur construit le sien (App.jsx, lang.jsx).
+  - **Interface** : liste « Joyaux » sous l'équipement, même éditeur que les objets ; dans l'arbre, le joyau et son rayon
+    sont dessinés, un clic sur la Châsse propose de choisir un joyau ou de la retirer.
+  - **Échanges** : import et export PoB dans les deux sens ; dans le fichier du Planificateur du jeu, le joyau est décrit sur
+    le passif de sa Châsse. Joyau copié en jeu reconnu (essayé avec les textes officiels, pas avec une vraie copie).
+  - **Limites** : les Joyaux intemporels (Tragédie héroïque, Haine éternelle) ne sont pas calculés, comme dans PoB, et c'est
+    signalé. Deux joyaux « perdus dans le temps » sur le même passif s'ajoutent ici ; PoB ne compte que le premier. **À
+    confirmer en jeu.**
 
 ### S17 — Ensembles d'armes (A4)
 - **À faire** : Ensembles d'armes I / II (et III pour le Maître d'armes), leurs points de passif, statistiques

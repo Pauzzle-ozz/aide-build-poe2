@@ -3,6 +3,7 @@
 import { TreeGraph } from './tree-logic.mjs';
 import { norm } from './text.mjs';
 import { indexerObjets10, vueObjets } from './items-model.mjs';
+import { brancherJoyaux } from './joyaux.mjs';
 
 /** Passifs qui ont un nom à eux (notables, clés de voûte, récompenses de quête), par nom FR et EN. */
 export function indexerPassifs(tree) {
@@ -28,7 +29,10 @@ export function indexerPassifs(tree) {
 export function indexData({ tree, gems = [], objets = null, items = { bases: [], uniques: [], classes: {} }, translations = {}, glossary = { entries: {}, forms: {} }, migration05 = null }) {
   const graph = new TreeGraph(tree);
   const objets10 = objets ? indexerObjets10(objets) : null;
-  if (objets10) items = vueObjets(objets10);
+  if (objets10) {
+    items = vueObjets(objets10);
+    brancherJoyaux(graph, objets10);
+  }
 
   const gemsById = new Map(gems.map((g) => [g.id, g]));
   // à nom égal (30 noms en 1.0 : Étincelle taillable et Étincelle conférée par un objet…), la gemme qu'on taille

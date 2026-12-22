@@ -320,7 +320,8 @@ function Detail({ tab, sel, data, build, cls, dist, doOps, openPanel, showInTree
       <ItemTooltip item={unique ? { ...it, rarity: 'UNIQUE', implicitsFr: it.implicits, explicitsFr: it.explicits } : { ...it, rarity: 'NORMAL' }} floating={false} showEn />
       {unique && (
         <div className="row wrap" style={{ marginTop: 8, justifyContent: 'center' }}>
-          {it.slots.filter((s) => s !== 'Jewel').map((slot) => (
+          {it.itemClass === 'Jewel' && <button className="btn small" onClick={async () => (await doOps({ op: 'equip', slot: 'joyau', unique: it.id })) && openPanel('items')}>Enchâsser dans une Châsse libre</button>}
+          {it.slots.map((slot) => (
             <button key={slot} className="btn small" onClick={() => { doOps({ op: 'equip', slot, unique: it.id }); openPanel('items'); }}>Équiper : {SLOT_LABEL[slot] || slot}</button>
           ))}
         </div>

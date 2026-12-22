@@ -380,7 +380,8 @@ function completerObjet(o, objet, implicites05, lang, versFr = new Map()) {
   const memes = (a, b) => norm(sansPlagesCopiees(a)) === norm(sansPlagesCopiees(b));
   let inconnues = [...(objet.inconnues || [])];
   // implicites de la base absents de la copie (texte 0.5 différent) : ceux de la 1.0
-  if (!objet.uniqueId && base?.implicites?.length && !objet.implicites.length) {
+  // (la lecture du texte remet déjà ceux qui ne s'écrivent pas, comme les Dégâts de Foudre de base d'une arme)
+  if (!objet.uniqueId && base?.implicites?.length && objet.implicites.every((x) => !o.mods.get(x.id)?.texte?.en?.length)) {
     objet.implicites = base.implicites.map((id) => ({ id }));
     const avant = inconnues.length;
     inconnues = inconnues.filter((l) => !implicites05.some((x) => memes(x, l)));

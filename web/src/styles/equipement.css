@@ -87,6 +87,17 @@
 .chasse img { width: 34px; height: 34px; object-fit: contain; flex: none; }
 .chasse.on, .soutien.libre.on { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
 .chasse-nom { color: var(--white); }
+/* joyaux : une ligne par Châsse, sous le mannequin et dans l'objet qui en a */
+.chasses-joyaux .soutien { width: 100%; border: 1px solid transparent; font: inherit; text-align: left; cursor: pointer; }
+.chasses-joyaux .soutien.libre { border: 1px dashed var(--line-2); }
+.chasses-joyaux .soutien:not(.libre):hover { background: var(--panel-2); }
+.chasses-joyaux .soutien > svg { flex: none; width: 34px; }
+.chasses-joyaux .soutien-texte > span { display: block; }
+.chasses-joyaux .soutien-texte > :last-child { font-size: 15px; }
+.chasses-joyaux .perte { color: var(--perte); }
+.joyaux { margin-top: 18px; }
+.joyaux > .btn { margin: 8px 0 0 -10px; }
+.objet-rayon { margin: 12px 0 0; }
 .chasse-vide { min-height: 44px; background: none; border: 1px dashed var(--line); }
 .chasses-total { margin-top: 8px; padding-right: 12px; }
 .chasses-total p { margin: 4px 0 8px; }

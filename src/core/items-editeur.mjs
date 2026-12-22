@@ -228,11 +228,13 @@ export function reglerLigne(spec, ligne, valeurs) {
 
 /** Nombre de Châsses qu'un objet peut avoir : celles de sa base, ou celles que l'unique apporte. */
 export function chassesMaxObjet(o, spec) {
-  const base = o.bases.get(spec.baseId);
+  const u = o.uniques.get(spec.uniqueId);
+  // Tabula Rasa et ses pareils : leurs Châsses reçoivent des joyaux, pas des Augmentations
+  const base = /J/.test(u?.chasses || '') && !chassesUnique(u) ? null : o.bases.get(spec.baseId);
   const regles = reglesChasses(o, spec);
   // un bijou qui reçoit des Augmentations « comme un casque » a une Châsse ; un objet copié garde toutes les siennes
   const bijou = regles.bijou && regles.classe !== base?.classe ? 1 : 0;
-  return Math.max(base?.chassesMax || 0, bijou, chassesUnique(o.uniques.get(spec.uniqueId)), spec.chasses || 0, spec.runes?.length || 0);
+  return Math.max(base?.chassesMax || 0, bijou, chassesUnique(u), spec.chasses || 0, spec.runes?.length || 0);
 }
 
 /** Nombre de Châsses de l'objet tel qu'il est réglé. */

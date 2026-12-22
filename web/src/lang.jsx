@@ -4,6 +4,7 @@
 // L'interface de l'outil (menus, boutons, aide) reste en français.
 import { createContext, useContext } from 'react';
 import { TreeGraph } from '@core/tree-logic.mjs';
+import { brancherJoyaux } from '@core/joyaux.mjs';
 
 const KEY = 'aide-poe2-langue';
 export const readLang = () => {
@@ -27,6 +28,8 @@ const LABELS = {
 
 export const LangCtx = createContext({ lang: 'fr', setLang: () => {}, view: null, L: LABELS.fr });
 export const useLang = () => useContext(LangCtx);
+/** Nom d'un objet du build dans la langue choisie (les objets du build gardent leurs deux noms). */
+export const nomObjet = (item, lang) => (lang === 'en' && item.nameEn) || item.name;
 export const labelsFor = (lang) => LABELS[lang] || LABELS.fr;
 
 /** Échange les champs FR / EN d'un objet (seulement quand la valeur anglaise existe) */
@@ -81,7 +84,7 @@ export function englishView(data) {
   return {
     ...data,
     tree,
-    graph: new TreeGraph(tree),
+    graph: brancherJoyaux(new TreeGraph(tree), data.objets),
     gems,
     gemsById: new Map(gems.map((x) => [x.id, x])),
     items: { ...data.items, bases, uniques },

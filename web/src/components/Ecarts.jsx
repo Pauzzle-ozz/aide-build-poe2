@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import { ecarts, ensembleDe, essaisPassif } from '@core/calc/fiche.mjs';
 import { creerObjet } from '@core/items-model.mjs';
+import { estSlotJoyau } from '@core/joyaux.mjs';
 import { useCalcul, useMontrerApercu } from '../calcul.js';
 import { weaponSetLabel } from '../tree-style.js';
 
@@ -84,7 +85,7 @@ export function EcartsDepuis({ build, slot, depart, children }) {
   const montres = vus.length ? vus : liste;
   return (
     <div className="objet-changement">
-      <span className="muted">Depuis l'objet de départ :</span>
+      <span className="muted">{estSlotJoyau(slot) ? 'Depuis le joyau de départ' : "Depuis l'objet de départ"} :</span>
       {montres.slice(0, 8).map((e) => <span key={e.id}><Ecart e={e} /></span>)}
       {!montres.length && <span className="muted">aucune valeur de la page Personnage ne change.</span>}
       {children}
@@ -120,7 +121,8 @@ export function EffetObjet({ build, slot, item, spec, note }) {
   useMontrerApercu(`objet:${slot}:${cleSpec || item?.name || ''}`, essai && effet?.ensemble === 1 ? effet.liste : null);
   if (!effet) return null;
   const actuel = build.items[slot];
-  const titre = !essai ? 'Ce que cet objet apporte' : actuel ? `À la place de ${actuel.name || "l'objet équipé"}` : "En l'équipant";
+  const joyau = estSlotJoyau(slot);
+  const titre = !essai ? `Ce que ${joyau ? 'ce joyau' : 'cet objet'} apporte` : actuel ? `À la place de ${actuel.name || "l'objet équipé"}` : joyau ? "En l'enchâssant" : "En l'équipant";
   const passager = /^(Flask|Charm)/.test(slot);
   return (
     <div className="tt-effet">

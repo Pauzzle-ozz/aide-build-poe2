@@ -6,6 +6,7 @@ import { resolveNode, resolveGem, resolveClass, resolveSlot } from './ops.mjs';
 import { canSupport } from './gems-logic.mjs';
 import { trouverBase, paliersBase, augmentationsPossibles, effetRune, emplacementDeBase, reglesChasses } from './items-model.mjs';
 import { affixesPossibles, nomAccorde, DOMAINES } from './items-logic.mjs';
+import { CLASSE_JOYAU, estSlotJoyau } from './joyaux.mjs';
 
 /**
  * Affixes possibles sur une base (avec Palier, nom accordé, niveau, étiquettes) ou Augmentations qu'on peut y
@@ -235,12 +236,15 @@ export function searchRoutes({ store, data, glossary }) {
       const q = String(qs.q || '');
       const kind = String(qs.kind || 'unique');
       // emplacement : identifiant (« Ring 3 ») ou nom français (« Bague 3 », « charme 5 »)
-      const slot = qs.slot ? emplacementDeBase(resolveSlot(String(qs.slot))) : null;
+      // « joyau » ou une Châsse (« Jewel 1234 ») : tous les joyaux
+      const joyau = qs.slot && (/^(joyaux?|jewels?|ch[aâ]sse.*)$/i.test(qs.slot) || estSlotJoyau(String(qs.slot)));
+      const slot = qs.slot && !joyau ? emplacementDeBase(resolveSlot(String(qs.slot))) : null;
       const cls = qs.class ? norm(qs.class) : null;
       const limit = Math.min(200, Number(qs.limit) || 25);
       if (kind === 'affixe' || kind === 'rune') return searchItemParts(data, { kind, q, base: qs.base, genre: qs.genre, niveau: Number(qs.level) || null, limit });
       const list = kind === 'base' ? data.items.bases : data.items.uniques;
       return list
+        .filter((it) => !joyau || it.itemClass === CLASSE_JOYAU)
         .filter((it) => !slot || it.slots.map(emplacementDeBase).includes(slot))
         .filter((it) => !cls || [it.itemClass, it.classFr, it.classEn, it.classPluralFr, it.classPluralEn].some((c) => c && norm(c) === cls))
         .map((it) => [q ? matchScore(q, it.name, it.nameEn, it.base || '', it.classFr, ...(it.explicits || []), ...(it.implicits || [])) : 1, it])

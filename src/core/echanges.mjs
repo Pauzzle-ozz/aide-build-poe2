@@ -10,6 +10,7 @@
 // identifiants du jeu : passifs = PassiveSkills.Id (stringId), gemmes = BaseItemTypes.Id (itemId), ascendance =
 // Ascendancy.Id (internalId), emplacements = Inventories.Id.
 import { itemLines } from './build-model.mjs';
+import { chassesJoyaux, estSlotJoyau, noeudDuSlot, slotJoyau } from './joyaux.mjs';
 
 /** Nom que PoB donne à un build qui n'en a pas (le second : PoB ouvert depuis le site par un lien « pob2: »). */
 const SANS_NOM = /^(unnamed build|imported build|download information not found)$/i;
@@ -130,6 +131,7 @@ export function planJeu(build, data) {
   const notes = [];
 
   const modes = graph.modes(build);
+  const joyaux = new Map(data.objets ? chassesJoyaux(build, data).filter((c) => c.actif).map((c) => [c.slot, c.item]) : []);
   let ensemble3 = 0;
   const passives = [];
   for (const id of build.tree.nodes) {
@@ -147,7 +149,9 @@ export function planJeu(build, data) {
     }
     const p = { id: n.stringId };
     if (mode === 1 || mode === 2) p.weapon_set = mode;
-    if (dire.length) p.additional_text = texte(dire.join('\n'));
+    // le Planificateur n'a pas d'emplacement pour les joyaux : on décrit celui d'une Châsse sur la Châsse
+    const joyau = joyaux.get(slotJoyau(id));
+    if (dire.length || joyau) p.additional_text = [...dire.map(texte), ...(joyau ? [texteObjet(joyau)] : [])].join('\n');
     passives.push(p);
   }
   if (ensemble3) avertissements.push(`Les ${ensemble3} passifs de l'Ensemble d'armes III sont marqués par une note : le Planificateur ne connaît que les Ensembles I et II.`);
@@ -183,6 +187,8 @@ export function planJeu(build, data) {
   const inventory_slots = [];
   const sansPlace = [];
   for (const [slot, it] of Object.entries(build.items || {})) {
+    // joyau de l'arbre : décrit sur sa Châsse ; s'il ne compte pas, on n'en parle pas
+    if (estSlotJoyau(slot) && (!joyaux.has(slot) || build.tree.nodes.includes(noeudDuSlot(slot)))) continue;
     const place = EMPLACEMENTS_JEU[slot];
     if (!place) sansPlace.push(it.name || slot);
     else inventory_slots.push({ inventory_id: place[0], slot_x: place[1], slot_y: 0, additional_text: texteObjet(it) });

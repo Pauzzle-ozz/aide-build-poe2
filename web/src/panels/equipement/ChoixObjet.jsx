@@ -10,11 +10,11 @@ import { pressable } from '../../a11y.js';
 import { useCalcul } from '../../calcul.js';
 import { img } from '../../api.js';
 import { norm } from '@core/text.mjs';
-import { SLOT_LABEL } from '@core/build-model.mjs';
 import { ensembleDe, RESISTANCES_FICHE } from '@core/calc/fiche.mjs';
 import { aChercher, armesDesAptitudes, basesConseillees, deuxMains, nouvelObjet } from '@core/items-editeur.mjs';
 import { CLASS_WEAPONS, classDefences } from '../../library-sections.js';
-import { bord } from './commun.js';
+import { chasseDuSlot, CLASSE_JOYAU, estSlotJoyau, refusJoyau } from '@core/joyaux.mjs';
+import { bord, nomCase } from './commun.js';
 
 const UNIQUES_VUS = 12;
 const LISTE_MAX = 120;
@@ -29,10 +29,22 @@ function classesVoulues(data, build, slot) {
   return liste?.length ? liste : null;
 }
 
+/** Ce qui va dans une case : (ligne de data.items) => vrai. Pour une Châsse de Joyau, selon ses règles. */
+function accepte(data, build, slot) {
+  if (!estSlotJoyau(slot)) return (it) => it.slots?.includes(slot);
+  const o = data.objets;
+  const chasse = chasseDuSlot(build, data, slot) || { genre: 'arbre' };
+  return (it) => it.itemClass === CLASSE_JOYAU && !refusJoyau(o, chasse, it.explicits ? { baseId: o.uniques.get(it.id).base, uniqueId: it.id, rarity: 'UNIQUE' } : { baseId: it.id, rarity: 'RARE' });
+}
+
 /** Une base ou un unique dans une liste ; sa carte s'ouvre au survol, ou par « Voir » au doigt. */
 function Ligne({ it, choisir, hc, mobile }) {
   const unique = !!it.explicits;
   const carte = { ...it, rarity: unique ? 'UNIQUE' : 'NORMAL' };
+  const versions = it.variantes?.length > 1 && `${it.variantes.length} versions`;
+  const detail = it.itemClass === CLASSE_JOYAU
+    ? (unique ? [it.base, versions || it.explicits[0]] : [it.properties[0] || 'Agit sur tout le personnage'])
+    : [it.requirements?.[0], unique ? it.base : (it.properties[0] || it.implicits[0]), versions];
   return (
     <div
       className="result"
@@ -44,7 +56,7 @@ function Ligne({ it, choisir, hc, mobile }) {
       {it.iconUrl && <img className="thumb" src={img(it.iconUrl)} alt="" loading="lazy" />}
       <div className="grow">
         <div className={unique ? 'title rarete-unique' : 'title'}>{it.name}</div>
-        <div className="sub">{[it.requirements?.[0], unique ? it.base : (it.properties[0] || it.implicits[0]), it.variantes && `${it.variantes.length} versions`].filter(Boolean).join(', ')}</div>
+        <div className="sub">{detail.filter(Boolean).join(', ')}</div>
       </div>
       {mobile && (
         <button className="btn small ghost info-btn" aria-label={`Voir la carte de ${it.name}`} onClick={(e) => { e.stopPropagation(); hc.open(it.id, carte); }}>Voir</button>
@@ -108,7 +120,7 @@ export function ListeBases({ data, build, slot, classe: classe0, sauf, choisir, 
   const mobile = useIsMobile();
   const [q, setQ] = useState('');
   const [classe, setClasse] = useState(classe0 || '');
-  const toutes = useMemo(() => data.items.bases.filter((b) => b.slots?.includes(slot) && b.id !== sauf), [data, slot, sauf]);
+  const toutes = useMemo(() => data.items.bases.filter((b) => b.id !== sauf && accepte(data, build, slot)(b)), [data, slot, sauf]);
   const n = norm(q);
   const liste = toutes.filter((b) => (!classe || b.itemClass === classe) && (n ? correspond(n)(b) : !data.objets.bases.get(b.id).runeforgee));
   return (
@@ -136,12 +148,15 @@ export default function ChoixObjet({ data, build, slot, equiper, annuler, retour
   const [toutesBases, setToutesBases] = useState(false);
   const [versions, setVersions] = useState(null); // unique à plusieurs versions : on choisit la sienne
   const niveau = build.level;
+  const joyau = estSlotJoyau(slot);
 
-  const ici = useMemo(() => ({
-    bases: data.items.bases.filter((b) => b.slots?.includes(slot)),
-    uniques: data.items.uniques.filter((b) => b.slots?.includes(slot)),
-  }), [data, slot]);
+  const ici = useMemo(() => {
+    const va = accepte(data, build, slot);
+    return { bases: data.items.bases.filter(va), uniques: data.items.uniques.filter(va) };
+  }, [data, build.items, slot]);
   const { conseillees, chercher, classes } = useMemo(() => {
+    // joyaux : huit bases seulement, on les montre toutes
+    if (joyau) return { conseillees: ici.bases, chercher: [], classes: null };
     const stats = calcul?.stats(build, ensembleDe(slot)) || null;
     const cls = data.tree.classes.find((c) => c.id === build.class);
     const options = { niveau, stats, classes: classesVoulues(data, build, slot), defenses: cls ? classDefences(cls) : null };
@@ -149,7 +164,7 @@ export default function ChoixObjet({ data, build, slot, equiper, annuler, retour
     if (!liste.length) liste = basesConseillees(o, slot, { ...options, defenses: null });
     const ligne = new Map(ici.bases.map((b) => [b.id, b]));
     return { conseillees: liste.map((b) => ligne.get(b.id)).filter(Boolean), chercher: liste[0] ? aChercher(o, liste[0], { niveau, stats }) : [], classes: options.classes };
-  }, [o, data, build, slot, calcul, niveau, ici]);
+  }, [o, data, build, slot, calcul, niveau, ici, joyau]);
   const prise = deuxMains(o, build, slot);
 
   const prendreBase = (b) => equiper({ item: nouvelObjet(o.bases.get(b.id), { niveau }) }, { fabrique: true });
@@ -170,7 +185,7 @@ export default function ChoixObjet({ data, build, slot, equiper, annuler, retour
     <div className="choix-objet" data-bord="">
       {mobile && <button className="btn ghost retour" onClick={annuler || retour}><Icone nom="retour" taille={18} /> {annuler ? "Revenir à l'objet" : "Tout l'équipement"}</button>}
       <div className="objet-cote-tete">
-        <h2>{SLOT_LABEL[slot]}{annuler ? " : changer d'objet" : ''}</h2>
+        <h2>{nomCase(data, build, slot)}{annuler ? (joyau ? ' : changer de joyau' : " : changer d'objet") : ''}</h2>
         {annuler && !mobile && <button className="btn small ghost" onClick={annuler}>Annuler</button>}
       </div>
       {versions ? (
@@ -190,17 +205,21 @@ export default function ChoixObjet({ data, build, slot, equiper, annuler, retour
               {chercher.map((x, i) => <span key={x.groupe}>{i > 0 && ', '}<b>{NOM_FAMILLE[x.groupe]}</b>{x.manque ? ` (il manque ${x.manque} %)` : ''}</span>)}.
             </p>
           )}
-          <Filtres q={q} setQ={setQ} classe={classe} setClasse={setClasse} classes={classesDe(ici.bases)} texte="Rechercher un objet ou un effet" />
+          <Filtres q={q} setQ={setQ} classe={classe} setClasse={setClasse} classes={classesDe(ici.bases)} texte={joyau ? 'Rechercher un joyau ou un effet' : 'Rechercher un objet ou un effet'} />
           {!cherche && conseillees.length > 0 && (
             <section>
-              <h3>Fabriquer un objet</h3>
-              <p className="muted">Des bases que votre personnage peut porter au niveau {niveau}. Vous ajoutez ensuite les affixes.</p>
+              <h3>{joyau ? 'Fabriquer un joyau' : 'Fabriquer un objet'}</h3>
+              <p className="muted">
+                {joyau
+                  ? "Un joyau « perdu dans le temps » renforce les passifs attribués autour de sa Châsse ; les autres agissent sur tout le personnage. Vous ajoutez ensuite les affixes."
+                  : `Des bases que votre personnage peut porter au niveau ${niveau}. Vous ajoutez ensuite les affixes.`}
+              </p>
               <div className="choix-grille">{conseillees.map((it) => <Ligne key={it.id} it={it} choisir={prendreBase} {...ligne} />)}</div>
             </section>
           )}
           {listeUniques.length > 0 && (
             <section>
-              <h3>Objets uniques {cherche && <span className="muted">{listeUniques.length}</span>}</h3>
+              <h3>{joyau ? 'Joyaux uniques' : 'Objets uniques'} {cherche && <span className="muted">{listeUniques.length}</span>}</h3>
               <div className="choix-grille">{listeUniques.map((it) => <Ligne key={it.id} it={it} choisir={prendreUnique} {...ligne} />)}</div>
               {listeUniques.length < uniques.length && <button className="btn small ghost" onClick={() => setTousUniques(true)}>Voir les {uniques.length} objets uniques de cette case</button>}
             </section>

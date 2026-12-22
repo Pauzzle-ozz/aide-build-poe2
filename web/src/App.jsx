@@ -3,6 +3,7 @@ import { TreeGraph } from '@core/tree-logic.mjs';
 import { norm } from '@core/text.mjs';
 import { indexerPassifs } from '@core/data-index.mjs';
 import { indexerObjets10, vueObjets } from '@core/items-model.mjs';
+import { brancherJoyaux, slotJoyau } from '@core/joyaux.mjs';
 import { get, post, connectWs, WEB } from './api.js';
 import { PAGES, pageParId, adresseDe, lireAdresse } from './adresse.js';
 import { CalculCtx, creerCalcul, garderZone, lireZone } from './calcul.js';
@@ -130,6 +131,7 @@ export default function App() {
         const graph = new TreeGraph(tree);
         // objets 1.0 : index (modèle d'objet, infobulles, éditeur) et listes au format de la bibliothèque
         const objets = indexerObjets10({ bases, mods, statTexts, socketables, uniques });
+        brancherJoyaux(graph, objets);
         const items = vueObjets(objets);
         const gemsById = new Map(gems.map((g) => [g.id, g]));
         // bases par nom (FR et EN) : classe de l'arme équipée, pour les gemmes qui exigent une arme
@@ -398,6 +400,8 @@ export default function App() {
             }
             onDeallocate={(id) => doOps({ op: 'deallocate', nodes: [id] })}
             onSetAttribute={(id, attribute) => doOps({ op: 'setAttribute', node: id, attribute })}
+            objets={data.objets}
+            onJoyau={(id) => voirObjet(slotJoyau(id))}
             onChooseVariant={(id, variant) => doOps({ op: 'chooseVariant', node: id, variant })}
           />
           {!mobile && <div className="tree-legend">Glisser pour se déplacer, molette pour zoomer, clic pour allouer ou retirer, clic droit pour changer un attribut ou une variante</div>}

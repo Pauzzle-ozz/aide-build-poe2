@@ -118,7 +118,10 @@ export function itemToPobText(item) {
     if (item.niveauObjet) L.push(`Item Level: ${item.niveauObjet}`);
     if (item.qualite) L.push(`Quality: ${item.qualite}`);
     const chasses = Math.max(item.pob?.chasses ?? item.chasses ?? 0, item.runes?.length || 0);
-    if (chasses) L.push(`Sockets: ${Array(chasses).fill('S').join(' ')}`);
+    // Châsses de Joyau (« J ») ; rayon et limite d'un joyau, écrits comme dans PoB
+    const places = [...Array(chasses).fill('S'), ...Array(item.pob?.joyaux || 0).fill('J')];
+    if (places.length) L.push(`Sockets: ${places.join(' ')}`);
+    if (item.classe === 'Jewel') L.push(...(item.propertiesEn || []).filter((l) => /^(Radius|Limited to): /.test(l)));
     for (const r of item.runesEn || []) L.push(`Rune: ${r}`);
     L.push(`Implicits: ${(item.implicits || []).length}`);
     L.push(...(item.implicits || []));

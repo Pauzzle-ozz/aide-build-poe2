@@ -78,7 +78,7 @@ range en miniature dans le menu.
 |---|---|
 | `M` | Mes builds, l'accueil : reprendre le build ouvert, en ouvrir un autre, en créer un en trois choix (classe, ascendance, niveau), importer, sauvegarder |
 | `P` / `Échap` | Arbre passif : glisser pour se déplacer, molette pour zoomer, survol = aperçu du chemin et du coût, clic = allouer / retirer, clic droit sur un nœud d'attribut = Force / Dextérité / Intelligence, barre de recherche (anneaux jaunes comme en jeu) |
-| `I` | Équipement, disposé comme l'inventaire du jeu : une case vide propose quoi y mettre ; éditeur d'objets avec seulement les affixes, les Paliers, les runes et les effets de corruption possibles ; objet copié dans le jeu (Ctrl+C) à coller avec Ctrl+V |
+| `I` | Équipement, disposé comme l'inventaire du jeu : une case vide propose quoi y mettre ; éditeur d'objets avec seulement les affixes, les Paliers, les runes et les effets de corruption possibles ; objet copié dans le jeu (Ctrl+C) à coller avec Ctrl+V ; joyaux de l'arbre et des objets |
 | `G` | Gemmes : les aptitudes du build, celle qu'on a choisie avec ses soutiens (5 au plus), et les soutiens possibles côte à côte. Aptitudes filtrées par classe (familles officielles du jeu), soutiens selon leur compatibilité réelle |
 | `C` | Personnage : attributs, Vie, Mana, Esprit, Bouclier d'énergie, Armure, Évasion, Blocage et Résistances, calculés en direct ; un clic sur une valeur montre d'où elle vient (niveau, passifs, objets). Les Résistances tiennent compte de la zone choisie |
 | `N` | Notes du build (Markdown), modifiées sur place ; le texte est gardé dans le brouillon dès qu'on quitte la page |
@@ -166,7 +166,8 @@ src/core/           logique partagée navigateur / serveur : arbre, stats, modè
                     conversion PoB, échanges (personnage de PoB, fichier du Planificateur du jeu), glossaire, texte des statistiques du jeu (stat-format) ; objets 1.0 :
                     items-logic (affixes, Paliers), items-model (objet en structure, infobulle, emplacements),
                     items-copie (lecture d'un objet copié en jeu ou depuis PoB),
-                    items-editeur (rareté, base, affixes et Paliers modifiables, bases conseillées) ;
+                    items-editeur (rareté, base, affixes et Paliers modifiables, bases conseillées),
+                    joyaux (Châsses de Joyau, rayon, passifs touchés) ;
                     calc/ = moteur de calcul (modificateurs avec leur provenance, objets, personnage, défenses ;
                     fiche.mjs = valeurs affichées, écarts, « D'où ça vient »)
 test/               npm test (node --test) ; les tests qui demandent le jeu ou son export sont sautés sans eux
@@ -216,8 +217,8 @@ Tout est affiché en français. Ordre de priorité : les textes officiels des fi
 
 ## Limites connues
 
-- Les dégâts ne sont pas encore calculés : exportez vers Path of Building pour ça. Les défenses le sont, sans compter les joyaux,
-  les Flacons, les Charmes ni les effets des aptitudes.
+- Les dégâts ne sont pas encore calculés : exportez vers Path of Building pour ça. Les défenses le sont, joyaux compris (sauf
+  les Joyaux intemporels), sans compter les Flacons, les Charmes ni les effets des aptitudes.
 - Environ 8 % des textes de la 1.0 ne sont pas encore traduits par le jeu (surtout le Maître d'armes, l'Ombre et les récompenses de quête) : l'outil en donne une traduction non officielle, signalée comme telle.
 
 ## Sources et crédits

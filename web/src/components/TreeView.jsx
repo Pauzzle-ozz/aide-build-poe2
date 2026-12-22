@@ -1,9 +1,13 @@
-import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { PassiveTooltip, blockedHint } from './Tooltips.jsx';
 import { useHoverCard } from './HoverCard.jsx';
-import { EffetPassif } from './Ecarts.jsx';
+import { EffetObjet, EffetPassif } from './Ecarts.jsx';
+import Icone from './Icone.jsx';
+import { useCalcul } from '../calcul.js';
+import { nomObjet, useLang } from '../lang.jsx';
+import { chassesJoyaux, genreChasse } from '@core/joyaux.mjs';
 import { useIsMobile, isTouchInput } from '../mobile.js';
-import { WEAPON_SET_COLOR, weaponSetLabel, weaponSetBanner, jewelRadiiShown } from '../tree-style.js';
+import { COULEUR_RAYON, WEAPON_SET_COLOR, weaponSetLabel, weaponSetBanner, jewelRadiiShown } from '../tree-style.js';
 
 // Taille des sprites dans le repère de l'arbre (PoB dessine 2 × la taille de texture)
 const NODE_SCALE = 0.62;
@@ -34,7 +38,8 @@ export function pathCost(graph, path) {
   return path ? path.filter((id) => !graph.node(id)?.isFreeAllocate).length : null;
 }
 
-function TreeView({ tree, graph, sprites, build, onAllocate, onDeallocate, onSetAttribute, onChooseVariant, focusCmd, search, highlight, actif = true, outils }) {
+function TreeView({ tree, graph, sprites, build, onAllocate, onDeallocate, onSetAttribute, onChooseVariant, objets, onJoyau, focusCmd, search, highlight, actif = true, outils }) {
+  const { lang } = useLang();
   const canvasRef = useRef(null);
   const wrapRef = useRef(null);
   const view = useRef({ s: 0.08, ox: 0, oy: 0, init: false });
@@ -47,6 +52,8 @@ function TreeView({ tree, graph, sprites, build, onAllocate, onDeallocate, onSet
   const hc = useHoverCard(); // infobulle du passif survolé (bloquable d'un clic)
   const [attrPick, setAttrPick] = useState(null);
   const [variantPick, setVariantPick] = useState(null);
+  const [joyauPick, setJoyauPick] = useState(null); // Châsse de Joyau attribuée qu'on vient de cliquer
+  const calcul = useCalcul();
   const [cursor, setCursor] = useState('');
   // Au doigt : passif touché (fiche en bas d'écran avec « Allouer » / « Retirer »), gestes en cours
   const [picked, setPicked] = useState(null);
@@ -110,6 +117,10 @@ function TreeView({ tree, graph, sprites, build, onAllocate, onDeallocate, onSet
   const alloc = new Set(build.tree.nodes);
   const modes = graph.modes(build);
   const hidden = new Set(vis.current.conditional.filter((n) => !graph.isRevealed(n, build, alloc)).map((n) => n.id));
+  // Châsses de Joyau ouvertes : { id → Châsse } ; celles que donnent Les Voix ne sont pas des passifs attribués
+  const chasses = useMemo(() => new Map(chassesJoyaux(build, { graph, objets }).filter((c) => c.id && c.ouverte).map((c) => [c.id, c])), [build, graph, objets]);
+  const voix = [...chasses.values()].filter((c) => !alloc.has(c.id)).map((c) => tree.nodes[c.id]);
+  const rayons = useMemo(() => (calcul?.env(build)?.joueur.rayons || []).map(({ id, rayon }) => ({ id, rayon })), [calcul, build]);
   const searchSet = new Set();
   if (search && search.trim().length >= 2) {
     const q = search.trim().toLowerCase();
@@ -123,7 +134,7 @@ function TreeView({ tree, graph, sprites, build, onAllocate, onDeallocate, onSet
   const focusNode = hover?.node || pickedNode; // survolé à la souris, ou touché au doigt
   const focusMode = focusNode ? graph.modeFor(focusNode, build, mode) : 0;
   const hoverPath = focusNode && !alloc.has(focusNode.id) ? graph.findPath(build, focusNode.id, focusMode) : null;
-  state.current = { alloc, modes, hidden, searchSet, hoverPath: new Set(hoverPath || []), hoverMode: focusMode, hoverId: focusNode?.id, highlight, build, cls, mode };
+  state.current = { alloc, modes, hidden, searchSet, hoverPath: new Set(hoverPath || []), hoverMode: focusMode, hoverId: focusNode?.id, highlight, build, cls, mode, chasses, voix, rayons };
   useEffect(() => {
     dirty.current = true;
   });
@@ -180,6 +191,7 @@ function TreeView({ tree, graph, sprites, build, onAllocate, onDeallocate, onSet
       setHover(null);
       setAttrPick(null);
       setVariantPick(null);
+      setJoyauPick(null);
       drag.current = null;
       hc.close();
       return;
@@ -317,7 +329,7 @@ function TreeView({ tree, graph, sprites, build, onAllocate, onDeallocate, onSet
     // Nœuds
     const ov = tree.nodeOverlay;
     const rings = { 1: [], 2: [], 3: [] };
-    for (const n of vis.current.nodes) {
+    for (const n of st.voix.length ? [...vis.current.nodes, ...st.voix] : vis.current.nodes) {
       if (st.hidden.has(n.id)) continue;
       if (!inView(n.x, n.y, 300)) continue;
       const asc = graph.ascendancyOf(n, st.build);
@@ -348,6 +360,13 @@ function TreeView({ tree, graph, sprites, build, onAllocate, onDeallocate, onSet
       }
       // cadre
       if (!n.isQuestReward) drawFrame();
+      // joyau enchâssé : l'image du jeu pour ce joyau, sinon celle de sa base
+      const joyau = st.chasses.get(n.id)?.item;
+      if (joyau) {
+        if (!st.chasses.get(n.id).actif) ctx.globalAlpha = 0.4;
+        const nomEn = joyau.uniqueId && objets.uniques.get(joyau.uniqueId)?.nom.en;
+        (nomEn && drawSprite(ctx, `jewel-sockets:${nomEn}`, n.x, n.y)) || drawSprite(ctx, `jewel-sockets:${objets.bases.get(joyau.baseId)?.nom.en}`, n.x, n.y);
+      }
       ctx.globalAlpha = 1;
       const m = on ? st.modes.get(n.id) : 0;
       if (m) rings[m].push(n);
@@ -379,9 +398,33 @@ function TreeView({ tree, graph, sprites, build, onAllocate, onDeallocate, onSet
       ctx.fill();
     }
 
-    // Châsse de joyau survolée : ses rayons (fichiers du jeu), avec leur nom
+    // Joyaux à rayon enchâssés : leur cercle (ou leur anneau) reste visible, plus fort sous la souris
+    for (const { id, rayon } of st.rayons) {
+      const n = tree.nodes[id];
+      if (!n || !inView(n.x, n.y, rayon.max)) continue;
+      const vif = st.hoverId === id;
+      ctx.save();
+      ctx.strokeStyle = COULEUR_RAYON[rayon.id] || COULEUR_RAYON.Medium;
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, rayon.max, 0, Math.PI * 2);
+      if (rayon.min) ctx.arc(n.x, n.y, rayon.min, 0, Math.PI * 2, true);
+      ctx.globalAlpha = vif ? 0.1 : 0.05;
+      ctx.fill();
+      ctx.globalAlpha = vif ? 1 : 0.55;
+      ctx.lineWidth = Math.max(6, (vif ? 2 : 1.4) * px);
+      for (const r of [rayon.max, rayon.min]) {
+        if (!r) continue;
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Châsse de Joyau survolée, sans joyau à rayon : les rayons possibles (fichiers du jeu), avec leur nom
     const hovered = st.hoverId != null ? tree.nodes[st.hoverId] : null;
-    if (hovered?.type === 'jewel') {
+    if (hovered && genreChasse(hovered) === 'arbre' && !st.chasses.get(hovered.id)?.item) {
       ctx.save();
       ctx.lineWidth = Math.max(6, 1.6 * px);
       ctx.setLineDash([28 * Math.max(1, px / 4), 18 * Math.max(1, px / 4)]);
@@ -445,6 +488,13 @@ function TreeView({ tree, graph, sprites, build, onAllocate, onDeallocate, onSet
     const hiddenNow = state.current.hidden || new Set();
     let best = null;
     let bestD = Infinity;
+    for (const n of state.current.voix || []) {
+      const d = Math.hypot(n.x - wx, n.y - wy);
+      if (d < Math.max(nodeRadius(n), minPx / view.current.s) && d < bestD) {
+        best = n;
+        bestD = d;
+      }
+    }
     for (let dx = -1; dx <= 1; dx++) {
       for (let dy = -1; dy <= 1; dy++) {
         for (const n of vis.current.grid.get(`${cx + dx},${cy + dy}`) || []) {
@@ -476,6 +526,7 @@ function TreeView({ tree, graph, sprites, build, onAllocate, onDeallocate, onSet
     drag.current = { x: ev.clientX, y: ev.clientY, ox: view.current.ox, oy: view.current.oy, moved: false };
     setAttrPick(null);
     setVariantPick(null);
+    setJoyauPick(null);
   }
   function onMouseMove(ev) {
     if (isTouchInput()) return;
@@ -514,7 +565,8 @@ function TreeView({ tree, graph, sprites, build, onAllocate, onDeallocate, onSet
     const w = toWorld(ev);
     const n = hitTest(w.x, w.y);
     if (!n || n.type === 'ascendancyStart') return;
-    if (state.current.alloc.has(n.id)) {
+    if (state.current.chasses.has(n.id)) setJoyauPick({ node: n, x: ev.clientX, y: ev.clientY });
+    else if (state.current.alloc.has(n.id)) {
       if (n.isAttribute && ev.shiftKey) setAttrPick({ node: n, x: ev.clientX, y: ev.clientY });
       else onDeallocate(n.id);
     } else if (graph.isAllocatable(n, build, graph.modeFor(n, build, mode)) || n.isOnlyWeaponSet) {
@@ -529,6 +581,7 @@ function TreeView({ tree, graph, sprites, build, onAllocate, onDeallocate, onSet
     if (isTouchInput()) return;
     const w = toWorld(ev);
     const n = hitTest(w.x, w.y);
+    if (n && state.current.chasses.has(n.id)) return setJoyauPick({ node: n, x: ev.clientX, y: ev.clientY });
     if (!n || !state.current.alloc.has(n.id)) return;
     if (n.isAttribute) setAttrPick({ node: n, x: ev.clientX, y: ev.clientY });
     else if (n.isMultipleChoiceVariant && n.variants?.length > 1) setVariantPick({ node: n, x: ev.clientX, y: ev.clientY });
@@ -648,6 +701,7 @@ function TreeView({ tree, graph, sprites, build, onAllocate, onDeallocate, onSet
 
   const used = graph.pointsUsed(build);
   const avail = graph.pointsAvailable(build);
+  const pickChasse = joyauPick && chasses.get(joyauPick.node.id);
 
   return (
     <div className={`tree-wrap ${mode ? 'set-mode' : ''}`} ref={wrapRef} style={mode ? { '--set': WEAPON_SET_COLOR[mode] } : undefined}>
@@ -700,9 +754,13 @@ function TreeView({ tree, graph, sprites, build, onAllocate, onDeallocate, onSet
           onDeallocate={onDeallocate}
           onSetAttribute={onSetAttribute}
           onChooseVariant={onChooseVariant}
+          chasse={chasses.get(pickedNode.id)}
+          rayons={calcul?.env(build)?.joueur.rayons}
+          objets={objets}
+          onJoyau={onJoyau}
         />
       )}
-      {hc.card && !attrPick && !variantPick && tree.nodes[hc.card.key] && (() => {
+      {hc.card && !attrPick && !variantPick && !pickChasse && tree.nodes[hc.card.key] && (() => {
         const cn = tree.nodes[hc.card.key];
         const cMode = graph.modeFor(cn, build, mode);
         const cPath = alloc.has(cn.id) ? null : cn.id === hover?.node.id ? hoverPath : graph.findPath(build, cn.id, cMode);
@@ -718,7 +776,10 @@ function TreeView({ tree, graph, sprites, build, onAllocate, onDeallocate, onSet
             allocated={alloc.has(cn.id)}
             pathLen={pathCost(graph, cPath)}
             card={hc.cardProps}
-            effet={<EffetPassif node={cn} graph={graph} build={build} mode={mode} />}
+            chasse={chasses.get(cn.id)}
+            rayons={calcul?.env(build)?.joueur.rayons}
+            objets={objets}
+            effet={chasses.get(cn.id)?.actif ? <EffetObjet build={build} slot={chasses.get(cn.id).slot} /> : !voix.includes(cn) && <EffetPassif node={cn} graph={graph} build={build} mode={mode} />}
           />
         );
       })()}
@@ -729,6 +790,13 @@ function TreeView({ tree, graph, sprites, build, onAllocate, onDeallocate, onSet
           <button className="btn dex" onClick={() => pickAttr('Dexterity')}>Dextérité</button>
           <button className="btn int" onClick={() => pickAttr('Intelligence')}>Intelligence</button>
           <button className="btn ghost small" aria-label="Fermer" onClick={() => setAttrPick(null)}>✕</button>
+        </div>
+      )}
+      {pickChasse && (
+        <div className="attr-pick joyau-pick" role="dialog" aria-label="Châsse de Joyau" style={{ left: Math.min(joyauPick.x + 12, window.innerWidth - 330), top: Math.min(joyauPick.y + 12, window.innerHeight - 110) }}>
+          <button className="btn principal" onClick={() => { setJoyauPick(null); onJoyau(joyauPick.node.id); }}>{pickChasse.item ? `Voir « ${nomObjet(pickChasse.item, lang)} »` : 'Choisir un joyau'}</button>
+          {alloc.has(joyauPick.node.id) && <button className="btn" onClick={() => { setJoyauPick(null); onDeallocate(joyauPick.node.id); }}>{genreChasse(joyauPick.node) === 'phylactere' ? 'Retirer ce passif' : 'Retirer la Châsse'}</button>}
+          <button className="btn ghost carre" aria-label="Fermer" onClick={() => setJoyauPick(null)}><Icone nom="croix" taille={16} /></button>
         </div>
       )}
       {variantPick && <VariantPick pick={variantPick} graph={graph} build={build} onPick={pickVariant} onClose={() => setVariantPick(null)} />}
@@ -809,7 +877,8 @@ function VariantPick({ pick, graph, build, onPick, onClose }) {
 }
 
 /** Fiche d'un passif touché au doigt : sa carte et les actions (rien n'est alloué sans appui sur un bouton) */
-function NodeSheet({ node, graph, build, mode, allocated, path, onClose, onAllocate, onDeallocate, onSetAttribute, onChooseVariant }) {
+function NodeSheet({ node, graph, build, mode, allocated, path, onClose, onAllocate, onDeallocate, onSetAttribute, onChooseVariant, chasse, rayons, objets, onJoyau }) {
+  const { lang } = useLang();
   const asc = graph.ascendancyOf(node, build);
   const ascInfo = asc ? graph.ascById[asc] : null;
   const chosen = build.tree.attributes?.[node.id];
@@ -820,9 +889,10 @@ function NodeSheet({ node, graph, build, mode, allocated, path, onClose, onAlloc
   const pts = n ? `${n} point${n > 1 ? 's' : ''}` : 'gratuit';
   const where = m ? ` · ${weaponSetLabel(m)}` : '';
   let actions;
-  if (allocated) {
+  if (allocated || chasse) {
     actions = (
       <>
+        {chasse && <button className="btn principal" onClick={() => onJoyau(node.id)}>{chasse.item ? `Voir « ${nomObjet(chasse.item, lang)} »` : 'Choisir un joyau'}</button>}
         {node.isAttribute &&
           ATTRS.map(([a, label, c]) => (
             <button key={a} className={`btn ${c} ${chosen === a ? 'active' : ''}`} aria-pressed={chosen === a} onClick={() => onSetAttribute(node.id, a)}>
@@ -835,7 +905,7 @@ function NodeSheet({ node, graph, build, mode, allocated, path, onClose, onAlloc
               {v.name}
             </button>
           ))}
-        <button className="btn danger" onClick={() => onDeallocate(node.id)}>Retirer</button>
+        {allocated && <button className="btn danger" onClick={() => onDeallocate(node.id)}>{chasse && genreChasse(node) === 'arbre' ? 'Retirer la Châsse' : 'Retirer'}</button>}
       </>
     );
   } else if (path) {
@@ -867,7 +937,7 @@ function NodeSheet({ node, graph, build, mode, allocated, path, onClose, onAlloc
     <div className="node-sheet" role="dialog" aria-label={graph.nodeLabel(node, build)}>
       <button className="sheet-close" aria-label="Fermer la fiche" onClick={onClose}>✕</button>
       <div className="node-sheet-body">
-        <PassiveTooltip node={node} graph={graph} build={build} mode={mode} allocated={allocated} floating={false} effet={<EffetPassif node={node} graph={graph} build={build} mode={mode} />} />
+        <PassiveTooltip node={node} graph={graph} build={build} mode={mode} allocated={allocated} floating={false} chasse={chasse} rayons={rayons} objets={objets} effet={chasse?.actif ? <EffetObjet build={build} slot={chasse.slot} /> : allocated === !!chasse && <EffetPassif node={node} graph={graph} build={build} mode={mode} />} />
       </div>
       <div className="node-sheet-actions">{actions}</div>
     </div>

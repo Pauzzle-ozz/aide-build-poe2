@@ -3,6 +3,7 @@
 // ce ne sont pas de bons builds, ils servent à couvrir le plus de passifs, d'affixes, de runes et d'uniques possible.
 import { createBuild } from '../../src/core/build-model.mjs';
 import { creerObjet, affixesAjoutables, augmentationsPossibles } from '../../src/core/items-model.mjs';
+import { chassesJoyaux, genreChasse, genrePassif, passifsDansRayon, rayonJoyau, slotJoyau } from '../../src/core/joyaux.mjs';
 
 /** Nombres pseudo-aléatoires reproductibles (mulberry32). */
 function hasard(graine) {
@@ -52,6 +53,84 @@ export function fabriquerBuilds(data) {
   }
   return builds;
 }
+
+/**
+ * Builds de référence des joyaux : l'arbre s'étend vers des Châsses, remplies une à une selon un thème (joyaux magiques et
+ * rares, perdus dans le temps, corrompus avec « Les Chatoyants », Nuance du Spectre, Phylactère, Châsses Sénestres…).
+ */
+export function fabriquerBuildsJoyaux(data) {
+  const { graph, objets: o } = data;
+  const base = (en) => o.basesListe.find((b) => b.classe === 'Jewel' && b.nom.en === en);
+  const BASIQUES = ['Ruby', 'Emerald', 'Sapphire', 'Diamond'];
+  const joyau = (alea, { en, rarity = 'RARE', corrompu = false, sauf = null }) => {
+    let it = creerObjet(o, { baseId: base(en).id, rarity, nom: 'Reference Jewel', niveauObjet: 84, corrompu });
+    for (let i = 0; i < 4; i++) {
+      const l = affixesAjoutables(o, it, { niveau: 84 }).filter((m) => m.stats?.length && !sauf?.test(m.id));
+      if (!l.length) break;
+      const m = choisir(l, alea);
+      it = creerObjet(o, { ...it, mods: [...it.mods, { id: m.id, valeurs: tirer(m.stats, alea) }] });
+    }
+    return it;
+  };
+  const basique = (alea, options = {}) => joyau(alea, { en: choisir(BASIQUES, alea), rarity: alea() < 0.5 ? 'MAGIC' : 'RARE', ...options });
+  const temps = (alea, options = {}) => joyau(alea, { en: `Time-Lost ${choisir(BASIQUES, alea)}`, ...options });
+  const unique = (uniqueId, options) => creerObjet(o, { uniqueId, ...options });
+  const uniqueTire = (uniqueId, alea) => unique(uniqueId, { mods: o.uniques.get(uniqueId).mods.filter((l) => l.mod && l.stats?.length).map((l) => ({ id: l.mod, valeurs: tirer(l.stats, alea) })) });
+  // Rayon Grand : PoB n'applique pas « 25 % de Réduction d'Effet » des Talents Mineurs, on ne le tire donc pas
+  const sauf = /^JewelRadiusLargeSize$/;
+  const THEMES = [
+    { class: 'Warrior', ascendancy: null, joyaux: (a) => [basique(a), basique(a), basique(a), basique(a)] },
+    { class: 'Ranger', ascendancy: null, joyaux: (a) => [temps(a, { sauf }), temps(a, { sauf }), temps(a, { sauf })] },
+    { class: 'Sorceress', ascendancy: 'Disciple of Varashta', passifs: ['Baryanic Leylines'], joyaux: (a) => [temps(a, { sauf }), temps(a, { sauf }), basique(a)] },
+    { class: 'Mercenary', ascendancy: null, joyaux: (a) => [unique('The_Adorned', { variante: 1, mods: [{ id: 'CorruptedMagicJewelModEffectUnique__1', valeurs: [83] }] }), basique(a, { rarity: 'MAGIC', corrompu: true }), basique(a, { rarity: 'MAGIC', corrompu: true }), basique(a, { rarity: 'RARE', corrompu: true }), temps(a, { rarity: 'MAGIC', corrompu: true, sauf })] },
+    { class: 'Monk', ascendancy: null, joyaux: () => [unique('Grand_Spectrum'), unique('Grand_Spectrum__2'), unique('Grand_Spectrum__3')] },
+    { class: 'Witch', ascendancy: 'Lich', passifs: ['Crystalline Phylactery'], joyaux: (a) => [basique(a), basique(a)] },
+    { class: 'Huntress', ascendancy: null, joyaux: (a) => [unique('Voices', { variante: 2 }), basique(a), basique(a), basique(a), basique(a)] },
+    { class: 'Druid', ascendancy: null, objets: { 'Ring 1': 'Safrins_Resolve', 'Body Armour': 'Tabula_Rasa' }, joyaux: (a) => [basique(a), ...[1, 2, 3, 4, 5, 6].map(() => basique(a, { rarity: 'RARE' })), basique(a, { en: 'Ruby' })] },
+  ];
+  return THEMES.map((theme, i) => {
+    const alea = hasard(5000 + i);
+    const b = createBuild({ name: `Joyaux ${i + 1}`, class: theme.class, ascendancy: theme.ascendancy, level: 92 });
+    b.id = `joyaux-${i + 1}`;
+    b.createdAt = b.updatedAt = '2026-01-01T00:00:00.000Z';
+    for (const [slot, id] of Object.entries(theme.objets || {})) b.items[slot] = uniqueTire(id, alea);
+    for (const nom of theme.passifs || []) graph.allocate(b, Object.values(graph.nodes).find((n) => n.nameEn === nom).id);
+    const pris = new Set();
+    for (const it of theme.joyaux(alea)) {
+      // une Châsse libre qui accepte ce joyau (celles des objets, du Phylactère et des Voix d'abord), sinon la plus proche
+      const rayon = rayonJoyau(o, graph, it, { plus: 40 });
+      let c = !rayon && it.rarity !== 'UNIQUE' ? chassesJoyaux(b, data).find((x) => x.ouverte && !x.item && x.genre !== 'arbre' && accepte(data, b, x.slot, it)) : null;
+      if (!c) {
+        const dist = graph.distances(b);
+        const libres = Object.values(graph.nodes)
+          .filter((n) => genreChasse(n) === 'arbre' && dist.has(n.id) && !b.items[slotJoyau(n.id)])
+          // rayons séparés : quand deux joyaux touchent le même passif, PoB ne compte que le premier
+          .filter((n) => !rayon || ![...passifsDansRayon(graph, n.id, rayon)].some((id) => pris.has(id)))
+          .sort((x, y) => dist.get(x.id) - dist.get(y.id));
+        graph.allocate(b, libres[0].id);
+        c = { slot: slotJoyau(libres[0].id), id: libres[0].id };
+      }
+      b.items[c.slot] = it;
+      if (rayon) {
+        // des passifs Mineurs et éminents dans le rayon
+        const dedans = passifsDansRayon(graph, c.id, rayon);
+        for (const id of dedans) pris.add(id);
+        const dist = graph.distances(b);
+        const cibles = [...dedans].map((id) => graph.node(id)).filter((n) => genrePassif(n) && dist.has(n.id)).sort((x, y) => dist.get(x.id) - dist.get(y.id));
+        for (const genre of ['eminents', 'eminents', 'mineurs']) {
+          const n = cibles.find((x) => genrePassif(x) === genre && !b.tree.nodes.includes(x.id));
+          if (n) try { graph.allocate(b, n.id); } catch { /* hors d'atteinte */ }
+        }
+      }
+    }
+    const attrs = ['Strength', 'Dexterity', 'Intelligence'];
+    for (const id of b.tree.nodes) if (graph.node(id)?.isAttribute) b.tree.attributes[id] = choisir(attrs, alea);
+    return b;
+  });
+}
+
+/** Le joyau compterait-il dans cette Châsse ? */
+const accepte = (data, b, slot, it) => !!chassesJoyaux({ ...b, items: { ...b.items, [slot]: it } }, data).find((x) => x.slot === slot)?.actif;
 
 const choisir = (liste, alea) => liste[Math.floor(alea() * liste.length)];
 

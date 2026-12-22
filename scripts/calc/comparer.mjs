@@ -31,6 +31,10 @@ const RANGES_AUTREMENT = {
   CharmLimit: 'emplacements de Charme de la ceinture : pas encore comptés',
   ExtraSkill: 'aptitudes conférées par un objet : session S18',
   RageRegen: 'PoB recopie l’Augmentation de régénération de Mana (ManaRegenAppliesToRageRegen)',
+  JewelFunc: 'rayon d’un joyau : appliqué par joyauxCalcul, les stats des passifs renforcés sont comparées',
+  JewelData: 'Les Chatoyants : effet appliqué par joyauxCalcul',
+  GrantedPassive: 'Les Voix : Châsses ouvertes par chassesJoyaux',
+  CanSocketJewelBaseRuby: 'Châsse de Joyau de la Bague : vérifiée par refusJoyau',
   SocketedRuneEffect: 'déjà appliqué aux Runes par lireObjetCalcul',
   SocketedIdolsUseBondedModifiers: 'effets liés des Runes : pas encore comptés',
   MovementSpeedAppliesToEnergyShieldRecharge: 'effet de Rune écrit sur deux lignes : PoB lit chaque ligne à part et ne le reconnaît pas',
@@ -44,7 +48,8 @@ export function comparerModificateurs(env, ref) {
   const sommes = {};
   for (const liste of env.joueur.mods.mods.values()) {
     for (const m of liste) {
-      const origine = String(m.source).split(':')[0];
+      // effet d'un joyau sur les passifs de son rayon : PoB le range avec l'arbre
+      const origine = m.rayon ? 'Tree' : String(m.source).split(':')[0];
       if (origine !== 'Tree' && origine !== 'Item') continue;
       const cle = [m.n, m.t, m.f || 0, m.k || 0, origine].join('|');
       const s = (sommes[cle] ||= [0, 0]);
@@ -94,7 +99,6 @@ export const APTITUDES_CONFEREES = {
     cause: 'Barrière vertueuse (ascendance Gemling Legionnaire) : Vie, défenses et régénération',
     stats: /^(Life|LifeUnreserved|Armour|Evasion|EnergyShield|EnergyShieldRecharge|DeflectionRating|AilmentThreshold|StunThreshold|PhysicalDamageReduction|.*EvadeChance|(Life|Mana)Regen(Percent|Recovery)?)$/,
   },
-  'ref-26': { cause: 'Désespoir (unique qui maudit son porteur) : Résistance au Chaos', stats: /^(Missing)?ChaosResist(Total)?$/ },
 };
 
 /** Écart toléré : 1 %, ou une unité d'arrondi pour les petits nombres. */

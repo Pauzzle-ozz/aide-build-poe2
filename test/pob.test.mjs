@@ -142,9 +142,11 @@ test('import d\'un export PoB 0.27 : arbre, gemmes (identifiants du jeu), emplac
   assert.equal(r.notes, 'Couleur retirée');
   const tout = warnings.join('\n');
   assert.match(tout, /1 nœud\(s\) de l'arbre non reconnus/);
-  assert.match(tout, /1 joyau\(x\) enchâssé\(s\) dans l'arbre ignoré/);
+  // joyau gardé dans sa Châsse, avec la raison pour laquelle il ne compte pas
+  assert.ok(Object.keys(r.items).some((s) => /^Jewel \d+$/.test(s)), 'joyau de l\'arbre importé');
+  assert.match(tout, /Châsse de Joyau près de «\s.+\s» : .*pas attribuée dans l'arbre/);
   assert.match(tout, /Gemme inconnue ignorée : Nothing/);
-  assert.match(tout, /emplacement pas encore géré par l'outil : .*Helmet Jewel Socket 1/);
+  assert.match(tout, /Châsse de Joyau \(Casque\) : .*Aucun objet équipé n'offre plus cette Châsse/);
   assert.match(tout, /Runes de l'Artiste martial ignorées .*Gloves Rune #1 : Iron Rune/);
   assert.doesNotMatch(tout, /Helmet Rune #1/, 'emplacement de rune vide : rien à signaler');
 });

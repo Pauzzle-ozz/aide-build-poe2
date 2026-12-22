@@ -1,7 +1,7 @@
 // Banc de comparaison avec Path of Building : builds de référence et résultats de PoB, figés dans test/fixtures/calc/
 // pour que `npm test` compare notre moteur sans avoir besoin de PoB. Refait par `npm run donnees -- calcul`.
 import { buildToPobXml } from '../../src/core/pob.mjs';
-import { fabriquerBuilds, reduireBuild } from './builds-reference.mjs';
+import { fabriquerBuilds, fabriquerBuildsJoyaux, reduireBuild } from './builds-reference.mjs';
 import { lancerPob } from './pob-natif.mjs';
 import { penaliteResistances } from '../../src/core/calc/personnage.mjs';
 
@@ -20,7 +20,7 @@ export const STATS_COMPAREES = [
 ];
 
 export function construireReference(data) {
-  const builds = fabriquerBuilds(data);
+  const builds = [...fabriquerBuilds(data), ...fabriquerBuildsJoyaux(data)];
   const pob = lancerPob('reference.lua', { stats: STATS_COMPAREES, builds: builds.map((b) => ({ id: b.id, xml: buildToPobXml(b, data), penalite: penaliteResistances(b.level) })) });
   // somme arrondie : les additions de PoB laissent des poussières de virgule flottante
   const net = (x) => (typeof x === 'number' ? Number(x.toFixed(6)) : x);

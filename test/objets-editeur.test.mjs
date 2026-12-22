@@ -241,6 +241,8 @@ test('runes : poser, remplacer, retirer ; réduire les Châsses enlève celles q
   const splendeur = o.uniquesListe.find((u) => u.nom.en === "Atziri's Splendour");
   const unique = { uniqueId: splendeur.id, baseId: splendeur.base, rarity: 'UNIQUE', mods: [] };
   assert.deepEqual([chassesMaxObjet(o, unique), chassesObjet(o, unique)], [6, 6], 'ses six Châsses sont toujours là');
+  const tabula = o.uniques.get('Tabula_Rasa');
+  assert.equal(chassesMaxObjet(o, { rarity: 'UNIQUE', baseId: tabula.base, uniqueId: tabula.id }), 0, 'ses Châsses reçoivent des joyaux, pas des Augmentations');
   assert.equal(chassesObjet(o, changerChasses(unique, 2)), 2);
   const enchassee = poserRune(unique, 0, choixAugmentations(o, unique, { niveau: 90 })[0].liste[0].aug.id);
   assert.equal(chassesObjet(o, enchassee), 6, 'enchâsser une rune ne retire pas les autres Châsses');

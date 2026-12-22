@@ -130,7 +130,7 @@ export default function StatsPanel({ data, build, montrer, voirObjet, valeur, zo
   const env = calcul?.env(build);
   const [choisie, setChoisie] = useState(null);
   const corps = useRef(null);
-  const s = useMemo(() => summarizeBuild(build, { graph: (raw || data).graph, gemsById: (raw || data).gemsById, basesByName: (raw || data).basesByName, lang }), [build, data, raw, lang]);
+  const s = useMemo(() => summarizeBuild(build, { graph: (raw || data).graph, gemsById: (raw || data).gemsById, basesByName: (raw || data).basesByName, objets: (raw || data).objets, lang }), [build, data, raw, lang]);
   const sansChoix = build.tree.nodes.filter((id) => data.graph.node(id)?.isAttribute && !build.tree.attributes?.[id]);
   // valeur demandée depuis le bandeau : on l'ouvre et on l'amène à l'écran
   useEffect(() => {

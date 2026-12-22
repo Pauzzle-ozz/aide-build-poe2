@@ -23,13 +23,14 @@ export default function HelpPanel({ connected, aller }) {
         <ul>
           <li><b>À la souris</b> : glissez pour vous déplacer, molette pour zoomer. Survoler un passif montre le chemin et son coût, cliquer le prend ou le retire. Un clic droit sur un passif d'attribut choisit Force, Dextérité ou Intelligence.</li>
           <li><b>Au doigt</b> : glissez pour vous déplacer, pincez pour zoomer. Toucher un passif ouvre sa carte, et rien n'est pris tant que vous n'appuyez pas sur « Allouer ».</li>
+          <li><b>Joyaux</b> : attribuez une Châsse de Joyau, puis cliquez dessus pour choisir le joyau. Vos Châsses sont aussi listées sous l'équipement. Un cercle montre le rayon d'un joyau qui agit sur les passifs autour de lui.</li>
         </ul>
 
         <h2>Les valeurs du personnage</h2>
         <ul>
           <li>Vie, Mana et Résistances restent en haut de l'écran. Pointez un passif ou un objet : ce qu'il changerait s'affiche sous le chiffre et dans sa carte.</li>
           <li>Dans <button className="lien" onClick={() => aller('stats')}>Personnage</button>, cliquez sur une valeur pour voir d'où elle vient.</li>
-          <li>Pas encore comptés : les joyaux, les Flacons, les Charmes, les effets des aptitudes et les dégâts.</li>
+          <li>Pas encore comptés : les Joyaux intemporels, les Flacons, les Charmes, les effets des aptitudes et les dégâts.</li>
         </ul>
 
         <h2>Cartes et mots soulignés</h2>

@@ -77,7 +77,13 @@ const TEXTES_INFOBULLE = {
   modImplicite: 'ModDescriptionLineImplicit', modPrefixe: 'ModDescriptionLinePrefix',
   modSuffixe: 'ModDescriptionLineSuffix', modUnique: 'ModDescriptionLineUnique',
   modProfane: 'ModDescriptionLineDesecrated', modFissure: 'ModDescriptionLineFractured',
+  // joyaux : rayon, limite d'exemplaires, effets donnés aux passifs du rayon (« Les Talents Mineurs dans le Rayon octroient également {0} »)
+  rayon: 'JewelRadiusLabel', limite: 'JewelItemLimit', limiteHistorique: 'HistoricJewelLimit', rayonMineurs: 'ModStatJewelAddToSmall', rayonEminents: 'ModStatJewelAddToNotable',
+  // mode d'emploi en bas de l'objet copié (à ne pas prendre pour un affixe)
+  emploiJoyau: 'ItemDescriptionPassiveJewel', emploiFlacon: 'ItemDescriptionFlask', emploiCharme: 'ItemDescriptionFlaskUtility1',
 };
+/** Passifs du rayon auxquels un affixe de joyau « perdu dans le temps » s'ajoute (Mods.RadiusJewelType ; 3 : aucun). */
+const PASSIFS_RAYON = { 1: 'mineurs', 2: 'eminents' };
 
 const nettoyer = (s) => retirerBalises(retirerMarquage(String(s ?? '').replace(/\r/g, ''))).replace(/\s+/g, ' ').trim();
 const iconUrl = (dds) => (dds ? CDN + dds.replace(/\.dds$/i, '.webp') : null);
@@ -180,6 +186,13 @@ export function buildItems({ gems = [] } = {}) {
     const i = chaineParId.get(id);
     if (i === undefined) throw new Error(`ClientStrings : « ${id} » introuvable`);
     return String((fr ? chainesFr : chaines)[i].Text).replace(/\r/g, '');
+  };
+  /** Écrit chaque ligne d'un affixe comme en jeu : « Les Talents Mineurs dans le Rayon octroient également … ». */
+  const habillerRayon = (texte, passifs) => {
+    for (const l of Object.keys(texte)) {
+      const gabarit = nettoyer(chaine(passifs === 'mineurs' ? 'ModStatJewelAddToSmall' : 'ModStatJewelAddToNotable', l !== 'en'));
+      texte[l] = texte[l].map((x) => gabarit.replace('{0}', () => x));
+    }
   };
   /** { fr, en, client? } : `client` (lignes du client français) seulement quand le français vient du projet. */
   const texteBilingue = (fr, en, marque, client) => ({ fr, en, ...(marque?.maison ? { client } : {}) });
@@ -492,6 +505,8 @@ export function buildItems({ gems = [] } = {}) {
     const nomFr = String(modsFr[m._i]?.Name ?? '').trim();
     const nom = genre === 'prefixe' || genre === 'suffixe' ? maison().choisir(`${genre}s`, nomEn, nomFr) : { texte: nomFr };
     const aptitude = modsAptitudes.has(m._i) ? idGemme(modsAptitudes.get(m._i)) : affichee?.id ?? null;
+    const passifs = PASSIFS_RAYON[m.RadiusJewelType];
+    if (passifs) habillerRayon(tx.texte, passifs);
     sortieMods.push(compact({
       id: m.Id,
       domaine: m.Domain,
@@ -510,6 +525,7 @@ export function buildItems({ gems = [] } = {}) {
       essence: essences.has(m._i),
       aptitude,
       aptitudeMainSecondaire: affichee?.mainSecondaire,
+      passifs,
       nom: { fr: nom.texte, en: nomEn },
       texte: tx.texte,
       ...marquesDe({ nom, effets: tx }),

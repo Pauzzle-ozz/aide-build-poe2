@@ -155,7 +155,23 @@ export class TreeGraph {
     return 2;
   }
 
-  /** Nœuds de départ : classe, ascendance, et départs supplémentaires donnés par des nœuds alloués. */
+  /**
+   * Ce que les joyaux uniques du build changent à l'arbre : null, ou { departs, libres } (joyaux.mjs, effetsArbre).
+   * Branché par data-index.mjs : le graphe seul ne connaît pas les objets.
+   */
+  _joyaux(build, alloc) {
+    return this.effetsJoyaux?.(build, alloc) || null;
+  }
+
+  /**
+   * Parmi des nœuds alloués, ceux d'où un chemin peut partir : un passif pris sans lien grâce à un joyau
+   * (Métamorphose contrôlée) n'ouvre pas la voie à ses voisins tant qu'il n'est pas relié au départ.
+   */
+  _relies(build, alloc, modes) {
+    return this._joyaux(build, alloc)?.libres.size ? this.connected(build, alloc, modes, { libres: false }) : alloc;
+  }
+
+  /** Nœuds de départ : classe, ascendance, et départs supplémentaires donnés par des nœuds alloués ou un joyau. */
   startNodes(build, alloc = null) {
     const out = [];
     const c = this.classById[build.class];
@@ -166,6 +182,7 @@ export class TreeGraph {
       const s = this.node(id)?.alternateStart;
       if (s && !out.includes(s)) out.push(s);
     }
+    for (const s of this._joyaux(build, alloc || this.allocatedSet(build))?.departs || []) if (!out.includes(s)) out.push(s);
     return out;
   }
 
@@ -237,7 +254,9 @@ export class TreeGraph {
     if (alloc.has(target.id) && (sourceOk(target.id) || this.isGlobal(target, build))) return [];
     // nœud gratuit sans liaison (récompense de quête) : s'alloue seul
     if (target.isFreeAllocate && !target.links.length) return [target.id];
-    const sources = [...[...alloc].filter(sourceOk), ...this.startNodes(build, alloc)];
+    // passif dans le rayon d'un joyau qui dispense du lien
+    if (this._joyaux(build, alloc)?.libres.has(target.id)) return [target.id];
+    const sources = [...[...this._relies(build, alloc, modes)].filter(sourceOk), ...this.startNodes(build, alloc)];
     const isSource = new Set(sources);
     const prev = new Map();
     const queue = [];
@@ -278,7 +297,7 @@ export class TreeGraph {
     const modes = this.modes(build);
     const dist = new Map();
     const queue = [];
-    for (const s of [...[...alloc].filter((id) => [0, mode].includes(modes.get(id) || 0)), ...this.startNodes(build, alloc)]) {
+    for (const s of [...[...this._relies(build, alloc, modes)].filter((id) => [0, mode].includes(modes.get(id) || 0)), ...this.startNodes(build, alloc)]) {
       dist.set(s, 0);
       queue.push(s);
     }
@@ -296,6 +315,8 @@ export class TreeGraph {
         queue.push(nb);
       }
     }
+    // passifs attribuables sans lien grâce à un joyau : un point, d'où qu'on parte
+    for (const id of this._joyaux(build, alloc)?.libres.keys() || []) dist.set(id, alloc.has(id) ? 0 : 1);
     return dist;
   }
 
@@ -304,7 +325,7 @@ export class TreeGraph {
    * « orphelins ». Les nœuds communs ne peuvent dépendre que de nœuds communs ; ceux de l'ensemble N, de nœuds
    * communs ou de l'ensemble N.
    */
-  connected(build, allocSet = this.allocatedSet(build), modes = this.modes(build)) {
+  connected(build, allocSet = this.allocatedSet(build), modes = this.modes(build), { libres = true } = {}) {
     let alloc = new Set(allocSet);
     for (;;) {
       const keep = new Set();
@@ -337,6 +358,10 @@ export class TreeGraph {
       for (const id of alloc) {
         const n = this.node(id);
         if (n?.isFreeAllocate && !n.links.length && this.isAllocatable(n, build, 0)) keep.add(id);
+      }
+      // passifs pris sans lien, tant que la Châsse du joyau qui le permet tient
+      if (libres) for (const [id, chasse] of this._joyaux(build, alloc)?.libres || []) {
+        if (alloc.has(id) && keep.has(chasse) && this.isAllocatable(this.node(id), build, modes.get(id) || 0)) keep.add(id);
       }
       // un nœud gardé dont la condition (variante, déblocage) tombe à cause d'un retrait : on recommence
       const stable = [...keep].every((id) => {

@@ -6,7 +6,8 @@
 // Sans module Node : utilisé par le navigateur, et prêt pour les outils MCP.
 import { rassembler, penaliteResistances } from './personnage.mjs';
 import { calculer } from './stats.mjs';
-import { SLOT_LABEL, WEAPON_SLOTS } from '../build-model.mjs';
+import { SLOT_LABEL, WEAPON_SLOTS, nomEmplacement } from '../build-model.mjs';
+import { chassesJoyaux, estSlotJoyau, genreJoyau } from '../joyaux.mjs';
 import { decrireObjet } from '../items-model.mjs';
 
 // ---------------------------------------------------------------------------------------------------- Nombres
@@ -297,6 +298,7 @@ function lireSource(source, { graph, build, lang = 'fr', env, ligne }) {
   }
   if (genre === 'Item') {
     const slot = WEAPON_SLOTS.includes(reste) && env.ensemble > 1 ? `${reste}${env.ensemble === 2 ? ' Swap' : ' Set 3'}` : reste;
+    if (estSlotJoyau(reste)) return { cle: `o:${reste}`, nom: env.joueur.joyaux?.[reste]?.nom || 'Joyau', precision: nomEmplacement(reste, { graph, build, lang }), slot: reste };
     const objet = env.joueur.objets[reste];
     return { cle: `o:${reste}`, nom: objet?.nom || SLOT_LABEL[slot] || reste, precision: objet?.nom ? SLOT_LABEL[slot] : null, slot };
   }
@@ -407,7 +409,9 @@ export function nonComptes(env, { graph, objets, build, lang = 'fr' }) {
   });
   const manques = [];
   if (Object.keys(build.items || {}).filter((k) => build.items[k]).some((k) => k.startsWith('Flask') || k.startsWith('Charm'))) manques.push('Vos Flacons et vos Charmes, qui agissent seulement quand on les utilise.');
-  if ((build.tree?.nodes || []).some((id) => graph.node(id)?.type === 'jewel')) manques.push("Les Joyaux : l'outil ne sait pas encore les enchâsser dans l'arbre.");
+  if (objets) for (const c of chassesJoyaux(build, { graph, objets })) {
+    if (c.actif && genreJoyau(objets.bases.get(c.item.baseId)) === 'intemporel') manques.push(`« ${lang === 'en' ? c.item.nameEn : c.item.name} » : ce qu'un Joyau intemporel change aux passifs autour de lui.`);
+  }
   if (build.skills?.length) manques.push("Vos aptitudes : leurs bonus permanents, l'Esprit qu'elles réservent, et leurs dégâts.");
   return { lignes, manques };
 }

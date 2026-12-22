@@ -1,13 +1,14 @@
 // Opérations de modification d'un build (utilisées par l'interface ET par Claude via MCP,
 // sur le serveur local comme dans le navigateur pour la version en ligne).
 // Chaque opération accepte des noms FR ou EN (ou des identifiants).
-import { SLOT_IDS, SLOT_LABEL, newId } from './build-model.mjs';
+import { SLOT_IDS, SLOT_LABEL, newId, nomEmplacement } from './build-model.mjs';
 import { translateLines } from './items-text.mjs';
 import { checkSkills, equippedWeaponClasses } from './gems-logic.mjs';
 import { norm, matchScore } from './text.mjs';
 import { itemFromText } from './pob.mjs';
 import { creerObjet, trouverBase, trouverUnique, emplacementsBase, emplacementDeBase } from './items-model.mjs';
 import { lireTexteObjet, modsDepuisLignes } from './items-copie.mjs';
+import { CLASSE_JOYAU, chasseDuSlot, chassesJoyaux, estSlotJoyau, genreChasse, noeudDuSlot, refusJoyau, slotJoyau } from './joyaux.mjs';
 
 const ATTR_ALIASES = {
   strength: 'Strength', force: 'Strength', str: 'Strength', for: 'Strength',
@@ -39,6 +40,39 @@ export function resolveSlot(slot) {
   const hit = SLOT_IDS.find((s) => norm(s) === n) || SLOT_ALIASES[n] || SLOT_IDS.find((s) => norm(SLOT_LABEL[s]) === n);
   if (!hit) throw new Error(`Emplacement inconnu « ${slot} ». Valides : ${SLOT_IDS.map((s) => `${s} (${SLOT_LABEL[s]})`).join(', ')}`);
   return hit;
+}
+
+/**
+ * Châsse de Joyau demandée : « Jewel 12345 », « Joyau 12345 », l'identifiant du nœud, « Ring 1 Jewel Socket 1 », ou
+ * « joyau » tout court : la première Châsse attribuée et libre où il peut aller. null si ce n'en est pas une.
+ */
+function resolveChasse(data, build, slot, item = null) {
+  const t = String(slot ?? '').trim();
+  if (estSlotJoyau(t)) return t;
+  const id = Number(/^(?:(?:ch[aâ]sse(?: de joyau)?|joyau|jewel(?: socket)?)\s*(?:n°\s*)?)?(\d+)$/i.exec(t)?.[1]);
+  if (id) {
+    if (!genreChasse(data.graph.node(id))) throw new Error(`Le nœud ${id} n'est pas une Châsse de Joyau.`);
+    return slotJoyau(id);
+  }
+  if (!/^(joyau|jewel|ch[aâ]sse de joyau|jewel socket)$/i.test(t)) return null;
+  const ouvertes = chassesJoyaux(build, data).filter((c) => c.ouverte);
+  const libre = ouvertes.find((c) => !c.item && (!item || !refusJoyau(data.objets, c, item)));
+  if (!libre) throw new Error(ouvertes.length ? `Aucune Châsse de Joyau libre pour ce joyau. Châsses : ${ouvertes.map((c) => `${c.slot} (${c.item ? c.item.name : 'vide'})`).join(', ')}.` : "Aucune Châsse de Joyau attribuée : attribuez-en une dans l'arbre d'abord.");
+  return libre.slot;
+}
+
+/** Après un changement de joyau : un unique qui tenait des passifs (Double personnalité…) n'est plus là → ils tombent. */
+function verifierArbre(data, build, avant, result) {
+  const { graph } = data;
+  const etat = (b) => {
+    const e = graph._joyaux(b, graph.allocatedSet(b));
+    return e ? JSON.stringify([e.departs, [...e.libres]]) : '';
+  };
+  if (etat({ ...build, items: avant }) === etat(build)) return;
+  const { dropped } = graph.sanitize(build);
+  if (!dropped.length) return;
+  result.dropped = dropped.length;
+  (result.warnings ||= []).push(`${dropped.length} passif${dropped.length > 1 ? 's' : ''} retiré${dropped.length > 1 ? 's' : ''} : ils tenaient grâce au joyau remplacé.`);
 }
 
 export function resolveClass(data, ref) {
@@ -298,18 +332,23 @@ export function applyOp(data, build, op) {
       break;
     }
     case 'equip': {
-      const slot = resolveSlot(op.slot);
       const warnings = [];
-      build.items[slot] = makeItem(data, op, { slot, warnings });
-      result.item = build.items[slot];
+      const avant = { ...build.items };
+      let slot = resolveChasse(data, build, op.slot, data.objets && /^(joyau|jewel)$/i.test(String(op.slot).trim()) ? makeItem(data, op) : null) || resolveSlot(op.slot);
+      const item = makeItem(data, op, { slot, warnings, build });
+      build.items[slot] = item;
+      result.item = item;
       result.slot = slot;
       if (warnings.length) result.warnings = warnings;
+      if (noeudDuSlot(slot)) verifierArbre(data, build, avant, result);
       break;
     }
     case 'unequip': {
-      const slot = resolveSlot(op.slot);
+      const slot = resolveChasse(data, build, op.slot) || resolveSlot(op.slot);
+      const avant = { ...build.items };
       delete build.items[slot];
       result.slot = slot;
+      if (noeudDuSlot(slot)) verifierArbre(data, build, avant, result);
       break;
     }
     case 'setNotes':
@@ -345,7 +384,7 @@ function resolveAllocated(data, build, ref) {
  * Path of Building (op.text), unique (op.unique, par nom ou identifiant), ou base + affixes (op.base, op.mods :
  * identifiants de mods du jeu, { id, valeurs } ou lignes de texte FR / EN). Vérifie que l'objet va dans l'emplacement.
  */
-export function makeItem(data, op, { slot = null, warnings = [] } = {}) {
+export function makeItem(data, op, { slot = null, warnings = [], build = null } = {}) {
   const o = data.objets;
   if (!o) return makeItemAncien(data, op);
   let item;
@@ -356,7 +395,7 @@ export function makeItem(data, op, { slot = null, warnings = [] } = {}) {
     warnings.push(...r.avertissements);
     if (r.inconnues.length) warnings.push(`Lignes non reconnues (gardées telles quelles) : ${r.inconnues.join(' | ')}`);
   } else if (op.unique) {
-    const u = trouverUnique(o, op.unique) || bestNamed(o.uniquesListe, op.unique, 'Unique inconnu');
+    const u = trouverUnique(o, op.unique, op.base) || bestNamed(o.uniquesListe, op.unique, 'Unique inconnu');
     item = creerObjet(o, { uniqueId: u.id, variante: op.variante });
   } else {
     const base = trouverBase(o, op.base) || (op.base ? bestNamed(o.basesListe.filter((b) => !b.cachee), op.base, "Objet de base inconnu") : null);
@@ -388,8 +427,14 @@ export function makeItem(data, op, { slot = null, warnings = [] } = {}) {
       corrompu: op.corrupted,
     });
   }
-  if (slot) {
-    const base = o.bases.get(item.baseId);
+  const base = o.bases.get(item.baseId);
+  if (slot && (estSlotJoyau(slot) || base?.classe === CLASSE_JOYAU)) {
+    if (!estSlotJoyau(slot)) throw new Error(`« ${item.name} » va dans une Châsse de Joyau, pas dans l'emplacement « ${SLOT_LABEL[slot] || slot} ».`);
+    const c = build && chasseDuSlot(build, data, slot);
+    const refus = refusJoyau(o, c || { genre: 'arbre' }, item);
+    if (refus) throw new Error(refus);
+    if (c && !c.ouverte) warnings.push(`« ${nomEmplacement(slot, { graph: data.graph, build })} » n'est pas attribuée dans l'arbre : ce joyau ne compte pas encore.`);
+  } else if (slot) {
     const ok = emplacementsBase(o, base);
     if (!ok.includes(slot) && !ok.map(emplacementDeBase).includes(emplacementDeBase(slot))) {
       throw new Error(`« ${item.name} » (${item.classFr}) ne va pas dans l'emplacement « ${SLOT_LABEL[slot] || slot} ». Emplacements possibles : ${ok.map((s) => SLOT_LABEL[s] || s).join(', ') || 'aucun'}.`);

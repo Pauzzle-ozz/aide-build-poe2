@@ -3,6 +3,7 @@
 import { BaseMods, creerMod, mettreAEchelle } from './mods.mjs';
 import { traduireLignes } from './lignes.mjs';
 import { INFO_ARMES, lireObjetCalcul } from './objets.mjs';
+import { joyauxCalcul } from './joyaux.mjs';
 import { SLOT_IDS } from '../build-model.mjs';
 
 const ATTRIBUTS = { str: 'Str', dex: 'Dex', int: 'Int' };
@@ -32,7 +33,8 @@ function modsPassif(noeud, build, graph, table) {
  * @param options { ensemble: 1 à 3, niveauZone, conditions: { nom: vrai }, multiplicateurs: { nom: n } }
  * @returns { joueur, ennemi, niveau, ensemble, constantes, nonCompris: [{ source, nom, lignes }], donnes: [passifs donnés par un
  *   objet], desactives: { emplacement: celui qui l'interdit } } ; joueur = { mods, stats, objets, niveau }
- * Pas encore comptés : joyaux, Flacons et Charmes, effets liés des Runes, aptitudes conférées (S18).
+ * Joyaux : joueur.joyaux = { emplacement: { nom, … } } de ceux qui comptent (joyaux.mjs).
+ * Pas encore comptés : passifs transformés par un Joyau intemporel, Flacons et Charmes, effets liés des Runes, aptitudes conférées (S18).
  */
 export function rassembler(build, data, calcul, options = {}) {
   const { graph } = data;
@@ -138,6 +140,19 @@ export function rassembler(build, data, calcul, options = {}) {
     }
   }
 
+  // --- joyaux : comme un objet, sans compter parmi les objets équipés
+  const portes = new Set(Object.keys(joueur.objets).map((place) => (EST_ARME.test(place) ? tenus.find((s) => s.replace(/ (Swap|Set 3)$/, '') === place) : place)));
+  const joyaux = joyauxCalcul(build, data, table, { niveau, modsArbre, portes });
+  joueur.joyaux = {};
+  joueur.rayons = joyaux.liste.filter((j) => j.rayon); // joyaux à rayon : leur Châsse et les passifs qu'ils touchent
+  for (const j of joyaux.liste) {
+    joueur.joyaux[j.slot] = j.lu;
+    if (j.lu.inconnues.length) nonCompris.push({ source: `Item:${j.slot}`, nom: j.lu.nom, lignes: j.lu.inconnues });
+    for (const m of j.lu.mods) if (!(sansEsprit && m.n === 'Spirit' && m.t === 'BASE')) mods.ajouter(mettreAEchelle(m, j.echelle));
+    // « par Nuance du Spectre »
+    if (j.stats.number_of_stackable_unique_jewels) compter('GrandSpectrum');
+  }
+
   // --- passifs, avec les effets qui en augmentent d'autres
   M.AllocatedNotable = passifs.filter((p) => p.n.type === 'notable').length;
   // Forgeron de Kitava : Talents éminents qui agissent sur l'Armure corporelle
@@ -146,10 +161,14 @@ export function rassembler(build, data, calcul, options = {}) {
   const cles = new Set();
   const donnes = [];
   for (const p of passifs) {
-    let liste = p.mods;
+    const joyau = joyaux.surPassif(p.n);
+    let liste = joyau ? [...p.mods, ...joyau.mods.map(([m, echelle]) => mettreAEchelle(m, echelle))] : p.mods;
     const effet = liste.filter((m) => m.n === 'PassiveSkillEffect' && m.t === 'INC').reduce((s, m) => s + m.v, 0);
     if (effet) liste = liste.map((m) => mettreAEchelle(m, 1 + effet / 100));
-    if (petits && p.n.type === 'normal' && !p.n.isQuestReward && !p.n.isAttribute && !graph.ascendancyOf(p.n, build)) liste = liste.map((m) => mettreAEchelle(m, 1 + petits / 100));
+    // Talents Mineurs renforcés partout, et par un joyau autour de lui (Mineurs ou éminents)
+    const mineur = p.n.type === 'normal' && !p.n.isQuestReward && !p.n.isAttribute && !graph.ascendancyOf(p.n, build);
+    const plus = (mineur ? petits : 0) + (joyau?.effet || 0);
+    if (plus) liste = liste.map((m) => mettreAEchelle(m, 1 + plus / 100));
     if (p.n.type === 'keystone') cles.add(p.n.nameEn);
     mods.ajouterListe(liste);
   }

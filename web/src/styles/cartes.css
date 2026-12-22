@@ -47,6 +47,12 @@
 .ecarts b.perte, .valeur-ecart.perte, b.perte { color: var(--perte); }
 .tt-radii { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 12px; margin-top: 4px; font-size: var(--t-petit); }
 
+/* joyau enchâssé, et ce qu'un joyau à rayon ajoute à un passif */
+.tt-joyau { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line-2); }
+.tt-joyau .perte { color: var(--perte); }
+.tt-joyau-rayon { margin-top: 4px; color: var(--text-dim); }
+.tt-joyau-rayon i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; }
+
 .gem-tt2 .tags { color: var(--white); }
 .gem-tt2 .gdesc { color: var(--gem); margin: 2px 0; }
 .gem-tt2 .gline { color: var(--magic); white-space: pre-line; }

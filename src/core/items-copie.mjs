@@ -181,21 +181,29 @@ function associerUnique(o, u, lignes, langue, versions) {
   const pris = new Set();
   const sortie = [];
   const inconnues = [];
-  for (const ligne of lignes) {
+  let suite = []; // fin d'une ligne d'unique écrite sur plusieurs lignes (« … containing Corrupted Magic Jewels »)
+  for (const [i, ligne] of lignes.entries()) {
     const sq = squelette(ligne.texte);
+    if (suite[0] === sq) {
+      suite.shift();
+      continue;
+    }
+    suite = [];
     let trouve = null;
-    for (const [type, l, lang] of lectures(langue).flatMap((x) => dispo.map(([type, l]) => [type, l, x]))) {
-      if (pris.has(l)) continue;
-      const t = pick(l.texte, lang) || [];
+    const possibles = lectures(langue).flatMap((x) => dispo.map(([type, l]) => [type, l, x])).filter(([, l, lang]) => !pris.has(l) && (pick(l.texte, lang) || []).some((x) => squelette(x) === sq));
+    // valeurs fixes identiques d'abord (« Attribue 3 châsses » : une variante par nombre)
+    const exact = ([, l, lang]) => pick(l.texte, lang).some((x) => squelette(x) === sq && memesNombres(nombres(x), nombres(ligne.texte)));
+    for (const [type, l, lang] of [...possibles.filter(exact), ...possibles.filter((p) => !exact(p))]) {
+      const t = pick(l.texte, lang);
       const k = t.findIndex((x) => squelette(x) === sq);
-      if (k < 0) continue;
       // ligne encore « à tirer » (plage de valeurs, comme dans le texte d'unique exporté par l'outil) : valeurs de l'unique
       if (t.length === 1 && /\(-?\d+(?:\.\d+)?--?\d+(?:\.\d+)?\)/.test(ligne.texte)) trouve = { type, l, valeurs: null, ligne };
-      else if (t.length === 1 && l.stats?.length && l.stats.some(([, a, b]) => a !== b) && !l.aptitude) {
-        const v = valeursDepuisLignes(o, { stats: l.stats }, [ligne.texte], lang);
+      else if ((t.length === 1 || k === 0) && l.stats?.length && l.stats.some(([, a, b]) => a !== b) && !l.aptitude) {
+        const v = valeursDepuisLignes(o, { stats: l.stats }, lignes.slice(i, i + t.length).map((x) => x.texte), lang);
         if (!v) continue;
         trouve = { type, l, valeurs: v, ligne };
-      } else trouve = { type, l, valeurs: null, ligne };
+      } else trouve = { type, l, valeurs: null, ligne, autre: !exact([type, l, lang]) && !/\(/.test(t[k]) };
+      suite = t.slice(k + 1).map(squelette);
       break;
     }
     if (trouve) {
@@ -209,7 +217,7 @@ function associerUnique(o, u, lignes, langue, versions) {
 
 /** Versions d'un unique d'après les lignes du texte copié en jeu, qui n'en donne pas le nom ([] : rien ne les distingue). */
 function versionsDuTexte(o, u, lignes, langue) {
-  const dansPlage = (x) => !x.valeurs || x.valeurs.every((v, i) => v >= Math.min(x.l.stats[i][1], x.l.stats[i][2]) && v <= Math.max(x.l.stats[i][1], x.l.stats[i][2]));
+  const dansPlage = (x) => !x.autre && (!x.valeurs || x.valeurs.every((v, i) => v >= Math.min(x.l.stats[i][1], x.l.stats[i][2]) && v <= Math.max(x.l.stats[i][1], x.l.stats[i][2])));
   const lire = (versions) => associerUnique(o, u, lignes, langue, versions).sortie;
   if (nbVariantes(u) > 1) return [...new Set(lire(null).flatMap((x) => (x.l.variantes?.length === 1 ? x.l.variantes : [])))];
   const notes = u.variantes.map((_, i) => lire([i + 1]).reduce((s, x) => s + (dansPlage(x) ? 2 : 1), 0));
@@ -293,7 +301,7 @@ export function lireTexteObjet(o, texte, { variante = null } = {}) {
   let u = null;
   let base = null;
   if (rarete === 'UNIQUE') {
-    u = trouverUnique(o, noms[0]);
+    u = trouverUnique(o, noms[0], noms[1]);
     base = u ? o.bases.get(u.base) : trouverBase(o, noms[1]);
     if (!u) avertissements.push(`Unique inconnu : « ${noms[0]} » (enregistré comme objet rare).`);
   } else if (rarete === 'RARE') base = trouverBase(o, noms[1]) || trouverBase(o, noms[0]);
@@ -320,6 +328,7 @@ export function lireTexteObjet(o, texte, { variante = null } = {}) {
 
   // corps : propriétés, niveau, châsses, en-têtes d'affixes, lignes de mods, runes, états
   const props = new Set(libellesProprietes(o, lang).map(norm));
+  const emplois = [T.emploiJoyau, T.emploiFlacon, T.emploiCharme].map(norm); // mode d'emploi en bas de l'objet
   const flacons = new Set(['vieSur', 'manaSur', 'dure', 'consomme', 'charges'].map((c) => squelette(T[c].replace(/\{\d\}/g, '0'))));
   const proprietes = [];
   const lignesMods = [];
@@ -342,7 +351,13 @@ export function lireTexteObjet(o, texte, { variante = null } = {}) {
     let m;
     if ((m = /^(?:Qualité|Quality)\s*:\s*\+?(\d+)/i.exec(l))) { spec.qualite = Number(m[1]); continue; }
     if ((m = /^(?:Niveau de l'objet|Item Level)\s*:\s*(\d+)/i.exec(l))) { spec.niveauObjet = Number(m[1]); continue; }
-    if ((m = /^(?:Châsses|Sockets)\s*:\s*(.*)$/i.exec(l))) { spec.chasses = (m[1].match(/\S+/g) || []).length; continue; }
+    if ((m = /^(?:Châsses|Sockets)\s*:\s*(.*)$/i.exec(l))) {
+      // « J » : Châsse de Joyau, donnée par l'unique lui-même
+      const c = m[1].match(/\S+/g) || [];
+      const n = c.filter((x) => x !== 'J').length;
+      if (n || !c.length) spec.chasses = n;
+      continue;
+    }
     if (/^(?:Prérequis|Requires|Requirements|LevelReq)\b/i.test(l)) continue;
     if ((m = /^Rune\s*:\s*(.+)$/i.exec(l))) { const a = o.augParNom.get(norm(m[1])); if (a) runes.push(a.id); continue; }
     if ((m = /^Selected (?:Alt )?Variant[^:]*:\s*(\d+)/i.exec(l))) { versions = [...new Set([...versions, Number(m[1])])]; continue; }
@@ -354,7 +369,9 @@ export function lireTexteObjet(o, texte, { variante = null } = {}) {
     if (/^(Objet fissuré|Fractured Item)$/i.test(l)) { spec.fissure = true; continue; }
     if (/^(Note|Commentaire)\s*:/i.test(l) || ENTETES_POB.test(l)) continue;
     const lib = /^([^:]+?)\s*:\s*(.+)$/.exec(l);
+    if (lib && [T.rayon, T.limite].some((x) => norm(x) === norm(lib[1]))) continue; // donnés par le joyau lui-même
     if (lib && props.has(norm(lib[1]))) { proprietes.push(l.replace(MARQUES, '').replace(MARQUES, '').trim()); continue; }
+    if (l.length > 15 && emplois.some((x) => x.includes(norm(l)))) continue;
     if (flacons.has(squelette(l)) || /^(Contient actuellement|Currently has)\b/i.test(l)) { proprietes.push(l); continue; }
     // balises de Path of Building en tête de ligne : {crafted}{fractured}{variant:1,2}{range:0.5}{tags:…}
     const balises = {};
@@ -445,6 +462,8 @@ export function lireTexteObjet(o, texte, { variante = null } = {}) {
       (implicite ? implicites : mods).push(ligne);
     }
   }
+  // implicite sans texte (rayon d'un joyau perdu dans le temps) : il ne peut pas figurer dans la copie
+  if (!u) for (const id of base.implicites || []) if (!implicites.some((x) => x.id === id) && !o.mods.get(id)?.texte?.en?.length) implicites.push({ id });
   spec.implicites = implicites;
   spec.mods = mods;
 

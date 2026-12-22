@@ -12,6 +12,7 @@ import { SLOT_LABEL, slotShown, unlockedSlots } from '@core/build-model.mjs';
 import { ensembleDe } from '@core/calc/fiche.mjs';
 import { decrireObjet, placesAffixes, VERSION_OBJET } from '@core/items-model.mjs';
 import { prerequisManquants, specDe } from '@core/items-editeur.mjs';
+import { chassesJoyaux } from '@core/joyaux.mjs';
 
 /** Cases dont l'objet demande plus que ce que le personnage a. */
 function useAlertes(data, build) {
@@ -26,7 +27,7 @@ function useAlertes(data, build) {
   }, [data.objets, build, calcul]);
 }
 
-export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelectedSlot, showToast }) {
+export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelectedSlot, showToast, montrer }) {
   const mobile = useIsMobile();
   const page = useRef(null);
   const [ensemble, setEnsemble] = useState(0);
@@ -38,10 +39,11 @@ export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelect
   const debloques = useMemo(() => unlockedSlots(build, data.graph), [build, data.graph]);
   const visible = (id) => slotShown(id, build, debloques, { special: membres });
   const alertes = useAlertes(data, build);
+  const chasses = useMemo(() => chassesJoyaux(build, data), [build, data]);
 
   // sur ordinateur une case est toujours ouverte ; sur téléphone on commence par le mannequin
   const defaut = useMemo(() => Object.keys(SLOT_LABEL).find((s) => build.items[s]) || 'Weapon 1', [build.id]);
-  const voulue = SLOT_LABEL[selectedSlot] ? selectedSlot : null;
+  const voulue = SLOT_LABEL[selectedSlot] || chasses.some((c) => c.slot === selectedSlot) ? selectedSlot : null;
   const slot = voulue || (mobile ? null : defaut);
   const item = slot ? build.items[slot] : null;
   const etape = mode === 'coller' ? 'choix' : !slot ? 'mannequin' : cote ? 'cote' : 'objet';
@@ -113,7 +115,7 @@ export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelect
   };
 
   let contenu = null;
-  const commun = { data, build, slot, doOps, showToast, mobile, retour };
+  const commun = { data, build, slot, doOps, showToast, mobile, retour, chasses, choisir, montrer };
   if (mode === 'coller') contenu = <ColleObjet key={`colle${serie}`} {...commun} texte={colle} visible={visible} equiper={equiper} annuler={() => setMode(null)} />;
   else if (slot && (!item || mode === 'changer')) contenu = <ChoixObjet key={`${build.id}|${slot}`} {...commun} equiper={equiper} annuler={item ? () => setMode(null) : null} />;
   else if (slot) {
@@ -131,7 +133,7 @@ export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelect
   return (
     <Page titre="Équipement" className="equipement" actions={<button className="btn small" onClick={coller}>Coller un objet du jeu</button>}>
       <div className={`equipement-colonnes ${large ? 'large' : ''} etape-${etape}`} ref={page}>
-        <Mannequin data={data} build={build} slot={slot} choisir={choisir} ensemble={ensemble} setEnsemble={setEnsemble} membres={membres} setMembres={setMembres} visible={visible} alertes={alertes} />
+        <Mannequin data={data} build={build} slot={slot} choisir={choisir} ensemble={ensemble} setEnsemble={setEnsemble} membres={membres} setMembres={setMembres} visible={visible} alertes={alertes} chasses={chasses} montrer={montrer} />
         {contenu}
       </div>
     </Page>

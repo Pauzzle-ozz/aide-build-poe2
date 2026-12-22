@@ -14,6 +14,8 @@ export const JEWEL_RADII_SHOWN = [
   ['VeryLarge', '#c94dff'],
 ];
 
+export const COULEUR_RAYON = Object.fromEntries(JEWEL_RADII_SHOWN);
+
 /** Rayons à dessiner : [{ id, name, radius, color }] d'après tree.jewelRadii (fichiers du jeu). */
 export function jewelRadiiShown(tree) {
   const list = tree.jewelRadii || [];

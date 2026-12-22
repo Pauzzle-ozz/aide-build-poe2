@@ -28,6 +28,8 @@
 
 .attr-pick, .variant-pick { position: fixed; z-index: 90; padding: 8px; background: var(--panel-2); border: 1px solid var(--gold); border-radius: var(--rayon); box-shadow: var(--ombre); }
 .attr-pick { display: flex; gap: 6px; }
+.joyau-pick { flex-wrap: wrap; max-width: min(320px, calc(100vw - 16px)); }
+.joyau-pick .principal { flex: 1 1 200px; white-space: normal; }
 .btn.str { color: var(--str); } .btn.dex { color: var(--dex); } .btn.int { color: var(--int); }
 .variant-pick { width: min(400px, calc(100vw - 16px)); max-height: 70vh; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
 .variant-pick-head { display: flex; justify-content: space-between; align-items: center; color: var(--text-dim); }

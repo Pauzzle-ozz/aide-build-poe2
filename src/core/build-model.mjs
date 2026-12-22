@@ -1,6 +1,7 @@
 // Modèle de build (format JSON stocké dans builds/) + résumé lisible.
 import { aggregateLines, computeAttributes } from './stats.mjs';
 import { checkSkills, equippedWeaponClasses, supportRequirements } from './gems-logic.mjs';
+import { chassesJoyaux, estSlotJoyau, nomChasse } from './joyaux.mjs';
 
 // Emplacements d'équipement (identifiants de Path of Building). « debloque » : emplacement qui n'existe qu'avec un
 // passif (Bague 3, Ensemble d'armes III, Pièces de Prospéro) ou des emplacements de Charme en plus (Charmes 4 à 6) ;
@@ -39,6 +40,15 @@ export const SLOTS = [
 export const SLOT_IDS = SLOTS.map((s) => s.id);
 export const SLOT_LABEL = Object.fromEntries(SLOTS.map((s) => [s.id, s.label]));
 export const SLOT_BY_ID = Object.fromEntries(SLOTS.map((s) => [s.id, s]));
+/**
+ * Nom d'un emplacement, Châsses de Joyau comprises (joyaux.mjs) : « Casque », « Châsse de Joyau près de « … » ».
+ * @param ctx { graph, build, lang } : sans le graphe, une Châsse de l'arbre n'est pas située
+ */
+export function nomEmplacement(slot, { graph = null, build = null, lang = 'fr' } = {}) {
+  if (!estSlotJoyau(slot)) return SLOT_LABEL[slot] || slot;
+  const { nom, detail } = nomChasse(graph, slot, { build, lang, slotLabel: SLOT_LABEL });
+  return detail ? `${nom} ${detail.startsWith('près') ? detail : `(${detail})`}` : nom;
+}
 export const WEAPON_SLOTS = ['Weapon 1', 'Weapon 2', 'Weapon 1 Swap', 'Weapon 2 Swap', 'Weapon 1 Set 3', 'Weapon 2 Set 3'];
 export const MAX_CHARMS = 6;
 
@@ -53,7 +63,7 @@ export function unlockedSlots(build, graph) {
     const n = graph?.node(id);
     if (n) lines.push(...(graph.nodeStats(n, build, 'en') || []));
   }
-  for (const it of Object.values(build.items || {})) lines.push(...itemLines(it, 'en'));
+  for (const [slot, it] of Object.entries(build.items || {})) if (!estSlotJoyau(slot)) lines.push(...itemLines(it, 'en'));
   let charmSlots = 0;
   for (const l of lines) {
     // « Has 2 Charm Slots », « +1 Charm Slot » ; unique sans valeur choisie : « Has (1-2) Charm Slot » → le haut
@@ -178,13 +188,21 @@ export function summarizeBuild(build, ctx) {
   const itemLinesAll = [];
   const itemLinesEn = [];
   const items = [];
-  for (const slot of SLOT_IDS) {
+  // joyaux : ceux des Châsses attribuées, après l'équipement ; les autres sont gardés mais signalés
+  const toutes = ctx.objets ? chassesJoyaux(build, { graph, objets: ctx.objets }) : [];
+  const chasses = toutes.filter((c) => c.item);
+  const inactifs = new Map(chasses.filter((c) => !c.actif).map((c) => [c.slot, c.raison]));
+  for (const slot of [...SLOT_IDS, ...chasses.map((c) => c.slot)]) {
     const it = build.items[slot];
     if (!it) continue;
+    if (inactifs.has(slot)) {
+      items.push({ slot, slotLabel: nomEmplacement(slot, { graph, build, lang }), rarity: it.rarity, name: lang === 'fr' ? it.name : it.nameEn || it.name, base: lang === 'fr' ? it.base : it.baseEn || it.base, mods: itemLines(it, lang), inactif: inactifs.get(slot) });
+      continue;
+    }
     const label = it.name || it.base || slot;
     for (const l of itemLines(it, lang)) itemLinesAll.push({ text: l, source: label });
     for (const l of itemLines(it, 'en')) itemLinesEn.push(l);
-    items.push({ slot, slotLabel: SLOT_LABEL[slot], rarity: it.rarity, name: lang === 'fr' ? it.name : it.nameEn || it.name, base: lang === 'fr' ? it.base : it.baseEn || it.base, mods: itemLines(it, lang) });
+    items.push({ slot, slotLabel: nomEmplacement(slot, { graph, build, lang }), rarity: it.rarity, name: lang === 'fr' ? it.name : it.nameEn || it.name, base: lang === 'fr' ? it.base : it.baseEn || it.base, mods: itemLines(it, lang) });
   }
 
   const attributes = cls ? computeAttributes(cls.base, [...passiveLinesEn, ...itemLinesEn]) : null;
@@ -234,6 +252,7 @@ export function summarizeBuild(build, ctx) {
     skillWarnings: checkSkills(build, gemsById, { weapons: ctx.basesByName ? equippedWeaponClasses(build, ctx.basesByName) : null }).map((w) => w.text),
     supportRequirements: supportRequirements(build, gemsById),
     items,
+    chassesVides: toutes.filter((c) => c.ouverte && !c.item).map((c) => ({ slot: c.slot, label: nomEmplacement(c.slot, { graph, build, lang }) })),
     notes: build.notes || '',
   };
 }
