@@ -1,6 +1,6 @@
 # Sessions de travail — passage à la 1.0
 
-> ▶ **Prochaine session : S12 — Moteur v0 : modificateurs** (Acte 3, A1)
+> ▶ **Prochaine session : U1 — Nouvelle structure : pages, menu, bandeau** (Acte 3, A6), puis U2, puis S12
 >
 > ⚠ Le travail continue sur la branche **`passage-1.0`**, et ce fichier n'est à jour que là : `main` (= le site en
 > ligne, en 1.0 depuis le 22/12/2026) n'avance qu'aux mises en ligne, avec l'accord de l'utilisateur. Toujours changer
@@ -567,16 +567,50 @@ Plan général et décisions : [PLAN.md](PLAN.md). Recherche : [recherche/](rech
 
 ## Acte 3 — Refonte
 
+Deux chantiers menés ensemble : le **moteur** (statistiques et dégâts) et l'**interface**, dont tous les choix sont dans
+[refonte-interface.md](refonte-interface.md) (décision D4). La nouvelle structure est posée d'abord (U1, U2) : les écrans
+qui viennent ensuite (Personnage, Équipement, Dégâts) sont construits une seule fois, directement dedans.
+
+**Pour toute session qui touche à l'écran** : lire [refonte-interface.md](refonte-interface.md), charger les skills
+`frontend-design` et `ui-ux-pro-max`, regarder des captures (ordinateur et téléphone) avant de conclure. Pas de maquette à
+faire valider : on construit, l'utilisateur essaie, et ses corrections passent **au début de la session suivante**.
+
 ### A. Atelier de build complet
 
 Le moteur se construit par étapes (v0 à v3, voir [07-mecaniques.md](recherche/07-mecaniques.md#étapes)), chacune
 vérifiée contre PoB sur des builds de référence.
 
+### U1 — Nouvelle structure : pages, menu, bandeau (A6)
+- **À lire** : [refonte-interface.md](refonte-interface.md) ; `web/src/App.jsx`, `TopBar.jsx`, `MobileNav.jsx`,
+  `Window.jsx`, `styles.css`.
+- **À faire**
+  - [ ] Variables de style communes (couleurs, tailles, espaces) ; contrastes corrigés.
+  - [ ] Pages à la place des panneaux ; une adresse par page (retour, avance, rechargement).
+  - [ ] Menu avec icônes et mots, repliable ; cinq onglets sur téléphone ; « Atelier » et « Bibliothèque » séparés (le
+        wiki prendra la place de la Bibliothèque).
+  - [ ] Bandeau du personnage (classe, niveau, points restants, attributs, Valider / Annuler), sur toutes les pages.
+  - [ ] L'arbre se range en miniature et revient où on l'avait laissé ; il ne dessine plus quand il est caché.
+  - [ ] Outils de Claude (`naviguer_interface`, messages) reliés aux pages, sans couper l'utilisateur en pleine saisie.
+  - [ ] Les anciens panneaux Équipement et Personnage, tels quels mais en pleine page, en attendant S14 et S15.
+- **Terminé quand** : tout ce qui marchait marche encore, plus aucun panneau ne recouvre l'arbre, `npm test` passe.
+- **Ce que tu vérifies** : te promener dans le menu, utiliser « retour », ouvrir l'outil sur ton téléphone.
+
+### U2 — Pages Mes builds, Gemmes, Notes, Aide (A6)
+- **À faire**
+  - [ ] Mes builds : accueil, création en trois choix, importer, sauvegarder, « Ce qui a changé en 1.0 ».
+  - [ ] Gemmes : compétences, détail, soutiens possibles côte à côte (sur téléphone : l'un après l'autre).
+  - [ ] Notes en largeur de lecture ; Aide raccourcie, à jour avec les pages ; textes des pages vides.
+  - [ ] Essai de prise en main : créer un build, poser cinq passifs, ajouter une aptitude, sans ouvrir l'aide.
+- **Terminé quand** : ces quatre pages suivent le document, sur ordinateur et téléphone.
+- **Ce que tu vérifies** : créer un build de zéro et me dire où tu as hésité.
+- **Mise en ligne possible** dès la fin de U2, avec ton accord : cette partie ne dépend pas du moteur.
+
 ### S12 — Moteur v0 : modificateurs (A1)
 - **À lire** : [07-mecaniques.md](recherche/07-mecaniques.md) § 1 et « Décision D1 : recommandation ».
 - **À faire**
   - [ ] Table « stat → modificateurs » générée hors ligne avec PoB (`data/calc/`) ; base de modificateurs
-        (BASE / INC / MORE / FLAG / OVERRIDE) dans `src/core/calc/`.
+        (BASE / INC / MORE / FLAG / OVERRIDE) dans `src/core/calc/`. **Chaque modificateur garde sa provenance**
+        (passif, objet, gemme) : les pages Personnage et Dégâts en ont besoin pour « D'où ça vient ».
   - [ ] Rapport de couverture (≥ 85 % des lignes de passifs, ≥ 90 % des affixes) ; tests unitaires.
   - [ ] Banc de comparaison avec PoB (20 à 30 builds de référence).
 - **Terminé quand** : chaque passif et affixe est traduit en modificateurs, avec un rapport de couverture.
@@ -586,14 +620,16 @@ vérifiée contre PoB sur des builds de référence.
   Évasion, Déviation, Blocage, régénération et Recharges. Écart avec PoB < 1 % sur les builds de référence.
 - **Terminé quand** : les défenses de tous les builds de référence correspondent à PoB.
 
-### S14 — Feuille de personnage en temps réel (A2)
-- **À faire** : feuille comme l'écran Personnage du jeu ; écarts en direct quand on pointe ou touche un passif ou un
-  objet (« +12 Vie, −3 % de Résistance au Feu »).
-- **Ce que tu vérifies** : poser un passif de Vie et voir le total changer.
+### S14 — Page Personnage en temps réel (A2, A6)
+- **À faire** : page Personnage avec les rubriques et les mots de l'écran du jeu, « D'où ça vient » sur chaque valeur ;
+  vrais chiffres dans le bandeau ; écarts en direct quand on pointe ou touche un passif ou un objet (« +12 Vie, −3 % de
+  Résistance au Feu »).
+- **Ce que tu vérifies** : poser un passif de Vie et voir le total changer dans le bandeau.
 
-### S15 — Éditeur d'objets, partie 1 (A3)
-- **À faire** : choisir base, niveau d'objet, rareté ; ajouter des affixes **seulement parmi ceux possibles** sur
-  cette base (nombre max de préfixes et suffixes, paliers selon le niveau d'objet) ; qualité.
+### S15 — Page Équipement et éditeur d'objets, partie 1 (A3, A6)
+- **À faire** : page Équipement (mannequin et objet choisi côte à côte, cases vides qui proposent quoi mettre) ; choisir
+  base, niveau d'objet, rareté ; ajouter des affixes **seulement parmi ceux possibles** sur cette base (nombre max de
+  préfixes et suffixes, paliers selon le niveau d'objet) ; qualité.
 - **Ce que tu vérifies** : fabriquer une arme rare et voir les affixes proposés.
 
 ### S16 — Éditeur d'objets, partie 2 (A3)
@@ -603,24 +639,32 @@ vérifiée contre PoB sur des builds de référence.
 
 ### S17 — Ensembles d'armes (A4)
 - **À faire** : Ensembles d'armes I / II (et III pour le Maître d'armes), leurs points de passif, statistiques
-  par ensemble.
+  par ensemble ; choix de l'ensemble dans le bandeau, valable sur toutes les pages.
 - **Ce que tu vérifies** : passer d'un ensemble à l'autre et voir les stats changer.
 
 ### S18 — Moteur v2 : dégâts au Toucher (A1)
 - **À faire** : dégâts de l'aptitude principale : base de l'arme ou de l'aptitude, ajouts, conversion et gain,
-  augmenté et davantage, Touches critiques, vitesse, Précision, résistances, pénétration, Exposition. Écart avec
-  PoB < 1 %.
+  augmenté et davantage, Touches critiques, vitesse, Précision, résistances, pénétration, Exposition. Le résultat garde
+  **chaque étape** du calcul, pas seulement le total. Écart avec PoB < 1 %.
 
-### S19 — Dégâts par aptitude et configuration (A5)
-- **À faire** : dégâts de chaque aptitude du build ; configuration (ennemi, charges, conditions « si… »).
-- **Ce que tu vérifies** : comparer deux soutiens sur une aptitude.
+### S19 — Page Dégâts (A5, A6)
+- **À lire** : [refonte-interface.md, La page Dégâts](refonte-interface.md#la-page-dégâts).
+- **À faire**
+  - [ ] Dégâts de chaque aptitude du build, avec le mot « théorique » à côté du chiffre ; dégâts dans le bandeau.
+  - [ ] « D'où ça vient » : les étapes du calcul, puis les passifs, objets et gemmes de chaque étape.
+  - [ ] Hypothèses visibles et modifiables : ennemi, charges, conditions « si… » ; ce qui n'est pas compté est nommé.
+  - [ ] Comparer deux états ; « Ce qui aiderait le plus » (le moteur est relancé avec un petit bonus de chaque sorte).
+  - [ ] Page Gemmes : ce que chaque soutien possible apporte en dégâts.
+- **Ce que tu vérifies** : comparer deux soutiens sur une aptitude ; me dire si on comprend d'où vient le chiffre.
 
 ### S20 — Moteur v3 : Altérations et le reste (A1)
 - **À faire** : Altérations (Embrasement, Saignement, Poison…), Étourdissement, points de vie effectifs et coup
-  maximal, Créatures, Totems, déclenchements, uniques particuliers. Peut demander deux sessions.
+  maximal, Créatures, Totems, déclenchements, uniques particuliers ; affichés dans les pages Dégâts et Personnage. Peut
+  demander deux sessions.
 
-### S21 — Interface de l'Atelier (A6)
-- **À faire** : refonte des panneaux arbre, équipement, gemmes, personnage, autour de la feuille en temps réel.
+### S21 — Finitions de l'Atelier (A6)
+- **À faire** : toutes tes corrections en attente ; cohérence entre les pages ; fluidité mesurée ; clavier, doigt et
+  contrastes contrôlés avec la liste « C'est réussi quand » de [refonte-interface.md](refonte-interface.md).
 
 ### S22 — Recette et mise en ligne de l'Atelier
 - **À faire** : tests, comparaison PoB finale, mise en ligne avec ton accord.
@@ -628,7 +672,8 @@ vérifiée contre PoB sur des builds de référence.
 ### B. Wiki
 
 ### S23 — Deux espaces : Atelier et Wiki (B1)
-- **À faire** : navigation séparée ; données du wiki chargées seulement quand on l'ouvre, rubrique par rubrique.
+- **À faire** : l'espace Wiki, avec sa navigation et son accueil (une grande recherche et les rubriques), dans le même style
+  de base ; données chargées seulement quand on l'ouvre, rubrique par rubrique ; une adresse par fiche.
 
 ### S24 — Recherche (B2)
 - **À faire** : recherche FR / EN tolérante (accents, fautes, synonymes : « shock » → Électrocution), filtres (type,
@@ -638,7 +683,8 @@ vérifiée contre PoB sur des builds de référence.
 - **À faire** : bases, uniques, affixes avec le tableau des paliers, runes et objets à enchâsser, liens entre fiches.
 
 ### S26 — Fiches, partie 2 : le reste (B3)
-- **À faire** : gemmes, passifs, ascendances, mécaniques, zones et actes, monnaies.
+- **À faire** : gemmes, passifs, ascendances, mécaniques, zones et actes, monnaies. L'ancienne Bibliothèque est retirée
+  quand le wiki couvre tout ce qu'elle faisait.
 
 ### S27 — « Mon personnage » et objets par acte (B4, B5)
 - **À faire** : choisir classe, ascendance, niveau, arme → tout ce qui le concerne ; objets disponibles par acte et

@@ -1,6 +1,6 @@
 # Plan « Aide Build PoE2 » — passage à la 1.0
 
-> **Prochaine étape : session S12** (Acte 3, A1 : début du moteur de calcul) ; site en ligne en 1.0 — voir le
+> **Prochaine étape : session U1** (Acte 3, A6 : nouvelle structure de l'interface) ; site en ligne en 1.0 — voir le
 > **[plan de sessions](SESSIONS.md)**, qui dit quoi faire à chaque session. Acte 1 terminé le 21/12/2026
 > ([synthèse](recherche/09-synthese.md)) ; décisions D1, D2, D3 prises ; S1 à S7 (pipeline du jeu, arbre, gemmes,
 > objets, glossaire, outils MCP, Path of Building) faites le 21/12, S8 (skill expert en 1.0), S9 (migration des
@@ -34,7 +34,7 @@ fin). Ce fichier-ci garde la vue d'ensemble, les règles, les décisions et le j
 - Données lourdes : Cloudflare Pages limite chaque fichier à 25 Mio → découper et charger à la demande.
 - Les builds déjà enregistrés (0.5) ne doivent pas casser : prévoir une migration.
 - Pas de push sans accord ; un push sur `main` redéploie le site. Le travail se fait sur la branche `passage-1.0` ;
-  `main` n'avance qu'aux mises en ligne (S11 faite ; ensuite S22 et S28, ou plus tôt si l'utilisateur le demande).
+  `main` n'avance qu'aux mises en ligne (S11 faite ; ensuite U2 si l'utilisateur est d'accord, S22 et S28, ou plus tôt s'il le demande).
 
 ---
 
@@ -133,6 +133,8 @@ Détail (fichiers touchés, dépendances, regroupement en sessions) : [synthèse
 
 ## Acte 3 — Refonte
 
+Moteur et interface avancent ensemble. Choix d'interface : [refonte-interface.md](refonte-interface.md) (D4).
+
 ### A. Atelier de build complet
 - [ ] **A1 Moteur de statistiques** : calcul sur les identifiants de stat (plus sur le texte) ; sources = base de la
       classe et du niveau, arbre, objets, gemmes, configuration ; formules de 1.6 ; comparaison avec PoB pour valider.
@@ -142,11 +144,14 @@ Détail (fichiers touchés, dépendances, regroupement en sessions) : [synthèse
       sur cette base (préfixes/suffixes max, paliers selon le niveau d'objet), qualité, runes, corruption ; l'import
       d'un objet copié en jeu est conservé.
 - [ ] **A4 Ensembles d'armes** I / II (et **III** pour le Maître d'armes) et leurs points de passif.
-- [ ] **A5 Dégâts par aptitude** et configuration (ennemi, charges, conditions).
-- [ ] **A6 Interface** : refonte des panneaux arbre, équipement, gemmes, personnage.
+- [ ] **A5 Page Dégâts** : dégâts théoriques par aptitude, d'où vient chaque chiffre, hypothèses visibles (ennemi, charges,
+      conditions), comparaison.
+- [ ] **A6 Refonte de l'interface** : des pages entières à la place des panneaux, nouveau menu, bandeau du personnage,
+      arbre qui se range en miniature. Structure en U1 et U2, puis chaque page avec sa fonction (S14, S15, S19),
+      finitions en S21. L'arbre passif lui-même ne change pas.
 
 ### B. Wiki
-- [ ] **B1 Deux espaces** : « Atelier » (builds) et « Wiki », chacun avec sa navigation.
+- [ ] **B1 Deux espaces** : « Atelier » (builds) et « Wiki », chacun avec sa navigation, dans le même style de base (D4).
 - [ ] **B2 Recherche** : plein texte FR/EN tolérante (accents, fautes, synonymes « shock » → Électrocution), filtres
       (type, emplacement, niveau, attributs, classe, acte, étiquettes), résultats groupés par catégorie.
 - [ ] **B3 Fiches** : bases, uniques, affixes (tableau des paliers), gemmes, passifs, ascendances, mécaniques, zones et
@@ -165,6 +170,7 @@ Détail (fichiers touchés, dépendances, regroupement en sessions) : [synthèse
 | D1 | Moteur de calcul : moteur maison en JS ou moteur Lua de PoB ? | **Étudiée en 1.6** ([07](recherche/07-mecaniques.md)) : moteur maison en JS qui reprend le *modèle* de modificateurs de PoB (licence MIT), alimenté par une table « stat → modificateurs » que PoB génère lui-même hors ligne pendant `npm run data`, et vérifié contre PoB sur 20-30 builds de référence. Faire tourner PoB dans le navigateur est écarté (≈ 35 × plus lent, mesuré ; 14 fichiers sur 217 ne compilent pas ; > 35 Mo). ✅ **Décidé le 21/12 par l'utilisateur** : notre propre moteur, à condition qu'il soit **fidèle aux données du jeu**. | 1.6 ✅ |
 | D2 | Source des textes FR : fichiers du jeu ou poe2db ? | ✅ **Décidé le 21/12 par l'utilisateur** : les **fichiers du jeu sont la source de référence**. Anglais du jeu = base complète (100 %) ; français du jeu pour tout ce qui est traduit (~96 %) ; le reste traduit « maison », marqué comme non officiel. poe2db / API d'échange seulement en contrôle ou en secours. | 1.1 ✅ |
 | D3 | Wiki : même application ou application séparée ? | ✅ **Décidé le 21/12 par l'utilisateur** : même application, deux espaces séparés, « Atelier » et « Wiki » ; données du wiki chargées à la demande par rubrique. | 1.8 ✅ |
+| D4 | Refonte de l'interface : dans l'Acte 3 ou dans un Acte 4 ? | ✅ **Décidé le 22/12 par l'utilisateur** : dans l'Acte 3, en commençant par la structure (U1, U2) pour ne pas construire les écrans deux fois. Des pages entières plutôt que des panneaux, une vraie page Dégâts (valeurs théoriques), simple à prendre en main. Choix de détail laissés à Claude ; corrections après essai. Voir [refonte-interface.md](refonte-interface.md). | 22/12 ✅ |
 
 ## Journal des sessions
 
@@ -187,3 +193,4 @@ Détail (fichiers touchés, dépendances, regroupement en sessions) : [synthèse
 | 22/12/2026 | S10 (2.7) | Français : 17 513 textes, 91,7 % en français officiel, 1 455 traduits par le projet (`scripts/data/traductions-maison.json`), 0 en anglais ; rapport `docs/couverture-fr.md` à chaque `npm run donnees`. Marque « Traduction non officielle » dans l'arbre, les gemmes, les objets, le glossaire, la bibliothèque, les outils MCP et le skill. Bibliothèque : écran blanc au changement d'onglet corrigé. Vérifié sur ordinateur et téléphone. 161 tests. |
 | 22/12/2026 | S11 (2.8, recette) | Recette dans un clone neuf : 161 tests, site construit (33 Mo, plus gros fichier 4,4 Mo), Worker et site reliés en local, 36 outils MCP sur 36 par le lien personnel avec un vrai navigateur, passage du site 0.5 au site 1.0 dans le même navigateur (16 builds et un brouillon migrés, ordinateur et téléphone). Corrigés : `npm run setup`, Échap sur les fenêtres, README. |
 | 22/12/2026 | S11 (2.8, mise en ligne) | `main` avancée à 0bc48a2 avec l'accord de l'utilisateur : site et serveur MCP en ligne en 1.0.0c. Contrôlé sur le vrai site : 36 outils MCP, tous les panneaux, 16 builds 0.5 convertis (ordinateur et téléphone). Acte 2 terminé. |
+| 22/12/2026 | Plan de l'Acte 3 | Refonte de l'interface intégrée à l'Acte 3 (D4) : document [refonte-interface.md](refonte-interface.md) (constats mesurés, pages, page Dégâts, direction visuelle, critères de réussite), sessions U1 et U2 ajoutées avant S12, S14 à S23 ajustées. Aucun code changé. |
