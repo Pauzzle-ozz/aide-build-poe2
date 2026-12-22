@@ -1,6 +1,6 @@
 # Sessions de travail — passage à la 1.0
 
-> ▶ **Prochaine session : S14 — Page Personnage en temps réel** (Acte 3, A2, A6)
+> ▶ **Prochaine session : S15 — Page Équipement et éditeur d'objets, partie 1** (Acte 3, A3, A6)
 >
 > ⚠ Le travail continue sur la branche **`passage-1.0`**, et ce fichier n'est à jour que là : `main` (= le site en
 > ligne, en 1.0 depuis le 22/12/2026) n'avance qu'aux mises en ligne, avec l'accord de l'utilisateur. Toujours changer
@@ -644,11 +644,20 @@ vérifiée contre PoB sur des builds de référence.
   - Restent à compter, et à dire à l'écran : la liste de S12, plus l'Esprit réservé par les aptitudes (`env.reservations`
     est prêt) et la Précision propre à chaque arme (S18).
 
-### S14 — Page Personnage en temps réel (A2, A6)
+### S14 — ✅ Page Personnage en temps réel (A2, A6)
 - **À faire** : page Personnage avec les rubriques et les mots de l'écran du jeu, « D'où ça vient » sur chaque valeur ;
   vrais chiffres dans le bandeau ; écarts en direct quand on pointe ou touche un passif ou un objet (« +12 Vie, −3 % de
   Résistance au Feu »).
 - **Ce que tu vérifies** : poser un passif de Vie et voir le total changer dans le bandeau.
+- **Fait le 22/12/2026** : `src/core/calc/fiche.mjs` (rubriques, écarts, provenance, effets non comptés), `web/src/calcul.js`
+  (calcul gardé par build, zone choisie), `Valeurs.jsx` (bandeau), `Ecarts.jsx` (cartes des passifs et des objets), page
+  Personnage refaite. Environ 4 ms par passif pointé. 11 tests.
+  - Résistances : zone supposée = celle du niveau du personnage, modifiable sur la page et gardée dans le navigateur.
+  - Un passif d'attribut montre l'effet des trois choix ; un passif lointain, l'effet de tout le chemin.
+  - La page nomme ce qui n'est pas compté : joyaux, Flacons, Charmes, aptitudes, et chaque effet que le calcul ne lit pas.
+  - `lignes.mjs` reconnaît maintenant les effets écrits sur deux lignes ; table régénérée, une exception de plus dans
+    `comparer.mjs` (une Rune que PoB lit mal).
+- **Reste pour la suite** : écarts au changement d'une gemme (S18) ; dégâts dans le bandeau (S19) ; joyaux dans l'éditeur (S15, S16).
 
 ### E1 — ✅ Échanges avec le jeu et Path of Building (A7)
 - **But, demandé par l'utilisateur le 22/12** : « un bouton, on clique, ça nous met sur Path of Building, on se connecte,

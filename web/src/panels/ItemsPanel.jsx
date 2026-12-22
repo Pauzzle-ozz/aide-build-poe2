@@ -3,6 +3,7 @@ import Page from '../components/Page.jsx';
 import { ItemTooltip } from '../components/Tooltips.jsx';
 import { MarqueNonOfficiel } from '../components/NonOfficiel.jsx';
 import { useHoverCard } from '../components/HoverCard.jsx';
+import { EffetObjet } from '../components/Ecarts.jsx';
 import { useIsMobile } from '../mobile.js';
 import { pressable } from '../a11y.js';
 import { useLang } from '../lang.jsx';
@@ -130,7 +131,7 @@ export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelect
           {SPECIAL.map((id, i) => cell(id, [1 + i * 2, 1, 2, 2]))}
         </div>
       )}
-      {hc.card && build.items[hc.card.key] && <ItemTooltip key={hc.card.key} item={build.items[hc.card.key]} x={hc.card.x} y={hc.card.y} card={hc.cardProps} buildItem />}
+      {hc.card && build.items[hc.card.key] && <ItemTooltip key={hc.card.key} item={build.items[hc.card.key]} x={hc.card.x} y={hc.card.y} card={hc.cardProps} buildItem effet={<EffetObjet build={build} slot={hc.card.key} />} />}
 
       </div>
       <div className="equipement-detail" data-bord="" ref={detailRef}>
@@ -139,7 +140,7 @@ export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelect
           <div className="section-title">{SLOT_LABEL[slot]}</div>
           {item ? (
             <>
-              <ItemTooltip item={item} floating={false} showEn buildItem details />
+              <ItemTooltip item={item} floating={false} showEn buildItem details effet={<EffetObjet build={build} slot={slot} />} />
               {uniqueVariantes?.length > 1 && (
                 <div className="row" style={{ marginTop: 8 }}>
                   <span className="muted small">Variante</span>
@@ -166,7 +167,7 @@ export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelect
         </>
       )}
       {picker && (
-        <ItemPicker key={`${picker.slot}-${picker.tab}-${picker.draft ? 'm' : ''}`} data={data} {...picker} doOps={doOps} onDone={() => setPicker(null)} showToast={showToast} />
+        <ItemPicker key={`${picker.slot}-${picker.tab}-${picker.draft ? 'm' : ''}`} data={data} build={build} {...picker} doOps={doOps} onDone={() => setPicker(null)} showToast={showToast} />
       )}
       {!slot && <p className="muted small" style={{ marginTop: 12 }}>Cliquez sur un emplacement pour équiper un objet unique, créer un objet rare ou coller un objet copié depuis le jeu (Ctrl+C sur l'objet).</p>}
       </div>
@@ -186,7 +187,7 @@ function specDe(item) {
   return s;
 }
 
-function ItemPicker({ data, slot, tab: tab0, draft, doOps, onDone, showToast }) {
+function ItemPicker({ data, build, slot, tab: tab0, draft, doOps, onDone, showToast }) {
   const [tab, setTab] = useState(tab0 || 'unique');
   const o = data.objets;
   const equip = async (op) => {
@@ -211,11 +212,11 @@ function ItemPicker({ data, slot, tab: tab0, draft, doOps, onDone, showToast }) 
         <button className="btn small ghost" onClick={onDone}>Annuler</button>
       </div>
       {tab === 'coller' ? (
-        <PasteTab o={o} slot={slot} equip={equip} />
+        <PasteTab o={o} build={build} slot={slot} equip={equip} />
       ) : tab === 'creer' ? (
-        <CreateTab data={data} slot={slot} draft={draft} equip={equip} />
+        <CreateTab data={data} build={build} slot={slot} draft={draft} equip={equip} />
       ) : (
-        <UniqueTab data={data} slot={slot} equip={equip} />
+        <UniqueTab data={data} build={build} slot={slot} equip={equip} />
       )}
     </div>
   );
@@ -223,7 +224,7 @@ function ItemPicker({ data, slot, tab: tab0, draft, doOps, onDone, showToast }) 
 
 // ------------------------------------------------------------------------------------------------ Uniques
 
-function UniqueTab({ data, slot, equip }) {
+function UniqueTab({ data, build, slot, equip }) {
   const [q, setQ] = useState('');
   const [variantes, setVariantes] = useState(null); // unique à variantes dont on choisit la version
   const hc = useHoverCard();
@@ -288,14 +289,16 @@ function UniqueTab({ data, slot, equip }) {
           </div>
         ))}
       </div>
-      {hc.card && <ItemTooltip key={hc.card.key} item={hc.card.payload} x={hc.card.x} y={hc.card.y} card={hc.cardProps} />}
+      {hc.card && (
+        <ItemTooltip key={hc.card.key} item={hc.card.payload} x={hc.card.x} y={hc.card.y} card={hc.cardProps} effet={<EffetObjet build={build} slot={slot} spec={{ uniqueId: hc.card.key }} note={hc.card.payload.variantes?.length > 1 ? 'Calculé avec sa première version.' : null} />} />
+      )}
     </>
   );
 }
 
 // ------------------------------------------------------------------------------------------------ Coller
 
-function PasteTab({ o, slot, equip }) {
+function PasteTab({ o, build, slot, equip }) {
   const [text, setText] = useState('');
   const lu = useMemo(() => {
     if (!text.trim() || !o) return null;
@@ -319,7 +322,7 @@ function PasteTab({ o, slot, equip }) {
       {lu?.objet && (
         <>
           <div className="section-title">Aperçu</div>
-          <ItemTooltip item={lu.objet} floating={false} details />
+          <ItemTooltip item={lu.objet} floating={false} details effet={lu.va && <EffetObjet build={build} slot={slot} item={lu.objet} />} />
           {[...lu.avertissements, ...(lu.inconnues.length ? [`Lignes non reconnues (gardées telles quelles, sans effet dans les calculs) : ${lu.inconnues.join(' | ')}`] : [])].map((w, i) => (
             <div key={i} className="muted small" style={{ marginTop: 4 }}>⚠ {w}</div>
           ))}
@@ -335,11 +338,11 @@ function PasteTab({ o, slot, equip }) {
 
 // ------------------------------------------------------------------------------------------------ Créer / modifier
 
-function CreateTab({ data, slot, draft, equip }) {
+function CreateTab({ data, build, slot, draft, equip }) {
   const o = data.objets;
   const [d, setD] = useState(draft || null);
   if (!d) return <BaseChoice data={data} slot={slot} onPick={(b) => setD(brouillon(o, b))} />;
-  return <ItemEditor o={o} d={d} setD={setD} onBack={draft ? null : () => setD(null)} onEquip={() => equip({ item: d })} />;
+  return <ItemEditor o={o} build={build} slot={slot} d={d} setD={setD} onBack={draft ? null : () => setD(null)} onEquip={() => equip({ item: d })} />;
 }
 
 /** Nouvel objet rare sur une base : implicites de la base, sans affixe */
@@ -412,7 +415,7 @@ function BaseChoice({ data, slot, onPick }) {
   );
 }
 
-function ItemEditor({ o, d, setD, onBack, onEquip }) {
+function ItemEditor({ o, build, slot, d, setD, onBack, onEquip }) {
   const { lang } = useLang();
   const base = o.bases.get(d.baseId);
   const [ajout, setAjout] = useState(null); // 'prefixe' | 'suffixe'
@@ -457,7 +460,7 @@ function ItemEditor({ o, d, setD, onBack, onEquip }) {
 
   return (
     <div className="item-editor">
-      {apercu.erreur ? <div className="empty">{apercu.erreur}</div> : <ItemTooltip item={apercu} floating={false} details />}
+      {apercu.erreur ? <div className="empty">{apercu.erreur}</div> : <ItemTooltip item={apercu} floating={false} details effet={<EffetObjet build={build} slot={slot} item={apercu} />} />}
 
       <div className="row wrap" style={{ marginTop: 8 }}>
         <select className="input" value={d.rarity} onChange={(e) => setRarete(e.target.value)} aria-label="Rareté">

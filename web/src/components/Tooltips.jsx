@@ -100,7 +100,7 @@ export function HtmlTerms({ html, className }) {
 
 const PASSIVE_HEADER = { normal: 'normal', notable: 'notable', keystone: 'keystone', jewel: 'jewel' };
 
-export function PassiveTooltip({ node, graph, build, mode = 0, x, y, allocated, pathLen, floating = true, card }) {
+export function PassiveTooltip({ node, graph, build, mode = 0, x, y, allocated, pathLen, floating = true, card, effet }) {
   const [ref, pos] = useFloating(x, y, card);
   const { L, lang } = useLang();
   const ascId = graph.ascendancyOf(node, build);
@@ -175,6 +175,7 @@ export function PassiveTooltip({ node, graph, build, mode = 0, x, y, allocated, 
             ))}
           </div>
         )}
+        {effet}
         {node.isQuestReward && node.quest?.name && <div className="prop" style={{ marginTop: 4 }}>Quête : {node.quest.name}</div>}
         {reveal && <div className="prop" style={{ marginTop: 4 }}>{reveal}</div>}
         {node.flavour && <div className="flavour">{node.flavour}</div>}
@@ -201,13 +202,13 @@ const RARITY_HEADER = { NORMAL: 'white', MAGIC: 'magic', RARE: 'rare', UNIQUE: '
  * buildItem : objet équipé dans un build (ses textes anglais sont retrouvés via l'unique / la base d'origine).
  * Les objets venant directement des données (bibliothèque, choix d'un objet) sont déjà dans la bonne langue.
  */
-export function ItemTooltip({ item: raw, x, y, floating = true, showEn = false, card, buildItem = false, details = false }) {
+export function ItemTooltip({ item: raw, x, y, floating = true, showEn = false, card, buildItem = false, details = false, effet }) {
   const [ref, pos] = useFloating(x || 0, y || 0, card);
   const { lang, view, raw: data, L } = useLang();
   if (!raw) return null;
   // objet 1.0 (structure) : textes refaits depuis les données du jeu, dans la langue choisie
   const d10 = raw.v === 2 && data?.objets ? decrireObjet(data.objets, raw, lang) : null;
-  if (d10) return <ItemTooltip10 d={d10} item={raw} setRef={ref} pos={pos} floating={floating} card={card} showEn={showEn} details={details} L={L} />;
+  if (d10) return <ItemTooltip10 d={d10} item={raw} setRef={ref} pos={pos} floating={floating} card={card} showEn={showEn} details={details} L={L} effet={effet} />;
   const item = buildItem && lang === 'en' ? englishItem(raw, view) : raw;
   const rarity = item.rarity || 'NORMAL';
   const double = rarity === 'RARE' || rarity === 'UNIQUE';
@@ -249,6 +250,7 @@ export function ItemTooltip({ item: raw, x, y, floating = true, showEn = false, 
           <div key={i} className="line"><Lk>{m}</Lk></div>
         ))}
         {item.corrupted && <div style={{ color: '#d20000', marginTop: 4 }}>{L.corrupted}</div>}
+        {effet}
         {(showEn || item.maison?.includes('nom') || item.maison?.includes('base')) && item.nameEn && item.nameEn !== item.name && <div className="en" style={{ marginTop: 6 }}>{L.otherName} : {item.nameEn}</div>}
         <NonOfficiel maison={item.maison} />
         {!floating ? null : <div className="hint">{RARITY_FR[rarity]}</div>}
@@ -258,7 +260,7 @@ export function ItemTooltip({ item: raw, x, y, floating = true, showEn = false, 
 }
 
 /** Infobulle d'un objet 1.0 (decrireObjet) : même ordre que le jeu ; details = nom, Palier et étiquettes des affixes */
-function ItemTooltip10({ d, item, setRef, pos, floating, card, showEn, details, L }) {
+function ItemTooltip10({ d, item, setRef, pos, floating, card, showEn, details, L, effet }) {
   const rarity = d.rarete || 'NORMAL';
   const double = rarity === 'RARE' || rarity === 'UNIQUE';
   const kind = RARITY_HEADER[rarity];
@@ -344,6 +346,7 @@ function ItemTooltip10({ d, item, setRef, pos, floating, card, showEn, details, 
         {d.etats.map((e, i) => (
           <div key={i} style={{ color: '#d20000', marginTop: 4 }}>{e}</div>
         ))}
+        {effet}
         {(showEn || d.maison.includes('nom') || d.maison.includes('base')) && item.nameEn && item.nameEn !== item.name && <div className="en" style={{ marginTop: 6 }}>{L.otherName} : {item.nameEn}</div>}
         <NonOfficiel maison={details && d.affixesMaison ? [...d.maison, 'affixes'] : d.maison} anglais={d.anglais} />
         {!floating ? null : <div className="hint">{RARITY_FR[rarity]}</div>}

@@ -79,7 +79,7 @@ range en miniature dans le menu.
 | `P` / `Échap` | Arbre passif : glisser pour se déplacer, molette pour zoomer, survol = aperçu du chemin et du coût, clic = allouer / retirer, clic droit sur un nœud d'attribut = Force / Dextérité / Intelligence, barre de recherche (anneaux jaunes comme en jeu) |
 | `I` | Équipement, disposé comme l'inventaire du jeu : uniques, objets rares avec vos mods, ou objet collé depuis le jeu (Ctrl+C) |
 | `G` | Gemmes : les aptitudes du build, celle qu'on a choisie avec ses soutiens (5 au plus), et les soutiens possibles côte à côte. Aptitudes filtrées par classe (familles officielles du jeu), soutiens selon leur compatibilité réelle |
-| `C` | Personnage : attributs, points, clés de voûte, total des bonus de l'arbre et de l'équipement |
+| `C` | Personnage : attributs, Vie, Mana, Esprit, Bouclier d'énergie, Armure, Évasion, Blocage et Résistances, calculés en direct ; un clic sur une valeur montre d'où elle vient (niveau, passifs, objets). Les Résistances tiennent compte de la zone choisie |
 | `N` | Notes du build (Markdown), modifiées sur place ; le texte est gardé dans le brouillon dès qu'on quitte la page |
 | `B` | Bibliothèque rangée par personnage : choisissez une classe (portraits en haut) et tout est trié pour elle, avec un sommaire cliquable. **Passifs** : ses ascendances, puis l'arbre commun trié par distance depuis son départ (et par thème). **Gemmes** : sa famille officielle par palier (aptitudes 1→13, esprit 4→14), ses aptitudes d'ascendance, puis les soutiens communs par couleur et palier. **Uniques / Bases** : ses armes, les armures adaptées à ses attributs (par emplacement et type de défense, triées par niveau), puis bijoux, flacons et charmes communs, et enfin les autres armes |
 | `H` | Aide + configuration de Claude |
@@ -90,7 +90,11 @@ build. Un code, un fichier ou un lien (pobb.in, poe.ninja) marche aussi. **Envoy
 Planificateur de Build du jeu (`Documents/My Games/Path of Exile 2/BuildPlanner`) : un guide affiché en jeu, qui ne place
 aucun point. Sur le site, le navigateur lit un dossier choisi une fois (Chrome, Edge) et le fichier du jeu se télécharge.
 
-Menu du build (son nom, en haut) : créer, dupliquer, renommer, supprimer, exporter un code Path of Building. L'export permet de vérifier les dégâts et défenses calculés par PoB.
+**Valeurs en direct** : Vie, Bouclier d'énergie, Mana et Résistances restent en haut de l'écran. Pointer un passif ou un objet montre
+ce qu'il changerait (« +12 Vie »), sous le chiffre concerné et dans sa carte. Les effets que le calcul ne connaît pas encore
+sont nommés dans la page Personnage.
+
+Menu du build (son nom, en haut) : créer, dupliquer, renommer, supprimer, exporter un code Path of Building. L'export permet de vérifier les dégâts calculés par PoB.
 
 Les builds sont de simples fichiers JSON dans `builds/`.
 
@@ -161,7 +165,8 @@ src/core/           logique partagée navigateur / serveur : arbre, stats, modè
                     conversion PoB, échanges (personnage de PoB, fichier du Planificateur du jeu), glossaire, texte des statistiques du jeu (stat-format) ; objets 1.0 :
                     items-logic (affixes, Paliers), items-model (objet en structure, infobulle, emplacements),
                     items-copie (lecture d'un objet copié en jeu ou depuis PoB) ;
-                    calc/ = moteur de calcul (modificateurs avec leur provenance, objets, personnage, défenses)
+                    calc/ = moteur de calcul (modificateurs avec leur provenance, objets, personnage, défenses ;
+                    fiche.mjs = valeurs affichées, écarts, « D'où ça vient »)
 test/               npm test (node --test) ; les tests qui demandent le jeu ou son export sont sautés sans eux
 src/server/         serveur local : Express, WebSocket temps réel, fichiers builds/*.json, dossiers de PoB et du jeu (echanges)
 src/mcp/            outils MCP pour Claude (tools.mjs, guide.mjs = skill expert, partagés) ; server.mjs = serveur MCP local (stdio)
@@ -209,7 +214,8 @@ Tout est affiché en français. Ordre de priorité : les textes officiels des fi
 
 ## Limites connues
 
-- Pas de calcul de DPS / défenses intégré : exportez vers Path of Building pour ça.
+- Les dégâts ne sont pas encore calculés : exportez vers Path of Building pour ça. Les défenses le sont, sans compter les joyaux,
+  les Flacons, les Charmes ni les effets des aptitudes.
 - Environ 8 % des textes de la 1.0 ne sont pas encore traduits par le jeu (surtout le Maître d'armes, l'Ombre et les récompenses de quête) : l'outil en donne une traduction non officielle, signalée comme telle.
 
 ## Sources et crédits

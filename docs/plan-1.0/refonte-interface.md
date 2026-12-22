@@ -46,8 +46,8 @@ reste autour doit rester calme.
 
 - **Menu** : une icône et un mot pour chaque page, repliable en icônes. Les raccourcis clavier restent, en bonus.
 - **Bandeau du personnage** : le même sur toutes les pages de l'atelier. Quand on pointe ou qu'on change un passif, un
-  objet ou une gemme, l'écart s'affiche à côté du chiffre concerné (« Vie 1 240 **+12** »). Avant S14, il montre ce
-  qu'on sait déjà : classe, niveau, points restants, attributs.
+  objet ou une gemme, l'écart s'affiche à côté du chiffre concerné (« Vie 1 240 **+12** »). Depuis S14 : Vie,
+  Bouclier d'énergie, Mana et Résistances, l'écart juste sous le chiffre ; les dégâts s'y ajouteront en S19.
 - **Téléphone** : cinq onglets en bas (Arbre, Équipement, Gemmes, Personnage, Plus), bandeau réduit à une ligne.
 - **Adresse par page** (`#/build/<id>/equipement`) : retour et avance du navigateur, rechargement au même endroit. Les
   builds restent dans le navigateur : une adresse envoyée à quelqu'un d'autre ne partage pas le build.

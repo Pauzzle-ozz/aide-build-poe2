@@ -1,0 +1,413 @@
+// Fiche du personnage : ce que le moteur de calcul a trouvé, dit avec les rubriques et les mots de l'écran « Personnage »
+// du jeu (jeu/CharacterPanelTabs et CharacterPanelStats). Trois usages :
+//   - calculerFiche() : les stats d'un build ;
+//   - ecarts() : ce qui change entre deux builds (« +12 Vie ») ;
+//   - origines() : d'où vient une valeur (« D'où ça vient »).
+// Sans module Node : utilisé par le navigateur, et prêt pour les outils MCP.
+import { rassembler, penaliteResistances } from './personnage.mjs';
+import { calculer } from './stats.mjs';
+import { SLOT_LABEL, WEAPON_SLOTS } from '../build-model.mjs';
+import { decrireObjet } from '../items-model.mjs';
+
+// ---------------------------------------------------------------------------------------------------- Nombres
+
+const INSECABLE = '\u00a0';
+/** Nombre à la française : 1 240 ; 3,5. */
+export function nombre(v, decimales = 0) {
+  const p = 10 ** decimales;
+  const r = Math.round((v + Number.EPSILON) * p) / p;
+  return (Object.is(r, -0) ? 0 : r).toLocaleString('fr-FR', { maximumFractionDigits: decimales }).replace('-', '−');
+}
+const signe = (v, d) => `${v > 0 ? '+' : ''}${nombre(v, d)}`;
+const UNITES = { '%': `${INSECABLE}%`, s: `${INSECABLE}s`, '': '' };
+
+const ATTRIBUT_FR = { Str: 'Force', Dex: 'Dextérité', Int: 'Intelligence' };
+
+// ---------------------------------------------------------------------------------------------------- Rubriques
+
+const ELEMENTS = [
+  { cle: 'Fire', ton: 'fire', nom: 'feu', de: 'au feu' },
+  { cle: 'Cold', ton: 'cold', nom: 'froid', de: 'au froid' },
+  { cle: 'Lightning', ton: 'light', nom: 'foudre', de: 'à la foudre' },
+  { cle: 'Chaos', ton: 'chaos', nom: 'chaos', de: 'au chaos' },
+];
+const contreMonstre = (s, env) => `un monstre ordinaire de niveau ${env.ennemi.niveau}`;
+const present = (cle) => (s) => s[cle] > 0;
+
+/**
+ * Une ligne de la fiche : { id, libelle, stat, unite, decimales, ton, montre(s), noms (modificateurs qui la composent),
+ * base (noms des ajouts, s'ils diffèrent), piece (défense portée par les pièces d'équipement), phrase(s, env) (ce qu'il
+ * faut savoir pour la lire), ecart (nom court dans « +12 Vie » ; null : l'écart n'est pas annoncé), moinsMieux }.
+ */
+export const RUBRIQUES = [
+  {
+    id: 'attributs',
+    titre: 'Attributs',
+    lignes: [
+      { id: 'Str', libelle: 'Force', ton: 'str', noms: ['Str'], phrase: () => 'Chaque point donne 2 de Vie maximale.' },
+      { id: 'Dex', libelle: 'Dextérité', ton: 'dex', noms: ['Dex'], phrase: () => 'Chaque point donne 6 de Score de Précision.' },
+      { id: 'Int', libelle: 'Intelligence', ton: 'int', noms: ['Int'], phrase: () => 'Chaque point donne 2 de Mana.' },
+    ],
+  },
+  {
+    id: 'vie',
+    titre: 'Vie',
+    lignes: [
+      { id: 'Life', libelle: 'Vie maximale', ecart: 'Vie', noms: ['Life'], phrase: (s) => (s.ChaosInoculation ? 'Inoculation du Chaos fixe la Vie maximale à 1.' : null) },
+      { id: 'LifeUnreserved', libelle: 'Vie maximale Non Réservée', ecart: null, montre: (s) => s.LifeUnreserved < s.Life },
+      { id: 'LifeRegenRecovery', libelle: 'Récupération de Vie par seconde totale', ecart: 'Récupération de Vie par seconde', decimales: 1, noms: ['LifeRegen', 'LifeRecoveryRate'], base: ['LifeRegen', 'LifeRecovery'], part: { nom: 'LifeRegenPercent', de: 'Life', texte: 'de la Vie maximale' }, phrase: () => 'Régénération seule : les Flacons et le Drain ne sont pas comptés.' },
+      { id: 'LifeRecoup', libelle: 'Dégâts subis Recouverts sous forme de Vie', unite: '%', noms: ['LifeRecoup'], montre: present('LifeRecoup') },
+    ],
+  },
+  {
+    id: 'mana',
+    titre: 'Mana et Esprit',
+    lignes: [
+      { id: 'Mana', libelle: 'Mana', noms: ['Mana'] },
+      { id: 'ManaRegenRecovery', libelle: 'Récupération de Mana par seconde totale', ecart: 'Récupération de Mana par seconde', decimales: 1, noms: ['ManaRegen', 'ManaRecoveryRate'], base: ['ManaRegen', 'ManaRecovery'], part: { nom: 'ManaRegenPercent', de: 'Mana', texte: 'du Mana' }, phrase: () => 'Régénération seule : les Flacons et le Drain ne sont pas comptés.' },
+      { id: 'ManaRecoup', libelle: 'Dégâts subis Recouverts sous forme de Mana', unite: '%', noms: ['ManaRecoup'], montre: present('ManaRecoup') },
+      { id: 'Spirit', libelle: 'Esprit', noms: ['Spirit'], phrase: () => "C'est le total : l'Esprit réservé par vos aptitudes n'est pas encore retiré." },
+    ],
+  },
+  {
+    id: 'bouclier',
+    titre: "Bouclier d'énergie",
+    lignes: [
+      { id: 'EnergyShield', libelle: "Bouclier d'énergie maximal", ecart: "Bouclier d'énergie", noms: ['EnergyShield', 'Defences'], piece: 'bouclierEnergie' },
+      { id: 'EnergyShieldRecharge', libelle: "Recharge de Bouclier d'énergie par seconde", decimales: 1, noms: ['EnergyShieldRecharge'], montre: present('EnergyShield'), phrase: (s) => (s.EnergyShieldRecharge > 0 ? `Commence ${nombre(s.EnergyShieldRechargeDelay, 2)} s après les derniers dégâts subis.` : "Un effet de votre build empêche la Recharge.") },
+      { id: 'EnergyShieldRechargeDelay', libelle: "Délai de Recharge du Bouclier d'énergie", unite: 's', decimales: 2, moinsMieux: true, noms: ['EnergyShieldRechargeFaster'], sansFormule: true, montre: (s) => s.EnergyShield > 0 && s.EnergyShieldRecharge > 0, ecart: (a, b) => (a.EnergyShieldRecharge > 0 && b.EnergyShieldRecharge > 0 ? "Délai de Recharge du Bouclier d'énergie" : null) },
+      { id: 'EnergyShieldRegenRecovery', libelle: "Récupération de Bouclier d'énergie par seconde totale", ecart: "Récupération de Bouclier d'énergie par seconde", decimales: 1, noms: ['EnergyShieldRegen', 'EnergyShieldRecoveryRate'], base: ['EnergyShieldRegen', 'EnergyShieldRecovery', 'OverflowEnergyShieldRecovery'], part: { nom: 'EnergyShieldRegenPercent', de: 'EnergyShield', texte: "du Bouclier d'énergie maximal" }, montre: present('EnergyShieldRegenRecovery') },
+      { id: 'Ward', libelle: 'Sauvegarde runique maximale', ecart: 'Sauvegarde runique', noms: ['Ward', 'Defences'], piece: 'sauvegarde', montre: present('Ward') },
+      { id: 'WardRegenRecovery', libelle: 'Total de Récupération de Sauvegarde runique par seconde', ecart: 'Récupération de Sauvegarde runique par seconde', decimales: 1, noms: ['WardRegen', 'WardRecoveryRate'], base: ['WardRegen', 'WardRecovery'], part: { nom: 'WardRegenPercent', de: 'Ward', texte: 'de la Sauvegarde runique maximale' }, montre: present('Ward') },
+    ],
+  },
+  {
+    id: 'armure',
+    titre: 'Armure et Évasion',
+    lignes: [
+      { id: 'Armour', libelle: 'Armure', noms: ['Armour', 'ArmourAndEvasion', 'Defences'], piece: 'armure' },
+      {
+        id: 'PhysicalDamageReduction', libelle: 'Estimation de la Réduction des Dégâts Physiques contre les Touches', ecart: 'Réduction des Dégâts Physiques', unite: '%', decimalesEcart: 1, noms: ['PhysicalDamageReduction'], montre: (s) => s.Armour > 0 || s.PhysicalDamageReduction > 0,
+        phrase: (s, env) => `Contre une Touche de ${nombre(s.EnemyHit)} dégâts de ${contreMonstre(s, env)}. L'Armure protège surtout des petites Touches : contre un gros coup, la Réduction est plus faible.`,
+      },
+      { id: 'Evasion', libelle: "Score d'Évasion", noms: ['Evasion', 'ArmourAndEvasion', 'Defences'], piece: 'evasion' },
+      { id: 'EvadeChance', libelle: "Estimation des Chances d'Éviter", ecart: "Chances d'Éviter", unite: '%', decimalesEcart: 1, noms: ['EvadeChance'], phrase: (s, env) => `Contre ${contreMonstre(s, env)}, dont la Précision est de ${nombre(s.EnemyAccuracy)}. Dépend de votre Score d'Évasion.` },
+      { id: 'DeflectionRating', libelle: 'Score de Déviation', noms: ['DeflectionRating'], montre: present('DeflectionRating') },
+      { id: 'DeflectChance', libelle: 'Estimation des chances de Dévier', ecart: 'Chances de Dévier', unite: '%', decimalesEcart: 1, montre: present('DeflectionRating'), phrase: (s, env) => `Contre ${contreMonstre(s, env)}. Dépend de votre Score de Déviation. Une Touche Déviée inflige ${nombre(s.DeflectEffect)} % de dégâts en moins.` },
+    ],
+  },
+  {
+    id: 'blocage',
+    titre: 'Blocage',
+    lignes: [
+      { id: 'BlockChance', libelle: 'Chances de Blocage', unite: '%', noms: ['BlockChance'], montre: present('BlockChance'), phrase: (s) => (s.BlockChanceOverCap > 0 ? `${nombre(s.BlockChanceOverCap)} % au-delà du maximum.` : null) },
+      { id: 'ProjectileBlockChance', libelle: 'Chances de Blocage contre les Projectiles', unite: '%', noms: ['ProjectileBlockChance'], montre: (s) => s.ProjectileBlockChance !== s.BlockChance, ecart: (a, b) => (a.ProjectileBlockChance - a.BlockChance !== b.ProjectileBlockChance - b.BlockChance ? 'Chances de Blocage contre les Projectiles' : null) },
+      { id: 'SpellBlockChance', libelle: 'Chances de Blocage contre les Sorts', unite: '%', noms: ['SpellBlockChance'], montre: (s) => s.SpellBlockChance !== s.BlockChance && s.SpellBlockChance > 0, ecart: (a, b) => (a.SpellBlockChance - a.BlockChance !== b.SpellBlockChance - b.BlockChance ? 'Chances de Blocage contre les Sorts' : null) },
+      { id: 'BlockChanceMax', libelle: 'Chances de Blocage maximales', unite: '%', noms: ['BlockChanceMax'], montre: present('BlockChance') },
+    ],
+  },
+  {
+    id: 'resistances',
+    titre: 'Résistances',
+    lignes: ELEMENTS.map(({ cle, ton, nom, de }) => ({
+      id: `${cle}Resist`, libelle: `Résistance ${de}`, court: nom[0].toUpperCase() + nom.slice(1), ton, unite: '%', element: cle,
+      total: `${cle}ResistTotal`, max: `${cle}ResistMax`,
+      noms: [`${cle}Resist`, ...(cle === 'Chaos' ? [] : ['ElementalResist'])],
+      phrase: (s) => (s[`${cle}ResistOverCap`] > 0
+        ? `Vous avez ${nombre(s[`${cle}ResistTotal`])} % en tout, soit ${nombre(s[`${cle}ResistOverCap`])} % au-delà du maximum (${nombre(s[`${cle}ResistMax`])} %).`
+        : s[`Missing${cle}Resist`] > 0 ? `Il manque ${nombre(s[`Missing${cle}Resist`])} % pour atteindre le maximum (${nombre(s[`${cle}ResistMax`])} %).` : 'Vous êtes au maximum.'),
+    })),
+  },
+  {
+    id: 'protection',
+    titre: "Protection contre l'Étourdissement et les Altérations",
+    lignes: [
+      { id: 'StunThreshold', libelle: "Seuil d'Étourdissement", noms: ['StunThreshold'], phrase: (s) => (s.ChaosInoculation ? null : 'Part de votre Vie maximale, plus les effets ci-dessous.') },
+      { id: 'AilmentThreshold', libelle: "Seuil d'Altération élémentaire", noms: ['AilmentThreshold'] },
+    ],
+  },
+  {
+    id: 'divers',
+    titre: 'Divers',
+    lignes: [
+      { id: 'EffectiveMovementSpeedMod', libelle: 'Modificateur de Vitesse de déplacement', ecart: 'Vitesse de déplacement', unite: '%', modificateur: true, noms: ['MovementSpeed'] },
+      { id: 'Accuracy', libelle: 'Score de Précision', noms: ['Accuracy'], phrase: () => "Avant les effets propres à chaque arme et à chaque aptitude." },
+      { id: 'PowerChargesMax', libelle: 'Maximum de Charges de pouvoir', noms: ['PowerChargesMax'], montre: (s) => s.PowerChargesMax !== 3 },
+      { id: 'FrenzyChargesMax', libelle: 'Maximum de Charges de frénésie', noms: ['FrenzyChargesMax'], montre: (s) => s.FrenzyChargesMax !== 3 },
+      { id: 'EnduranceChargesMax', libelle: "Maximum de Charges d'endurance", noms: ['EnduranceChargesMax'], montre: (s) => s.EnduranceChargesMax !== 3 },
+      { id: 'MaximumRage', libelle: 'Rage maximale', noms: ['MaximumRage'], montre: present('MaximumRage') },
+    ],
+  },
+];
+for (const r of RUBRIQUES) for (const l of r.lignes) {
+  l.rubrique = r.id;
+  if (l.ecart === undefined) l.ecart = l.libelle;
+}
+export const LIGNES = RUBRIQUES.flatMap((r) => r.lignes);
+// ce qu'on regarde d'abord dans un écart ; le reste en découle (seuils, régénération) ou sert moins souvent
+const PRINCIPALES = new Set(['Str', 'Dex', 'Int', 'Life', 'Mana', 'Spirit', 'EnergyShield', 'Ward', 'Armour', 'Evasion', 'DeflectionRating', 'BlockChance', 'BlockChanceMax', 'EffectiveMovementSpeedMod', 'PowerChargesMax', 'FrenzyChargesMax', 'EnduranceChargesMax']);
+for (const l of LIGNES) l.principale = PRINCIPALES.has(l.id) || !!l.element;
+export const LIGNE_PAR_ID = new Map(LIGNES.map((l) => [l.id, l]));
+export const RESISTANCES_FICHE = RUBRIQUES.find((r) => r.id === 'resistances').lignes;
+
+/** Valeur à montrer : les multiplicateurs (1,25) se disent « +25 % ». */
+const valeurDe = (ligne, s) => {
+  const v = s[ligne.id] ?? 0;
+  return ligne.modificateur ? (v - 1) * 100 : v;
+};
+const ecrire = (ligne, v) => (ligne.modificateur ? signe(v, ligne.decimales) : nombre(v, ligne.decimales)) + UNITES[ligne.unite || ''];
+
+/** Texte d'une valeur : « 1 240 », « 75 % (112 %) », « +25 % ». */
+export function texteValeur(ligne, s) {
+  const t = ecrire(ligne, valeurDe(ligne, s));
+  const depasse = ligne.total && s[ligne.total] > s[ligne.max];
+  return depasse ? `${t} (${ecrire(ligne, s[ligne.total])})` : t;
+}
+
+/** Rubriques à montrer pour ces stats, sans les lignes qui ne concernent pas ce personnage. */
+export function ficheDe(s) {
+  return RUBRIQUES.map((r) => ({
+    ...r,
+    lignes: r.lignes.filter((l) => !l.montre || l.montre(s)).map((l) => ({ ligne: l, valeur: valeurDe(l, s), texte: texteValeur(l, s) })),
+  })).filter((r) => r.lignes.length);
+}
+
+// ---------------------------------------------------------------------------------------------------- Calcul
+
+/** Paliers de la pénalité de Résistances (jeu/ResistancePenaltyPerAreaLevel) : premier niveau de zone et moment du jeu. */
+export const PALIERS_ZONE = [
+  { zone: 1, moment: 'Acte 1' },
+  { zone: 16, moment: 'Acte 2' },
+  { zone: 33, moment: 'Acte 3' },
+  { zone: 45, moment: "fin de l'Acte 3, Acte 4" },
+  { zone: 54, moment: 'Acte 5' },
+  { zone: 60, moment: "fin de l'Acte 5, Acte 6" },
+  { zone: 65, moment: 'fin de jeu' },
+].map((p) => ({ ...p, penalite: penaliteResistances(p.zone) }));
+
+/** Palier supposé : celui choisi, sinon celui d'une zone du niveau du personnage. */
+export function palierZone(build, zone = null) {
+  const n = zone ?? (build.level || 1);
+  return PALIERS_ZONE.findLast((p) => n >= p.zone) || PALIERS_ZONE[0];
+}
+
+/**
+ * Stats d'un build. options : { ensemble: 1 à 3, zone: niveau de zone (absent : celui du personnage) }.
+ * @returns env (moteur) : env.joueur.stats, env.nonCompris…
+ */
+export function calculerFiche(build, data, calcul, { ensemble = 1, zone = null } = {}) {
+  const env = rassembler(build, data, calcul, { ensemble, niveauZone: palierZone(build, zone).zone });
+  calculer(env);
+  return env;
+}
+
+/** Ensemble d'armes où sert un emplacement (1 pour ce qui n'est pas une arme). */
+export function ensembleDe(slot) {
+  const i = WEAPON_SLOTS.indexOf(slot);
+  return i < 0 ? 1 : Math.floor(i / 2) + 1;
+}
+
+/**
+ * Ce que donnerait un clic sur un passif : le prendre avec son chemin, ou le retirer avec ceux qui en dépendent.
+ * Un passif d'attribut ou à variantes a un essai par choix possible.
+ * @returns null (rien à essayer) ou { retirer, nb (passifs ajoutés ou retirés), ensemble (1 à 3, ou null s'il est commun),
+ *   essais: [{ nom, ton, build }] }
+ */
+export function essaisPassif(graph, build, id, { mode = 0 } = {}) {
+  const n = graph.node(id);
+  if (!n || n.type === 'ascendancyStart') return null;
+  const copie = () => ({ ...build, tree: structuredClone(build.tree) });
+  if (build.tree.nodes.includes(n.id)) {
+    const b = copie();
+    const { removed } = graph.deallocate(b, n.id);
+    return { retirer: true, nb: removed.length, ensemble: graph.modeOf(build, n.id) || null, essais: [{ nom: null, build: b }] };
+  }
+  let nb = 0;
+  let ensemble = null;
+  const essayer = (choix = {}, suite) => {
+    const b = copie();
+    const r = graph.allocate(b, n.id, { mode });
+    suite?.(b);
+    nb = r.added.length;
+    ensemble = r.mode || null;
+    return { nom: null, ...choix, build: b };
+  };
+  try {
+    let essais;
+    if (n.isAttribute) essais = [['Strength', 'Str'], ['Dexterity', 'Dex'], ['Intelligence', 'Int']].map(([a, k]) => essayer({ nom: ATTRIBUT_FR[k], ton: k.toLowerCase() }, (b) => { b.tree.attributes[n.id] = a; }));
+    else if (n.isMultipleChoiceVariant && n.variants?.length > 1) essais = n.variants.map((v) => essayer({ nom: v.name }, (b) => graph.chooseVariant(b, n.id, v.effectId)));
+    else essais = [essayer()];
+    return { retirer: false, nb, ensemble, essais };
+  } catch {
+    return null; // hors d'atteinte, autre ascendance… : la carte du passif dit pourquoi
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------- Écarts
+
+/** Écart tel qu'on le lit : la différence entre les deux valeurs affichées (ou un peu plus précis pour les estimations). */
+function difference(ligne, a, b) {
+  const d = 10 ** (ligne.decimalesEcart ?? ligne.decimales ?? 0);
+  return Math.round((Math.round(b * d + 1e-7) - Math.round(a * d + 1e-7))) / d;
+}
+
+/**
+ * Ce qui change d'un build à l'autre, dans l'ordre de la fiche, le principal d'abord.
+ * @returns [{ id, libelle, delta, texte: '+12', sens: 1 (mieux), -1 (moins bien) ou 0, note }]
+ */
+export function ecarts(avant, apres) {
+  const out = [];
+  const poser = (ligne, delta, reste) => out.push({
+    id: ligne.id,
+    ton: ligne.ton,
+    principale: ligne.principale,
+    delta,
+    texte: signe(delta, ligne.decimalesEcart ?? ligne.decimales) + UNITES[ligne.unite || ''],
+    sens: Math.sign(delta) * (ligne.moinsMieux ? -1 : 1),
+    ...reste,
+  });
+  for (const ligne of LIGNES) {
+    const libelle = typeof ligne.ecart === 'function' ? ligne.ecart(avant, apres) : ligne.ecart;
+    if (!libelle) continue;
+    const delta = difference(ligne, valeurDe(ligne, avant), valeurDe(ligne, apres));
+    if (ligne.total) {
+      const [maxA, maxB] = [avant[ligne.max], apres[ligne.max]];
+      if (delta) poser(ligne, delta, { libelle });
+      if (maxA !== maxB) poser(ligne, maxB - maxA, { libelle: `${libelle} maximale`, id: `${ligne.id}Max` });
+      // ce qui dépasse le maximum ne protège pas plus : on le dit au lieu de l'annoncer comme un gain
+      const horsMax = difference(ligne, Math.max(0, avant[ligne.total] - maxA), Math.max(0, apres[ligne.total] - maxB));
+      if (horsMax && maxA === maxB) poser(ligne, horsMax, { libelle, id: `${ligne.id}Total`, sens: 0, note: 'au-delà du maximum' });
+    } else if (delta) poser(ligne, delta, { libelle });
+  }
+  return [...out.filter((x) => x.principale), ...out.filter((x) => !x.principale)];
+}
+
+// ---------------------------------------------------------------------------------------------------- D'où ça vient
+
+const EFFET_FR = { Onslaught: 'Assaut', ArcaneSurge: 'Éruption arcanique', Blind: 'Aveuglement', ConsecratedGround: 'Sol consacré' };
+const RESERVE_FR = { Life: 'Vie', Mana: 'Mana', EnergyShield: "Bouclier d'énergie", Rage: 'Rage', Fire: 'Résistance au feu', Cold: 'Résistance au froid', Lightning: 'Résistance à la foudre', Chaos: 'Résistance au chaos' };
+
+/** Source d'un modificateur, en mots : { cle (pour regrouper), nom, ids (passifs) ou slot (objet) }. */
+function lireSource(source, { graph, build, lang = 'fr', env, ligne }) {
+  const [genre, reste] = String(source || 'Base').split(/:(.*)/s);
+  if (genre === 'Tree') {
+    const n = graph.node(Number(reste));
+    const nom = n ? graph.nodeLabel(n, build, lang) : `Passif ${reste}`;
+    return { cle: `p:${nom}`, nom, ids: [Number(reste)] };
+  }
+  if (genre === 'Item') {
+    const slot = WEAPON_SLOTS.includes(reste) && env.ensemble > 1 ? `${reste}${env.ensemble === 2 ? ' Swap' : ' Set 3'}` : reste;
+    const objet = env.joueur.objets[reste];
+    return { cle: `o:${reste}`, nom: objet?.nom || SLOT_LABEL[slot] || reste, precision: objet?.nom ? SLOT_LABEL[slot] : null, slot };
+  }
+  if (genre === 'Attribut') return { cle: source, nom: ATTRIBUT_FR[reste] || reste };
+  if (genre === 'Effet') return { cle: source, nom: EFFET_FR[reste] || reste };
+  if (genre === 'Conversion') return { cle: source, nom: RESERVE_FR[reste] ? `Conversion (${RESERVE_FR[reste]})` : "Conversion d'une autre défense" };
+  if (genre === 'Quality') return { cle: 'qualite', nom: 'Qualité' };
+  if (ligne.element) return { cle: 'base', nom: 'Pénalité de la zone' };
+  if (['Str', 'Dex', 'Int'].includes(ligne.id)) return { cle: 'base', nom: 'Départ de la classe' };
+  return { cle: 'base', nom: ['Life', 'Mana', 'Accuracy', 'Evasion', 'AilmentThreshold'].includes(ligne.id) ? `Base au niveau ${env.niveau}` : 'Base' };
+}
+
+/**
+ * D'où vient la valeur d'une ligne.
+ * @param ctx { graph, build, lang: langue des noms du jeu ('fr' ou 'en') }
+ * @returns { phrase, groupes: [{ id, titre, total, sources: [{ nom, precision, valeur, texte, nb, ids, slot }] }], formule, autre }
+ *   formule : le calcul écrit, seulement s'il redonne bien la valeur affichée ; autre : il y a des règles particulières.
+ */
+export function origines(env, ligne, ctx) {
+  const { mods, stats: s, objets: portes } = env.joueur;
+  const cadre = { ...ctx, env, ligne };
+  const groupes = [];
+  const grouper = (id, titre, liste, ecrireValeur, total) => {
+    const par = new Map();
+    for (const { source, valeur } of liste) {
+      const lu = lireSource(source, cadre);
+      const g = par.get(lu.cle);
+      if (g) {
+        g.valeur += valeur;
+        if (lu.ids && !g.ids.includes(lu.ids[0])) g.ids.push(lu.ids[0]);
+      } else par.set(lu.cle, { ...lu, valeur });
+    }
+    const sources = [...par.values()].filter((x) => x.valeur).sort((a, b) => Math.abs(b.valeur) - Math.abs(a.valeur));
+    if (sources.length) groupes.push({ id, titre, total, sources: sources.map((x) => ({ ...x, nb: x.ids?.length || 1, texte: ecrireValeur(x.valeur) })) });
+  };
+  const detail = (type, noms) => (noms?.length ? mods.detail(type, null, ...noms).filter((d) => typeof d.valeur === 'number').map((d) => ({ source: d.mod.source, valeur: d.valeur })) : []);
+  const u = ligne.modificateur ? '%' : ligne.unite || '';
+  const plat = (v) => signe(v, 2) + UNITES[u];
+  const pct = (v) => signe(v, 2) + UNITES['%'];
+
+  const ajouts = detail('BASE', ligne.base || ligne.noms);
+  if (ligne.modificateur) for (const a of ajouts) a.valeur *= 100;
+  const pieces = ligne.piece ? Object.entries(portes).filter(([, o]) => o.defenses?.[ligne.piece]).map(([place, o]) => ({ source: `Item:${place}`, valeur: o.defenses[ligne.piece] })) : [];
+  const somme = (l) => l.reduce((t, x) => t + x.valeur, 0);
+  if (pieces.length) grouper('pieces', "Pièces d'équipement", pieces, (v) => nombre(v, 0), nombre(somme(pieces), 0));
+  grouper('ajouts', ligne.element ? 'Ajouts et pénalité' : 'Ajouts', ajouts, plat, plat(somme(ajouts)));
+  let parts = [];
+  if (ligne.part) {
+    parts = detail('BASE', [ligne.part.nom]);
+    grouper('part', `Part ${ligne.part.texte}, par seconde`, parts, pct, pct(somme(parts)));
+  }
+  const augmentations = detail('INC', ligne.noms);
+  grouper('augmentations', 'Augmentations et Réductions', augmentations, pct, pct(somme(augmentations)));
+  const davantage = detail('MORE', ligne.noms);
+  const plus = ligne.noms?.length ? mods.plus(null, ...ligne.noms) : 1;
+  grouper('davantage', 'Davantage et Moins', davantage, (v) => `${nombre(Math.abs(v), 2)}${UNITES['%']} ${v > 0 ? 'Davantage' : 'de Moins'}`, `×${INSECABLE}${nombre(plus, 2)}`);
+
+  // le calcul écrit : montré seulement s'il redonne la valeur (sinon d'autres règles jouent : plafond, conversion…)
+  const valeur = ligne.total ? s[ligne.total] : valeurDe(ligne, s);
+  const depart = somme(pieces) + somme(ajouts) + (ligne.part ? (somme(parts) * (s[ligne.part.de] || 0)) / 100 : 0);
+  const inc = somme(augmentations);
+  const marge = Math.max(10 ** -(ligne.decimales || 0), Math.abs(valeur) * 0.001) * 1.01;
+  let formule = null;
+  let autre = false;
+  if (ligne.noms?.length && !ligne.modificateur && !ligne.sansFormule) {
+    const calcule = depart * (1 + inc / 100) * plus;
+    if (Math.abs(calcule - valeur) <= marge) {
+      if (depart && (inc || plus !== 1)) {
+        const facteurs = [nombre(depart, 1), inc ? nombre(1 + inc / 100, 2) : null, plus !== 1 ? nombre(plus, 2) : null].filter(Boolean);
+        formule = `${facteurs.join(` × `)} = ${nombre(valeur, ligne.decimales)}${UNITES[ligne.unite || '']}`;
+      }
+    } else autre = groupes.length > 0 && !ligne.phrase;
+  }
+  return { phrase: ligne.phrase?.(s, env) || null, groupes, formule, autre };
+}
+
+// ---------------------------------------------------------------------------------------------------- Pas encore compté
+
+/** Lignes anglaises d'un objet → les mêmes dans la langue voulue. */
+function traductionObjet(objets, item, lang) {
+  const map = new Map();
+  const [en, vu] = item && objets ? [decrireObjet(objets, item, 'en'), decrireObjet(objets, item, lang)] : [];
+  if (!en || !vu) return map;
+  const paires = [...['implicites', 'affixes'].flatMap((k) => en[k].map((a, i) => [a.lignes, vu[k][i]?.lignes || []])), [en.runes, vu.runes]];
+  for (const [a, b] of paires) a.forEach((t, i) => map.set(t, a.length === b.length ? b[i] : b.join(' ')));
+  return map;
+}
+
+/**
+ * Ce que la fiche ne compte pas, pour ce build : { lignes: [{ nom, ids | slot, textes }], manques: [phrases] }.
+ * Les textes sont ceux du jeu dans la langue voulue quand on peut les retrouver, sinon en anglais.
+ */
+export function nonComptes(env, { graph, objets, build, lang = 'fr' }) {
+  // passif d'attribut dont l'attribut n'est pas choisi : ce n'est pas une ligne inconnue, la page le dit à part
+  const sansChoix = (source) => /^Tree:/.test(source) && graph.node(Number(source.slice(5)))?.isAttribute;
+  const lignes = env.nonCompris.filter((x) => !sansChoix(x.source)).map(({ source, nom, lignes: textes }) => {
+    const lu = lireSource(source, { graph, build, lang, env, ligne: {} });
+    if (lu.ids) {
+      const n = graph.node(lu.ids[0]);
+      const [en, fr] = [graph.nodeStats(n, build, 'en'), graph.nodeStats(n, build, lang)];
+      if (en.length === fr.length) textes = textes.map((t) => fr[en.indexOf(t)] ?? t);
+    } else if (lu.slot && lang !== 'en') {
+      const vu = traductionObjet(objets, build.items[lu.slot], lang);
+      textes = textes.map((t) => vu.get(t) ?? t);
+    }
+    textes = [...new Set(textes)];
+    return { ...lu, nom: lu.slot ? nom : lu.nom, textes };
+  });
+  const manques = [];
+  if (Object.keys(build.items || {}).filter((k) => build.items[k]).some((k) => k.startsWith('Flask') || k.startsWith('Charm'))) manques.push('Vos Flacons et vos Charmes, qui agissent seulement quand on les utilise.');
+  if ((build.tree?.nodes || []).some((id) => graph.node(id)?.type === 'jewel')) manques.push("Les Joyaux : l'outil ne sait pas encore les enchâsser dans l'arbre.");
+  if (build.skills?.length) manques.push("Vos aptitudes : leurs bonus permanents, l'Esprit qu'elles réservent, et leurs dégâts.");
+  return { lignes, manques };
+}

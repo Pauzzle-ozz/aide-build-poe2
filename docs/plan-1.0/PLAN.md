@@ -1,6 +1,6 @@
 # Plan « Aide Build PoE2 » — passage à la 1.0
 
-> **Prochaine étape : S14** (page Personnage en temps réel)
+> **Prochaine étape : S15** (page Équipement et éditeur d'objets, partie 1)
 > **[plan de sessions](SESSIONS.md)**, qui dit quoi faire à chaque session. Acte 1 terminé le 21/12/2026
 > ([synthèse](recherche/09-synthese.md)) ; décisions D1, D2, D3 prises ; S1 à S7 (pipeline du jeu, arbre, gemmes,
 > objets, glossaire, outils MCP, Path of Building) faites le 21/12, S8 (skill expert en 1.0), S9 (migration des
@@ -202,3 +202,4 @@ Moteur et interface avancent ensemble. Choix d'interface : [refonte-interface.md
 | 22/12/2026 | **S13 faite** : moteur de calcul, défenses (`src/core/calc/stats.mjs`) : Attributs, Vie, Mana, Esprit, Résistances, Armure, Évasion, Bouclier d'énergie, Déviation, Blocage, régénération et Recharge. 1 967 stats comparées à PoB sur 27 builds, aucun écart de plus de 1 % (deux aptitudes conférées mises à part, comptées en S18). 248 tests |
 | 22/12/2026 | Plan | **Session E1 ajoutée** après S14, à la demande de l'utilisateur : importer son personnage en passant par Path of Building, et envoyer un build dans le Planificateur du jeu. Connexion directe au compte écartée : l'éditeur n'accepte plus de nouvelles applications. |
 | 22/12/2026 | S. E1 | **Échanges avec Path of Building et avec le jeu** : page « Importer mon personnage » (ouvre PoB, montre les clics, le personnage enregistré arrive tout seul, le réimporter met à jour le même build) et « Envoyer dans le jeu » (fichier du Planificateur de Build). 261 tests. Reste à voir avec un vrai PoB et dans le jeu |
+| 22/12/2026 | S. S14 | **Page Personnage en temps réel** : vraies valeurs dans le bandeau, écart quand on pointe ou change un passif ou un objet, « D'où ça vient » sur chaque valeur, zone choisie pour les Résistances, effets non comptés nommés. 272 tests |

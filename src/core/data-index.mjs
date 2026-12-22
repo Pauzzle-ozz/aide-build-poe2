@@ -4,6 +4,22 @@ import { TreeGraph } from './tree-logic.mjs';
 import { norm } from './text.mjs';
 import { indexerObjets10, vueObjets } from './items-model.mjs';
 
+/** Passifs qui ont un nom à eux (notables, clés de voûte, récompenses de quête), par nom FR et EN. */
+export function indexerPassifs(tree) {
+  const nodesByName = new Map();
+  for (const n of Object.values(tree.nodes)) {
+    // passifs ordinaires : trop de noms identiques ; les récompenses de quête, elles, ont un nom propre
+    if ((n.type === 'normal' && !n.isQuestReward) || n.type === 'image') continue;
+    // noms propres à une classe (nœuds commutables) compris
+    const names = [n.name, n.nameEn, ...Object.values(n.classOptions || {}).flatMap((o) => [o.name, o.nameEn])].filter(Boolean);
+    for (const k of new Set(names.map(norm))) {
+      if (!nodesByName.has(k)) nodesByName.set(k, []);
+      nodesByName.get(k).push(n);
+    }
+  }
+  return nodesByName;
+}
+
 /**
  * objets = fichiers d'objets 1.0 { bases, mods, statTexts, socketables, uniques } (data/bases.json…) : index
  * `data.objets` (modèle d'objet, items-model.mjs) et vue `data.items` au format des anciennes listes (bibliothèque,
@@ -38,17 +54,7 @@ export function indexData({ tree, gems = [], objets = null, items = { bases: [],
     basesByName.set(norm(b.name), b);
     basesByName.set(norm(b.nameEn), b);
   }
-  const nodesByName = new Map();
-  for (const n of Object.values(tree.nodes)) {
-    // passifs ordinaires : trop de noms identiques ; les récompenses de quête, elles, ont un nom propre
-    if ((n.type === 'normal' && !n.isQuestReward) || n.type === 'image') continue;
-    // noms propres à une classe (nœuds commutables) compris
-    const names = [n.name, n.nameEn, ...Object.values(n.classOptions || {}).flatMap((o) => [o.name, o.nameEn])].filter(Boolean);
-    for (const k of new Set(names.map(norm))) {
-      if (!nodesByName.has(k)) nodesByName.set(k, []);
-      nodesByName.get(k).push(n);
-    }
-  }
+  const nodesByName = indexerPassifs(tree);
   return {
     tree, graph, gems, items, translations, glossary, objets: objets10,
     // instantané 0.5 pour migrer les anciens builds (data/migration-0.5.json, src/core/migration.mjs)

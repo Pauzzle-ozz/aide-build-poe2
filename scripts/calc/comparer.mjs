@@ -33,6 +33,7 @@ const RANGES_AUTREMENT = {
   RageRegen: 'PoB recopie l’Augmentation de régénération de Mana (ManaRegenAppliesToRageRegen)',
   SocketedRuneEffect: 'déjà appliqué aux Runes par lireObjetCalcul',
   SocketedIdolsUseBondedModifiers: 'effets liés des Runes : pas encore comptés',
+  MovementSpeedAppliesToEnergyShieldRecharge: 'effet de Rune écrit sur deux lignes : PoB lit chaque ligne à part et ne le reconnaît pas',
 };
 /** Effets d'une clé de voûte donnée par un objet : « Item » chez nous, « Tree » dans PoB. */
 const DONNES_PAR_OBJET = ['GiantsBlood', 'HalvesLifeFromStrength', 'GlobalWeaponAttributeRequirements'];

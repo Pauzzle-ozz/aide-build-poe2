@@ -1,9 +1,11 @@
 import { Activity, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { TreeGraph } from '@core/tree-logic.mjs';
 import { norm } from '@core/text.mjs';
+import { indexerPassifs } from '@core/data-index.mjs';
 import { indexerObjets10, vueObjets } from '@core/items-model.mjs';
 import { get, post, connectWs, WEB } from './api.js';
 import { PAGES, pageParId, adresseDe, lireAdresse } from './adresse.js';
+import { CalculCtx, creerCalcul, garderZone, lireZone } from './calcul.js';
 import TreeView from './components/TreeView.jsx';
 import Scene from './components/Scene.jsx';
 import Menu from './components/Menu.jsx';
@@ -64,6 +66,14 @@ export default function App() {
   // données dans la langue choisie (textes officiels anglais ou français du jeu)
   const data = useMemo(() => (raw && lang === 'en' ? englishView(raw) : raw), [raw, lang]);
   const langValue = useMemo(() => ({ lang, setLang, view: data, raw, L: labelsFor(lang) }), [lang, setLang, data, raw]);
+  // moteur de calcul : ses données arrivent après l'affichage de l'arbre ; false = introuvables
+  const [tableCalcul, setTableCalcul] = useState(null);
+  const [zone, setZoneState] = useState(lireZone);
+  const setZone = useCallback((z) => {
+    garderZone(z);
+    setZoneState(z);
+  }, []);
+  const calcul = useMemo(() => (raw && tableCalcul ? creerCalcul(raw, tableCalcul, zone) : null), [raw, tableCalcul, zone]);
   const [error, setError] = useState(null);
   const [premiereVisite, setPremiereVisite] = useState(false);
   const [build, setBuild] = useState(null);
@@ -77,6 +87,7 @@ export default function App() {
   const [search, setSearch] = useState('');
   const [libraryQuery, setLibraryQuery] = useState(null);
   const [itemsSlot, setItemsSlot] = useState(null);
+  const [valeur, setValeur] = useState(null); // valeur du personnage dont on montre la provenance
   // rapport de migration 0.5 → 1.0 : build dont on montre le rapport (à l'ouverture d'un ancien build, ou à la demande)
   const [rapport, setRapport] = useState(null);
   const rapportsVus = useRef(new Set());
@@ -127,7 +138,7 @@ export default function App() {
           basesByName.set(norm(b.name), b);
           if (b.nameEn) basesByName.set(norm(b.nameEn), b);
         }
-        setRaw({ tree, graph, gems, gemsById, basesByName, items, objets, sprites, glossary });
+        setRaw({ tree, graph, gems, gemsById, basesByName, nodesByName: indexerPassifs(tree), items, objets, sprites, glossary });
         setBuilds(list);
         // page et build demandés par l'adresse ; sinon l'arbre du dernier build ouvert, ou l'accueil s'il n'y a aucun build
         const adresse = lireAdresse(window.location.hash);
@@ -149,6 +160,17 @@ export default function App() {
       }
     })();
   }, []);
+
+  useEffect(() => {
+    if (!raw) return;
+    Promise.all([get('/data/calc/lignes.json'), get('/data/calc/base.json')]).then(
+      ([lignes, base]) => setTableCalcul({ lignes: lignes.lignes, base }),
+      (e) => {
+        console.error('Données de calcul introuvables', e);
+        setTableCalcul(false);
+      },
+    );
+  }, [!raw]);
 
   // --- Pages : aller à une page, et tenir l'adresse à jour (« retour » du navigateur, rechargement au même endroit)
   const aller = useCallback((id) => {
@@ -189,6 +211,16 @@ export default function App() {
     setPage('tree');
     setHighlight({ ids, until: Date.now() + duree });
     setFocusCmd({ node: ids[0], highlight: ids, zoom, t: Date.now() });
+  }, []);
+
+  /** Montre d'où vient une valeur du personnage, ou un objet équipé. */
+  const expliquer = useCallback((id) => {
+    setValeur({ id, t: Date.now() });
+    setPage('stats');
+  }, []);
+  const voirObjet = useCallback((slot) => {
+    setItemsSlot(slot);
+    setPage('items');
   }, []);
 
   // --- Temps réel
@@ -307,12 +339,12 @@ export default function App() {
 
   visitees.current.add(page);
   const duBuild = PAGE_DU_BUILD.has(page);
-  const ctx = { data, build, doOps, showToast, aller, montrer, switchBuild, builds, refreshList, setBuild, showReport: setRapport, prevenir };
+  const ctx = { data, build, doOps, showToast, aller, montrer, switchBuild, builds, refreshList, setBuild, showReport: setRapport, prevenir, expliquer };
   const contenu = {
     builds: () => <BuildsPanel {...ctx} premiereVisite={premiereVisite} />,
     items: () => <ItemsPanel {...ctx} selectedSlot={itemsSlot} setSelectedSlot={setItemsSlot} />,
     skills: () => <SkillsPanel {...ctx} />,
-    stats: () => <StatsPanel {...ctx} />,
+    stats: () => <StatsPanel {...ctx} valeur={valeur} zone={zone} setZone={setZone} voirObjet={voirObjet} calculAbsent={tableCalcul === false} />,
     notes: () => <NotesPanel key={build.id} {...ctx} />,
     import: () => <ImportPanel {...ctx} />,
     library: () => <LibraryPanel {...ctx} query={libraryQuery} />,
@@ -343,6 +375,7 @@ export default function App() {
 
   return (
     <LangCtx.Provider value={langValue}>
+    <CalculCtx.Provider value={calcul}>
     <TermsProvider data={data} page={page} onLibrary={termLibrary} onNode={termNode}>
     <div className="app">
       {!mobile && <Menu page={page} aller={aller} data={data} build={build} connected={connected} showToast={showToast} />}
@@ -412,6 +445,7 @@ export default function App() {
       {mobile && <MobileNav page={page} aller={aller} showToast={showToast} />}
     </div>
     </TermsProvider>
+    </CalculCtx.Provider>
     </LangCtx.Provider>
   );
 }

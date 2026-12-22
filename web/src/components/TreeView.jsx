@@ -1,6 +1,7 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { PassiveTooltip, blockedHint } from './Tooltips.jsx';
 import { useHoverCard } from './HoverCard.jsx';
+import { EffetPassif } from './Ecarts.jsx';
 import { useIsMobile, isTouchInput } from '../mobile.js';
 import { WEAPON_SET_COLOR, weaponSetLabel, weaponSetBanner, jewelRadiiShown } from '../tree-style.js';
 
@@ -717,6 +718,7 @@ function TreeView({ tree, graph, sprites, build, onAllocate, onDeallocate, onSet
             allocated={alloc.has(cn.id)}
             pathLen={pathCost(graph, cPath)}
             card={hc.cardProps}
+            effet={<EffetPassif node={cn} graph={graph} build={build} mode={mode} />}
           />
         );
       })()}
@@ -865,7 +867,7 @@ function NodeSheet({ node, graph, build, mode, allocated, path, onClose, onAlloc
     <div className="node-sheet" role="dialog" aria-label={graph.nodeLabel(node, build)}>
       <button className="sheet-close" aria-label="Fermer la fiche" onClick={onClose}>✕</button>
       <div className="node-sheet-body">
-        <PassiveTooltip node={node} graph={graph} build={build} mode={mode} allocated={allocated} floating={false} />
+        <PassiveTooltip node={node} graph={graph} build={build} mode={mode} allocated={allocated} floating={false} effet={<EffetPassif node={node} graph={graph} build={build} mode={mode} />} />
       </div>
       <div className="node-sheet-actions">{actions}</div>
     </div>

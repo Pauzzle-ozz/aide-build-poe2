@@ -930,7 +930,7 @@ lignes non comprises sont listées plus bas : l’outil doit les signaler, jamai
 | 1 | Spear Skills inflict a Bloodstone Lance on Hit, up to a maximum of # on each target | unique |
 | 1 | Spells fire Projectiles in a circle | unique |
 | 1 | Spells have a #% chance to inflict Withered for # seconds on Hit | unique |
-| 1 | Spells you cast remove #% of your maximum Life from a nearby  | unique |
+| 1 | Spells you cast remove #% of your maximum Life from a nearby | unique |
 | 1 | Spend a Power Charge if able when you Hit an enemy to Trigger Moonbeams | affixe |
 | 1 | Spend an Endurance Charge if able when you Slam to Trigger Crater | affixe |
 | 1 | Stags deal #% more damage per leap | passif |

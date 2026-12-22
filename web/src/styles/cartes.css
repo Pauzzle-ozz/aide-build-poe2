@@ -35,6 +35,16 @@
 .tt-variants { margin-top: 6px; }
 .tt-variant { margin-top: 4px; }
 .tt-variant b { color: var(--white); font-weight: 500; }
+/* ce que changerait un clic */
+.tt-effet { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line-2); }
+.tt-effet-titre { color: var(--text-dim); }
+.tt-effet p { margin: 2px 0 0; }
+.tt-effet-choix { display: flex; gap: 12px; justify-content: center; margin-top: 2px; }
+.ecarts { list-style: none; margin: 2px 0 0; padding: 0; color: var(--text); }
+.ecarts b { font-variant-numeric: lining-nums tabular-nums; color: var(--white); }
+.tt-effet-choix .ecarts { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 12px; margin: 0; }
+.ecarts b.gain, .valeur-ecart.gain, b.gain { color: var(--gain); }
+.ecarts b.perte, .valeur-ecart.perte, b.perte { color: var(--perte); }
 .tt-radii { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 12px; margin-top: 4px; font-size: var(--t-petit); }
 
 .gem-tt2 .tags { color: var(--white); }

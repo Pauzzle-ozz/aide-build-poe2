@@ -25,6 +25,13 @@ export default function HelpPanel({ connected, aller }) {
           <li><b>Au doigt</b> : glissez pour vous déplacer, pincez pour zoomer. Toucher un passif ouvre sa carte, et rien n'est pris tant que vous n'appuyez pas sur « Allouer ».</li>
         </ul>
 
+        <h2>Les valeurs du personnage</h2>
+        <ul>
+          <li>Vie, Mana et Résistances restent en haut de l'écran. Pointez un passif ou un objet : ce qu'il changerait s'affiche sous le chiffre et dans sa carte.</li>
+          <li>Dans <button className="lien" onClick={() => aller('stats')}>Personnage</button>, cliquez sur une valeur pour voir d'où elle vient.</li>
+          <li>Pas encore comptés : les joyaux, les Flacons, les Charmes, les effets des aptitudes et les dégâts.</li>
+        </ul>
+
         <h2>Cartes et mots soulignés</h2>
         <ul>
           <li>Un mot souligné a sa définition officielle : survolez-le ou touchez-le.</li>

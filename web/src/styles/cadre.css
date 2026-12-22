@@ -56,7 +56,7 @@
 .bandeau-qui { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .bandeau-ligne { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .bandeau-nom {
-  display: inline-flex; align-items: center; gap: 4px; min-width: 60px; max-width: 420px; min-height: 32px; padding: 0 6px; margin-left: -6px;
+  display: inline-flex; align-items: center; gap: 4px; flex-shrink: 1; min-width: 130px; max-width: 420px; min-height: 32px; padding: 0 6px; margin-left: -6px;
   border: 0; border-radius: var(--rayon); background: none; cursor: pointer;
   color: var(--white); font-family: var(--font-title); font-weight: 600; font-size: 20px;
 }
@@ -66,7 +66,7 @@
 .bandeau .bandeau-classe, .bandeau-niveau .input { min-height: 32px; padding-top: 2px; padding-bottom: 2px; background: transparent; border-color: transparent; }
 .bandeau .bandeau-classe:hover, .bandeau-niveau .input:hover { border-color: var(--line-2); }
 .bandeau .bandeau-classe:focus, .bandeau-niveau .input:focus { border-color: var(--gold); background: var(--creux); }
-.bandeau-classe { min-width: 0; text-overflow: ellipsis; field-sizing: content; }
+.bandeau-classe { flex-shrink: 4; min-width: 90px; text-overflow: ellipsis; field-sizing: content; }
 .bandeau-niveau { display: inline-flex; align-items: center; gap: 4px; flex: none; }
 .bandeau-niveau .input { width: 58px; font-weight: 700; padding-left: 4px; }
 .bandeau-chiffres { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 18px; }
@@ -74,8 +74,14 @@
 .chiffre-mot, .chiffre-sur { color: var(--text-dim); }
 .chiffre b { color: var(--white); font-size: 17px; }
 .chiffre.trop b, .trop { color: var(--perte); }
-.chiffre.str b { color: var(--str); } .chiffre.dex b { color: var(--dex); } .chiffre.int b { color: var(--int); }
-.bandeau-trait { align-self: center; width: 1px; height: 14px; background: var(--line-2); }
+/* valeurs du personnage : le mot, le chiffre, et dessous l'écart de ce qu'on pointe, dans une place gardée libre */
+.valeurs { flex: none; display: flex; align-items: center; gap: 2px; }
+.valeur { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 58px; padding: 2px 6px 4px; border: 0; border-radius: var(--rayon); background: none; color: var(--white); line-height: 1.2; cursor: pointer; font-variant-numeric: lining-nums tabular-nums; }
+.valeur:hover { background: var(--panel-3); }
+.valeur-mot { font-size: var(--t-petit); color: var(--text-dim); }
+.valeur b { font-size: 18px; }
+.valeur-ecart { position: absolute; top: calc(100% - 4px); left: 50%; transform: translateX(-50%); font-size: 15px; font-weight: 700; line-height: 1.1; white-space: nowrap; animation: fadein .12s ease-out; }
+.valeurs-trait { width: 1px; height: 30px; margin: 0 8px; background: var(--line-2); }
 .bandeau-etat { flex: none; min-width: 0; display: flex; align-items: center; gap: 8px; }
 .bandeau-etat .btn { flex: none; }
 .bandeau-info { display: inline-flex; align-items: center; gap: 8px; min-width: 0; color: var(--text-dim); font-size: 15px; }
@@ -96,7 +102,10 @@
 .bandeau-menu-build .muted { white-space: nowrap; font-size: 15px; }
 .bandeau-menu-pied { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line-2); }
 .bandeau-menu-perso { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
-@media (max-width: 1320px) { .bandeau-modifs { display: none; } }
+@media (max-width: 1560px) { .bandeau-modifs { display: none; } }
+@media (max-width: 1400px) { .valeur { min-width: 50px; padding-inline: 5px; } .valeurs-trait { margin: 0 4px; } .bandeau { gap: 10px; } }
+/* étroit : les valeurs passent sous le nom */
+@media (min-width: 821px) and (max-width: 1140px) { .bandeau { flex-wrap: wrap; } .bandeau .valeurs { order: 3; width: 100%; padding: 0 0 8px 60px; } }
 @media (max-width: 1580px) { .bandeau-libre { display: none; } }
 
 /* ---------- Page */

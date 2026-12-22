@@ -1,14 +1,14 @@
 // Bandeau du personnage, en haut de toutes les pages d'un build : qui il est (nom, classe, niveau), ce qui lui reste
-// à dépenser, ses attributs, et « Valider » / « Annuler ». Sur téléphone il tient sur une ligne ; toucher le nom
-// ouvre le reste.
-import { useEffect, useMemo, useRef, useState } from 'react';
+// à dépenser, ses valeurs (Vie, Résistances…), et « Valider » / « Annuler ». Sur téléphone il tient sur une ligne ;
+// toucher le nom ouvre le reste.
+import { useEffect, useRef, useState } from 'react';
 import { questPointsForLevel } from '@core/tree-logic.mjs';
-import { summarizeBuild } from '@core/build-model.mjs';
 import { isSandbox } from '../sandbox.js';
 import { useIsMobile } from '../mobile.js';
 import { useActionsBuild } from '../actions-build.js';
 import { pressable } from '../a11y.js';
 import Icone from './Icone.jsx';
+import Valeurs from './Valeurs.jsx';
 import ChampNombre from './ChampNombre.jsx';
 import { JeuModal, ExportModal } from './EchangePob.jsx';
 
@@ -38,16 +38,16 @@ export function ChoixClasse({ graph, build, onChange, className = '' }) {
   );
 }
 
-function Chiffre({ label, titre, valeur, sur, trop, ton = '' }) {
+function Chiffre({ label, titre, valeur, sur, trop }) {
   return (
-    <span className={`chiffre ${ton} ${trop ? 'trop' : ''}`} title={titre}>
+    <span className={`chiffre ${trop ? 'trop' : ''}`} title={titre}>
       <span className="chiffre-mot">{label}</span> <b>{valeur}</b>
       {sur != null && <span className="chiffre-sur">/ {sur}</span>}
     </span>
   );
 }
 
-export default function Bandeau({ data, build, builds, doOps, showToast, refreshList, switchBuild, setBuild, aller }) {
+export default function Bandeau({ data, build, builds, doOps, showToast, refreshList, switchBuild, setBuild, aller, expliquer }) {
   const { graph } = data;
   const [menu, setMenu] = useState(false);
   const [modal, setModal] = useState(null);
@@ -60,7 +60,6 @@ export default function Bandeau({ data, build, builds, doOps, showToast, refresh
   const asc = build.ascendancy ? graph.ascById[build.ascendancy] : null;
   const used = graph.pointsUsed(build);
   const points = graph.pointsAvailable(build);
-  const attributs = useMemo(() => summarizeBuild(build, { graph, gemsById: data.gemsById, basesByName: data.basesByName }).attributes, [build, data]);
 
   useEffect(() => {
     if (!menu) return;
@@ -101,10 +100,6 @@ export default function Bandeau({ data, build, builds, doOps, showToast, refresh
         titre={`Points de passif : ${used.passive} utilisés, ${points.passive} disponibles au niveau ${build.level} (dont ${questPointsForLevel(build.level)} Points de Talent d'Ensemble d'armes, donnés par les quêtes)`}
       />
       <Chiffre label="Ascendance" valeur={used.ascendancy} sur={points.ascendancy} trop={used.ascendancy > points.ascendancy} titre="Points d'ascendance (8 au maximum, via les Épreuves)" />
-      <span className="bandeau-trait" />
-      <Chiffre label="Force" valeur={attributs?.str} ton="str" />
-      <Chiffre label="Dextérité" valeur={attributs?.dex} ton="dex" />
-      <Chiffre label="Intelligence" valeur={attributs?.int} ton="int" />
     </div>
   );
   const changements = (build.pendingChanges || []).join(', ') || 'modifications';
@@ -123,12 +118,14 @@ export default function Bandeau({ data, build, builds, doOps, showToast, refresh
         </div>
         {mobile ? (
           <div className="bandeau-resume">
+            <Valeurs build={build} resume />
             {asc?.name || cls?.name}, niveau {build.level}, <span className={used.passive > points.passive ? 'trop' : ''}>{used.passive}/{points.passive} passifs</span>
           </div>
         ) : (
           chiffres
         )}
       </div>
+      {!mobile && <Valeurs build={build} expliquer={expliquer} />}
       <div className="bandeau-etat">
         {sandbox ? (
           <>
@@ -161,6 +158,7 @@ export default function Bandeau({ data, build, builds, doOps, showToast, refresh
               {choixClasse}
               {niveau}
               {chiffres}
+              <Valeurs build={build} expliquer={(id) => { setMenu(false); expliquer(id); }} />
             </div>
           )}
           <div className="bandeau-menu-actions">

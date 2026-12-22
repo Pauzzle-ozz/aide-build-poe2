@@ -3,8 +3,8 @@
 
 const NOMBRE = /\d+(?:\.\d+)?/g;
 
-/** Ligne sans sa puce de liste (« • +1 to maximum Runic Ward per… ») : PoB ne la connaît pas. */
-export const sansPuce = (ligne) => ligne.replace(/^[•·]\s*/, '');
+/** Ligne sans sa puce de liste (« • +1 to maximum Runic Ward per… ») ni les espaces d'une suite de phrase : PoB ne les connaît pas. */
+export const sansPuce = (ligne) => ligne.trim().replace(/^[•·]\s*/, '');
 
 /** Gabarit d'une ligne : « 12% increased maximum Life » → { gabarit: « #% increased maximum Life », nombres: ['12'] }. */
 export function decouperLigne(ligne) {
