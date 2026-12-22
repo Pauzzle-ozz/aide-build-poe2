@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadData } from '../src/server/data.mjs';
 import { rassembler } from '../src/core/calc/personnage.mjs';
-import { chargerReference, comparerModificateurs, comparerObjets } from '../scripts/calc/comparer.mjs';
+import { APTITUDES_CONFEREES, calculerCommePob, chargerReference, comparerModificateurs, comparerObjets, comparerStats } from '../scripts/calc/comparer.mjs';
 
 const data = loadData();
 const { calcul, commePob, builds, pob } = chargerReference(data);
@@ -28,6 +28,27 @@ for (const b of builds) {
     assert.equal(o.length, 0, lisible(o));
   });
 }
+
+for (const b of builds) {
+  test(`${b.id} : mêmes stats que Path of Building (Attributs, réserves, Résistances, défenses, régénération), à 1 % près`, () => {
+    const s = comparerStats(calculerCommePob(b, data, commePob, pob[b.id]), pob[b.id], b.id);
+    assert.equal(s.ecarts.length, 0, lisible(s.ecarts));
+    assert.ok(s.identiques >= 40, `${s.identiques} stats comparées`);
+  });
+}
+
+test('chaque exception de la comparaison sert encore (à retirer quand le moteur saura compter l’aptitude)', () => {
+  for (const id of Object.keys(APTITUDES_CONFEREES)) {
+    const b = builds.find((x) => x.id === id);
+    assert.ok(comparerStats(calculerCommePob(b, data, commePob, pob[id]), pob[id]).ecarts.length > 0, id);
+  }
+});
+
+test('calculer un build prend quelques millisecondes', () => {
+  const t = performance.now();
+  for (const b of builds) calculerCommePob(b, data, commePob, pob[b.id]);
+  assert.ok((performance.now() - t) / builds.length < 60);
+});
 
 test('un build se prépare en quelques millisecondes, sans modifier le build ni les données', () => {
   const avant = JSON.stringify(builds.map((b) => b.tree)) + JSON.stringify(calcul.lignes).length;

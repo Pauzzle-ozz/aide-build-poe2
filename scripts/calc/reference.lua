@@ -1,6 +1,6 @@
 -- Calcule des builds dans Path of Building : résultats de référence du banc de comparaison.
--- Entrée (arg[1]) : { stats = [noms], builds = [{ id, xml }] }
--- Sortie (arg[2]) : { [id] = { niveau, passifs, stats = { nom = valeur }, objets = { emplacement = défenses },
+-- Entrée (arg[1]) : { stats = [noms], builds = [{ id, xml, penalite }] }
+-- Sortie (arg[2]) : { [id] = { niveau, passifs, ennemi = niveau, conditions = [noms], stats = { nom = valeur }, objets = { emplacement = défenses },
 --   sommes = { "nom|type|drapeaux|mots-clés|origine" = { somme, nombre } } } }
 local ENTREE, SORTIE = arg[1], arg[2]
 local ICI = arg[3]
@@ -11,6 +11,12 @@ local entree = commun.lire(ENTREE)
 local out = {}
 for _, b in ipairs(entree.builds) do
 	loadBuildFromXML(b.xml, b.id)
+	runCallback("OnFrame")
+	-- ennemi ordinaire du niveau du personnage, pénalité de Résistances de sa zone
+	build.configTab.input.enemyIsBoss = "None"
+	build.configTab.input.resistancePenalty = b.penalite
+	build.configTab:BuildModList()
+	build.buildFlag = true
 	runCallback("OnFrame")
 	local env = build.calcsTab.mainEnv
 	local o = env.player.output
@@ -39,6 +45,10 @@ for _, b in ipairs(entree.builds) do
 	end
 	ajouter(env.modDB)
 	for _, s in pairs(sommes) do commun.liste(s) end
+	-- conditions posées par l'aptitude principale par défaut de PoB (« a touché récemment »…)
+	local conditions = {}
+	for n, v in pairs(env.modDB.conditions) do if v == true then conditions[#conditions + 1] = n end end
+	table.sort(conditions)
 	-- défenses propres à chaque objet, telles que PoB les lit
 	local objets = {}
 	for slot, it in pairs(env.player.itemList) do
@@ -52,6 +62,7 @@ for _, b in ipairs(entree.builds) do
 	end
 	out[b.id] = {
 		niveau = build.characterLevel, passifs = (function() local n = 0 for _ in pairs(env.allocNodes) do n = n + 1 end return n end)(),
+		ennemi = env.enemyLevel, conditions = commun.liste(conditions),
 		stats = commun.objet(stats), sommes = commun.objet(sommes), objets = commun.objet(objets),
 	}
 end

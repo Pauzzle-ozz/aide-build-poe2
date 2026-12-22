@@ -5,6 +5,8 @@ local ICI = arg[3]
 dofile("HeadlessWrapper.lua")
 local commun = dofile(ICI .. "/commun.lua")
 newBuild()
+build.configTab.input.enemyIsBoss = "None"
+build.configTab:BuildModList()
 local env = build.calcsTab.calcs.initEnv(build, "MAIN")
 
 local function mods(db)
@@ -39,6 +41,8 @@ commun.ecrire(SORTIE, {
 	conditions = commun.nettoyer(env.modDB.conditions),
 	misc = nombres(data.misc),
 	personnage = nombres(data.characterConstants),
+	-- Touche critique d'un monstre ordinaire (Data/Misc.lua, ConfigOptions.lua)
+	critiqueMonstre = { chance = 5, degats = data.monsterConstants["base_critical_hit_damage_bonus"] },
 	jeu = nombres(data.gameConstants),
 	monstres = {
 		precision = niveaux(data.monsterAccuracyTable),

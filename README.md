@@ -156,7 +156,7 @@ src/core/           logique partagée navigateur / serveur : arbre, stats, modè
                     conversion PoB, glossaire, texte des statistiques du jeu (stat-format) ; objets 1.0 :
                     items-logic (affixes, Paliers), items-model (objet en structure, infobulle, emplacements),
                     items-copie (lecture d'un objet copié en jeu ou depuis PoB) ;
-                    calc/ = moteur de calcul (modificateurs avec leur provenance, objets, personnage)
+                    calc/ = moteur de calcul (modificateurs avec leur provenance, objets, personnage, défenses)
 test/               npm test (node --test) ; les tests qui demandent le jeu ou son export sont sautés sans eux
 src/server/         serveur local : Express, WebSocket temps réel, fichiers builds/*.json
 src/mcp/            outils MCP pour Claude (tools.mjs, guide.mjs = skill expert, partagés) ; server.mjs = serveur MCP local (stdio)

@@ -32,6 +32,7 @@ function modsPassif(noeud, build, graph, table) {
  * @param options { ensemble: 1 à 3, niveauZone, conditions: { nom: vrai }, multiplicateurs: { nom: n } }
  * @returns { joueur, ennemi, niveau, ensemble, constantes, nonCompris: [{ source, nom, lignes }], donnes: [passifs donnés par un
  *   objet], desactives: { emplacement: celui qui l'interdit } } ; joueur = { mods, stats, objets, niveau }
+ * Pas encore comptés : joyaux, Flacons et Charmes, effets liés des Runes, aptitudes conférées (S18).
  */
 export function rassembler(build, data, calcul, options = {}) {
   const { graph } = data;
@@ -126,12 +127,21 @@ export function rassembler(build, data, calcul, options = {}) {
     const runes = build.items[place]?.runes?.length || 0;
     M[`RunesSocketedIn${place}`] = runes;
     if (runes) compter('RunesSocketedIn', runes);
+    for (const id of build.items[place]?.runes || []) {
+      const type = data.objets.augmentations.get(id)?.type;
+      if (type) compter(type === 'Idol' ? 'IdolsInEquipment' : 'NonIdolAugmentsInEquipment');
+    }
+    // les Affinités comptent les objets qui portent au moins un affixe de leur étiquette
+    for (const e of lu.etiquettes || []) compter(`AffinityItem${e}`);
     for (const e of ['Fire', 'Cold', 'Lightning', 'Chaos']) {
       if (lu.mods.some((m) => m.t === 'BASE' && (m.n === `${e}Resist` || (e !== 'Chaos' && m.n === 'ElementalResist')))) compter(`${e}ResistModItem`);
     }
   }
 
   // --- passifs, avec les effets qui en augmentent d'autres
+  M.AllocatedNotable = passifs.filter((p) => p.n.type === 'notable').length;
+  // Forgeron de Kitava : Talents éminents qui agissent sur l'Armure corporelle
+  M.AllocatedConnectedNotable = passifs.filter((p) => p.n.type === 'notable' && graph.nodeStats(p.n, build, 'en')[0]?.startsWith('Body Armour grants')).length;
   const petits = passifs.reduce((s, p) => s + p.mods.reduce((t, m) => t + (m.n === 'SmallPassiveSkillEffect' && m.t === 'INC' ? m.v : 0), 0), 0);
   const cles = new Set();
   const donnes = [];
@@ -157,8 +167,29 @@ export function rassembler(build, data, calcul, options = {}) {
   for (const { valeur, mod } of mods.detail('LIST', null, 'GrantedPassive')) donner(valeur, ['notable', 'keystone'], mod.source);
   for (const { valeur, mod } of mods.detail('LIST', null, 'Keystone')) donner(valeur, ['keystone'], mod.source);
 
+  effetDesBagues(joueur);
   conditionsEquipement(joueur);
   return { joueur, ennemi, niveau, ensemble, nonCompris, donnes, desactives, constantes: base };
+}
+
+/**
+ * « x % d'Augmentation des bonus conférés par les Bagues équipées » : la part en plus s'ajoute à part, une fois les effets
+ * semblables de la Bague additionnés (l'arrondi se fait sur le total, comme dans PoB).
+ */
+function effetDesBagues({ objets, mods }) {
+  for (const place of ['Ring 1', 'Ring 2', 'Ring 3']) {
+    const effet = mods.somme('INC', null, `EffectOfBonusesFrom${place}`) / 100;
+    if (effet <= 0 || !objets[place]) continue;
+    const groupes = new Map();
+    for (const m of objets[place].mods) {
+      const nombre = typeof m.v === 'number' && (m.t === 'BASE' || m.t === 'INC');
+      const cle = nombre ? JSON.stringify([m.n, m.t, m.f, m.k, m.g]) : m;
+      const deja = groupes.get(cle);
+      if (deja) deja.v += m.v;
+      else groupes.set(cle, { ...m });
+    }
+    for (const m of groupes.values()) mods.ajouter({ ...mettreAEchelle(m, effet), source: m.source });
+  }
 }
 
 /** Conditions tirées de l'équipement : arme tenue, bouclier, deux armes… (doActorAttribsConditions de PoB). */
@@ -183,6 +214,9 @@ function conditionsEquipement(joueur) {
     c[uneMain ? 'UsingOneHandedWeapon' : 'UsingTwoHandedWeapon'] = true;
   }
   for (const p of ['Helmet', 'Body Armour', 'Gloves', 'Boots']) if (objets[p]) c[`Using${p}`] = true;
+  const casque = objets.Helmet?.defenses;
+  c.HelmetArmourHigherThanEvasion = (casque?.armure || 0) > (casque?.evasion || 0);
+  c.HelmetEvasionHigherThanArmour = (casque?.evasion || 0) > (casque?.armure || 0);
   if (a1?.arme && a2?.arme) {
     c.DualWielding = true;
     if (a1.type === 'Claw' && a2.type === 'Claw') c.DualWieldingClaws = true;

@@ -1,6 +1,6 @@
 # Sessions de travail — passage à la 1.0
 
-> ▶ **Prochaine session : S13 — Moteur v1 : défenses** (Acte 3, A1), puis S14
+> ▶ **Prochaine session : S14 — Page Personnage en temps réel** (Acte 3, A2, A6), puis S15
 >
 > ⚠ Le travail continue sur la branche **`passage-1.0`**, et ce fichier n'est à jour que là : `main` (= le site en
 > ligne, en 1.0 depuis le 22/12/2026) n'avance qu'aux mises en ligne, avec l'accord de l'utilisateur. Toujours changer
@@ -623,10 +623,24 @@ vérifiée contre PoB sur des builds de référence.
     de build), Charmes et Flacons, effets « liés » des Runes, effets donnés par une aptitude (S18).
   - Version web : `vite.config.mjs` ne copie que `data/*.json` ; ajouter `data/calc/` quand S14 s'en servira.
 
-### S13 — Moteur v1 : défenses (A1)
+### S13 — ✅ Moteur v1 : défenses (A1)
 - **À faire** : Attributs, Vie, Mana, Bouclier d'énergie, Esprit, Résistances avec pénalité de zone, Armure,
   Évasion, Déviation, Blocage, régénération et Recharges. Écart avec PoB < 1 % sur les builds de référence.
 - **Terminé quand** : les défenses de tous les builds de référence correspondent à PoB.
+- **À savoir pour la suite**
+  - Emploi : `const env = rassembler(build, data, { lignes, base }, { ensemble, niveauZone, niveauEnnemi })`, puis
+    `calculer(env)` **une seule fois** ; les stats sont dans `env.joueur.stats` (noms de PoB, en anglais, jamais
+    affichés). Environ 2 ms par build : S14 peut tout recalculer au survol, sans calcul partiel.
+  - « D'où ça vient » : `env.joueur.mods.detail(type, null, nom)` donne chaque valeur avec sa source (`Tree:id`,
+    `Item:emplacement`, `Attribut:Str`, `Effet:…`, `Conversion:…`, `Base`).
+  - `niveauZone` absent = fin de jeu (−60 % aux Résistances élémentaires). S14 doit dire quelle zone est supposée.
+  - Les réductions de dégâts et l'Évasion dépendent d'un ennemi ordinaire de `niveauEnnemi` (`stats.EnemyHit`,
+    `stats.EnemyAccuracy`) : à afficher avec le chiffre.
+  - Banc : 1 967 stats comparées sur 27 builds, aucun écart de plus de 1 %. Deux builds ont des stats écartées, nommées
+    dans `APTITUDES_CONFEREES` (`scripts/calc/comparer.mjs`) : Barrière vertueuse et Désespoir, des aptitudes données
+    par une ascendance ou un unique. Un test rappelle de les retirer quand S18 les comptera.
+  - Restent à compter, et à dire à l'écran : la liste de S12, plus l'Esprit réservé par les aptitudes (`env.reservations`
+    est prêt) et la Précision propre à chaque arme (S18).
 
 ### S14 — Page Personnage en temps réel (A2, A6)
 - **À faire** : page Personnage avec les rubriques et les mots de l'écran du jeu, « D'où ça vient » sur chaque valeur ;

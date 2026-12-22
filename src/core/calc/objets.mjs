@@ -5,6 +5,7 @@
 import { decrireStatsObjet, statsDuMod } from '../items-logic.mjs';
 import { effetAugmentation } from '../items-model.mjs';
 import { norm } from '../text.mjs';
+import { KeywordFlag, ModFlag } from './drapeaux.mjs';
 import { arrondir, creerMod, mettreAEchelle } from './mods.mjs';
 import { traduireLignes } from './lignes.mjs';
 
@@ -72,6 +73,14 @@ export function lignesObjet(o, item) {
   return out;
 }
 
+/** Étiquettes des affixes et implicites de l'objet (« life », « resistance »…) : les Affinités comptent les objets par étiquette. */
+function etiquettesObjet(o, item) {
+  const ids = [...(item.implicites || []), ...(item.mods || [])].map((l) => l.id);
+  const u = item.uniqueId ? o.uniques.get(item.uniqueId) : null;
+  for (const l of [...(u?.implicites || []), ...(u?.mods || [])]) if (l.mod) ids.push(l.mod);
+  return new Set(ids.flatMap((id) => o.mods.get(id)?.etiquettes || []));
+}
+
 /** Retire de la liste les effets locaux d'un nom et d'un type donnés, et renvoie leur somme (calcLocal de PoB). */
 function retirerLocal(mods, nom, type, drapeaux = 0) {
   let total = 0;
@@ -82,6 +91,16 @@ function retirerLocal(mods, nom, type, drapeaux = 0) {
     mods.splice(i, 1);
   }
   return total;
+}
+
+/** Effets d'une arme que le jeu réserve à ses propres attaques (Classes/Item.lua : « convert […] modifiers to local »). */
+function propreALArme(m) {
+  const f = m.f || 0;
+  if (['PoisonChance', 'BleedChance'].includes(m.n)) return f !== ModFlag.Spell && (!m.g?.length || (m.g.length === 1 && m.g[0].type === 'Condition' && m.g[0].var === 'CriticalStrike'));
+  if (m.g?.length || (m.k && m.k !== KeywordFlag.Attack)) return false;
+  if (['Accuracy', 'CritMultiplier'].includes(m.n)) return !f;
+  if (m.n === 'ImpaleChance') return f !== ModFlag.Spell;
+  return ['LifeOnHit', 'ManaOnHit', 'PhysicalDamageLifeLeech', 'PhysicalDamageManaLeech'].includes(m.n) && f === ModFlag.Attack;
 }
 
 const DEFENSES = [
@@ -126,26 +145,38 @@ export function lireObjetCalcul(data, table, item, slot, niveau) {
   const qualite = (item.qualite ?? item.quality ?? 0) + retirerLocal(mods, 'Quality', 'BASE');
   const lu = {
     slot, type: typeObjet(base?.classe || item.itemClass), classe: base?.classe || null, base, nom: item.name || base?.nom.fr || slot, rarete: item.rarity,
-    corrompu: !!(item.corrompu || item.corrupted), qualite, lignes: toutes, inconnues, mods,
+    corrompu: !!(item.corrompu || item.corrupted), qualite, lignes: toutes, inconnues, mods, etiquettes: etiquettesObjet(o, item),
   };
   if (qualite) mods.push(creerMod(`Multiplier:QualityOn${emplacement}`, 'BASE', qualite, 'Quality'));
   if (!base) return lu;
 
+  // prérequis d'attributs : la réduction écrite sur l'objet ne vaut que pour lui
+  const propres = groupes.flatMap((g) => g.mods).filter((m) => m.local !== false);
+  const sansPrerequis = propres.some((m) => m.n === 'NoAttributeRequirements');
+  lu.prerequis = Object.fromEntries([['Str', 'for'], ['Dex', 'dex'], ['Int', 'int']].map(([a, k]) => {
+    const inc = propres.reduce((s, m) => s + (m.n === `${a}Requirement` && m.t === 'INC' ? m.v : 0), 0);
+    return [a, sansPrerequis ? 0 : Math.floor((base.attributs?.[k] || 0) * (1 + inc / 100) + 1e-9)];
+  }));
   if (base.esprit) {
     const sans = retirerLocal(mods, 'NoSpirit', 'FLAG');
     const plat = retirerLocal(mods, 'Spirit', 'BASE');
     const inc = retirerLocal(mods, 'Spirit', 'INC');
     lu.esprit = sans ? 0 : arrondir((base.esprit + plat) * (1 + inc / 100));
   }
-  if (base.arme) lu.arme = armeLocale(base, mods, qualite);
-  else if (base.defenses) {
+  if (base.arme) {
+    lu.arme = armeLocale(base, mods, qualite);
+    // Précision, Touches critiques… écrites sur une arme : elles ne valent que pour les attaques de cette main
+    const main1 = { type: 'Condition', var: main === 1 ? 'MainHandAttack' : 'OffHandAttack' };
+    for (const m of mods) if (propreALArme(m)) m.g = [...(m.g || []), main1];
+  }
+  else if (base.defenses || base.blocage) {
     const L = (n, t) => retirerLocal(mods, n, t);
     const commun = Object.fromEntries(['ArmourAndEvasion', 'ArmourAndEnergyShield', 'EvasionAndEnergyShield'].map((n) => [n, [L(n, 'BASE'), L(n, 'INC')]]));
     const defInc = L('Defences', 'INC');
     const sansQualite = L('AlternateQualityArmour', 'BASE') > 0;
     lu.defenses = {};
     for (const [cle, nom, couples] of DEFENSES) {
-      const plat = (base.defenses[cle] || 0) + L(nom, 'BASE') + couples.reduce((s, c) => s + commun[c][0], 0);
+      const plat = (base.defenses?.[cle] || 0) + L(nom, 'BASE') + couples.reduce((s, c) => s + commun[c][0], 0);
       const inc = L(nom, 'INC') + couples.reduce((s, c) => s + commun[c][1], 0) + defInc;
       const parNiveau = L(`${nom}PerLevel`, 'BASE');
       const v = arrondir((plat + Math.floor(parNiveau * niveau)) * (1 + inc / 100) * (sansQualite ? 1 : 1 + qualite / 100));
@@ -159,7 +190,7 @@ export function lireObjetCalcul(data, table, item, slot, niveau) {
     }
     if (base.blocage) lu.blocage = Math.floor((base.blocage + L('BlockChance', 'BASE')) * (1 + L('BlockChance', 'INC') / 100) + 1e-9);
     if (lu.blocageImpose != null) lu.blocage = lu.blocageImpose;
-    if (base.defenses.deplacement) mods.push(creerMod('MovementSpeed', 'BASE', base.defenses.deplacement / 100, source, { type: 'Condition', var: 'IgnoreMovementPenalties', neg: true }));
+    if (base.defenses?.deplacement) mods.push(creerMod('MovementSpeed', 'BASE', base.defenses.deplacement / 100, source, { type: 'Condition', var: 'IgnoreMovementPenalties', neg: true }));
   }
   for (const m of mods) delete m.local;
   return lu;

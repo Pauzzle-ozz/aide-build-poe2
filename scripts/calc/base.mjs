@@ -18,6 +18,7 @@ export function construireBase() {
     conditions: r.conditions,
     misc: r.misc,
     personnage: r.personnage,
+    critiqueMonstre: r.critiqueMonstre,
     monstres: r.monstres,
   };
 }

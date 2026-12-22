@@ -1,6 +1,6 @@
 # Plan « Aide Build PoE2 » — passage à la 1.0
 
-> **Prochaine étape : S13, les défenses**
+> **Prochaine étape : S14, la page Personnage**
 > **[plan de sessions](SESSIONS.md)**, qui dit quoi faire à chaque session. Acte 1 terminé le 21/12/2026
 > ([synthèse](recherche/09-synthese.md)) ; décisions D1, D2, D3 prises ; S1 à S7 (pipeline du jeu, arbre, gemmes,
 > objets, glossaire, outils MCP, Path of Building) faites le 21/12, S8 (skill expert en 1.0), S9 (migration des
@@ -197,3 +197,4 @@ Moteur et interface avancent ensemble. Choix d'interface : [refonte-interface.md
 | 22/12/2026 | U1 (A6) | Nouvelle structure de l'interface : pages avec leur adresse (`web/src/adresse.js`, retour / avance / rechargement), menu à icônes et mots repliable, bandeau du personnage, arbre rangé en miniature (`Scene.jsx`, `MiniArbre.jsx`, plus aucun dessin quand il est caché), cinq onglets sur téléphone, Équipement en deux colonnes. Claude ouvre les pages, mais laisse un message avec « Voir » si l'utilisateur écrit. Styles refaits dans `web/src/styles/` (plus de `styles.css`), changement de page en ~10 ms. Corrigé au passage : « d'Augmentation » affichait la définition des objets à enchâsser. 163 tests, 32 contrôles dans un navigateur (ordinateur et téléphone) |
 | 22/12/2026 | **U2 faite** : Mes builds devient l'accueil (reprendre, créer en trois choix, sauvegarder), Gemmes en trois colonnes, Notes modifiées sur place, Aide raccourcie. Essai de prise en main réussi sans l'aide ; aucun texte sous 14 px ni contraste sous 4,5. Corrigé : la carte d'un passif ne s'ouvrait plus au survol depuis U1. Mise en ligne possible, avec accord |
 | 22/12/2026 | **S12 faite** : base du moteur de calcul (`src/core/calc/`, `data/calc/`). Chaque ligne des passifs et des objets devient des modificateurs qui gardent leur provenance ; passifs compris à 91,9 %, affixes possibles à 94,8 %, le reste est listé dans [couverture-calcul.md](../couverture-calcul.md). Banc de 27 builds de référence (un par ascendance, niveaux 12 à 98) : 2 217 modificateurs identiques à Path of Building, aucun écart, défenses des objets comprises. Rien de visible à l'écran |
+| 22/12/2026 | **S13 faite** : moteur de calcul, défenses (`src/core/calc/stats.mjs`) : Attributs, Vie, Mana, Esprit, Résistances, Armure, Évasion, Bouclier d'énergie, Déviation, Blocage, régénération et Recharge. 1 967 stats comparées à PoB sur 27 builds, aucun écart de plus de 1 % (deux aptitudes conférées mises à part, comptées en S18). 248 tests |
