@@ -68,15 +68,15 @@ export function makeGlossary(data) {
 
   // noms anglais de gemmes / passifs / uniques -> nom FR officiel
   const enNames = [];
-  for (const x of data.gems) if (x.nameEn && x.nameEn !== x.name && x.nameEn.length >= 4) enNames.push([x.nameEn, x.name, 'gemme']);
+  for (const x of data.gems) if (x.nameEn && x.nameEn !== x.name && x.nameEn.length >= 4) enNames.push([x.nameEn, x.name, 'gemme', x.maison]);
   for (const n of Object.values(data.tree.nodes)) {
-    if ((n.type === 'notable' || n.type === 'keystone') && n.nameEn !== n.name && n.nameEn.length >= 4) enNames.push([n.nameEn, n.name, 'passif']);
+    if ((n.type === 'notable' || n.type === 'keystone') && n.nameEn !== n.name && n.nameEn.length >= 4) enNames.push([n.nameEn, n.name, 'passif', n.maison]);
   }
   for (const u of data.items.uniques) if (u.nameEn !== u.name && u.nameEn.length >= 4) enNames.push([u.nameEn, u.name, 'unique']);
   const seenEn = new Set();
   const enList = enNames.filter(([en]) => !seenEn.has(en) && seenEn.add(en)).sort((a, b) => b[0].length - a[0].length);
   const enRe = enList.length ? new RegExp(`(?<![\\p{L}\\p{N}])(${enList.map(([en]) => escRe(en)).join('|')})(?![\\p{L}\\p{N}])`, 'gu') : null;
-  const enMap = new Map(enList.map(([en, fr, kind]) => [en, { fr, kind }]));
+  const enMap = new Map(enList.map(([en, fr, kind, maison]) => [en, { fr, kind, maison: !!maison?.includes('nom') }]));
 
   return {
     count: Object.keys(entries).length,
@@ -133,7 +133,7 @@ export function makeGlossary(data) {
           if (seen.has(m[0])) continue;
           seen.add(m[0]);
           const v = enMap.get(m[0]);
-          fix.push({ trouve: m[0], proposition: v.fr, raison: `nom anglais d'un(e) ${v.kind} : utiliser le nom français officiel` });
+          fix.push({ trouve: m[0], proposition: v.fr, raison: `nom anglais d'un(e) ${v.kind} : utiliser le nom français ${v.maison ? '(traduction non officielle : le jeu affiche encore le nom anglais)' : 'officiel'}` });
         }
       }
       return {

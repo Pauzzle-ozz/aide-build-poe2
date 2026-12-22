@@ -36,27 +36,27 @@ sont des ordres de grandeur, pas des règles.
 - **Points de Talent d'Ensemble d'armes** : **26** donnés par des quêtes (livres de compétence de boss, Le Luth perdu
   à l'Acte 1, Le Poids des traditions à l'Acte 2…), tous obtenus vers le niveau 65 (fichiers du jeu ; PoB en compte
   24). Ne pas les rater : l'outil les compte d'après le niveau du build.
-- **Passifs de quête de l'arbre** (1.0 : ce sont des **nœuds de l'arbre** à allouer, sans coût en point ; noms
-  encore en anglais dans le jeu). Certains demandent de **choisir une variante** — choisis selon les faiblesses du
+- **Passifs de quête de l'arbre** (1.0 : ce sont des **nœuds de l'arbre** à allouer, sans coût en point ; le jeu
+  affiche encore leur nom en anglais, donné entre parenthèses). Certains demandent de **choisir une variante** — choisis selon les faiblesses du
   build :
 
 | Acte | Récompense | Effet |
 |---|---|---|
-| 1 | *Head of the Winter Wolf* (Beira, Clearfell) | +10 % Résistance au froid |
-| 1 | *Gembloom Skull* (Roi des Brumes, Freythorn) | +30 Esprit |
-| 1 | *Candlemass' Essence* (Ogham Manor) | +20 Vie maximale |
-| 2 | *Clan Relics* (Keth ou Bone Pits) | au choix : +1 emplacement de Charme et +30 % de charges de Charme, **ou** +1 emplacement et +30 % de durée des Charmes |
-| 2 | *Sisters of Garukhan* (Spires of Deshar) | +10 % Résistance à la foudre |
-| 3 | *Venom Draught* (Venom Crypts) | au choix : +25 % Seuil d'Étourdissement, **ou** +30 % Seuil d'Altération élémentaire, **ou** +25 % Régénération de Mana |
-| 3 | *The Flame Core* (Jiquani's Machinarium) | +10 % Résistance au feu |
-| 3 | *Gemrot Skull* (Ignagduk, Azak Bog) | +30 Esprit |
-| 4 | *Karui Lesson* (Whakapanu Island) | au choix : 30 % d'Armure, d'Évasion et d'ES (*Kaom's Lesson*), **ou** 15 % de l'Armure contre l'élémentaire + Déviation à 12 % de l'Évasion + Recharge d'ES 12 % plus rapide (*Rakiata's Lesson*) |
-| 4 | *Eye of Hinekora* | +5 % Mana maximal |
-| 4 | trois *Tattoo* (Halls of the Dead : Ngamahu, Tawhoa, Tasalio) | chacun au choix : +5 d'un attribut **ou** +5 % d'une résistance (feu / foudre / froid) |
-| 4 | *Goddess of Justice* | au choix : +30 % de récupération des Flacons de Vie **ou** de Mana |
-| 4 | *Vorana's Boon*, *Uhtred's Boon*, *Medved's Boon* (*Expedition Remnant*, Marcheroi) | +5 % à toutes les Résistances élémentaires ; +10 Esprit ; +5 % Vie et Mana maximales |
-| 5 | *Mysterious Vial* (Les Citernes) | +5 % Vie maximale |
-| 5 | *Gemcrust Skull* (Crypte infestée) | +40 Esprit |
+| 1 | « Tête du Loup de l'hiver » (*Head of the Winter Wolf*) — Beira, La Clairière | +10 % Résistance au froid |
+| 1 | « Crâne florigemme » (*Gembloom Skull*) — Roi des Brumes, Freyépine | +30 Esprit |
+| 1 | « Essence de Moultecierge » (*Candlemass' Essence*) — Manoir d'Ogham | +20 Vie maximale |
+| 2 | « Reliques de clan » (*Clan Relics*) — Keth ou Les Fosses à ossements | au choix : +1 emplacement de Charme et +30 % de charges de Charme, **ou** +1 emplacement et +30 % de durée des Charmes |
+| 2 | « Sœurs de Garukhan » (*Sisters of Garukhan*) — Les Cimes de Deshar | +10 % Résistance à la foudre |
+| 3 | « Antivenin » (*Venom Draught*) — Les Cryptes du Venin | au choix : +25 % Seuil d'Étourdissement, **ou** +30 % Seuil d'Altération élémentaire, **ou** +25 % Régénération de Mana |
+| 3 | « Le Noyau de flammes » (*The Flame Core*) — Machinarium de Jiquani | +10 % Résistance au feu |
+| 3 | « Crâne flêtrigemme » (*Gemrot Skull*) — Ignagduk, Le Marais des Azaks | +30 Esprit |
+| 4 | « Enseignement karui » (*Karui Lesson*) — L'Île de Whakapanu | au choix : 30 % d'Armure, d'Évasion et d'ES (« Enseignement de Kaom », *Kaom's Lesson*), **ou** 15 % de l'Armure contre l'élémentaire + Déviation à 12 % de l'Évasion + Recharge d'ES 12 % plus rapide (« Enseignement de Rakiata », *Rakiata's Lesson*) |
+| 4 | « Œil d'Hinekora » (*Eye of Hinekora*) | +5 % Mana maximal |
+| 4 | « Tatouage de Ngamahu », « Tatouage de Tawhoa », « Tatouage de Tasalio » (*Tattoo of…*) — Les Couloirs des morts | chacun au choix : +5 d'un attribut **ou** +5 % d'une résistance (feu / foudre / froid) |
+| 4 | « Déesse de la Justice » (*Goddess of Justice*) | au choix : +30 % de récupération des Flacons de Vie **ou** de Mana |
+| 4 | « Bénédiction de Vorana », « Bénédiction d'Uhtred », « Bénédiction de Medved » (*Vorana's / Uhtred's / Medved's Boon*) — rencontres de Vestige d'Expédition, Marcheroi | +5 % à toutes les Résistances élémentaires ; +10 Esprit ; +5 % Vie et Mana maximales |
+| 5 | « Fiole mystérieuse » (*Mysterious Vial*) — Les Citernes | +5 % Vie maximale |
+| 5 | « Crâne écorcigemme » (*Gemcrust Skull*) — Crypte infestée | +40 Esprit |
 
   Hors arbre (bonus permanents de quête) : +10 Vie, +5 % Vie maximale, +10 Force, +10 % de zone d'effet, +5 % de
   Résistance au Chaos. Les bénédictions de Qimah (0.5) n'existent plus.
@@ -131,7 +131,7 @@ Repères 0.5, à confirmer :
   distance des projectiles, Munitions infinies, Vents convergents, Tireur d'élite mirage ; Artiste martial →
   Forme vide + Voie du Poing-de-pierre, puis Méridiens runiques ; Disciple de Varashta → Barya de Kélari +
   Tromperie de Kélari, Barya de Ruzhan, Le Quatrième enseignement, Rituels sacrés. Maître d'armes : choisir tôt
-  *Lessons in War* (bande de guerre) et *Formative Years*. Lis toujours `ascendances/<classe>.md` pour adapter.
+  « Leçons de guerre » (*Lessons in War*, bande de guerre) et « Années formatrices » (*Formative Years*). Lis toujours `ascendances/<classe>.md` pour adapter.
 
 ## 5. Premières cartes et milieu de jeu (zone 65 → 79)
 
@@ -166,7 +166,7 @@ Repères 0.5, à confirmer :
 - 50 % de résistance au lieu de 75 % (= dégâts élémentaires subis doublés) ; affronter le Comte Geonor sans
   résistance au froid ; oublier d'allouer les passifs de quête de résistance et d'Esprit.
 - Gaspiller les Gemmes d'aptitude brutes de haut niveau ; monter des gemmes au-delà de son mana.
-- Choisir une variante de récompense de quête (*Venom Draught*, *Karui Lesson*, *Tattoo*) sans réfléchir au build.
+- Choisir une variante de récompense de quête (« Antivenin », « Enseignement karui », Tatouages) sans réfléchir au build.
 - Conseiller une gemme retirée en 1.0 (Saignement I, Poison I, Volatilité…) ou un ancien nom (*Galvanic Shards*).
 - Monter de palier de cartes trop vite ; négliger le seuil d'Étourdissement.
 - Passer aux Touches critiques trop tôt (attendre une bonne arme).

@@ -6,7 +6,9 @@
 //
 //   description = { stats: ['stat_a', 'stat_b'], langues: { English: [variante…], French: [variante…] } }
 //   variante    = { conditions: ['1|#', '#'], texte: '…{0}…', fonctions?: [['negate', 1], ['canonical_line']],
-//                   tableau?: true (table_only), qualiteGemme?: true (gem_quality) }
+//                   tableau?: true (table_only), qualiteGemme?: true (gem_quality),
+//                   maison?: true (traduction du projet : le jeu n'a pas de français, voir scripts/data/maison.mjs),
+//                   anglais?: true (texte encore en anglais parmi des variantes traduites) }
 //
 // Règles reprises de Path of Building (src/Modules/StatDescriber.lua et src/Export/statdesc.lua), complétées
 // pour les formes que PoB ignore ({:+d} sans numéro, {0:+}, lignes multiples, balises <…>{…}).
@@ -230,13 +232,14 @@ export function lireBalises(texte) {
  * @param description { stats, langues }
  * @param valeurs tableau aligné sur description.stats (nombre ou { min, max } ; absent = 0)
  * @param options langue ('English' par défaut), qualite (variantes gem_quality), tableau (variantes table_only),
- *   balises (garder les « [Id|texte] » pour faire des liens), recherches ({ nom: (valeur, langue) => texte })
- * @returns { lignes, langue, repliAnglais, inconnues, nonResolues } ou null si aucune variante ne convient
+ *   balises (garder les « [Id|texte] » pour faire des liens), recherches ({ nom: (valeur, langue) => texte }),
+ *   client (vrai : comme le client du jeu, donc en anglais là où il n'est pas traduit, sans les textes du projet)
+ * @returns { lignes, langue, repliAnglais, maison, inconnues, nonResolues } ou null si aucune variante ne convient
  */
 export function decrireDescription(description, valeurs, options = {}) {
   const { langue = 'English', balises = false, recherches = {} } = options;
   let variantes = description.langues[langue];
-  const repliAnglais = !variantes && langue !== 'English';
+  let repliAnglais = !variantes && langue !== 'English';
   if (!variantes) variantes = description.langues.English;
   const vals = description.stats.map((_, i) => ({ ...plage(valeurs[i]), fmt: 'd' }));
   let variante = choisirVariante(variantes, vals, options);
@@ -246,6 +249,8 @@ export function decrireDescription(description, valeurs, options = {}) {
     variante = choisirVariante(variantes, essai, options);
   }
   if (!variante) return null;
+  if (variante.maison && options.client) return { ...decrireDescription(description, valeurs, { ...options, langue: 'English' }), repliAnglais: true };
+  if (variante.anglais) repliAnglais = true;
   const inconnues = [];
   const nonResolues = [];
   for (const [nom, arg] of variante.fonctions || []) {
@@ -266,6 +271,7 @@ export function decrireDescription(description, valeurs, options = {}) {
     lignes: couperLignes(texte),
     langue: repliAnglais ? 'English' : langue,
     repliAnglais,
+    maison: !!variante.maison,
     inconnues,
     nonResolues,
   };
@@ -276,7 +282,7 @@ export function decrireDescription(description, valeurs, options = {}) {
  * @param trouver (idStat) => { description, profondeur, ordre } | null — description null = stat sans texte
  *   (no_description) ; profondeur 0 = le fichier lui-même, 1 = son parent (include)…
  * @param stats { idStat: valeur } (nombre ou { min, max }) ; les valeurs nulles sont ignorées
- * @returns { lignes: [{ texte, stats, repliAnglais }], sansTexte, inconnues, sansVariante, fonctionsInconnues,
+ * @returns { lignes: [{ texte, stats, repliAnglais, maison? }], sansTexte, inconnues, sansVariante, fonctionsInconnues,
  *   fonctionsNonResolues }
  */
 export function decrireStats(trouver, stats, options = {}) {
@@ -301,7 +307,7 @@ export function decrireStats(trouver, stats, options = {}) {
     if (!r) { sansVariante.push(description.stats.join(' ')); continue; }
     r.inconnues.forEach((f) => fonctionsInconnues.add(f));
     r.nonResolues.forEach((f) => fonctionsNonResolues.add(f));
-    for (const texte of r.lignes) lignes.push({ texte, stats: description.stats, repliAnglais: r.repliAnglais });
+    for (const texte of r.lignes) lignes.push({ texte, stats: description.stats, repliAnglais: r.repliAnglais, ...(r.maison ? { maison: true } : {}) });
   }
   return {
     lignes,

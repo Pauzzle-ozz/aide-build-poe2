@@ -5,7 +5,9 @@
 // JEU (« UniqueDexterity4 », parfois avec des valeurs anciennes « Mod[20,20] ») : on relit donc chaque mod dans
 // la table Mods et on le décrit avec les descriptions de stats du jeu, en anglais ET en français. C'est la
 // « liste de stats » recommandée en 06 § 4.3 (au lieu de traduire du texte). Les rares lignes écrites en texte
-// libre par PoB (sans mod du jeu) restent en anglais, marquées `brut`.
+// libre par PoB (sans mod du jeu), marquées `brut`, sont traduites par le dictionnaire du projet (maison.mjs), comme les
+// noms de variantes, les ligues et les sources (textes de PoB). `maison: true` sur une ligne ou une variante, et
+// `maison: ['nom', 'effets']` sur un unique = traduction non officielle.
 //
 // Format d'un bloc : nom, base, puis en-têtes (Version:, Variant:, League:, Source:, Implicits: n,
 // Base Implicits: false…) et lignes ({version:1,2}{variant:3}{group:1}{fractured}Mod ou texte). On garde la
@@ -15,6 +17,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { table, descriptions } from './jeu/index.mjs';
+import { maison } from './maison.mjs';
 import { POB_DIR } from '../lib/paths.mjs';
 import { retirerBalises, retirerMarquage } from '../../src/core/stat-format.mjs';
 
@@ -110,12 +113,18 @@ export function buildUniques({ bases, aptitudeOctroyee, aptitudeAffichee = () =>
     return e ? -e.profondeur * 1e6 + e.ordre : 1e9;
   };
 
-  const bilan = { blocs: 0, gardes: 0, lignesMod: 0, lignesBrutes: 0, lignesSansFr: 0, sansBase: [], nomsSansFr: [], nomsApi: 0, modsInconnus: [], doublons: [] };
+  const bilan = { blocs: 0, gardes: 0, lignesMod: 0, lignesBrutes: 0, lignesMaison: 0, lignesSansFr: 0, nomsMaison: 0, sansBase: [], nomsSansFr: [], nomsApi: 0, modsInconnus: [], doublons: [] };
+
+  /** Texte écrit par PoB (variante, source, ligue, rayon, ligne libre) : { fr, en, maison?, frManquant? }. */
+  const textePob = (domaine, en) => {
+    const r = maison().choisir(domaine, en, en);
+    return { fr: r.texte, en, ...(r.maison ? { maison: true } : {}), ...(r.anglais ? { frManquant: true } : {}) };
+  };
 
   /** Ligne « Octroie l'Aptitude : … » (d'un mod ou de la base), rangée en tête des implicites comme dans PoB. */
   const ligneAptitude = (sgIndex, extra) => {
     const a = aptitudeOctroyee(sgIndex);
-    return a ? { ...extra, aptitude: a.id, texte: a.texte } : null;
+    return a ? { ...extra, aptitude: a.id, texte: a.texte, ...(a.maison ? { maison: true } : {}) } : null;
   };
 
   /** Une ligne de mod (stats du jeu, valeurs anciennes éventuelles) → ligne de l'unique. */
@@ -123,14 +132,15 @@ export function buildUniques({ bases, aptitudeOctroyee, aptitudeAffichee = () =>
     let st = statsListe(m);
     if (anciennes.length) st = st.map(([id, min, max], i) => (anciennes[i] ? [id, anciennes[i][0], anciennes[i][1]] : [id, min, max]));
     const tx = textes(Object.fromEntries(st.map(([id, min, max]) => [id, min === max ? min : { min, max }])));
-    const l = { mod: m.Id, niveau: m.Level, stats: st, texte: { fr: tx.fr, en: tx.en } };
+    const l = { mod: m.Id, niveau: m.Level, stats: st, texte: tx.texte };
     if (modsAptitudes.has(m._i)) l._aptitude = ligneAptitude(modsAptitudes.get(m._i), { mod: m.Id });
     const affichee = !tx.en.length && aptitudeAffichee(m._i);
     if (affichee) {
       l.aptitude = affichee.id;
       l.texte = affichee.texte;
     }
-    if (tx.frManquant) l.frManquant = true;
+    if (tx.maison || (affichee && affichee.maison)) l.maison = true;
+    if (tx.anglais) l.frManquant = true;
     if (balises.fractured) l.fracture = true;
     // PoB : « {desecrated} » quand le mod porte l'étiquette unveiled_mod (Modificateur Profané)
     if (balises.desecrated || (m.ImplicitTags || []).some((tg) => tags[tg]?.Id === 'unveiled_mod')) l.profane = true;
@@ -230,15 +240,16 @@ export function buildUniques({ bases, aptitudeOctroyee, aptitudeAffichee = () =>
           const anciennes = [...(mm[2] || '').matchAll(/\[(-?\d+),(-?\d+)\]/g)].map((x) => [Number(x[1]), Number(x[2])]);
           l = ligneMod(m, anciennes, balises);
           bilan.lignesMod++;
-          if (l.frManquant) bilan.lignesSansFr++;
           dejaMod = true;
           if (m.Level) niveauRequis = Math.max(niveauRequis, Math.floor(m.Level * 0.8));
         } else {
           if (mm && /^Unique|Implicit|^[A-Z][a-z]+[A-Z]\w*\d$/.test(mm[1])) bilan.modsInconnus.push(`${nomEn} : ${mm[1]}`);
-          l = { brut: true, texte: { fr: [reste], en: [reste] }, frManquant: true, _rang: 0 };
+          const { fr, en, ...marques } = textePob('uniques', reste);
+          l = { brut: true, texte: { fr: [fr], en: [en], ...(marques.maison ? { client: [en] } : {}) }, ...marques, _rang: 0 };
           bilan.lignesBrutes++;
-          bilan.lignesSansFr++;
         }
+        if (l.maison) bilan.lignesMaison++;
+        if (l.frManquant) bilan.lignesSansFr++;
         if (balises.variant) {
           const v = balises.variant.filter((n) => renumero.has(n)).map((n) => renumero.get(n));
           if (v.length) l.variantes = v;
@@ -267,7 +278,9 @@ export function buildUniques({ bases, aptitudeOctroyee, aptitudeAffichee = () =>
 
       const fr = nomFr.get(nomEn) || NOMS_API_ECHANGE[nomEn] || null;
       if (!nomFr.has(nomEn) && NOMS_API_ECHANGE[nomEn]) bilan.nomsApi++;
-      if (!fr) bilan.nomsSansFr.push(nomEn);
+      const nom = maison().choisir('uniques', nomEn, fr);
+      if (nom.maison) bilan.nomsMaison++;
+      if (nom.anglais) bilan.nomsSansFr.push(nomEn);
       let id = idUnique(nomEn);
       if (vus.has(id)) {
         bilan.doublons.push(nomEn);
@@ -278,21 +291,23 @@ export function buildUniques({ bases, aptitudeOctroyee, aptitudeAffichee = () =>
         const { _rang, _remplace, ...reste } = l;
         return reste;
       };
-      const garderVariantes = variantes.filter((v) => !v.ancienne).map((v) => v.nom);
+      const garderVariantes = variantes.filter((v) => !v.ancienne).map((v) => textePob('uniques', v.nom));
+      const maisonDe = [nom.maison && 'nom', [...implicites, ...explicites, ...debut, ...fin].some((l) => l.maison) && 'effets'].filter(Boolean);
       uniques.push(Object.fromEntries(Object.entries({
         id,
-        nom: { fr: fr || nomEn, en: nomEn },
-        frManquant: !fr || undefined,
+        nom: { fr: nom.texte, en: nomEn },
+        maison: maisonDe.length ? maisonDe : undefined,
+        frManquant: nom.anglais,
         nomSource: !nomFr.has(nomEn) && fr ? 'api-echange' : undefined,
         base: base.id,
         classe: base.classe,
         basesVariantes: basesVariantes.length ? basesVariantes : undefined,
         variantesBase: variantesBase && basesVariantes.length ? variantesBase.filter((n) => renumero.has(n)).map((n) => renumero.get(n)) : undefined,
         niveauRequis,
-        ligue: entetes.League,
-        source: entetes.Source,
+        ligue: entetes.League && textePob('uniques', entetes.League),
+        source: entetes.Source && textePob('uniques', entetes.Source),
         limite: entetes['Limited to'] ? Number(entetes['Limited to']) || entetes['Limited to'] : undefined,
-        rayon: entetes.Radius,
+        rayon: entetes.Radius && textePob('rayons', entetes.Radius),
         chasses: entetes.Sockets,
         variantes: garderVariantes.length ? garderVariantes : undefined,
         variantesSimultanees: ['Has Alt Variant', 'Has Alt Variant Two', 'Has Alt Variant Three'].filter((k) => entetes[k] === 'true').length + 1 || undefined,

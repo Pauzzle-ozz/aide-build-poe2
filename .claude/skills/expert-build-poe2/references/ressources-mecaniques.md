@@ -23,8 +23,8 @@ notes de patch 1.0, mémoire du projet (règles vérifiées dans les données). 
   à confirmer en jeu). Les nœuds de quête de l'arbre (Esprit, résistances…) s'allouent **sans coûter de point**.
 - **8 points d'ascendance** (Épreuves d'ascendance ; voir `progression.md`).
 - Exceptions d'ascendance : Chasseur de sorcières « Maître d'armes » (100 Points de Talent deviennent des Points de
-  Talent d'Ensemble d'armes), Maître d'armes *Manifold Master* (3ᵉ Ensemble d'armes, 6 points convertis, une
-  *Weapon Mastery* gratuite par ensemble), nœuds « Octroie 1 point de Talent » (Oracle, Exploratrice, Maître
+  Talent d'Ensemble d'armes), Maître d'armes « Maître polyvalent » (*Manifold Master* : 3ᵉ Ensemble d'armes, 6 points convertis, une
+  « Maîtrise d'arme » (*Weapon Mastery*) gratuite par ensemble), nœuds « Octroie 1 point de Talent » (Oracle, Exploratrice, Maître
   d'armes). Lire `ascendances/<classe>.md`.
 - Respec : payant en or, coût croissant avec le niveau ; nœuds d'attributs moins chers. Pense la respec dans le
   plan de progression (aptitude de leveling ≠ aptitude finale). (1.0 : remboursement gratuit de l'arbre pour tous
@@ -32,7 +32,7 @@ notes de patch 1.0, mémoire du projet (règles vérifiées dans les données). 
 
 ## 2. Ensembles d'armes
 
-- Deux ensembles (trois avec *Manifold Master*). Les Points de Talent d'Ensemble d'armes s'attribuent
+- Deux ensembles (trois avec « Maître polyvalent »). Les Points de Talent d'Ensemble d'armes s'attribuent
   **différemment dans chaque ensemble** et dans l'arbre par défaut (glossaire) ; ils ne sont actifs qu'avec
   l'ensemble correspondant. Une branche commencée avec un ensemble ne se prolonge pas avec l'autre.
 - Chaque aptitude est **affectée** à un ensemble (ou suit l'ensemble actif) : elle utilise les passifs et l'arme
@@ -65,10 +65,10 @@ notes de patch 1.0, mémoire du projet (règles vérifiées dans les données). 
 
 ## 4. Esprit
 
-- **0 de base**. Passifs de quête de l'arbre (noms encore en anglais dans le jeu) : **110 au total** —
-  +30 *Gembloom Skull* (Roi des Brumes, Freythorn, Acte 1), +30 *Gemrot Skull* (Ignagduk, Azak Bog, Acte 3),
-  +40 *Gemcrust Skull* (Crypte infestée, Acte 5, zone de niveau 58), +10 *Uhtred's Boon* (rencontres *Expedition
-  Remnant*, Marcheroi). Les Interludes et Lythara n'existent plus en 1.0.
+- **0 de base**. Passifs de quête de l'arbre (noms anglais en jeu, voir `progression.md`) : **110 au total** —
+  +30 « Crâne florigemme » (Roi des Brumes, Freyépine, Acte 1), +30 « Crâne flêtrigemme » (Ignagduk, Le Marais des
+  Azaks, Acte 3), +40 « Crâne écorcigemme » (Crypte infestée, Acte 5, zone de niveau 58), +10 « Bénédiction
+  d'Uhtred » (rencontres de Vestige d'Expédition, Marcheroi). Les Interludes et Lythara n'existent plus en 1.0.
 - Équipement : **sceptre** (la plus grosse source ; un seul), torse, amulette, Lance de frappe (+20 d'Esprit
   implicite en 1.0), uniques (Aubétreinte +100, Mante animique +75, Hurlement de l'Alpha +60, Étreinte du Paria
   +50…).
@@ -167,7 +167,7 @@ vide). (Il n'existe pas de « Déclenchement lors d'Électrocution ».)
 - **Rage** : 1 % Davantage de dégâts d'Attaque par cumul, 30 maximum, perte de 1 toutes les 0,2 s (suspendue 4 s
   quand on en gagne ou qu'on subit des dégâts), une Touche toutes les 0,5 s au plus (glossaire). Faim primitive
   la transforme. **Rage et Ténèbres s'excluent** (gagner l'une fait perdre l'autre s'il n'y a pas de place).
-- **Ténèbres** (Ombre, 1.0, glossaire encore en anglais) : les Attaques d'Embuscade dépensent toutes vos Ténèbres
+- **Ténèbres** (Ombre, 1.0, glossaire) : les Attaques d'Embuscade dépensent toutes vos Ténèbres
   pour 2 % Davantage de dégâts par Ténèbres ; 30 maximum par défaut ; elles ne diminuent que si vous n'en gagnez
   pas pendant 30 s. Liées à la **Furtivité** : une aptitude utilisée en étant Furtif tend une **Embuscade** et
   rompt la Furtivité ; les Pièges et les Marques ne la rompent pas.

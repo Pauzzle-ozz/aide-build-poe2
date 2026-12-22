@@ -51,7 +51,6 @@ export function englishView(data) {
   for (const [id, n] of Object.entries(t.nodes)) {
     const r = swap(n, NODE);
     r.flavour = n.flavourEn || null;
-    r.unofficial = false;
     if (n.options) r.options = n.options.map((o) => swap(o, NODE));
     if (n.variants) r.variants = n.variants.map((o) => swap(o, NODE));
     if (n.classOptions) r.classOptions = Object.fromEntries(Object.entries(n.classOptions).map(([k, o]) => [k, o.stats ? swap(o, NODE) : o]));
@@ -66,18 +65,13 @@ export function englishView(data) {
 
   const gems = data.gems.map((g) => ({
     ...swap(g, [['name', 'nameEn'], ['tags', 'tagsEn'], ['description', 'descriptionEn'], ['tooltip', 'tooltipEn'], ['flavour', 'flavourEn'], ['tooltipHtml', 'tooltipHtmlEn']]),
-    unofficial: false,
-    frManquant: false,
-    texteAnglais: false,
   }));
 
   const ITEM = [['name', 'nameEn'], ['properties', 'propertiesEn'], ['requirements', 'requirementsEn'], ['implicits', 'implicitsEn']];
   const bases = data.items.bases.map((b) => ({ ...swap(b, ITEM), classFr: b.classEn || b.itemClass, classPluralFr: null }));
   const uniques = data.items.uniques.map((u) => ({
-    ...swap(u, [...ITEM, ['base', 'baseEn'], ['explicits', 'explicitsEn']]),
+    ...swap(u, [...ITEM, ['base', 'baseEn'], ['explicits', 'explicitsEn'], ['variantes', 'variantesEn']]),
     classFr: u.classEn || u.itemClass,
-    unofficial: false,
-    unofficialName: false,
   }));
 
   const g = data.glossary || { entries: {} };

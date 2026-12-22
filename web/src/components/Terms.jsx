@@ -4,6 +4,7 @@
 // la définition s'affiche dans la langue choisie, avec le terme dans l'autre langue.
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { PassiveTooltip, GemTooltip, ItemTooltip } from './Tooltips.jsx';
+import { NonOfficiel } from './NonOfficiel.jsx';
 import { useLang } from '../lang.jsx';
 import { isTouchInput } from '../mobile.js';
 
@@ -20,6 +21,8 @@ export function Lk({ children }) {
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const B = '(?<![\\p{L}\\p{N}])';
 const A = '(?![\\p{L}\\p{N}])';
+// noms anglais de gemmes qui sont aussi des mots français (« Rend accessible… », « Invocation de Molosse infernal »)
+const MOTS_FRANCAIS = new Set(['Invocation', 'Rend', 'Requiem']);
 
 function buildIndex(data) {
   // termes du glossaire (insensibles à la casse), formes françaises prioritaires
@@ -41,7 +44,7 @@ function buildIndex(data) {
   }
   for (const g of data.gems) {
     put(g.name, { kind: 'gem', id: g.id });
-    put(g.nameEn, { kind: 'gem', id: g.id });
+    if (!MOTS_FRANCAIS.has(g.nameEn)) put(g.nameEn, { kind: 'gem', id: g.id });
   }
   for (const u of data.items.uniques) {
     put(u.name, { kind: 'unique', id: u.id });
@@ -194,8 +197,8 @@ function TermPopup({ pop, data, nested, onEnter, onLeave, go, back, close, onLib
           }}
           dangerouslySetInnerHTML={{ __html: e.d }}
         />
-        {e.frManquant && <div className="unofficial">Texte anglais du jeu : pas encore traduit en français dans le jeu</div>}
-        <div className="kw-foot">Définition officielle du jeu{e.d.includes('class="kw"') ? ' · cliquez sur un mot souligné pour sa définition' : ''}</div>
+        <NonOfficiel maison={e.maison} anglais={e.frManquant} />
+        <div className="kw-foot">{e.maison?.includes('definition') ? 'Définition du jeu, traduite par le projet' : 'Définition officielle du jeu'}{e.d.includes('class="kw"') ? ' · cliquez sur un mot souligné pour sa définition' : ''}</div>
       </div>
     ) : (
       <div className="kw-pop">Terme inconnu.</div>

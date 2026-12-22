@@ -106,7 +106,7 @@ carte. Un clic dans une définition ouvre la suivante en dessous ; un clic sur u
 **Panneaux de côté redimensionnables** : glisser le bord intérieur (curseur ↔) ; largeur mémorisée ; double-clic = taille normale.
 
 **FR / EN** (en haut à droite) : bascule les textes du jeu en anglais officiel (passifs, gemmes, objets, définitions, noms de
-classes) ; l'interface de l'outil reste en français. Les textes anglais viennent de Path of Building et des pages /us/ de poe2db.
+classes) ; l'interface de l'outil reste en français. Les textes anglais viennent aussi des fichiers du jeu.
 
 **Bac à sable** (bouton sous « AIDE BUILD POE2 », en haut à gauche) : un mode libre où aucun build n'est sélectionné. On y teste l'arbre, les gemmes et l'équipement sans jamais modifier un build enregistré. Il est conservé à part (`builds/_bac-a-sable.json`), n'apparaît pas dans la liste des builds, peut recevoir une copie d'un build (« Tester dans le bac à sable ») et peut être enregistré comme nouveau build.
 
@@ -196,13 +196,12 @@ terminal, `npx wrangler pages dev`.
 
 ## Traductions
 
-Tout est affiché en français. Ordre de priorité : textes officiels du jeu (poe2db FR, API officielle du site d'échange FR), puis traductions manuelles (`scripts/data/traductions-manuelles.json`) pour le contenu que le jeu n'a pas encore traduit ; celles-ci sont signalées « Traduction non officielle » dans les infobulles. Après une mise à jour des données, `scripts/data/a-traduire.json` liste ce qui reste à traduire.
+Tout est affiché en français. Ordre de priorité : les textes officiels des fichiers du jeu, puis les traductions du projet (`scripts/data/traductions-maison.json`) pour ce que le jeu n'a pas encore traduit ; celles-ci sont signalées « Traduction non officielle » dans les infobulles, car le jeu affiche encore l'anglais. Dès que le jeu traduit un texte, c'est sa version qui est prise. `npm run donnees` écrit le rapport [docs/couverture-fr.md](docs/couverture-fr.md) : part de textes officiels, traductions du projet, et ce qui reste à traduire.
 
 ## Limites connues
 
 - Pas de calcul de DPS / défenses intégré : exportez vers Path of Building pour ça.
-- Une centaine de notables récents n'ont pas encore de nom français dans les données du jeu : ils restent en anglais.
-- Les sets d'armes (points de passif par set) sont conservés à l'import/export PoB mais pas éditables dans l'arbre.
+- Environ 8 % des textes de la 1.0 ne sont pas encore traduits par le jeu (surtout le Maître d'armes, l'Ombre et les récompenses de quête) : l'outil en donne une traduction non officielle, signalée comme telle.
 
 ## Sources et crédits
 

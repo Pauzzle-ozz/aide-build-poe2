@@ -12,15 +12,21 @@
 //   Mods ─ Stats, Tags (poids d'apparition, étiquettes affichées), ModType (groupe des paliers), ModFamily
 //   SoulCores ─ SoulCoreStats (effet par catégorie d'emplacement), SoulCoreStatCategories, SoulCoreLimits, SoulCoreTypes
 //
+// Textes pas encore traduits dans le jeu : traductions du projet (maison.mjs). Champ `maison` = parties non officielles
+// (['nom', 'effets'…]) ; `texte.client` = lignes telles que le client français les affiche (donc en anglais), pour
+// reconnaître un objet copié en jeu ; `frManquant` = encore en anglais.
+//
 // Path of Building sert seulement pour ce que le jeu ne range pas dans ses tables : bases cachées de l'éditeur
 // (uniques, « Runemastered »…) et nombre maximal de châsses (directives de son export, `socketLimit`).
 import fs from 'node:fs';
 import path from 'node:path';
 import { table, descriptions, raisonDEcarter } from './jeu/index.mjs';
 import { creerLecteurIt } from './jeu/it.mjs';
+import { maison, partiesMaison } from './maison.mjs';
 import { POB_DATA } from '../lib/paths.mjs';
 import { retirerBalises, retirerMarquage } from '../../src/core/stat-format.mjs';
 import { GENRES, DOMAINES } from '../../src/core/items-logic.mjs';
+import { nomDeGemme } from './noms-gemmes.mjs';
 import { buildUniques, CSD_OBJETS } from './uniques.mjs';
 
 export { CSD_OBJETS };
@@ -76,6 +82,29 @@ const TEXTES_INFOBULLE = {
 const nettoyer = (s) => retirerBalises(retirerMarquage(String(s ?? '').replace(/\r/g, ''))).replace(/\s+/g, ' ').trim();
 const iconUrl = (dds) => (dds ? CDN + dds.replace(/\.dds$/i, '.webp') : null);
 const arrondi2 = (x) => Math.round(x * 100) / 100;
+/** Nom ou libellé d'une table : { fr, en, maison?, anglais? } (domaine du dictionnaire : voir maison.mjs). */
+function libelle(domaine, en, fr, options) {
+  const e = nettoyer(en);
+  const { texte, ...marques } = maison().choisir(domaine, e, nettoyer(fr), options);
+  return { fr: texte, en: e, ...marques };
+}
+/** Genre d'un nom de base traduit par le projet (le jeu ne l'a pas : colonne Inflection vide), d'après son premier
+ *  mot, pour accorder les noms d'affixes (« Espadon Vicieux »). Même codes que le jeu : M, F, MP, FP. */
+const GENRE_DU_MOT = {
+  F: ['épée', 'lame', 'machette', 'dague', 'baguette', 'veste', 'ceinture', 'arbalète', 'lance', 'perfection', 'pièce'],
+  M: ['espadon', 'couteau', 'poignard', 'perce-plate', 'kriss', 'piège', 'pendentif', 'flacon', 'bâton', 'arc', 'instrument'],
+  FP: ['bottes', 'mitaines'],
+  MP: [],
+};
+export const genreDuNom = (nom) => Object.keys(GENRE_DU_MOT).find((g) => GENRE_DU_MOT[g].includes(String(nom).toLowerCase().split(' ')[0])) || null;
+const nomSeul = (n) => ({ fr: n.fr, en: n.en });
+/** { maison?: [parties], frManquant?: true } d'après des morceaux marqués { maison, anglais }. */
+export function marquesDe(parties) {
+  return {
+    maison: partiesMaison(Object.fromEntries(Object.entries(parties).map(([k, p]) => [k, p?.maison]))),
+    frManquant: Object.values(parties).some((p) => p?.anglais) || undefined,
+  };
+}
 /** Champs nuls retirés (fichier plus petit). */
 function compact(o) {
   for (const k of Object.keys(o)) {
@@ -152,6 +181,8 @@ export function buildItems({ gems = [] } = {}) {
     if (i === undefined) throw new Error(`ClientStrings : « ${id} » introuvable`);
     return String((fr ? chainesFr : chaines)[i].Text).replace(/\r/g, '');
   };
+  /** { fr, en, client? } : `client` (lignes du client français) seulement quand le français vient du projet. */
+  const texteBilingue = (fr, en, marque, client) => ({ fr, en, ...(marque?.maison ? { client } : {}) });
   const idGemme = (sgIndex) => {
     const sg = skillGems[sgIndex];
     const eff = sg && gemEffects[sg.GemEffects?.[0]];
@@ -173,9 +204,14 @@ export function buildItems({ gems = [] } = {}) {
     if (as == null) return null;
     const niveaux = ge.IsSupport ? 1 : niveauxParProgression.get(sg.ItemExperienceType) || 1;
     const plageNiv = niveaux > 1 ? `(1-${niveaux})` : '';
-    const texte = (fr) => nettoyer(gabaritOctroie(niveaux === 1, fr)
-      .replace('{0}', nettoyer((fr ? aptitudesJeuFr : aptitudesJeu)[as].DisplayedName)).replace('{1}', plageNiv));
-    return { id: idGemme(sgIndex), texte: { fr: [texte(1)], en: [texte(0)] } };
+    // aptitude traduite dans l'une ou l'autre table du jeu, sinon par le projet
+    const nomEn = nettoyer(aptitudesJeu[as].DisplayedName);
+    let nomFr = nettoyer(aptitudesJeuFr[as].DisplayedName);
+    const gemme = !nomFr || nomFr === nomEn ? nomDeGemme(sg) : null;
+    if (gemme && !gemme.maison && !gemme.anglais && gemme.fr !== gemme.en) nomFr = gemme.fr;
+    const nom = maison().choisir(['gemmes', 'titres'], nomEn, nomFr);
+    const ligne = (fr, n) => nettoyer(gabaritOctroie(niveaux === 1, fr).replace('{0}', n).replace('{1}', plageNiv));
+    return { id: idGemme(sgIndex), texte: texteBilingue([ligne(1, nom.texte)], [ligne(0, nomEn)], nom, [ligne(1, nomEn)]), maison: nom.maison };
   };
   // implicites qui affichent une aptitude (CharacterSkillDisplayMods : Lancer de lance, Lever le bouclier, Parade) :
   // pas de texte dans les descriptions ; PoB écrit « Grants Skill: <nom de la gemme> »
@@ -184,13 +220,21 @@ export function buildItems({ gems = [] } = {}) {
     const r = affichages.get(modIndex);
     const sg = r && skillGems[r.SkillGem];
     if (!sg) return null;
-    const texte = (fr) => nettoyer(gabaritOctroie(true, fr).replace('{0}', nettoyer((fr ? basesFr : bases)[sg.BaseItemType].Name)));
-    return { id: idGemme(r.SkillGem), texte: { fr: [texte(1)], en: [texte(0)] }, mainSecondaire: r.OffHandOnly || null };
+    const nom = nomDeGemme(sg);
+    const ligne = (fr, n) => nettoyer(gabaritOctroie(true, fr).replace('{0}', n));
+    return {
+      id: idGemme(r.SkillGem),
+      texte: texteBilingue([ligne(1, nom.fr)], [ligne(0, nom.en)], nom, [ligne(1, nom.en)]),
+      maison: nom.maison,
+      mainSecondaire: r.OffHandOnly || null,
+    };
   };
 
   const bilan = {
     avertissements: [],
+    basesMaison: 0,
     basesSansFr: 0,
+    modsMaison: 0,
     modsSansFr: 0,
     modsSansTexte: 0,
     statsSansDescription: new Set(),
@@ -215,21 +259,32 @@ export function buildItems({ gems = [] } = {}) {
       return b ? nettoyer(b.Name).replace(/:? ?\{0\}/, '').trim() : null;
     },
   };
+  const recherchesClient = { ...recherches }; // textes tels que le client français les affiche
   for (const a of t('AffinityStats')) {
     const fonction = stats[a.Stat].Id.match(/_([a-z]+)_affinity_selection$/)?.[1];
     if (!fonction) continue;
-    // noms des Affinités : pas de version française dans le jeu (colonne Id seulement)
+    // noms des Affinités : pas de version française dans le jeu (colonne Id seulement), donc traduits par le projet
     const noms = new Map(t('Affinities').filter((x) => x.AffinityTier === a.AffinityTier).map((x) => [x.Key, x.Id]));
-    recherches[`${fonction}_affinity`] = (v) => noms.get(v) ?? null;
+    recherches[`${fonction}_affinity`] = (v, langue) => {
+      const n = noms.get(v);
+      return n && langue === 'French' ? maison().choisir('uniques', n, n).texte : n ?? null;
+    };
+    recherchesClient[`${fonction}_affinity`] = (v) => noms.get(v) ?? null;
   }
 
   // ---- textes des stats (rendu avec les plages du jeu)
   const textes = (statsObj) => {
-    const r = { en: [], fr: [], frManquant: false, sansTexte: [] };
+    const r = { en: [], fr: [], maison: false, anglais: false, sansTexte: [] };
     for (const [langue, cle] of [['English', 'en'], ['French', 'fr']]) {
       const d = desc.decrire(CSD_OBJETS, statsObj, { langue, recherches });
       r[cle] = d.lignes.map((l) => l.texte.trim()).filter(Boolean);
-      if (cle === 'fr' && d.lignes.some((l) => l.repliAnglais)) r.frManquant = true;
+      if (cle === 'fr') {
+        maison().noterLignes(d.lignes);
+        if (d.lignes.some((l) => l.repliAnglais)) r.anglais = true;
+        const c = desc.decrire(CSD_OBJETS, statsObj, { langue, recherches: recherchesClient, client: true });
+        const client = c.lignes.map((l) => l.texte.trim()).filter(Boolean);
+        if (client.join('\n') !== r.fr.join('\n')) Object.assign(r, { maison: true, client });
+      }
       d.fonctionsInconnues.forEach((f) => bilan.fonctionsInconnues.add(f));
       d.fonctionsNonResolues.forEach((f) => bilan.fonctionsNonResolues.add(f));
       if (cle === 'en') {
@@ -237,6 +292,7 @@ export function buildItems({ gems = [] } = {}) {
         d.inconnues.forEach((s) => bilan.statsSansDescription.add(s));
       }
     }
+    r.texte = texteBilingue(r.fr, r.en, r, r.client);
     return r;
   };
   const statsListe = (rangee, n = 8) => {
@@ -263,8 +319,8 @@ export function buildItems({ gems = [] } = {}) {
     classeDe.set(c._i, id);
     return {
       id,
-      nom: { fr: nettoyer(cf.Name), en: nettoyer(c.Name) },
-      singulier: { fr: nettoyer(catFr?.Text), en: nettoyer(cat?.Text) },
+      nom: nomSeul(libelle('objets', c.Name, cf.Name)),
+      singulier: nomSeul(libelle('objets', cat?.Text, catFr?.Text)),
       drapeaux: c.ItemClassFlags,
     };
   });
@@ -291,10 +347,13 @@ export function buildItems({ gems = [] } = {}) {
 
     const p = pob.get(b.Id.toLowerCase());
     const nomEn = nettoyer(b.Name);
-    const nomFr = nettoyer(fr?.Name) || nomEn;
     const genre = fr?.Inflection || '';
-    const frManquant = nomFr === nomEn && !genre;
-    if (frManquant) bilan.basesSansFr++;
+    // un genre français indique un nom traduit, même identique à l'anglais (« Claymore »)
+    const nom = libelle('objets', nomEn, fr?.Name, { identique: !!genre });
+    const genreMaison = nom.maison ? genreDuNom(nom.fr) : null;
+    if (nom.maison && !genreMaison) bilan.avertissements.push(`genre inconnu pour la base traduite par le projet « ${nom.fr} » (GENRE_DU_MOT)`);
+    if (nom.maison) bilan.basesMaison++;
+    if (nom.anglais) bilan.basesSansFr++;
 
     const ar = armures.get(b._i);
     const ar0 = ar && (ar.Armour || ar.Evasion || ar.EnergyShield || ar.Ward || ar.IncreasedMovementSpeed);
@@ -329,15 +388,15 @@ export function buildItems({ gems = [] } = {}) {
       });
       if (effet.length) {
         const tx = textes(versObjet(effet));
-        flacon.texte = { fr: tx.fr, en: tx.en };
+        flacon.texte = tx.texte;
       }
     }
 
     sortieBases.push(compact({
       id: b.Id,
-      nom: { fr: nomFr, en: nomEn },
-      frManquant,
-      genre: genre || null,
+      nom: nomSeul(nom),
+      ...marquesDe({ nom }),
+      genre: genre || genreMaison,
       classe,
       domaine: b.ModDomain,
       niveau: b.DropLevel,
@@ -377,7 +436,7 @@ export function buildItems({ gems = [] } = {}) {
       octroie: inh?.SkillsGranted?.length
         ? (() => {
             const a = inh.SkillsGranted.map(aptitudeOctroyee).filter(Boolean);
-            return a.length ? { fr: a.flatMap((x) => x.texte.fr), en: a.flatMap((x) => x.texte.en) } : null;
+            return a.length ? { fr: a.flatMap((x) => x.texte.fr), en: a.flatMap((x) => x.texte.en), ...(a.some((x) => x.maison) ? { maison: true } : {}) } : null;
           })()
         : null,
       aptitudesSansReservation: inh?.NoReservation || null,
@@ -417,16 +476,21 @@ export function buildItems({ gems = [] } = {}) {
     if (!garde || raisonDEcarter(m, 'Mods')) continue;
     const st = statsListe(m);
     const tx = textes(versObjet(st));
-    if (tx.frManquant) bilan.modsSansFr++;
     if (!tx.en.length && st.length) bilan.modsSansTexte++;
     const poids = m.SpawnWeight_Tags.map((tg, k) => [tags[tg].Id, m.SpawnWeight_Values[k]]);
     const poidsGeneration = (m.GenerationWeight_Tags || []).map((tg, k) => [tags[tg].Id, m.GenerationWeight_Values[k]]);
     const affichees = (m.ImplicitTags || []).filter((tg) => tagsFr[tg]?.DisplayString || tags[tg]?.DisplayString);
     for (const tg of affichees) {
-      etiquettesAffichees.set(tags[tg].Id, { fr: nettoyer(tagsFr[tg].DisplayString) || nettoyer(tags[tg].DisplayString), en: nettoyer(tags[tg].DisplayString) });
+      etiquettesAffichees.set(tags[tg].Id, nomSeul(libelle('objets', tags[tg].DisplayString, tagsFr[tg].DisplayString)));
     }
     const affichee = aptitudeAffichee(m._i);
-    if (affichee && !tx.en.length) Object.assign(tx, { fr: affichee.texte.fr, en: affichee.texte.en });
+    if (affichee && !tx.en.length) Object.assign(tx, { en: affichee.texte.en, texte: affichee.texte, maison: affichee.maison });
+    if (tx.maison) bilan.modsMaison++;
+    if (tx.anglais) bilan.modsSansFr++;
+    // noms des affixes (« du Champion ») ; ceux des autres mods sont internes au jeu
+    const nomEn = String(m.Name ?? '').trim();
+    const nomFr = String(modsFr[m._i]?.Name ?? '').trim();
+    const nom = genre === 'prefixe' || genre === 'suffixe' ? maison().choisir(`${genre}s`, nomEn, nomFr) : { texte: nomFr };
     const aptitude = modsAptitudes.has(m._i) ? idGemme(modsAptitudes.get(m._i)) : affichee?.id ?? null;
     sortieMods.push(compact({
       id: m.Id,
@@ -446,9 +510,9 @@ export function buildItems({ gems = [] } = {}) {
       essence: essences.has(m._i),
       aptitude,
       aptitudeMainSecondaire: affichee?.mainSecondaire,
-      nom: { fr: String(modsFr[m._i]?.Name ?? '').trim(), en: String(m.Name ?? '').trim() },
-      texte: { fr: tx.fr, en: tx.en },
-      frManquant: tx.frManquant,
+      nom: { fr: nom.texte, en: nomEn },
+      texte: tx.texte,
+      ...marquesDe({ nom, effets: tx }),
     }));
   }
 
@@ -468,14 +532,13 @@ export function buildItems({ gems = [] } = {}) {
     const parDrapeau = c.ItemClassFlag !== 8 ? sortieClasses.filter((x) => x.drapeaux.includes(c.ItemClassFlag)).map((x) => x.id) : [];
     const toutes = c.Id === 'All' ? CLASSES_EQUIPABLES.filter((x) => !FLACONS.has(x) && x !== 'Jewel') : [];
     const ids = [...new Set([...cl, ...parDrapeau, ...toutes])].filter((x) => nomClasse.has(x));
-    const affFr = nettoyer(amesCatsFr[k]?.Display);
-    const aff = nettoyer(c.Display);
+    const aff = libelle('objets', c.Display, amesCatsFr[k]?.Display);
     return compact({
       id: c.Id,
-      nom: affFr || aff
-        ? { fr: affFr || aff, en: aff || c.Id }
+      nom: aff.fr || aff.en
+        ? { fr: aff.fr || aff.en, en: aff.en || c.Id }
         : { fr: ids.map((x) => nomClasse.get(x).fr).join(', '), en: ids.map((x) => nomClasse.get(x).en).join(', ') },
-      nomDeduit: !(affFr || aff),
+      nomDeduit: !(aff.fr || aff.en),
       classes: ids,
     });
   });
@@ -494,22 +557,22 @@ export function buildItems({ gems = [] } = {}) {
       const st = s.Stats.map((x, k) => [stats[x].Id, s.StatsValues[k], s.StatsValues[k]]);
       const li = (s.BondedStats || []).map((x, k) => [stats[x].Id, s.BondedStatsValues[k], s.BondedStatsValues[k]]);
       const tx = textes(versObjet(st));
-      const e = compact({ categorie: amesCats[s.StatCategory].Id, stats: st, texte: { fr: tx.fr, en: tx.en }, frManquant: tx.frManquant });
-      if (li.length) {
-        const tl = textes(versObjet(li));
-        Object.assign(e, { liees: li, texteLie: { fr: tl.fr, en: tl.en } });
-      }
-      return e;
+      const e = { categorie: amesCats[s.StatCategory].Id, stats: st, texte: tx.texte };
+      const tl = li.length ? textes(versObjet(li)) : null;
+      if (tl) Object.assign(e, { liees: li, texteLie: tl.texte });
+      return compact(Object.assign(e, marquesDe({ effets: tx, lies: tl })));
     });
-    const desc2 = (i) => (i == null ? null : { fr: nettoyer(chaines2Fr?.[i]?.Text), en: nettoyer(chaines2[i]?.Text) });
+    const desc2 = (i) => (i == null ? null : libelle('objets', chaines2[i]?.Text, chaines2Fr?.[i]?.Text));
+    const nom = libelle('objets', b.Name, fr?.Name, { identique: !!fr?.Inflection });
+    const [d1, d2] = [desc2(a.Description), desc2(a.ExtraDescription)];
     sortieAugmentations.push(compact({
       id: b.Id,
-      nom: { fr: nettoyer(fr?.Name) || nettoyer(b.Name), en: nettoyer(b.Name) },
-      frManquant: nettoyer(fr?.Name) === nettoyer(b.Name) && !fr?.Inflection,
+      nom: nomSeul(nom),
+      ...marquesDe({ nom, description: d1?.maison || d1?.anglais ? d1 : d2 }),
       type: typesAme[a.Type]?.Id,
       niveau: a.RequiredLevel,
       limite: lim
-        ? compact({ id: lim.Id, nombre: lim.Limit, nom: lim.Text ? { fr: nettoyer(limitesFr[lim._i].Text.replace('{0}', '')), en: nettoyer(lim.Text.replace('{0}', '')) } : null })
+        ? compact({ id: lim.Id, nombre: lim.Limit, nom: lim.Text ? nomSeul(libelle('objets', lim.Text.replace('{0}', ''), limitesFr[lim._i].Text.replace('{0}', ''))) : null })
         : null,
       liee: a.IsSocketBound,
       superieure: a.TierHigher != null ? bases[ames[a.TierHigher]?.BaseItemType]?.Id : null,
@@ -519,13 +582,13 @@ export function buildItems({ gems = [] } = {}) {
         corrompu: !a.CanSocketInCorruptedSanctified,
       }),
       chakra: a.CanSocketInMartialArtistSlots,
-      description: desc2(a.Description),
-      descriptionPlus: desc2(a.ExtraDescription),
+      description: d1 && nomSeul(d1),
+      descriptionPlus: d2 && nomSeul(d2),
       effets,
       icone: iconUrl(visuels[b.ItemVisualIdentity]?.DDSFile),
     }));
   }
-  const sortieTypes = typesAme.map((ty, k) => ({ id: ty.Id, nom: { fr: nettoyer(typesAmeFr[k]?.Name), en: nettoyer(ty.Name) } }));
+  const sortieTypes = typesAme.map((ty, k) => ({ id: ty.Id, nom: nomSeul(libelle('objets', ty.Name, typesAmeFr[k]?.Name)) }));
 
   // ---- descriptions des stats utilisées (dans l'ordre du jeu)
   const statsUtilisees = new Set();

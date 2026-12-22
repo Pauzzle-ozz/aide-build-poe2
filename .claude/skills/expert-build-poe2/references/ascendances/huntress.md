@@ -1,7 +1,7 @@
 <!-- Généré par scripts/generer_references.mjs depuis data/tree.json (jeu 1.0.0c). Ne pas éditer à la main. -->
 # Chasseresse (Huntress) — ascendances
 
-Notables d'ascendance : nom FR (nom EN) — effets FR officiels, puis EN. 8 points d'ascendance au total (Épreuves d'ascendance).
+Notables d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel » = le jeu affiche encore l'anglais, traduction de l'outil. 8 points d'ascendance au total (Épreuves d'ascendance).
 ⚑ signale une règle d'allocation propre au nœud (choix d'une variante, nœud révélé par un choix, propre à un Ensemble d'armes…).
 
 ## Amazone (Amazon)
@@ -41,8 +41,9 @@ Notables d'ascendance : nom FR (nom EN) — effets FR officiels, puis EN. 8 poin
 - EN : Attacks using your Weapons have Added Physical Damage equal · to 25% of the Accuracy Rating on the Weapon
 
 ### Instinct prédateur (Predatory Instinct) — id 55796
-- Reveal Weaknesses against Rare and Unique enemies · 25% Davantage de Dégâts contre les Ennemis ayant un Point faible exploitable
+- Vous Révélez les Faiblesses des ennemis Rares et Uniques · 25% Davantage de Dégâts contre les Ennemis ayant un Point faible exploitable *(traduction non officielle)*
 - EN : Reveal Weaknesses against Rare and Unique enemies · 25% more damage against enemies with an Open Weakness
+  - ⓘ Faiblesses : Les Faiblesses peuvent être Révélées ou Infligées, et sont mises en évidence sur la barre de Vie des ennemis. Tant que la Vie actuelle de l'ennemi se trouve dans un segment mis en évidence d'une Faiblesse, il est considéré comme ayant une Faiblesse ouverte. Les ennemis dont vous pouvez voir la Faiblesse ouverte subissent 20% Davantage de dégâts de votre part. Les Faiblesses qui se chevauchent ne confèrent pas d'avant…
   - ⓘ Révéler les Points faibles : Certaines mécaniques peuvent Révéler Faiblesses préexistantes, qui occupent un total de 45% de la Vie maximale de l'ennemi (mais réparties en segments aléatoires).
 
 ### Coup critique (Critical Strike) — id 9294
@@ -64,7 +65,7 @@ Petits nœuds (en général 2 avant chaque notable) : 12% d'Augmentation du Scor
 ### L'Ordre naturel (The Natural Order) — id 39887
 - Domptage de bête peut capturer des Bêtes Uniques · Vous pouvez avoir jusqu'à une Bête domptée Unique invoquée · Les Bêtes domptées Uniques ont 30% d'Augmentation de Vitesse de déplacement · Les Bêtes domptées Uniques sont Possédées par des Esprits azmériens aléatoire, qui changent toutes les 20 secondes
 - EN : Tame Beast can capture Unique Beasts · Can have up to one Unique Tamed Beast summoned · Unique Tamed Beasts have 30% increased movement speed · Unique Tamed Beasts are Possessed by random Azmeri Spirits, changing every 20 seconds
-  - ⓘ Bête : A Beast takes 100% more Lightning Damage.
+  - ⓘ Bête : Une Bête subit 100% Davantage de Dégâts de Foudre.
   - ⓘ Possédé : Un monstre Possédé est un monstre Rare ou Unique qui a été investi et amélioré par un Esprit azmérien. Le monstre possédé est amélioré par l'Esprit et gagne des bonus variés en fonction du type d'Esprit qui l'a possédé. Le monstre possédé invoque occasionnellement des animaux spirituels en fonction du type d'Esprit animal qui l'a investi. Plus vous tuez de monstres Influencés par l'Esprit avant que l'Esprit ne possèd…
   - ⓘ Esprit azmérien : Les Esprits azmériens sont des esprits représentant divers Gardiens animaux azmériens. Les Esprits azmériens apparaissent sous forme de flammeroles qui s'enfuient à votre approche. Les monstres Normaux et Magiques traversés par un Esprit deviennent Influencés par l'Esprit, tandis que les monstres Rares ou Uniques se font Posséder. Les monstres Influencés par l'Esprit ou Possédés sont plus forts et plus généreux en ré…
 
@@ -91,6 +92,7 @@ Petits nœuds (en général 2 avant chaque notable) : 12% d'Augmentation du Scor
 ### L'Équilibre de la Mórrigan (The Mórrigan's Balance) — id 765
 - Les Compagnons infligent des Dégâts d'Attaque supplémentaires équivalents à 60% des Dégâts de votre Arme de main principale
 - EN : Companions gain added Attack damage equal to 60% of your main hand Weapon's damage
+  - ⓘ Armes martiales : Les armes martiales peuvent être utilisées pour Attaquer. Les différentes Armes martiales sont : les Haches, les Arcs, les Griffes, les Arbalètes, les Dagues, les Fléaux d'armes, les Masses, les Bâtons de combat, les Lances, les Épées, les Talismans et les Pièges.
 
 ### Munificence primitive (Primal Bounty) — id 46070
 - Vous gagnez une Plume de Hibou primitif toutes les 4 secondes, jusqu'à un maximum de 3 · Vous dépensez une Plume de Hibou primitif lorsque vous effectuez une Roulade pour déclencher Munificence primitive · Octroie l'Aptitude : Munificence primitive
@@ -101,6 +103,7 @@ Petits nœuds (en général 2 avant chaque notable) : 12% d'Augmentation du Scor
 - Octroie l'Aptitude : Protecteur sauvage
 - EN : Grants Skill: Wild Protector
   - ↳ Aptitude « Protecteur sauvage » (Wild Protector) [Créature, Compagnon, Persistant, Physique] : Fait apparaître un Ours spirituel sous forme de Compagnon pour mettre en pièce vos ennemis. L'Ours spirituel bondit sur les ennemis pour les Mutiler, Draine de la Vie avec son fracas et rugit périodiquement pour Intimider les ennemis. L'Ours spirituel ne compte pas dans votre limite de Compagnons.
+  - ⓘ Sauvage : Les Aptitudes de Métamorphose peuvent être utilisées avec n'importe quelle Arme martiale de Mêlée Vous ne pouvez pas Manier deux armes
 
 Petits nœuds (en général 2 avant chaque notable) : +10 d'Esprit | Les Compagnons ont 10% d'Augmentation de Dégâts · 10% d'Augmentation de Dégâts tant que votre Compagnon est en votre Présence | 2% d'Augmentation de la Vitesse de déplacement | 12% d'Augmentation des Dégâts des Projectiles | Les Compagnons ont 10% d'Augmentation de Zone d'effet · Les Compagnons ont 15% d'Augmentation de Vie maximale
 
@@ -169,5 +172,5 @@ Ces nœuds de l'arbre principal ont un autre effet quand on joue Chasseresse (no
 - EN : 30% increased Parry Damage · 30% increased Evasion Rating while Parrying
 
 ### Traquer et Bondir (Stalk and Leap) — id 42781 [Tir propre]
-- 30% d'Augmentation des Dégâts de Mêlée si vous avez infligé une Attaque à Projectiles au Toucher lors des huit dernières secondes · Augmente les dégâts des projectiles de 30 % si vous avez infligé des dégâts instantanés en mêlée dans les huit dernières secondes.
+- 30% d'Augmentation des Dégâts de Mêlée si vous avez infligé une Attaque à Projectiles au Toucher lors des huit dernières secondes · Augmente les dégâts des projectiles de 30 % si vous avez infligé des dégâts instantanés en mêlée dans les huit dernières secondes. *(traduction non officielle)*
 - EN : 30% increased Melee Damage if you've dealt a Projectile Attack Hit in the past eight seconds · 30% increased Projectile Damage if you've dealt a Melee Hit in the past eight seconds

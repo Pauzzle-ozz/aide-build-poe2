@@ -29,9 +29,10 @@ const known = new Map();
 const add = (name, kind) => { const k = norm(name); if (k && !known.has(k)) known.set(k, kind); };
 const tree = read('tree.json');
 for (const n of Object.values(tree.nodes)) {
-  if (n.type === 'normal') continue;
-  add(n.name, n.type + (n.ascendancy ? `:${n.ascendancy}` : ''));
-  add(n.nameEn, n.type + (n.ascendancy ? `:${n.ascendancy}` : ''));
+  // petits passifs : seulement les récompenses de quête et ceux qui ont des variantes
+  if (n.type === 'normal' && !n.quest && !n.variants) continue;
+  const type = (n.quest ? 'passif de quête' : n.type) + (n.ascendancy ? `:${n.ascendancy}` : '');
+  for (const v of [n, ...(n.variants || [])]) { add(v.name, type); add(v.nameEn, type); }
 }
 for (const c of tree.classes) {
   add(c.name, 'classe'); add(c.nameEn, 'classe');

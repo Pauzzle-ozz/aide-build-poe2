@@ -1,7 +1,7 @@
 <!-- Généré par scripts/generer_references.mjs depuis data/tree.json (jeu 1.0.0c). Ne pas éditer à la main. -->
 # Rôdeuse (Ranger) — ascendances
 
-Notables d'ascendance : nom FR (nom EN) — effets FR officiels, puis EN. 8 points d'ascendance au total (Épreuves d'ascendance).
+Notables d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel » = le jeu affiche encore l'anglais, traduction de l'outil. 8 points d'ascendance au total (Épreuves d'ascendance).
 ⚑ signale une règle d'allocation propre au nœud (choix d'une variante, nœud révélé par un choix, propre à un Ensemble d'armes…).
 
 ## Sagittaire (Deadeye)
@@ -107,7 +107,7 @@ Petits nœuds (en général 2 avant chaque notable) : 4% d'Augmentation de Vites
 ### Assaut effréné (Running Assault) — id 61991
 - Vous ne pouvez pas subir d'Étourdissement massif pendant que vous Sprintez · 40% de Perte de Pénalité de Vitesse de déplacement lorsque vous utilisez des Aptitudes pendant le déplacement
 - EN : Cannot be Heavy Stunned while Sprinting · 40% less Movement Speed Penalty from using Skills while moving
-  - ⓘ Sprint : Sprinting grants 50% increased Movement Speed by default. If you are Hit while Sprinting you will be Heavily Stunned, causing you to fall over.
+  - ⓘ Sprint : Sprinter octroie 50% d'Augmentation de la Vitesse de déplacement par défaut. Si vous êtes Touché pendant un Sprint, vous subissez un Étourdissement massif qui vous fait tomber au sol.
 
 ### Toxicité accablante (Overwhelming Toxicity) — id 29074
 - Double le nombre de Poisons que vous pouvez infliger aux Ennemis · 50% de Perte de Durée du Poison

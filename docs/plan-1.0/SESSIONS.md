@@ -1,6 +1,6 @@
 # Sessions de travail — passage à la 1.0
 
-> ▶ **Prochaine session : S10 — Français** (Acte 2, étape 2.7)
+> ▶ **Prochaine session : S11 — Recette et mise en ligne de la 1.0** (Acte 2, étape 2.8)
 >
 > ⚠ À partir de S1, ce fichier n'est tenu à jour que sur la branche **`passage-1.0`** : sur `main`, le ▶ reste sur
 > S1 jusqu'à la fusion (S11). Toujours changer de branche **avant** de lire la suite.
@@ -510,10 +510,29 @@ Plan général et décisions : [PLAN.md](PLAN.md). Recherche : [recherche/](rech
 ### S10 — Français (2.7)
 - **À lire** : PLAN.md D2 ; [02-sources.md](recherche/02-sources.md) (couverture FR).
 - **À faire**
-  - [ ] Rapport de couverture (officiel / maison) ; traductions maison des manques, avec le vocabulaire officiel.
-  - [ ] Marque « traduction non officielle » dans l'interface ; vérification des termes (`verifier_texte`).
+  - [x] Rapport de couverture (officiel / maison) ; traductions maison des manques, avec le vocabulaire officiel.
+  - [x] Marque « traduction non officielle » dans l'interface ; vérification des termes (`verifier_texte`).
 - **Terminé quand** : tout s'affiche en français, et chaque texte maison est signalé.
 - **Ce que tu vérifies** : parcourir l'arbre et les objets, repérer un texte mal traduit.
+- ✅ **Fait le 22/12/2026**. 17 513 textes : 91,7 % en français officiel, 1 455 traduits par le projet, 0 en anglais.
+  - **Dictionnaire** : `scripts/data/traductions-maison.json`, texte anglais du jeu → français, par domaine.
+    `maison` = notre traduction ; `officiel` = traduction que le jeu donne ailleurs (« Crâne florigemme » : l'objet
+    est traduit, pas le passif) ; `identique` = même texte dans les deux langues. Il ne sert que si le jeu n'a pas
+    de français : dès qu'il traduit un texte, sa version est prise. **Pour corriger une traduction** : changer la
+    ligne, puis `npm run donnees`.
+  - **Rapport** : `docs/couverture-fr.md`, réécrit par `npm run donnees` : part officielle par sorte de texte, ce
+    qui manque, entrées devenues inutiles.
+  - **Marques** : champ `maison` (liste des parties traduites) sur les passifs, gemmes, objets, lignes d'uniques et
+    termes. Interface : « Traduction non officielle (nom, effets…) : le jeu affiche ce texte en anglais » sur les
+    fiches, « non officiel » dans les listes d'affixes ; rien en mode EN. Outils MCP et fiches du skill aussi.
+  - **Collage** : un objet copié en jeu mélange français et anglais non traduit ; les deux sont reconnus.
+  - **Skill** : récompenses de quête et zones en français, nom anglais entre parenthèses ; `verifier_noms.mjs`
+    connaît les récompenses de quête et les variantes.
+  - **Corrigé au passage** : la bibliothèque devenait blanche si on changeait d'onglet avec une fiche ouverte ;
+    liens faux vers des gemmes (« Invocation », « Rend », « Requiem ») et de « Garde nocturne » vers la Garde.
+  - Vérifié sur ordinateur et téléphone (site construit). `npm test` = 161 (dont `test/francais.test.mjs`).
+  **À savoir** : l'ancienne chaîne 0.5 (`francisation.mjs`, `traductions-manuelles.json`, `a-traduire.json`) ne sert
+  plus qu'à `build-data.mjs`, désactivé.
 
 ### S11 — Recette et mise en ligne de la 1.0 (2.8)
 - **À faire**

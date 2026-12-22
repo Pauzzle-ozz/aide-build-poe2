@@ -103,10 +103,27 @@ test('texte de Path of Building (anglais) : aller-retour sans perte', () => {
 test('objet magique : nom fait du préfixe et du suffixe accordés, relu depuis son texte', () => {
   const base = trouverBase(o, 'Dread Longsword');
   const it = creerObjet(o, { baseId: base.id, rarity: 'MAGIC', mods: [{ id: 'LocalIncreasedPhysicalDamagePercent4', valeurs: [100] }, { id: 'LocalCriticalMultiplier4', valeurs: [19] }] });
-  assert.equal(it.name, 'Dread Longsword Vicieuse de la Furie');
+  assert.equal(it.name, "Épée longue d'effroi Vicieuse de la Furie");
   const r = lireTexteObjet(o, itemToPobText(it));
   assert.equal(r.objet.baseId, base.id);
   assert.deepEqual(resume(r.objet), [['LocalIncreasedPhysicalDamagePercent4', [100]], ['LocalCriticalMultiplier4', [19]]]);
+});
+
+test('textes traduits par le projet : signalés, et l\'objet se relit depuis le client (anglais) ou depuis l\'outil (français)', () => {
+  const { objet } = lireTexteObjet(o, SCIE);
+  assert.deepEqual(decrireObjet(o, objet, 'fr').maison, ['base', 'effets']);
+  assert.deepEqual(decrireObjet(o, objet, 'en').maison, []);
+  // même copie avec les textes de l'outil au lieu de l'anglais du client
+  const outil = SCIE.replace('Dread Longsword', "Épée longue d'effroi").replace('Intimidate enemies in your Presence on kill', 'Vous Intimidez les ennemis dans votre Présence en tuant');
+  assert.notEqual(outil, SCIE);
+  const r = lireTexteObjet(o, outil);
+  assert.deepEqual(r.inconnues, []);
+  assert.equal(r.objet.baseId, objet.baseId);
+  assert.deepEqual(r.objet.implicites, objet.implicites);
+  assert.deepEqual(resume(r.objet), resume(objet));
+  // base masculine : l'affixe s'accorde au nom affiché
+  const arc = trouverBase(o, 'Arc de guerre');
+  assert.equal(creerObjet(o, { baseId: arc.id, rarity: 'MAGIC', mods: [{ id: 'LocalIncreasedPhysicalDamagePercent4', valeurs: [100] }] }).name, 'Arc de guerre Vicieux');
 });
 
 test('unique : deux lignes de même forme (Andvarius), valeurs relues, variante gardée', () => {

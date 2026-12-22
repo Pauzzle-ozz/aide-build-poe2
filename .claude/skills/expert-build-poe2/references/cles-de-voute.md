@@ -1,7 +1,7 @@
 <!-- Généré par scripts/generer_references.mjs depuis data/tree.json (jeu 1.0.0c). Ne pas éditer à la main. -->
 # Clés de voûte (38) — jeu 1.0.0c
 
-Texte officiel FR (fichiers du jeu) puis texte EN. Les clés de voûte d'ascendance n'en font pas partie (voir ascendances/).
+Texte FR (fichiers du jeu, ou traduction de l'outil quand elle est signalée) puis texte EN. Les clés de voûte d'ascendance n'en font pas partie (voir ascendances/).
 
 ## Archerie arcanique (Arcane Archery) — id 55208
 - Vous pouvez équiper une Baguette tout en maniant un Arc · 50% de Perte des bonus octroyés par la Baguette équipée
@@ -48,14 +48,17 @@ Texte officiel FR (fichiers du jeu) puis texte EN. Les clés de voûte d'ascenda
   - ⓘ Flétrissure : La Flétrissure applique 5% d'Augmentation des Dégâts sur la durée subis et peut être cumulée jusqu'à 10 fois.
 
 ## En Harmonie avec la douleur (Pain Attunement) — id 55048
-- Deal 20% more Damage for 8 seconds when you are Hit by an Enemy when on Low Life · Hits against you have 50% more Critical Damage Bonus *(texte pas encore traduit dans le jeu)*
+- Vous infligez 20% Davantage de Dégâts pendant 8 secondes lorsqu'un Ennemi vous Touche alors que votre Vie est Basse · Les Touches contre vous ont 50% Davantage de Bonus de Dégâts critiques *(traduction non officielle)*
+- EN : Deal 20% more Damage for 8 seconds when you are Hit by an Enemy when on Low Life · Hits against you have 50% more Critical Damage Bonus
 
 ## Équilibre élémentaire (Elemental Equilibrium) — id 46742
 - Vous créez des Reliquats d'Infusion de Foudre plutôt que de Feu · Vous créez des Reliquats d'Infusion de Froid plutôt que de Foudre · Vous créez des Reliquats d'Infusion de Feu plutôt que de Froid
 - EN : Create Lightning Infusion Remnants instead of Fire · Create Cold Infusion Remnants instead of Lightning · Create Fire Infusion Remnants instead of Cold
 
 ## Étreinte de la Nuit (Embrace the Night) — id 14793
-- You have no Spirit · Base Maximum Nightguard is 100 · +10 to Maximum Nightguard per Level · If you would lose Energy Shield or Life from taking Damage, Reserve that much Nightguard instead if able · Nightguard Reservation lasts for 5 seconds *(texte pas encore traduit dans le jeu)*
+- Vous n'avez pas d'Esprit · Le maximum de Garde nocturne de base est de 100 · +10 au maximum de Garde nocturne par Niveau · Si des Dégâts devaient vous faire perdre du Bouclier d'énergie ou de la Vie, une quantité équivalente de Garde nocturne est Réservée à la place, si possible · La Réservation de Garde nocturne dure 5 secondes *(traduction non officielle)*
+- EN : You have no Spirit · Base Maximum Nightguard is 100 · +10 to Maximum Nightguard per Level · If you would lose Energy Shield or Life from taking Damage, Reserve that much Nightguard instead if able · Nightguard Reservation lasts for 5 seconds
+  - ⓘ Étreinte de la Nuit : Vous n'avez pas d'Esprit Le maximum de Garde nocturne de base est de 100 +10 au maximum de Garde nocturne par Niveau Si des Dégâts devaient vous faire perdre du Bouclier ou de la Vie, une quantité équivalente de Garde nocturne est Réservée à la place, si possible La Réservation de Garde nocturne dure 5 secondes
 
 ## Faim primitive (Primal Hunger) — id 37484
 - 100% Davantage de Rage maximale · Vous régénérez 1 de Rage par seconde tous les 4 de Rage dépensée Récemment · La Rage n'a pas d'effet
@@ -70,8 +73,10 @@ Texte officiel FR (fichiers du jeu) puis texte EN. Les clés de voûte d'ascenda
 - EN : Storm and Plant Spells: · • deal 50% more damage · • cost 50% less · • have 75% less duration
 
 ## Ingéniosité trarthienne (Trarthan Ingenuity) — id 33420
-- You can use Grenade Skills with any Main Hand Martial Weapon · Grenade Skills require consuming 10 Mana Flask charges *(texte pas encore traduit dans le jeu)*
+- Vous pouvez utiliser les Aptitudes de Grenade avec n'importe quelle Arme martiale en Main principale · Les Aptitudes de Grenade requièrent de consommer 10 charges de Flacon de Mana *(traduction non officielle)*
+- EN : You can use Grenade Skills with any Main Hand Martial Weapon · Grenade Skills require consuming 10 Mana Flask charges
   - ⓘ Aptitudes de Grenade : Les aptitudes de Grenade sont utilisables uniquement lorsque vous maniez une Arbalète. Ces aptitudes infligent généralement de lourds dégâts ou offrent une utilité puissante, mais ont un temps de recharge. Les aptitudes de Grenade ont une durée d'amorce et n'explosent généralement pas avant l'expiration de celle-ci. Elles sont donc particulièrement efficaces lorsque vous prenez le temps de viser et d'anticiper les mo…
+  - ⓘ Armes martiales : Les armes martiales peuvent être utilisées pour Attaquer. Les différentes Armes martiales sont : les Haches, les Arcs, les Griffes, les Arbalètes, les Dagues, les Fléaux d'armes, les Masses, les Bâtons de combat, les Lances, les Épées, les Talismans et les Pièges.
 
 ## Inoculation du Chaos (Chaos Inoculation) — id 56349
 - Votre Vie maximale est 1 · Vous avez l'Immunité aux Dégâts de Chaos et au Saignement
@@ -117,7 +122,7 @@ Texte officiel FR (fichiers du jeu) puis texte EN. Les clés de voûte d'ascenda
 - Vous ne pouvez pas subir d'Étourdissement léger · Les Touches subies pendant que vous Sprintez ne génèrent que 35% d'accumulation d'Étourdissement massif · Le bonus de Vitesse de déplacement octroyé par le Sprint est réduit de moitié
 - EN : Cannot be Light Stunned · Hits taken while Sprinting only cause 35% Heavy Stun buildup · Movement Speed bonus from Sprinting is halved
   - ⓘ Étourdissement léger : Toute Touche a une chance de provoquer un Étourdissement léger. Cette chance est basée sur les dégâts infligés, allant jusqu'à 100% de chances de base pour les Touches infligeant des dégâts équivalents à 100% de la vie maximale de la cible. Les chances inférieures à 15% sont considérées comme étant de 0%. Les dégâts Physiques et les dégâts de Mêlée des joueurs (mais pas des monstres) ont tous deux 50% davantage de ch…
-  - ⓘ Sprint : Sprinting grants 50% increased Movement Speed by default. If you are Hit while Sprinting you will be Heavily Stunned, causing you to fall over.
+  - ⓘ Sprint : Sprinter octroie 50% d'Augmentation de la Vitesse de déplacement par défaut. Si vous êtes Touché pendant un Sprint, vous subissez un Étourdissement massif qui vous fait tomber au sol.
 
 ## Pouls irrégulier (Heartstopper) — id 34497
 - Vous avez 50% de Perte des Dégâts sur la Durée subis si vous avez commencé à subir des Dégâts sur la Durée au cours de la dernière seconde · Vous avez 50% Davantage de Dégâts sur la Durée subis si vous n'avez pas commencé à subir des Dégâts sur la Durée au cours de la dernière seconde
@@ -141,6 +146,7 @@ Texte officiel FR (fichiers du jeu) puis texte EN. Les clés de voûte d'ascenda
 - EN : You can wield Two-Handed Axes, Maces and Swords in one hand · Triple Attribute requirements of Martial Weapons · Inherent Life granted by Strength is halved
   - ⓘ Haches : Les haches sont des armes de Mêlée qui peuvent être à Une main ou à Deux mains. Les haches requièrent de la Force et de la Dextérité pour pouvoir être équipées. Les Attaques à la hache impliquent le plus souvent de lancer votre hache et/ou d'infliger le Saignement.
   - ⓘ Masses : Les masses sont des armes de Mêlée qui peuvent être à Une main ou à Deux mains. Les masses requièrent de la Force pour pouvoir être équipées. Les Attaques à la masse sont souvent des Fracas ou des Frappes lentes qui infligent des Dégâts Physiques ou de Feu.
+  - ⓘ Armes martiales : Les armes martiales peuvent être utilisées pour Attaquer. Les différentes Armes martiales sont : les Haches, les Arcs, les Griffes, les Arbalètes, les Dagues, les Fléaux d'armes, les Masses, les Bâtons de combat, les Lances, les Épées, les Talismans et les Pièges.
 
 ## Secours d'urgence (Emergency Aid) — id 33255
 - Vos Compagnons utilisent vos Flacons de Vie lorsqu'ils atteignent le seuil de Vie Basse

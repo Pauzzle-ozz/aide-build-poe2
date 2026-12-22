@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Window from '../components/Window.jsx';
 import { ItemTooltip } from '../components/Tooltips.jsx';
+import { MarqueNonOfficiel } from '../components/NonOfficiel.jsx';
 import { useHoverCard } from '../components/HoverCard.jsx';
 import { useIsMobile } from '../mobile.js';
 import { pressable } from '../a11y.js';
@@ -56,6 +57,7 @@ const warningsOf = (r) => (r?.results || []).flatMap((x) => x?.warnings || []);
 
 export default function ItemsPanel({ data, build, doOps, onClose, selectedSlot, setSelectedSlot, showToast }) {
   const hc = useHoverCard();
+  const { lang } = useLang();
   const [picker, setPicker] = useState(null); // { slot, tab, draft }
   const [set, setSet] = useState(0);
   const [special, setSpecial] = useState(false);
@@ -144,7 +146,7 @@ export default function ItemsPanel({ data, build, doOps, onClose, selectedSlot, 
                     onChange={(e) => doOps({ op: 'equip', slot, item: { ...specDe(item), variante: Number(e.target.value) } })}
                   >
                     {uniqueVariantes.map((v, i) => (
-                      <option key={i} value={i + 1}>{v}</option>
+                      <option key={i} value={i + 1}>{pick(v, lang)}</option>
                     ))}
                   </select>
                 </div>
@@ -578,7 +580,7 @@ function AffixRow({ o, l, lang, genreBase, pal, groupes, niveau, onChange, remov
           ))}
           <div className="muted small">
             {GENRE[mod.genre] || 'Implicite'}
-            {nom ? ` « ${nom} »` : ''} · niveau {mod.niveau}
+            {nom ? ` « ${nom} »` : ''} · niveau {mod.niveau} <MarqueNonOfficiel si={mod.maison} />
           </div>
         </div>
         {tiers.length > 1 && (
@@ -648,7 +650,7 @@ function AffixChoice({ o, d, genre, lang, pal, onPick }) {
                 <div key={i} className="affix-text">{t}</div>
               ))}
               <div className="sub">
-                {p ? `Palier ${p.palier} sur ${p.nombre}` : ''} · niveau {m.niveau}
+                {p ? `Palier ${p.palier} sur ${p.nombre}` : ''} · niveau {m.niveau} <MarqueNonOfficiel si={m.maison?.includes('effets')} />
                 {(m.etiquettes || []).map((e) => (
                   <span key={e} className="tag">{pick(o.etiquettes[e], lang) || e}</span>
                 ))}

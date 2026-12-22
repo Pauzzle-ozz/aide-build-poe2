@@ -60,7 +60,12 @@ test('textes français officiels : classes, ascendances, passifs', { skip: saute
     'Vous pouvez attribuer des Points de Talent depuis le point de départ de la Magicienne',
     'Octroie 4 points de Talent',
   ]);
-  // pas encore traduit dans le client 1.0.0c : signalé
-  assert.ok(nom('Head of the Winter Wolf').frManquant);
-  assert.ok(t._bilan.nomsFrManquants < 150, `${t._bilan.nomsFrManquants} noms sans français`);
+  // pas encore traduits dans le client 1.0.0c : français repris d'une autre table du jeu (nom de l'objet de quête)…
+  const loup = nom('Head of the Winter Wolf');
+  assert.notEqual(loup.name, loup.nameEn);
+  assert.deepEqual(loup.maison, ['quete']);
+  // … ou traduit par le projet, et signalé
+  assert.deepEqual([nom('Lessons in War').name, nom('Lessons in War').maison], ['Leçons de guerre', ['nom', 'effets', 'ambiance']]);
+  assert.equal(nom('Path of the Sorceress').maison, undefined);
+  assert.equal(t._bilan.nomsFrManquants + t._bilan.lignesFrManquantes, 0, 'plus rien en anglais (sinon : docs/couverture-fr.md)');
 });

@@ -5,10 +5,14 @@
 //    anglais et en français, lus dans l'export de `npm run jeu`. Un nœud de PoB = la rangée de PassiveSkills dont
 //    `PassiveSkillGraphId` est son identifiant (de même pour les options par classe, variantes et attributs).
 //    Les effets sont rendus avec les descriptions de stats du jeu (passive_skill_stat_descriptions.csd).
+//  - Textes pas encore traduits dans le jeu : traductions du projet (maison.mjs). Champ `maison` d'un nœud, d'une
+//    option, d'une variante ou d'une ascendance : ['nom', 'effets', 'ambiance', 'quete'] ; `frManquant` : encore en anglais.
 import fs from 'node:fs';
 import path from 'node:path';
 import { POB_DIR } from '../lib/paths.mjs';
 import { table, descriptions, metaExport, aEcarter } from './jeu/index.mjs';
+import { maison, partiesMaison } from './maison.mjs';
+import { nomDeGemme } from './noms-gemmes.mjs';
 import { retirerBalises, retirerMarquage } from '../../src/core/stat-format.mjs';
 
 export const VERSION_ARBRE = process.env.POE2_TREE_VERSION || '1_0';
@@ -23,6 +27,11 @@ const ambiance = (s) => {
   const t = nettoyer(String(s ?? '').replace(/\\n/g, '\n').replace(/\r/g, ''));
   return t && !/DNT|Lorem/.test(t) ? t : null;
 };
+/** Champs français (nom, effets, ambiance…) → { maison?: [parties du projet], frManquant?: true } */
+const marques = (parties) => {
+  const m = partiesMaison(Object.fromEntries(Object.entries(parties).map(([k, t]) => [k, t?.maison])));
+  return { ...(m ? { maison: m } : {}), ...(Object.values(parties).some((t) => t?.anglais) ? { frManquant: true } : {}) };
+};
 const imageAscendance = (nom) => `asc/${nom.replace(/^Classes/, '').replace(/[^A-Za-z0-9]+/g, '_')}.webp`;
 
 /** Textes du jeu : rangées de PassiveSkills rendues en anglais et en français. */
@@ -31,14 +40,12 @@ function lecteurDuJeu() {
   const psFr = table('PassiveSkills', 'French');
   const stats = table('Stats');
   const gemmes = table('SkillGems');
-  const bases = table('BaseItemTypes');
-  const basesFr = table('BaseItemTypes', 'French');
   const chaines = table('ClientStrings');
   const chainesFr = table('ClientStrings', 'French');
   const desc = descriptions();
   const parGraphe = new Map(ps.map((r) => [r.PassiveSkillGraphId, r]));
   const chaineParId = new Map(chaines.map((r) => [r.Id, r._i]));
-  const bilan = { rangees: 0, lignesEn: 0, lignesFrManquantes: 0, nomsFrManquants: 0, statsCachees: new Set() };
+  const bilan = { rangees: 0, lignesEn: 0, lignesMaison: 0, nomsMaison: 0, lignesFrManquantes: 0, nomsFrManquants: 0, statsCachees: new Set() };
 
   const chaine = (id, fr) => {
     const i = chaineParId.get(id);
@@ -52,16 +59,23 @@ function lecteurDuJeu() {
     r.Stats.forEach((k, i) => { s[stats[k].Id] = r[VALEURS[i]] ?? 0; });
     const rendu = desc.decrire(CSD, s, { langue });
     rendu.inconnues.forEach((x) => bilan.statsCachees.add(x));
+    if (langue === 'French') maison().noterLignes(rendu.lignes);
     const out = rendu.lignes.map((l) => nettoyer(l.texte)).filter(Boolean);
-    return { lignes: out, repli: rendu.lignes.some((l) => l.repliAnglais) };
+    return {
+      lignes: out,
+      maison: rendu.lignes.filter((l) => l.maison).length,
+      repli: rendu.lignes.filter((l) => l.repliAnglais).length,
+    };
   }
+
+  /** Nom de l'aptitude conférée par un passif (objet gemme) : { en, fr, maison?, anglais? } ou null. */
+  const nomAptitude = (r) => (r.GrantedSkill != null ? nomDeGemme(gemmes[r.GrantedSkill]) : null);
 
   /** Lignes ajoutées par le jeu hors des stats : aptitude conférée, points de passif, points d'ensemble d'armes. */
   function lignesEnPlus(r, fr) {
     const out = [];
     if (r.GrantedSkill != null) {
-      const b = gemmes[r.GrantedSkill]?.BaseItemType;
-      const nom = b != null ? (fr ? basesFr : bases)[b]?.Name : null;
+      const nom = nomAptitude(r)?.[fr ? 'fr' : 'en'];
       if (nom) {
         let t = remplir(chaine('ItemDisplayGrantedSkillNoScaling', fr), nom);
         if (fr) t = t.replace(/\s*:\s*/, ' : ');
@@ -79,7 +93,7 @@ function lecteurDuJeu() {
     return out;
   }
 
-  /** { name, nameEn, stats, statsEn, frManquant? } d'une rangée de PassiveSkills (par identifiant de graphe). */
+  /** { name, nameEn, stats, statsEn, maison?, frManquant? } d'une rangée de PassiveSkills (par identifiant de graphe). */
   function textes(idGraphe, secours = {}) {
     const r = parGraphe.get(Number(idGraphe));
     if (!r) return null;
@@ -91,14 +105,16 @@ function lecteurDuJeu() {
     const statsFr = [...fr.lignes, ...lignesEnPlus(r, true)];
     bilan.lignesEn += statsEn.length;
     const nameEn = nettoyer(r.Name) || secours.name || '';
-    const nomFr = nettoyer(rf?.Name);
-    const out = { name: nomFr || nameEn, nameEn, stats: statsFr, statsEn };
-    // Pas de traduction officielle : ligne rendue en anglais (repli des descriptions) ou nom identique à
-    // l'anglais alors qu'il contient des mots anglais (« Head of the Winter Wolf »).
-    const nomManquant = !nomFr || (nomFr === nameEn && /\b(of|the|and|to)\b/i.test(nameEn));
-    if (fr.repli) bilan.lignesFrManquantes += fr.lignes.length;
-    if (nomManquant) bilan.nomsFrManquants++;
-    if (fr.repli || nomManquant) out.frManquant = true;
+    // image de fond des Maîtrises : jamais affichée avec un nom
+    const nom = secours.isOnlyImage ? { texte: nettoyer(rf?.Name) || nameEn } : maison().choisir('passifs', nameEn, nettoyer(rf?.Name));
+    const aptitude = nomAptitude(r);
+    const out = { name: nom.texte, nameEn, stats: statsFr, statsEn };
+    bilan.lignesMaison += fr.maison;
+    bilan.lignesFrManquantes += fr.repli;
+    if (nom.maison) bilan.nomsMaison++;
+    if (nom.anglais) bilan.nomsFrManquants++;
+    out.parties = { nom, effets: { maison: fr.maison > 0 || aptitude?.maison, anglais: fr.repli > 0 || aptitude?.anglais } };
+    out.marques = marques(out.parties);
     out.rangee = r;
     out.rangeeFr = rf;
     return out;
@@ -138,7 +154,7 @@ function rayonsDesJoyaux() {
     const nameEn = i !== undefined ? nettoyer(chaines[i].Text) : r.ID;
     return {
       id: r.ID,
-      name: (i !== undefined && nettoyer(chainesFr[i]?.Text)) || nameEn,
+      name: maison().choisir('rayons', nameEn, i !== undefined ? nettoyer(chainesFr[i]?.Text) : '').texte,
       nameEn,
       radius: arrondi(r.Radius),
       ring: [arrondi(r.RingInnerRadius), arrondi(r.RingOuterRadius)],
@@ -177,14 +193,19 @@ export async function buildTree() {
         const r = ascendances.find((x) => x.Id === a.internalId);
         if (!r) avertissements.push(`ascendance « ${a.id} » (${a.internalId}) absente de Ascendancy`);
         const rf = r ? ascendancesFr[r._i] : null;
+        const nameEn = nettoyer(r?.Name) || a.name;
+        const flavourEn = ambiance(r?.FlavourText);
+        const nom = maison().choisir('passifs', nameEn, nettoyer(rf?.Name));
+        const texteAmbiance = maison().choisir('ambiance', flavourEn, ambiance(rf?.FlavourText));
         return {
           id: a.id,
           index: idx + 1,
           internalId: a.internalId,
-          name: nettoyer(rf?.Name) || a.name,
-          nameEn: nettoyer(r?.Name) || a.name,
-          flavour: ambiance(rf?.FlavourText) || ambiance(r?.FlavourText),
-          flavourEn: ambiance(r?.FlavourText),
+          name: nom.texte,
+          nameEn,
+          flavour: texteAmbiance.texte || null,
+          flavourEn,
+          ...marques({ nom, ambiance: texteAmbiance }),
           background: a.background
             ? { image: imageAscendance(a.background.image), x: a.background.x, y: a.background.y, width: a.background.width, height: a.background.height }
             : null,
@@ -240,7 +261,7 @@ export async function buildTree() {
       orbit: n.orbit,
       links: [],
     };
-    if (t?.frManquant) node.frManquant = true;
+    const parties = { ...(t?.parties || {}) };
     if (n.ascendancyName) node.ascendancy = n.ascendancyName;
     if (n.classesStart) node.classesStart = n.classesStart;
     if (n.nodeOverlay) node.overlay = n.nodeOverlay;
@@ -249,9 +270,11 @@ export async function buildTree() {
       if (n[k]) node[k] = true;
     }
     const flavourEn = ambiance(t?.rangee.FlavourText) || ambiance(Array.isArray(n.flavourText) ? n.flavourText.join('\n') : n.flavourText);
-    const flavour = ambiance(t?.rangeeFr?.FlavourText) || flavourEn;
-    if (flavour) node.flavour = flavour;
-    if (flavourEn) node.flavourEn = flavourEn;
+    if (flavourEn) {
+      parties.ambiance = maison().choisir('ambiance', flavourEn, ambiance(t?.rangeeFr?.FlavourText));
+      node.flavour = parties.ambiance.texte;
+      node.flavourEn = flavourEn;
+    }
 
     if (t) {
       const r0 = t.rangee;
@@ -268,13 +291,13 @@ export async function buildTree() {
       // Récompense de quête : texte de la quête (colonne sans nom dans le schéma, la dernière de la table)
       if (n.isQuestReward) {
         const en = nettoyer(r0._c75);
-        const fr = nettoyer(t.rangeeFr?._c75);
-        if (en) node.quest = { name: fr || en, nameEn: en };
-        // le client 1.0.0c n'a pas traduit ces nœuds : un nom identique à l'anglais n'est pas une traduction
-        if (node.name === node.nameEn) node.frManquant = true;
-        if (en && (!fr || fr === en)) node.quest.frManquant = true;
+        if (en) {
+          parties.quete = maison().choisir('quetes', en, nettoyer(t.rangeeFr?._c75));
+          node.quest = { name: parties.quete.texte, nameEn: en };
+        }
       }
     }
+    Object.assign(node, marques(parties));
 
     // Nœud d'attribut : choix Force / Dextérité / Intelligence (et options débloquées par d'autres nœuds)
     if (n.isAttribute) {
@@ -289,6 +312,7 @@ export async function buildTree() {
           stats: to?.stats ?? o.stats,
           statsEn: to?.statsEn ?? o.stats,
           icon: o.icon,
+          ...to?.marques,
         };
         if (o.unlockedBy) opt.unlockedBy = o.unlockedBy;
         return opt;
@@ -306,8 +330,8 @@ export async function buildTree() {
           stats: to?.stats ?? o.stats,
           statsEn: to?.statsEn ?? o.stats,
           icon: o.icon,
+          ...to?.marques,
         };
-        if (to?.frManquant) v.frManquant = true;
         return v;
       });
     }
@@ -318,8 +342,7 @@ export async function buildTree() {
       for (const [cle, o] of Object.entries(n.options || {})) {
         const to = o.id ? jeu.textes(o.id, o) : null;
         const opt = {};
-        if (to) Object.assign(opt, { name: to.name, nameEn: to.nameEn, stats: to.stats, statsEn: to.statsEn });
-        if (to?.frManquant) opt.frManquant = true;
+        if (to) Object.assign(opt, { name: to.name, nameEn: to.nameEn, stats: to.stats, statsEn: to.statsEn }, to.marques);
         if (o.icon) opt.icon = o.icon;
         if (o.ascendancyName) opt.ascendancy = o.ascendancyName;
         if (o.nodeOverlay) opt.overlay = o.nodeOverlay;
@@ -399,6 +422,8 @@ export async function buildTree() {
   tree._bilan = {
     noeuds: tous.length,
     rangeesLues: b.rangees,
+    nomsMaison: b.nomsMaison,
+    lignesMaison: b.lignesMaison,
     nomsFrManquants: b.nomsFrManquants,
     lignesFrManquantes: b.lignesFrManquantes,
     statsCachees: b.statsCachees.size,

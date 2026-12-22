@@ -10,6 +10,8 @@
 // Pièges : le palier est `SkillGems.CraftingLevel` (`SkillGems.Tier` = rang I/II/III d'une série de soutiens) ;
 // l'identifiant de l'outil reste celui de PoB : `Metadata/Items/Gems/SkillGem` + `GemEffects.Id`.
 import { table, descriptions, raisonDEcarter } from './jeu/index.mjs';
+import { maison, partiesMaison } from './maison.mjs';
+import { nomDeGemme } from './noms-gemmes.mjs';
 import { retirerBalises, retirerMarquage, formatG } from '../../src/core/stat-format.mjs';
 
 const CDN = 'https://cdn.poe2db.tw/image/';
@@ -22,6 +24,14 @@ const LANGUES = [['fr', 'French'], ['en', 'English']];
 const RANG_OBTENTION = { taillable: 0, lignage: 1, ascendance: 2, objet: 3, kalguurienne: 4, indisponible: 5 };
 
 const nettoyer = (s) => retirerBalises(retirerMarquage(String(s ?? '').replace(/\r/g, ''))).replace(/\s+\n/g, '\n').trim();
+/** Texte affiché : sans la marque interne « DNT-UNUSED » (à ne pas traduire) que le jeu laisse sur quelques lignes. */
+const propre = (s) => nettoyer(s).replace(/^\[?DNT[^\s\]]*\]?\s+/gm, '');
+/** Texte provisoire du jeu (« [DNT] Description », « DNT Coming soon! ») : à ne pas afficher. Une vraie phrase derrière
+ *  la marque [DNT] (« à ne pas traduire ») est gardée. */
+const pasEcrit = (s) => {
+  const m = /^\s*\[?(?:DNT|UNUSED)[^\]\s]*\]?\s*(.*)$/s.exec(String(s ?? ''));
+  return !!m && m[1].split(/\s+/).length <= 2;
+};
 const iconUrl = (dds) => (dds ? CDN + dds.replace(/\.dds$/i, '.webp') : null);
 
 /** Valeur ou plage { min, max } (niveau 1 → niveau maximal) ; null si nulle aux deux bouts. */
@@ -156,7 +166,7 @@ export function buildGems({ tree }) {
   for (const b of basesAptitudes) for (const s of b.SkillsGranted || []) parObjet.add(s);
   const etiquetteRuneforged = etiquettesObjets.findIndex((e) => e.Id === 'runeforged');
 
-  const bilan = { ecartees: 0, doublons: 0, parType: {}, parObtention: {}, nomsSansFr: [], gemmesSansLigne: [], lignesRepli: 0, lignes: 0, fonctionsInconnues: new Set(), statsSansTexte: new Set() };
+  const bilan = { ecartees: 0, doublons: 0, parType: {}, parObtention: {}, nomsMaison: 0, nomsSansFr: [], gemmesSansLigne: [], lignesMaison: 0, lignesRepli: 0, lignes: 0, fonctionsInconnues: new Set(), statsSansTexte: new Set() };
 
   // ---- textes d'une liste de stats
   function lignesDe(fichier, valeurs, langue, options = {}) {
@@ -168,18 +178,39 @@ export function buildGems({ tree }) {
     }
     rendu.fonctionsInconnues.forEach((f) => bilan.fonctionsInconnues.add(f));
     if (langue === 'English') rendu.inconnues.forEach((s) => bilan.statsSansTexte.add(s));
+    else maison().noterLignes(rendu.lignes);
     const out = [];
     for (const l of rendu.lignes) {
-      const texte = nettoyer(l.texte);
+      const texte = propre(l.texte);
       if (!texte) continue;
       out.push(texte);
       if (langue === 'French') {
         bilan.lignes++;
+        if (l.maison) bilan.lignesMaison++;
         if (l.repliAnglais) bilan.lignesRepli++;
       }
     }
-    return { lignes: out, repli: rendu.lignes.some((l) => l.repliAnglais) };
+    return { lignes: out, maison: rendu.lignes.some((l) => l.maison), repli: rendu.lignes.some((l) => l.repliAnglais) };
   }
+
+  // « Cloud of Vipers (<<support_context_attack>>) » : le jeu remplace la marque par le mot-clé Attaque ou Sort
+  const motCle = (id, fr) => nettoyer((fr ? motsClesFr : motsCles)[motsCles.findIndex((x) => x.Id === id)]?.Name);
+  const contexte = (s, fr) => s.replace(/<<support_context_(attack|spell)>>/g, (tout, id) => motCle(id, fr) || tout);
+  /** Texte d'une table dans la langue demandée ; marques notées dans `m` ({ maison, anglais }). */
+  const texteDe = (domaine, en, fr, langue, m = {}) => {
+    const e = propre(en);
+    if (langue !== 'French' || !e) return contexte(e, 0);
+    const r = maison().choisir(domaine, e, propre(fr));
+    if (r.maison) m.maison = true;
+    if (r.anglais) m.anglais = true;
+    return contexte(r.texte, 1);
+  };
+  /** Description de gemme : la clé du dictionnaire est le texte du jeu avec ses liens « [Id|texte] ». */
+  const descriptionDe = (en, fr) => {
+    if (pasEcrit(en) || !nettoyer(en)) return { en: null, fr: null };
+    const r = maison().choisir('descriptions', en, fr);
+    return { en: propre(en), fr: propre(r.texte), maison: r.maison, anglais: r.anglais };
+  };
 
   /** Stats d'un jeu de stats à un niveau : drapeaux, constantes, valeurs du niveau (BaseResolvedValues). */
   function statsDuJeu(indice, niveau) {
@@ -214,7 +245,7 @@ export function buildGems({ tree }) {
     const base1 = statsDuJeu(indices[0], niv1);
     const baseN = statsDuJeu(indices[0], nivMax);
     const blocs = [];
-    let repli = false;
+    const m = {};
     indices.forEach((indice, k) => {
       const lab = jeux[indice]?.Label;
       const labId = lab != null ? etiquettes[lab]?.Id : null;
@@ -228,12 +259,13 @@ export function buildGems({ tree }) {
       const valeurs = {};
       for (const s of new Set([...Object.keys(a), ...Object.keys(b)])) valeurs[s] = plage(a[s] ?? 0, b[s] ?? 0);
       const r = lignesDe(fichierCsd(ge, k), valeurs, langue);
-      repli ||= r.repli;
+      if (r.maison) m.maison = true;
+      if (r.repli) m.anglais = true;
       if (!r.lignes.length) return;
-      const titre = lab != null && labId !== 'Shown' ? nettoyer((langue === 'French' ? etiquettesFr : etiquettes)[lab]?.Text) || null : null;
+      const titre = k > 0 && lab != null && labId !== 'Shown' ? texteDe('titres', etiquettes[lab]?.Text, etiquettesFr[lab]?.Text, langue, m) || null : null;
       blocs.push({ title: k === 0 ? null : titre, lines: r.lignes });
     });
-    return { blocs, repli };
+    return { blocs, marques: m };
   }
 
   /** Lignes de Qualité (à 20 %) d'un GrantedEffect. */
@@ -244,8 +276,8 @@ export function buildGems({ tree }) {
         valeurs[statId(x)] = (valeurs[statId(x)] || 0) + Math.trunc((r.StatsValuesPermille[j] * QUALITE_AFFICHEE) / 1000);
       });
     }
-    if (!Object.keys(valeurs).length) return [];
-    return lignesDe(fichierCsd(accordes[geIndice], 0), valeurs, langue, { qualite: true }).lignes;
+    if (!Object.keys(valeurs).length) return { lignes: [] };
+    return lignesDe(fichierCsd(accordes[geIndice], 0), valeurs, langue, { qualite: true });
   }
 
   /** Classes d'objets maniables (WieldableClasses) : ids (ceux de PoB) et noms FR / EN. */
@@ -257,8 +289,9 @@ export function buildGems({ tree }) {
       const c = maniables[w]?.ItemClass;
       if (c == null || ids.includes(classesObjets[c].Id)) continue;
       ids.push(classesObjets[c].Id);
+      if (/^Thrown /.test(classesObjets[c].Id)) continue; // classe interne sans nom (arme ou bouclier en vol)
       en.push(nettoyer(classesObjets[c].Name) || classesObjets[c].Id);
-      fr.push(nettoyer(classesObjetsFr[c].Name) || classesObjets[c].Id);
+      fr.push(texteDe('objets', nettoyer(classesObjets[c].Name) || classesObjets[c].Id, classesObjetsFr[c].Name, 'French'));
     }
     return ids.length ? { id: idExigence, classes: ids, fr: fr.join(', '), en: en.join(', ') } : null;
   }
@@ -286,25 +319,20 @@ export function buildGems({ tree }) {
     const aptFr = aptitudesFr[ge.ActiveSkill];
     const sup = soutienParGemme.get(sg._i);
     const raison = raisonDEcarter(base, 'BaseItemTypes') || raisonDEcarter(geRow, 'GemEffects') || raisonDEcarter(ge, 'GrantedEffects');
-    const descEn = nettoyer(ge.IsSupport ? geRow.SupportText : apt?.Description);
+    const descBrute = ge.IsSupport ? geRow.SupportText : apt?.Description;
+    const descEn = nettoyer(descBrute);
     if (raison || /^(coming soon|playtest)/i.test(descEn) || /\[(DNT|UNUSED)/.test(apt?.DisplayedName || '')) {
       bilan.ecartees++;
       continue;
     }
 
     const id = `Metadata/Items/Gems/SkillGem${geRow.Id}`;
-    const nameEn = nettoyer(base.Name) || nettoyer(apt?.DisplayedName) || geRow.Id;
-    let name = nettoyer(basesFr[sg.BaseItemType]?.Name);
-    if (!name || name === nameEn) {
-      const autre = nettoyer(aptFr?.DisplayedName);
-      if (autre && autre !== nameEn) name = autre;
-    }
-    if (!name || name === nameEn) {
-      const soeur = gemmes.find((x) => x !== sg && effets[x.GemEffects?.[0]]?.GrantedEffect === geRow.GrantedEffect && nettoyer(basesFr[x.BaseItemType]?.Name) !== nettoyer(bases[x.BaseItemType]?.Name));
-      if (soeur) name = nettoyer(basesFr[soeur.BaseItemType].Name);
-    }
-    name ||= nameEn;
-    const descFr = nettoyer(ge.IsSupport ? effetsFr[geRow._i]?.SupportText : aptFr?.Description);
+    const nom = nomDeGemme(sg);
+    const nameEn = nom.en;
+    const name = nom.fr;
+    const description = descriptionDe(descBrute, ge.IsSupport ? effetsFr[geRow._i]?.SupportText : aptFr?.Description);
+    // parties qui ne viennent pas du français officiel (voir maison.mjs)
+    const parties = { nom, description, effets: {}, categorie: {} };
 
     // ---- type et obtention
     const tagIds = (geRow.GemTags || []).map((i) => motsCles[i]?.Id).filter(Boolean);
@@ -370,13 +398,12 @@ export function buildGems({ tree }) {
 
     // ---- infobulle (FR et EN)
     const infobulle = {};
-    let repli = false;
     let vide = true;
     for (const [l, langue] of LANGUES) {
       const L = LIB[l];
       const fr = l === 'fr';
       const props = [];
-      const tags = (geRow.GemTags || []).map((i) => nettoyer((fr ? motsClesFr : motsCles)[i]?.Name)).filter(Boolean);
+      const tags = (geRow.GemTags || []).map((i) => texteDe('objets', motsCles[i]?.Name, motsClesFr[i]?.Name, langue)).filter(Boolean);
       if (sg.CraftingLevel > 0) props.push([L.palier, String(sg.CraftingLevel)]);
       props.push([L.niveau, maxLevel === 1 ? L.niveauMax.replace('{0}', '1') : `(1—${maxLevel})`]);
       (ge.CostTypes || []).forEach((c, j) => {
@@ -390,7 +417,7 @@ export function buildGems({ tree }) {
         if (n1.CostMultiplier && n1.CostMultiplier !== 100) props.push([L.multCout, `${n1.CostMultiplier}%`]);
         if (spirit1) props.push([L.reservationSup, L.esprit.replace('{0}', String(spirit1))]);
         if (n1.ReservationMultiplier && n1.ReservationMultiplier !== 100) props.push([L.multReservation, `${n1.ReservationMultiplier}%`]);
-        if (sup?.Family?.length) props.push([L.categorie, sup.Family.map((f) => nettoyer((fr ? categoriesFr : categories)[f]?.Text)).filter(Boolean).join(', ')]);
+        if (sup?.Family?.length) props.push([L.categorie, sup.Family.map((f) => texteDe('categories', categories[f]?.Text, categoriesFr[f]?.Text, langue, parties.categorie)).filter(Boolean).join(', ')]);
       } else {
         const res = plage(spirit1, nN.Reservation || 0);
         if (res) props.push([L.reservation, L.esprit.replace('{0}', texteValeur(res))]);
@@ -416,25 +443,29 @@ export function buildGems({ tree }) {
         requires = [L.prerequis, parts.join(', ')];
       }
       const effetsPrincipaux = effetsDe(ge._i, 1, maxLevel, langue);
-      repli ||= effetsPrincipaux.repli && fr;
+      Object.assign(parties.effets, effetsPrincipaux.marques);
       const sets = [...effetsPrincipaux.blocs];
       for (const autre of geRow.AdditionalGrantedEffects || []) {
         const ag = accordes[autre];
         if (!ag) continue;
-        const titre = nettoyer((fr ? aptitudesFr : aptitudes)[ag.ActiveSkill]?.DisplayedName) || null;
+        const titreEn = aptitudes[ag.ActiveSkill]?.DisplayedName;
+        const titre = texteDe(['titres', 'gemmes'], titreEn, aptitudesFr[ag.ActiveSkill]?.DisplayedName, langue, parties.effets) || null;
         const r = effetsDe(autre, 1, maxLevel, langue);
+        Object.assign(parties.effets, r.marques);
         r.blocs.forEach((b, i) => sets.push({ title: i === 0 ? titre : b.title, lines: b.lines }));
       }
       if (sets.length) vide = false;
       const quality = qualiteDe(ge._i, langue);
+      if (quality.maison) parties.effets.maison = true;
+      if (quality.repli) parties.effets.anglais = true;
       infobulle[l] = {
         tags,
         props,
         requires,
         weapon: weapon ? [L.arme, fr ? weapon.fr : weapon.en] : null,
-        description: (fr ? descFr : descEn) || null,
+        description: (fr ? description.fr : description.en) || null,
         sets,
-        quality: quality.length ? { title: `${L.qualite} (${L.qualiteValeur.replace('{0}', String(QUALITE_AFFICHEE))})`, lines: quality } : null,
+        quality: quality.lignes.length ? { title: `${L.qualite} (${L.qualiteValeur.replace('{0}', String(QUALITE_AFFICHEE))})`, lines: quality.lignes } : null,
       };
     }
 
@@ -457,8 +488,8 @@ export function buildGems({ tree }) {
       maxLevel,
       icon,
       iconUrl: iconUrl(icon),
-      description: descFr || descEn || null,
-      descriptionEn: descEn || null,
+      description: description.fr,
+      descriptionEn: description.en,
       skillTypes: isSupport ? [] : (apt?.ActiveSkillTypes || []).map(typeId).filter(Boolean),
       minionSkillTypes: isSupport ? [] : (apt?.MinionActiveSkillTypes || []).map(typeId).filter(Boolean),
       castTime: ge.CastTime ? ge.CastTime / 1000 : null,
@@ -484,17 +515,19 @@ export function buildGems({ tree }) {
         weaponRestrictionsFr: restriction?.fr || null,
         weaponRestrictionsEn: restriction?.en || null,
         gemFamily: (sup?.Family || []).map((f) => categories[f]?.Id).filter(Boolean),
-        supportCategories: (sup?.Family || []).map((f) => ({ id: categories[f]?.Id, name: nettoyer(categoriesFr[f]?.Text), nameEn: nettoyer(categories[f]?.Text) })),
+        supportCategories: (sup?.Family || []).map((f) => ({ id: categories[f]?.Id, name: texteDe('categories', categories[f]?.Text, categoriesFr[f]?.Text, 'French'), nameEn: nettoyer(categories[f]?.Text) })),
         supportAttribute: (sup?._c1 ?? 0) / 10,
         globalPersistent: !!sup?._c8,
         kalguuran: kalguurienne,
         costMultiplier: n1.CostMultiplier || 100,
         reservationMultiplier: n1.ReservationMultiplier || 100,
-        flavour: sup?.FlavourText != null ? nettoyer(ambiancesFr[sup.FlavourText]?.Text) || null : null,
-        flavourEn: sup?.FlavourText != null ? nettoyer(ambiances[sup.FlavourText]?.Text) || null : null,
       });
-      if (!gem.flavour) delete gem.flavour;
-      if (!gem.flavourEn) delete gem.flavourEn;
+      const flavourEn = sup?.FlavourText != null ? nettoyer(ambiances[sup.FlavourText]?.Text) : '';
+      if (flavourEn && !pasEcrit(flavourEn)) {
+        parties.ambiance = maison().choisir('ambiance', flavourEn, nettoyer(ambiancesFr[sup.FlavourText]?.Text));
+        gem.flavour = parties.ambiance.texte;
+        gem.flavourEn = flavourEn;
+      }
     } else {
       gem.kalguuran = kalguurienne;
       if (ge.CannotBeSupported) gem.cannotBeSupported = true;
@@ -502,13 +535,12 @@ export function buildGems({ tree }) {
     if (asc) gem.grantedBy = asc.asc.id;
     if (sg._c33) gem.spiritGem = true;
     if (gem.spirit === undefined) delete gem.spirit;
-    // Nom sans français officiel : identique à l'anglais et description non traduite non plus
-    if (name === nameEn && /[a-z]/i.test(name) && (!descFr || descFr === descEn)) {
-      gem.frManquant = true;
-      bilan.nomsSansFr.push(nameEn);
-    }
-    // lignes d'effet ou description sans texte français officiel
-    if (repli || (descEn && (!descFr || descFr === descEn))) gem.texteAnglais = true;
+    // Parties traduites par le projet (signalées), et textes encore en anglais
+    const m = partiesMaison(Object.fromEntries(Object.entries(parties).map(([k, p]) => [k, p.maison])));
+    if (m) gem.maison = m;
+    if (nom.maison) bilan.nomsMaison++;
+    if (nom.anglais) bilan.nomsSansFr.push(nameEn);
+    if (Object.values(parties).some((p) => p.anglais)) gem.frManquant = true;
     if (vide && obtention !== 'indisponible') bilan.gemmesSansLigne.push(nameEn);
     // Plusieurs objets peuvent porter le même effet (donc le même id) : on garde le plus facile à obtenir
     const deja = parId.get(id);

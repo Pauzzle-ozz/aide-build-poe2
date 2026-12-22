@@ -1,7 +1,7 @@
 <!-- Généré par scripts/generer_references.mjs depuis data/tree.json (jeu 1.0.0c). Ne pas éditer à la main. -->
 # Sorcière (Witch) — ascendances
 
-Notables d'ascendance : nom FR (nom EN) — effets FR officiels, puis EN. 8 points d'ascendance au total (Épreuves d'ascendance).
+Notables d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel » = le jeu affiche encore l'anglais, traduction de l'outil. 8 points d'ascendance au total (Épreuves d'ascendance).
 ⚑ signale une règle d'allocation propre au nœud (choix d'une variante, nœud révélé par un choix, propre à un Ensemble d'armes…).
 
 ## Infernaliste (Infernalist)
@@ -11,11 +11,11 @@ Notables d'ascendance : nom FR (nom EN) — effets FR officiels, puis EN. 8 poin
 ### Pacte infernal (Infernal Covenant) — id 18158
 - 
 - ⚑ Variante à choisir (une seule) :
-  - Surrender to Beidat : Octroie l'Aptitude : Covenant of Beidat
+  - Soumission à Beidat (Surrender to Beidat) *(nom non officiel)* : Octroie l'Aptitude : Pacte de Beidat
     - ↳ Aptitude « Pacte de Beidat » (Covenant of Beidat) [Sort, Zone d'effet, Physique, Durée] : Scelle un Pacte avec Beidat, drainant tout votre Mana tant qu'il est actif et sacrifiant toutes vos Créatures Mortes-vivantes à l'incantation pour vous conférer Hommage à Beidat. Vous et vos Alliés infligez davantage de dégâts des Sorts et récupérez du Mana en Tuant tant que vous vous trouvez à l'intérieur du Pacte.
-  - Surrender to Ghorr : Octroie l'Aptitude : Covenant of Ghorr
+  - Soumission à Ghorr (Surrender to Ghorr) *(nom non officiel)* : Octroie l'Aptitude : Pacte de Ghorr
     - ↳ Aptitude « Pacte de Ghorr » (Covenant of Ghorr) [Sort, Créature, Zone d'effet, Durée] : Scelle un Pacte avec Ghorr, qui draine votre Vie tant qu'il est actif pour créer un Essaim de Mouches boursouflées Flétrissantes toutes les quelques secondes. Vous et vos Alliés infligez davantage de Dégâts sur la durée et récupérez de la Vie en Tuant tant que vous vous trouvez à l'intérieur du Pacte.
-  - Surrender to K'Tash : Octroie l'Aptitude : Covenant of K'Tash
+  - Soumission à K'Tash (Surrender to K'Tash) *(nom non officiel)* : Octroie l'Aptitude : Pacte de K'Tash
     - ↳ Aptitude « Pacte de K'Tash » (Covenant of K'Tash) [Sort, Zone d'effet, Durée] : Scelle un Pacte avec K'Tash, qui draine votre Bouclier d'énergie et interrompt la Recharge du Bouclier d'énergie tant qu'il est actif. Vous et vos Alliés avez davantage de Dégâts des Créatures et récupérez du Bouclier d'énergie en Tuant tant que vous vous trouvez à l'intérieur du Pacte. Toutes les Créatures Alliées qui se trouvent à l'intérieur du Pacte gagnent une Âme lorsqu'un Allié qui se trouve à l'intérieur du Pacte tue.
 
 ### Possession démoniaque (Demonic Possession) — id 25239
@@ -24,7 +24,7 @@ Notables d'ascendance : nom FR (nom EN) — effets FR officiels, puis EN. 8 poin
   - ↳ Aptitude « Forme démoniaque » (Demon Form) [Métamorphose, Effet bénéfique] : Vous Métamorphose en Démon, améliorant considérablement la puissance de vos Sorts. Vous gagnez un cumul de Flamme démoniaque pour chaque seconde passée sous forme de démon, ce qui vous fait perdre de la Vie à un rythme de plus en plus rapide. Maximum 10 cumuls de Flamme démoniaque. Si vous utilisez une aptitude qui n'est pas un Sort, réactivez cette aptitude, ou si votre Vie tombe à 1, vous reprenez votre forme humaine.
 
 ### Pacte pyromantique (Pyromantic Pact) — id 34419
-- Rajoute 5% des Dégâts sous forme de Dégâts de Feu · Octroie l'Aptitude : Pyromantic Pact
+- Rajoute 5% des Dégâts sous forme de Dégâts de Feu · Octroie l'Aptitude : Pacte pyromantique
 - EN : Gain 5% of Damage as Extra Fire Damage · Grants Skill: Pyromantic Pact
   - ↳ Aptitude « Pacte pyromantique » (Pyromantic Pact) [Effet bénéfique, Persistant, Feu] : Vos Sorts non Canalisés ont un coût en mana supplémentaire en fonction de votre Mana maximal et infligent des dégâts de Feu supplémentaires en fonction de votre Mana actuel. Ces deux effets sont doublés tant que votre Mana est Haut.
 
@@ -87,7 +87,7 @@ Petits nœuds (en général 2 avant chaque notable) : Les Créatures Réapparais
   - ↳ Aptitude « Exsanguination » (Exsanguinate) [Sort, Physique, Ricochet, Répétable] : Expulse votre propre sang sous forme de vrilles de sang qui Ricochent dans un cône devant vous. Les ennemis Touchés par ces vrilles subissent des dégâts Physiques et du Sang corrompu leur est infligé.
 
 ### Domination du sang (Dominion of Blood) — id 65518
-- Octroie l'Aptitude : Dominate
+- Octroie l'Aptitude : Domination
 - EN : Grants Skill: Dominate
   - ↳ Aptitude « Domination » (Dominate) [Sort, Créature, Déclenchement, Zone d'effet, Durée, Malédiction, Répétable] : Vous Maudissez toutes les cibles dans une zone après un court délai, invoquant les monstres tués sous votre contrôle pendant une courte durée.
 
@@ -101,7 +101,7 @@ Petits nœuds (en général 2 avant chaque notable) : Les Créatures Réapparais
   - ⓘ Perte de Vie : Si subir des dégâts peut vous faire perdre de la Vie, les effets qui vous font directement perdre de la Vie ne constituent pas des dégâts et ne peuvent être ni mitigés ni absorbés par le Bouclier d'énergie. La Perte de Vie peut tout de même vous tuer. Les effets qui se produisent lorsque vous perdez de la Vie se produisent quelle que soit la raison de cette perte, que celle-ci soit due à des dégâts ou non.
 
 ### Marées sanguines (Sanguine Tides) — id 52703
-- Les Effets du Drain de Vie ne s'arrêtent pas lorsque la Vie Non Réservée est remplie · Octroie l'Aptitude : Blood Reservoir
+- Les Effets du Drain de Vie ne s'arrêtent pas lorsque la Vie Non Réservée est remplie · Octroie l'Aptitude : Réserve de sang
 - EN : Life Leech effects are not removed when Unreserved Life is Filled · Grants Skill: Blood Reservoir
   - ↳ Aptitude « Réserve de sang » (Blood Reservoir) [Effet bénéfique, Persistant, Zone d'effet, Physique, Durée] : Tant que cette aptitude est active, elle emmagasine un pourcentage de la vie que vous récupérez par l'intermédiaire du Drain. Utiliser cette Aptitude expulse violemment le sang emmagasiné, infligeant des dégâts aux ennemis autour de vous pendant une courte durée.
 

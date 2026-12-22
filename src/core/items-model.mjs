@@ -62,7 +62,8 @@ export function indexerObjets10({ bases, mods, statTexts, socketables, uniques }
 }
 
 const txt = (o, lang) => o.libelles[LANGUE[lang] || 'French'].textes;
-const pick = (v, lang) => (v ? (lang === 'en' ? v.en : v.fr ?? v.en) : null);
+/** Texte dans une langue : 'fr' (affiché par l'outil), 'en', ou 'client' (client français : anglais s'il n'est pas traduit). */
+const pick = (v, lang) => (v ? (lang === 'en' ? v.en : (lang === 'client' && v.client) || (v.fr ?? v.en)) : null);
 
 /** Paliers des affixes possibles sur une base (mis en cache). */
 export function paliersBase(o, base) {
@@ -191,7 +192,7 @@ export function finaliserObjet(o, item) {
 /** Lignes affichées d'un mod (valeurs choisies, sinon plages) ; texte du jeu gardé quand rien ne change. */
 export function lignesMod(o, mod, valeurs, lang = 'fr') {
   if (!valeurs) return [...(pick(mod.texte, lang) || [])];
-  const r = decrireStatsObjet(o.statTexts, statsDuMod(mod, valeurs), { langue: LANGUE[lang] });
+  const r = decrireStatsObjet(o.statTexts, statsDuMod(mod, valeurs), { langue: LANGUE[lang] || LANGUE.fr, client: lang === 'client' });
   return r.lignes.map((l) => l.texte);
 }
 
@@ -227,7 +228,7 @@ export function decrireObjet(o, item, lang = 'fr') {
         if (!visible(l, item.variante)) continue;
         const vals = l.mod ? valeursDe.get(l.mod) : null;
         const lignes = lignesUnique(o, l, vals, lang);
-        if (lignes.length) sortie.push({ lignes, mod: l.mod || null, fracture: !!l.fracture, profane: !!l.profane, unique: sortie === affixes });
+        if (lignes.length) sortie.push({ lignes, mod: l.mod || null, fracture: !!l.fracture, profane: !!l.profane, unique: sortie === affixes, maison: l.maison ? ['effets'] : null });
         if (l.stats?.length) modsCalcul.push([{ stats: l.stats, niveau: l.niveau }, vals]);
       }
     }
@@ -235,7 +236,7 @@ export function decrireObjet(o, item, lang = 'fr') {
     for (const l of item.implicites || []) {
       const mod = o.mods.get(l.id);
       if (!mod) continue;
-      implicites.push({ lignes: lignesMod(o, mod, l.valeurs, lang), mod: mod.id });
+      implicites.push({ lignes: lignesMod(o, mod, l.valeurs, lang), mod: mod.id, maison: mod.maison || null });
       modsCalcul.push([mod, l.valeurs]);
     }
     const pal = item.mods?.length ? paliersBase(o, base) : new Map();
@@ -259,7 +260,8 @@ export function decrireObjet(o, item, lang = 'fr') {
         etiquettes: (mod.etiquettes || []).map((e) => pick(o.etiquettes[e], lang) || e),
         fracture: !!l.fracture,
         profane: !!l.profane || mod.domaine === DOMAINES.profane,
-        frManquant: lang === 'fr' && !!mod.frManquant,
+        maison: mod.maison || null,
+        frManquant: !!mod.frManquant,
       });
       modsCalcul.push([mod, l.valeurs]);
     }
@@ -267,6 +269,7 @@ export function decrireObjet(o, item, lang = 'fr') {
 
   // runes : effets de la catégorie de l'objet, additionnés comme en jeu
   const runes = [];
+  let runesMaison = false;
   const augmentations = [];
   for (const id of item.runes || []) {
     const a = o.augmentations.get(id);
@@ -274,6 +277,7 @@ export function decrireObjet(o, item, lang = 'fr') {
     augmentations.push(a);
     const effet = effetAugmentation(o, a, base);
     if (effet) modsCalcul.push([{ stats: effet.stats }, null, true]);
+    if (a.maison?.includes('nom') || effet?.maison?.includes('effets')) runesMaison = true;
   }
   if (augmentations.length) runes.push(...lignesRunes(o, augmentations, base, lang));
   else if (item.statsRunes) {
@@ -306,6 +310,16 @@ export function decrireObjet(o, item, lang = 'fr') {
   for (const k of ['for', 'dex', 'int']) if (attr(base.attributs?.[k])) morceaux.push(`${attr(base.attributs[k])} ${T[k]}`);
   const prerequis = morceaux.length ? morceaux.join(', ') : null;
 
+  // parties affichées qui ne viennent pas du français du jeu (traductions du projet)
+  const lignesAffichees = [...implicites, ...affixes];
+  const maison = lang !== 'fr' ? [] : [
+    u?.maison?.includes('nom') && 'nom',
+    base.maison?.includes('nom') && 'base',
+    lignesAffichees.some((a) => a.maison?.includes('effets')) && 'effets',
+    runesMaison && 'runes',
+    item.rarity === 'MAGIC' && affixes.some((a) => a.maison?.includes('nom')) && 'affixes',
+  ].filter(Boolean);
+
   const etats = [];
   if (item.fissure) etats.push(T.objetFissure);
   if (item.nonIdentifie) etats.push(T.nonIdentifie);
@@ -317,8 +331,9 @@ export function decrireObjet(o, item, lang = 'fr') {
     rarete: item.rarity,
     nom,
     base: nomBase,
-    baseFrManquant: lang === 'fr' && !!base.frManquant,
-    nomFrManquant: lang === 'fr' && !!u?.frManquant,
+    maison,
+    affixesMaison: affixes.some((a) => a.maison?.includes('nom')),
+    anglais: lang === 'fr' && !!(base.frManquant || u?.frManquant || lignesAffichees.some((a) => a.frManquant)),
     classeId: base.classe,
     classe: classe ? pick(classe.singulier, lang) : base.classe,
     icone: u?.icone || base.icone || null,
@@ -562,7 +577,7 @@ export function vueObjets(o) {
       implicitsEn: en.implicites.flatMap((x) => x.lignes),
       level: b.niveauRequis || 1,
       pob: { subType: typeDefense(b), req: { level: b.niveauRequis || 1 } },
-      unofficial: !!b.frManquant,
+      maison: fr.maison.length ? fr.maison : undefined,
     });
   }
   const uniques = [];
@@ -596,8 +611,9 @@ export function vueObjets(o) {
       explicits: fr.affixes.flatMap((x) => x.lignes),
       explicitsEn: en.affixes.flatMap((x) => x.lignes),
       level: fr.niveauRequis,
-      unofficialName: !!u.frManquant,
-      variantes: u.variantes?.length > 1 ? u.variantes : undefined,
+      maison: fr.maison.length ? fr.maison : undefined,
+      variantes: u.variantes?.length > 1 ? u.variantes.map((v) => v.fr) : undefined,
+      variantesEn: u.variantes?.length > 1 ? u.variantes.map((v) => v.en) : undefined,
     });
   }
   const classes = Object.fromEntries(o.classesListe.map((c) => [c.id, [c.id, c.singulier.fr, emplacementsBase(o, { classe: c.id, etiquettes: [] })]]));

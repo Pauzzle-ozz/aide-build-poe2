@@ -20,7 +20,8 @@ test('chaque terme a son nom et sa définition en français et en anglais', () =
     for (const champ of ['t', 'd', 'tEn', 'dEn']) assert.ok(e[champ], `${id}.${champ}`);
     assert.ok(!/\[[^\]]*\|/.test(e.d + e.dEn), `${id} : lien du jeu [Id|texte] non converti`);
     assert.ok(!/<rgb|<<|\{/.test(e.d + e.dEn), `${id} : balisage du jeu restant`);
-    if (e.frManquant) assert.equal(e.d, e.dEn, `${id} : frManquant seulement si le jeu n'a que le texte anglais`);
+    assert.ok(!e.frManquant, `${id} : encore en anglais (scripts/data/traductions-maison.json)`);
+    if (e.maison?.includes('definition')) assert.notEqual(e.d, e.dEn, id);
   }
 });
 
@@ -57,6 +58,12 @@ test('vérification des notes et recherche : termes officiels reconnus, anglais 
   assert.deepEqual([...termesOfficielsReconnus].sort(), ['Saignement', 'Électrocution'].sort());
   assert.equal(g.search('shock')[0].terme, 'Électrocution');
   assert.equal(g.search('Critical Hit')[0].terme, entries.Critical.t);
+});
+
+test('« Garde nocturne » renvoie à la clé de voûte qui la définit, pas à la Garde', () => {
+  assert.equal(glossaire.forms['garde nocturne'], 'EmbraceTheNight');
+  assert.equal(glossaire.formsEn.nightguard, 'EmbraceTheNight');
+  assert.notEqual(glossaire.forms.garde, 'EmbraceTheNight');
 });
 
 test('data/glossary.json est à jour (npm run donnees -- glossaire)', { skip: sauter, timeout: 120000 }, async () => {

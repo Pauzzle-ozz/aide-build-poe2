@@ -8,7 +8,8 @@ des fichiers du jeu 1.0, outil MCP `glossaire` ; `verifier_texte` signale le jar
 aide-mémoire hors ligne : en cas de désaccord, le glossaire de l'outil a raison. Pour les noms propres (passifs,
 gemmes, uniques), `rechercher_passifs` / `rechercher_gemmes` / `rechercher_objets` acceptent l'anglais et renvoient
 le nom FR. Quand le jeu n'a pas encore traduit un nom (récompenses de quête, ascendance Maître d'armes, quelques
-aptitudes et uniques), garde le nom anglais tel qu'il apparaît dans les données — **n'invente pas de traduction**.
+aptitudes et uniques), l'outil donne sa propre traduction, marquée « traduction non officielle » : reprends-la en
+ajoutant le nom anglais, que le jeu affiche encore — **n'en invente pas une autre**.
 
 ## Pièges majeurs (les plus contre-intuitifs)
 
@@ -173,5 +174,5 @@ Mercenaire : Tacticien, Chasseur de sorcières (Witchhunter), Légionnaire Serti
 Oracle, Chaman (Shaman) · Sorcière : Infernaliste, Mage de sang, Liche, Liche abyssale (variante de la Liche) ·
 Magicienne : Tisseuse d'orages (Stormweaver), Chronomancienne, Disciple de Varashta · Moine : Artiste martial,
 Évocateur (Invoker), Acolyte de Chayula · **Duelliste** (Duelist, 1.0) : Maître d'armes (Master at Arms, textes
-encore en anglais), Chevalier (Knight) · **Ombre** (Shadow, 1.0) : Assassin, Infiltrateur (Infiltrator).
+traduits par l'outil), Chevalier (Knight) · **Ombre** (Shadow, 1.0) : Assassin, Infiltrateur (Infiltrator).
 (Liste à jour : `references/ascendances/INDEX.md`, régénérée depuis les données.)

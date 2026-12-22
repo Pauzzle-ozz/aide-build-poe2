@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from '../../lib/paths.mjs';
 import { creerDescripteur, normaliserChemin } from './csd.mjs';
+import { maison } from '../maison.mjs';
 
 export const FICHIER_COURANT = path.join(ROOT, 'sources', 'jeu-courant.txt');
 
@@ -52,10 +53,11 @@ export function fichierExtrait(chemin, dossier = dossierExport()) {
   return fs.existsSync(f) ? fs.readFileSync(f) : null;
 }
 
-/** Descriptions de statistiques de l'export (voir creerDescripteur dans csd.mjs), gardées en mémoire. */
+/** Descriptions de statistiques de l'export (voir creerDescripteur dans csd.mjs), gardées en mémoire. Les textes que
+ *  le jeu n'a pas traduits sont complétés par les traductions du projet, marquées `maison` (voir maison.mjs). */
 export function descriptions(dossier = dossierExport()) {
   const c = cacheDe(dossier);
-  c.descripteur ||= creerDescripteur((chemin) => fichierExtrait(chemin, dossier));
+  c.descripteur ||= creerDescripteur((chemin) => fichierExtrait(chemin, dossier), { completer: maison().completerDescriptions });
   return c.descripteur;
 }
 

@@ -8,7 +8,10 @@ import { affixesPossibles, nomAccorde, decrireStatsObjet, DOMAINES } from './ite
 import { LANGUE, trouverBase, trouverUnique, lignesMod, creerObjet, finaliserObjet, effetAugmentation, decrireObjet, paliersBase } from './items-model.mjs';
 import { norm } from './text.mjs';
 
-const pick = (v, lang) => (v ? (lang === 'en' ? v.en : v.fr ?? v.en) : null);
+const pick = (v, lang) => (v ? (lang === 'en' ? v.en : (lang === 'client' && v.client) || (v.fr ?? v.en)) : null);
+/** Textes à essayer pour reconnaître une ligne : le client français affiche en anglais ce qu'il n'a pas traduit
+ *  ('client') ; un texte sorti de l'outil a les traductions du projet ('fr'). */
+const lectures = (lang) => (lang === 'fr' ? ['client', 'fr'] : [lang]);
 
 // --- Nombres et « squelettes » de lignes -------------------------------------------------------------------
 
@@ -99,14 +102,23 @@ function rangsBase(o, base, corrompu) {
  * Cherche le mod qui affiche ces lignes. contexte = { genre, nom, palier } (en-tête de la copie détaillée).
  * Renvoie { mod, valeurs } ou null.
  */
-function associer(o, lignes, lang, { base, rangs, contexte = {}, section, paliers, familles }) {
+function associer(o, lignes, langue, options) {
+  for (const lang of lectures(langue)) {
+    const r = associerDans(o, lignes, lang, options);
+    if (r) return r;
+  }
+  return null;
+}
+function associerDans(o, lignes, lang, { base, rangs, contexte = {}, section, paliers, familles }) {
   const sq = lignes.map(squelette);
   const cands = (indexSquelettes(o, lang).get(sq[0]) || []).filter((m) => {
     const t = pick(m.texte, lang);
     return t.length === lignes.length && t.every((l, i) => squelette(l) === sq[i]);
   });
   if (!cands.length) return null;
-  const nomDe = (m) => (m.nom ? (lang === 'en' ? m.nom.en : nomAccorde(m.nom.fr, base.genre)) : null);
+  // le client ne connaît pas le genre d'une base qu'il n'a pas traduite : il prend celui par défaut
+  const genre = lang === 'client' && base.maison ? null : base.genre;
+  const nomDe = (m) => (m.nom ? (lang === 'en' || (lang === 'client' && m.maison?.includes('nom')) ? m.nom.en : nomAccorde(m.nom.fr, genre)) : null);
   const score = (m) => {
     let s = (rangs.get(m.id) ?? 9) * 10;
     if (section === 'implicite') s -= m.genre === 'implicite' ? 5 : 0;
@@ -163,7 +175,7 @@ function prendreFamilles(ctx, mod) {
 
 // --- Lignes d'uniques ----------------------------------------------------------------------------------------
 
-function associerUnique(o, u, lignes, lang, variante) {
+function associerUnique(o, u, lignes, langue, variante) {
   const dispo = [...(u.implicites || []).map((l) => ['implicite', l]), ...(u.mods || []).map((l) => ['mod', l])]
     .filter(([, l]) => !l.variantes || !variante || l.variantes.includes(variante));
   const pris = new Set();
@@ -172,7 +184,7 @@ function associerUnique(o, u, lignes, lang, variante) {
   for (const ligne of lignes) {
     const sq = squelette(ligne.texte);
     let trouve = null;
-    for (const [type, l] of dispo) {
+    for (const [type, l, lang] of lectures(langue).flatMap((x) => dispo.map(([type, l]) => [type, l, x]))) {
       if (pris.has(l)) continue;
       const t = pick(l.texte, lang) || [];
       const k = t.findIndex((x) => squelette(x) === sq);
@@ -447,14 +459,16 @@ function statsDesLignesRunes(o, base, lignes, lang) {
   for (const a of o.augmentationsListe) {
     const e = effetAugmentation(o, a, base);
     if (!e || e.stats.length !== 1) continue;
-    const t = pick(e.texte, lang)?.[0];
-    if (t && !parSquelette.has(squelette(t))) parSquelette.set(squelette(t), e.stats[0][0]);
+    for (const x of lectures(lang)) {
+      const t = pick(e.texte, x)?.[0];
+      if (t && !parSquelette.has(squelette(t))) parSquelette.set(squelette(t), [e.stats[0][0], x]);
+    }
   }
   const stats = {};
   for (const l of lignes) {
-    const id = parSquelette.get(squelette(l));
+    const [id, x] = parSquelette.get(squelette(l)) || [];
     if (!id) return null;
-    const v = valeursDepuisLignes(o, { stats: [[id, 1, 100000]] }, [l], lang) || valeursDepuisLignes(o, { stats: [[id, -100000, -1]] }, [l], lang);
+    const v = valeursDepuisLignes(o, { stats: [[id, 1, 100000]] }, [l], x) || valeursDepuisLignes(o, { stats: [[id, -100000, -1]] }, [l], x);
     if (!v) return null;
     stats[id] = (stats[id] || 0) + v[0];
   }

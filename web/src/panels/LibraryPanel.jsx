@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Window from '../components/Window.jsx';
 import { PassiveTooltip, ItemTooltip, GemTooltip } from '../components/Tooltips.jsx';
+import { NonOfficiel } from '../components/NonOfficiel.jsx';
 import { GemIcon } from './SkillsPanel.jsx';
 import { img } from '../api.js';
 import { gemClassLabel } from '../gem-classes.js';
@@ -104,7 +105,15 @@ export default function LibraryPanel({ data, build, doOps, onClose, setFocusCmd,
 
       <div className="row wrap" style={{ margin: '8px 0', gap: 6 }}>
         {TABS.map(([id, label]) => (
-          <button key={id} className={`btn ${tab === id ? 'active' : ''}`} onClick={() => setTab(id)}>
+          <button
+            key={id}
+            className={`btn ${tab === id ? 'active' : ''}`}
+            // la fiche ouverte appartient à l'onglet quitté : la fermer dans le même rendu
+            onClick={() => {
+              setSel(null);
+              setTab(id);
+            }}
+          >
             {label}
           </button>
         ))}
@@ -267,8 +276,8 @@ function Detail({ tab, sel, data, build, cls, dist, doOps, openPanel, showInTree
           }}
           dangerouslySetInnerHTML={{ __html: it.d }}
         />
-        {it.frManquant && <div className="unofficial">Texte anglais du jeu : pas encore traduit en français dans le jeu</div>}
-        <div className="kw-foot">Définition officielle du jeu{it.d.includes('class="kw"') ? ' · cliquez sur un mot souligné pour sa définition' : ''}</div>
+        <NonOfficiel maison={it.maison} anglais={it.frManquant} />
+        <div className="kw-foot">{it.maison?.includes('definition') ? 'Définition du jeu, traduite par le projet' : 'Définition officielle du jeu'}{it.d.includes('class="kw"') ? ' · cliquez sur un mot souligné pour sa définition' : ''}</div>
       </div>
     );
   }

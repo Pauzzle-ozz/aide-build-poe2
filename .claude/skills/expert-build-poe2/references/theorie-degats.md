@@ -138,7 +138,7 @@ joyaux perdent les Chances de Touche critique. But annoncé : que 100 % de chanc
   Aura (60 d'Esprit par malédiction, 41 à 50 % de Perte d'Amplitude). Les **Marques** sont à part : une seule
   Marque par ennemi, mais plusieurs ennemis Marqués possibles.
 - **Flux de Rakiata** (soutien de Lignage) : inverse les Résistances élémentaires du monstre (+40 % → −40 %),
-  mais **en 1.0 seulement pour les Aptitudes Améliorées** (texte encore en anglais dans le jeu : « … if
+  mais **en 1.0 seulement pour les Aptitudes Améliorées** (texte pas encore traduit par le jeu : « … if
   Empowered »). Avec lui, ne réduis pas la résistance (Exposition, malédictions) : ça réduit le gain.
 - **Bris d'armure** : réduit l'armure ennemie, pas sous 0 (sauf Impacts de l'implosion du Héraut de la guerre) ;
   à 0, **Armure complètement brisée : +25 % de dégâts Physiques subis pendant 15 s** (4 s sur un joueur), quantité
@@ -219,7 +219,7 @@ Accumulation (PoB) : % de jauge par coup ≈ dégâts × échelle / seuil du mon
 - **Projectiles qui touchent la même cible** : multiplicateur direct si l'aptitude le permet.
 - **Répétitions, échos, Images, Ombres** : chaque répétition rejoue tout le multiplicateur du personnage. En 1.0,
   chaque Répétition augmente de 5 % le temps d'exécution de l'aptitude (glossaire « Aptitudes à répétition »).
-  Les **Ombres** de l'Ombre (copies d'ombre, 6 s, limite de 3, glossaire encore en anglais) sont une nouvelle
+  Les **Ombres** de l'Ombre (copies d'ombre, 6 s, limite de 3, glossaire) sont une nouvelle
   source de copies.
 - **Totems** : ne sont **pas** des Créatures ; ils utilisent vos statistiques (dégâts de sort, vitesse
   d'incantation). **En 1.0, le coût de l'aptitude est payé par le joueur à chaque utilisation**, et les totems

@@ -14,10 +14,11 @@ utilise **uniquement les termes et noms officiels du client FR** — ni anglais 
 shock, AoE, leech, buff, DPS, minion, skill…). Le terme officiel se trouve avec l'outil `glossaire` (glossaire
 du jeu, `data/glossary.json`) et les outils de recherche ; `references/glossaire-fr.md` liste les pièges :
 Shock = Électrocution, Electrocute = Foudroiement, Exposure = Exposition, more = Davantage, increased =
-Augmentation, Minions = Créatures, Recoup = Recouvrement. Seule exception : un contenu que le jeu n'a pas
-encore traduit (environ 4 % des textes de la 1.0.0c) : le nom reste en anglais, tel qu'il apparaît dans les
-données, de préférence en *italique*. **N'invente jamais de traduction** d'un nom propre (récompense de quête,
-nœud, unique) : un nom inventé est introuvable en jeu.
+Augmentation, Minions = Créatures, Recoup = Recouvrement. Cas particulier : les textes que le jeu n'a pas
+encore traduits (environ 8 % dans la 1.0.0c) sont traduits par l'outil et marqués « traduction non officielle » :
+utilise ce nom français **suivi du nom anglais** à la première mention — « Leçons de guerre » (*Lessons in War*) —
+car le jeu affiche encore l'anglais. **N'invente jamais ta propre traduction** d'un nom propre (récompense de
+quête, nœud, unique) : reprends toujours celle des données.
 
 ## 0. Pour tous les joueurs, du débutant au très confirmé
 
@@ -77,8 +78,8 @@ Embrasement 20 % du coup) ; Pénétration élémentaire unique ; **beaucoup de s
 données mais marqués « ne se taille plus ») ; les **totems paient le coût** de leur aptitude ; nœuds à
 **variantes** et passifs de quête à choisir dans l'arbre ; 6 actes, cartes dès la zone 65.
 
-Texte FR et EN : les deux viennent du jeu. Un texte que le jeu n'a pas traduit est affiché en anglais et signalé
-(« texte pas encore traduit dans le jeu ») : donne-le tel quel. Pièges connus : un même nom FR peut désigner deux
+Texte FR et EN : les deux viennent du jeu. Un texte que le jeu n'a pas traduit est traduit par l'outil et signalé
+(« traduction non officielle ») : cite aussi l'anglais, seul visible en jeu. Pièges connus : un même nom FR peut désigner deux
 nœuds différents (« Chaleur accablante ») — utilise l'id ; une trentaine de noms de gemmes existent en double (la
 gemme qu'on taille et une version conférée par un objet ou retirée du jeu) — regarde l'obtention dans
 `details_gemme`.

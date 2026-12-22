@@ -63,8 +63,10 @@ test('bases vérifiées pendant la recherche (Tiare kamasienne, Arc de fanatique
   assert.deepEqual(arc.arme, { min: 45, max: 75, critique: 6.5, attaquesParSeconde: 1.2, portee: 120 });
   assert.deepEqual(arc.implicites, ['BowImplicitBaseChaosDamage3']);
   const epee = base('Dread Longsword');
-  assert.equal(epee.nom.fr, 'Dread Longsword', 'pas de nom français dans le jeu');
-  assert.equal(epee.frManquant, true);
+  assert.equal(epee.nom.fr, "Épée longue d'effroi", 'pas de nom français dans le jeu : traduit par le projet');
+  assert.deepEqual(epee.maison, ['nom']);
+  assert.equal(epee.genre, 'F');
+  assert.equal(tiare.maison, undefined);
   assert.deepEqual(epee.attributs, { for: 75, dex: 53 });
   assert.equal(epee.niveauRequis, 61);
 });
@@ -107,10 +109,11 @@ test('Scie de ronces (copie faite en jeu) : paliers, noms accordés, textes fran
     const r = decrireStatsObjet(statTexts, statsDuMod(m, valeurs), { langue: 'French' });
     assert.deepEqual(r.lignes.map((l) => l.texte), lignes, id);
   }
-  // l'implicite n'a pas de texte français dans le jeu (affiché en anglais dans le client français)
+  // l'implicite n'a pas de texte français dans le jeu : traduit par le projet, et tel que le client l'affiche
   const implicite = modParId.get(epee.implicites[0]);
-  assert.deepEqual(implicite.texte.fr, ['Intimidate enemies in your Presence on kill']);
-  assert.equal(implicite.frManquant, true);
+  assert.deepEqual(implicite.texte.fr, ['Vous Intimidez les ennemis dans votre Présence en tuant']);
+  assert.deepEqual(implicite.texte.client, ['Intimidate enemies in your Presence on kill']);
+  assert.deepEqual(implicite.maison, ['effets']);
 });
 
 test('mods : stats décrites, étiquettes affichées, textes EN et FR', () => {

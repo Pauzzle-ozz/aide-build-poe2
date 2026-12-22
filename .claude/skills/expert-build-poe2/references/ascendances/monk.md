@@ -1,7 +1,7 @@
 <!-- Généré par scripts/generer_references.mjs depuis data/tree.json (jeu 1.0.0c). Ne pas éditer à la main. -->
 # Moine (Monk) — ascendances
 
-Notables d'ascendance : nom FR (nom EN) — effets FR officiels, puis EN. 8 points d'ascendance au total (Épreuves d'ascendance).
+Notables d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel » = le jeu affiche encore l'anglais, traduction de l'outil. 8 points d'ascendance au total (Épreuves d'ascendance).
 ⚑ signale une règle d'allocation propre au nœud (choix d'une variante, nœud révélé par un choix, propre à un Ensemble d'armes…).
 
 ## Artiste martial (Martial Artist)
@@ -109,7 +109,7 @@ Petits nœuds (en général 2 avant chaque notable) : Les Sorts Déclenchés ont
 *La vérité de votre foi menace de briser votre âme à chaque instant... mais dans cette lutte incessante réside un pouvoir au-delà de toute croyance.*
 
 ### Héraut du Rêveur (Herald of the Dreamer) — id 34817
-- Octroie l'Aptitude : Herald of Chayula
+- Octroie l'Aptitude : Héraut de Chayula
 - EN : Grants Skill: Herald of Chayula
   - ↳ Aptitude « Héraut de Chayula » (Herald of Chayula) [Effet bénéfique, Attaque, Persistant, Zone d'effet, Chaos, Héraut, Apothéose] : Vos Touches d'Attaque (hors Hérauts) infligent de la Décomposition. Lorsque vos Attaques portent des Coups fatals à des cibles, elles Consomment la Décomposition qui affecte ces cibles pour provoquer des explosions qui infligent des dégâts de Chaos non basés sur les dégâts de votre arme. Ces explosions peuvent également être provoquées avant qu'une cible ne soit tuée en utilisant Courroux du Rêveur.
 
@@ -141,13 +141,13 @@ Petits nœuds (en général 2 avant chaque notable) : Les Sorts Déclenchés ont
 ### Fils du chaos (Threads of Chaos) — id 3781
 - 
 - ⚑ Variante à choisir (une seule) :
-  - Weaving Fire : Les Dégâts de Chaos au Toucher Contribuent également à l'Amplitude de l'Inflammabilité et de l'Embrasement
-  - Weaving Cold : Les Dégâts de Chaos au Toucher Contribuent aussi à l'Accumulation du Gel
-  - Weaving Lightning : Les Dégâts de Chaos au Toucher Contribuent aussi aux chances d'Électrocuter
-  - Unravelling : Octroie Désagrégation
+  - Tissage du feu (Weaving Fire) *(nom non officiel)* : Les Dégâts de Chaos au Toucher Contribuent également à l'Amplitude de l'Inflammabilité et de l'Embrasement
+  - Tissage du froid (Weaving Cold) *(nom non officiel)* : Les Dégâts de Chaos au Toucher Contribuent aussi à l'Accumulation du Gel
+  - Tissage de la foudre (Weaving Lightning) *(nom non officiel)* : Les Dégâts de Chaos au Toucher Contribuent aussi aux chances d'Électrocuter
+  - Désagrégation (Unravelling) : Octroie Désagrégation
 
 ### Ordre des Gardiens (Order of the Keepers) — id 18826
-- Octroie l'Aptitude : Keeper of the Flame
+- Octroie l'Aptitude : Gardien de la flamme
 - EN : Grants Skill: Keeper of the Flame
   - ↳ Aptitude « Gardien de la flamme » (Keeper of the Flame) [Créature, Compagnon, Persistant, Méta] : Invoquez un Compagnon Récurrent pour vous aider au combat. Le Gardien utilise les Aptitudes de Bâton de combat enchâssées.
 
@@ -160,9 +160,9 @@ Petits nœuds (en général 2 avant chaque notable) : Les Sorts Déclenchés ont
   - Choix de la Vie (Choice of Life) : Les Reliquats que vous créez ont 50% d'Augmentation d'effet · Les vestiges peuvent être récupérés 50 % plus loin. · Toutes les Flammes de Chayula que vous manifestez sont Rouges
 
 ### Enseignements partagés (Shared Teachings) — id 41076
-- Vos Touches de Mêlée et celles de votre Gardien de la Flamme octroient à l'autre Entraînement de la Flamme · Octroie l'Aptitude : Dreamer's Path
+- Vos Touches de Mêlée et celles de votre Gardien de la Flamme octroient à l'autre Entraînement de la Flamme · Octroie l'Aptitude : Voie du Rêveur
 - EN : You and your Keeper of the Flame Melee Hits grant the other Flame Training · Grants Skill: Dreamer's Path
   - ↳ Aptitude « Voie du Rêveur » (Dreamer's Path) [Sort, Zone d'effet, Chaos, Trajet] : Prenez la place de votre Gardien de la Flamme, faisant exploser votre ancien corps pour infliger des dégâts de Chaos autour de vous. Votre Gardien de la Flamme est sacrifié au cours du processus et Revient à la vie après un court délai.
-  - ⓘ Entraînement de la Flamme : Flame Training causes Attacks to Gain 4% of Damage as Extra Chaos Damage, and stacks up to 5 times.
+  - ⓘ Entraînement de la Flamme : Entraînement de la Flamme permet aux Attaques de Rajouter 4% des Dégâts sous forme de Dégâts de Chaos, et peut se cumuler jusqu'à 5 fois.
 
 Petits nœuds (en général 2 avant chaque notable) : 4% d'Augmentation de Vitesse des Aptitudes | +7% à la Résistance au chaos | Rajoute 4% des Dégâts sous forme de Dégâts de Chaos | 11% d'Augmentation des Dégâts de Chaos | 11% d'Augmentation du montant de Vie Drainée · 11% d'Augmentation du montant de Mana Drainé

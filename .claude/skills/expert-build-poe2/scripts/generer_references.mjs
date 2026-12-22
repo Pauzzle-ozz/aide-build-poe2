@@ -76,21 +76,24 @@ export function genererFiches(treePath = path.join(projectRoot, 'data', 'tree.js
 
   const header = `<!-- Généré par scripts/generer_references.mjs depuis data/tree.json (jeu ${version}). Ne pas éditer à la main. -->\n`;
   const nomDe = (v) => (v.name && v.nameEn && v.name !== v.nameEn ? `${v.name} (${v.nameEn})` : v.name || v.nameEn);
+  /** Nom, suivi d'une marque quand c'est le projet qui l'a traduit (le jeu l'affiche en anglais). */
+  const titre = (v) => nomDe(v) + (v.maison?.includes('nom') ? ' *(nom non officiel)*' : '');
   const statsFr = (v) => (v.stats || []).filter(Boolean).join(' · ');
   const statsEn = (v) => (v.statsEn || []).filter(Boolean).join(' · ');
-  /** Effets FR puis EN (une seule ligne quand le jeu n'a pas encore traduit le texte). */
+  /** Effets FR puis EN ; un texte que le jeu n'a pas traduit est traduit par le projet et signalé. */
   const effets = (v, puce = '- ') => {
     const fr = statsFr(v);
     const en = statsEn(v);
-    if (!en || fr === en) return [`${puce}${fr || en}${v.frManquant ? ' *(texte pas encore traduit dans le jeu)*' : ''}`];
-    return [`${puce}${fr}`, `${puce}EN : ${en}`];
+    const marque = v.maison?.includes('effets') ? ' *(traduction non officielle)*' : '';
+    if (!en || fr === en) return [`${puce}${fr || en}${marque}`];
+    return [`${puce}${fr}${marque}`, `${puce}EN : ${en}`];
   };
 
   // ---------- Clés de voûte ----------
   const keystones = nodes.filter((n) => n.type === 'keystone' && !n.ascendancy).sort((a, b) => a.name.localeCompare(b.name, 'fr'));
   let ks = header + `# Clés de voûte (${keystones.length}) — jeu ${version}\n\n`;
-  ks += "Texte officiel FR (fichiers du jeu) puis texte EN. Les clés de voûte d'ascendance n'en font pas partie (voir ascendances/).\n\n";
-  for (const k of keystones) ks += [`## ${nomDe(k)} — id ${k.id}`, ...effets(k), ...mecaniques(k)].join('\n') + '\n\n';
+  ks += "Texte FR (fichiers du jeu, ou traduction de l'outil quand elle est signalée) puis texte EN. Les clés de voûte d'ascendance n'en font pas partie (voir ascendances/).\n\n";
+  for (const k of keystones) ks += [`## ${titre(k)} — id ${k.id}`, ...effets(k), ...mecaniques(k)].join('\n') + '\n\n';
   fiches['cles-de-voute.md'] = ks;
 
   // ---------- Ascendances, par classe ----------
@@ -105,7 +108,7 @@ export function genererFiches(treePath = path.join(projectRoot, 'data', 'tree.js
     const ascs = cls.ascendancies || [];
     if (!ascs.length) continue;
     let md = header + `# ${cls.name} (${cls.nameEn}) — ascendances\n\n`;
-    md += `Notables d'ascendance : nom FR (nom EN) — effets FR officiels, puis EN. ${tree.points?.ascendancy ?? 8} points d'ascendance au total (Épreuves d'ascendance).\n`;
+    md += `Notables d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel » = le jeu affiche encore l'anglais, traduction de l'outil. ${tree.points?.ascendancy ?? 8} points d'ascendance au total (Épreuves d'ascendance).\n`;
     md += '⚑ signale une règle d\'allocation propre au nœud (choix d\'une variante, nœud révélé par un choix, propre à un Ensemble d\'armes…).\n\n';
     for (const a of ascs) {
       const base = ascs.find((b) => b.id !== a.id && nodes.some((n) => n.ascendancy === b.id && n.classOptions?.[a.id]));
@@ -127,10 +130,10 @@ export function genererFiches(treePath = path.join(projectRoot, 'data', 'tree.js
       if (a.flavour) md += `*${a.flavour.replace(/\s+/g, ' ').trim()}*\n\n`;
       if (base) md += `Variante de la ${base.name} : mêmes nœuds, mais ${own.filter((n) => n.classOptions?.[a.id]?.stats).length} effets différents (ci-dessous, ceux de la ${a.name}).\n\n`;
       for (const n of notables) {
-        const l = [`### ${nomDe(n)} — id ${n.id}`, ...effets(n), ...aptitudes(n)];
+        const l = [`### ${titre(n)} — id ${n.id}`, ...effets(n), ...aptitudes(n)];
         if (n.variants?.length) {
           l.push(`- ⚑ Variante à choisir (une seule) :`);
-          for (const v of n.variants) l.push(`  - ${nomDe(v)} : ${statsFr(v) || statsEn(v)}`, ...aptitudes(v).map((s) => '  ' + s));
+          for (const v of n.variants) l.push(`  - ${titre(v)} : ${statsFr(v) || statsEn(v)}`, ...aptitudes(v).map((s) => '  ' + s));
         }
         const r = n.variantRequirement;
         if (r) {
@@ -162,7 +165,7 @@ export function genererFiches(treePath = path.join(projectRoot, 'data', 'tree.js
       md += `Ces nœuds de l'arbre principal ont un autre effet quand on joue ${cls.name} (nom affiché pour les autres classes entre crochets).\n\n`;
       for (const n of propres) {
         const v = { ...n, ...n.classOptions[cls.id] };
-        md += [`### ${nomDe(v)} — id ${n.id}${v.name !== n.name ? ` [${n.name}]` : ''}`, ...effets(v), ...aptitudes(v), ...mecaniques(v)].join('\n') + '\n\n';
+        md += [`### ${titre(v)} — id ${n.id}${v.name !== n.name ? ` [${n.name}]` : ''}`, ...effets(v), ...aptitudes(v), ...mecaniques(v)].join('\n') + '\n\n';
       }
     }
     const file = `${slug(cls.nameEn)}.md`;

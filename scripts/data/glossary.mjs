@@ -2,7 +2,8 @@
 // mots soulignés dans les infobulles du jeu), en anglais et en français, avec les liens entre définitions.
 //
 // Format (inchangé depuis la 0.5, lu par l'interface, la recherche et le skill expert) :
-//   entries : { <Id du jeu> : { t, d, tEn, dEn, frManquant? } }  — d / dEn = HTML : texte, <br>, et les liens
+//   entries : { <Id du jeu> : { t, d, tEn, dEn, maison?, frManquant? } }  — maison = parties traduites par le projet
+//             (['nom', 'definition'], voir maison.mjs), frManquant = encore en anglais ; d / dEn = HTML : texte, <br>, et les liens
 //             <span class="kw" data-k="<Id>">texte</span> (écrits « [Id|texte] » dans le jeu) ;
 //   forms   : { <forme française en minuscules> : Id }  — toutes les façons dont le jeu écrit un terme dans ses textes
 //             français (« électrocuté », « Électrocutez »…), relevées dans ses liens « [Id|texte] » ;
@@ -13,6 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { table, dossierExport } from './jeu/index.mjs';
 import { decoderCsd } from './jeu/csd.mjs';
+import { maison, partiesMaison } from './maison.mjs';
 import { retirerMarquage } from '../../src/core/stat-format.mjs';
 
 // formes trop générales pour être soulignées partout (reprises de la 0.5)
@@ -107,7 +109,7 @@ export function buildGlossary() {
   const monnaiesFr = table('CurrencyItems', 'French');
   const refObjets = table('KeywordPopupItemReference');
   const monnaieDe = new Map(monnaies.map((c) => [c.BaseItemType, c]));
-  const bilan = { lignes: en.length, ecartees: 0, objetsSansDescription: 0, refAffixes: 0, sansDefinition: 0, frManquant: 0, liensSansCible: new Map() };
+  const bilan = { lignes: en.length, ecartees: 0, objetsSansDescription: 0, refAffixes: 0, sansDefinition: 0, maison: 0, frManquant: 0, liensSansCible: new Map() };
 
   // 1. Termes : définition écrite, ou objet de référence (monnaies : nom et description de l'objet)
   const brut = new Map(); // Id -> { t, d, tEn, dEn }
@@ -121,14 +123,14 @@ export function buildGlossary() {
       if (!c?.Description) { bilan.objetsSansDescription++; continue; }
       brut.set(r.Id, {
         tEn: bases[ref.BaseItemType].Name,
-        t: basesFr[ref.BaseItemType]?.Name || bases[ref.BaseItemType].Name,
+        t: basesFr[ref.BaseItemType]?.Name,
         dEn: c.Description,
-        d: monnaiesFr?.[c._i]?.Description || c.Description,
+        d: monnaiesFr?.[c._i]?.Description,
       });
       continue;
     }
     if (!r.Term || !r.Definition) { bilan.sansDefinition++; continue; } // abréviations (ALIAS) et lignes vides
-    brut.set(r.Id, { tEn: r.Term, t: f.Term || r.Term, dEn: r.Definition, d: f.Definition || r.Definition });
+    brut.set(r.Id, { tEn: r.Term, t: f.Term, dEn: r.Definition, d: f.Definition });
   }
 
   // 2. Cible d'un lien : identifiant exact, abréviation, ou même identifiant aux espaces et à la casse près
@@ -147,15 +149,20 @@ export function buildGlossary() {
 
   const entries = {};
   for (const [id, e] of brut) {
+    const terme = maison().choisir('termes', retirerMarquage(e.tEn).trim(), retirerMarquage(String(e.t || '')).trim());
+    const definition = maison().choisir('definitions', e.dEn, e.d);
     noterSansCible(e.dEn);
-    noterSansCible(e.d);
-    const sansFr = e.d === e.dEn;
+    noterSansCible(definition.texte);
+    const m = partiesMaison({ nom: terme.maison, definition: definition.maison });
+    const sansFr = terme.anglais || definition.anglais;
+    if (m) bilan.maison++;
     if (sansFr) bilan.frManquant++;
     entries[id] = {
-      t: retirerMarquage(e.t).trim(),
-      d: versHtml(e.d, cible),
+      t: terme.texte,
+      d: versHtml(definition.texte, cible),
       tEn: retirerMarquage(e.tEn).trim(),
       dEn: versHtml(e.dEn, cible),
+      ...(m ? { maison: m } : {}),
       ...(sansFr ? { frManquant: true } : {}),
     };
   }
@@ -249,6 +256,11 @@ export function buildGlossary() {
   };
   const forms = choisir(compte.fr, 't', 'fr');
   const formsEn = choisir(compte.en, 'tEn', 'en');
+  // la Garde nocturne (Nightguard) n'a pas de terme à elle : sans cela, elle renverrait à la Garde, une autre mécanique
+  if (entries.EmbraceTheNight) {
+    forms['garde nocturne'] ??= 'EmbraceTheNight';
+    formsEn.nightguard ??= 'EmbraceTheNight';
+  }
   bilan.formesEcartees = ecartees;
 
   return {

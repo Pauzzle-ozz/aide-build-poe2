@@ -5,6 +5,7 @@ import { useTerms, Lk } from './Terms.jsx';
 import { useLang, englishItem } from '../lang.jsx';
 import { CardChrome, cardRootProps } from './HoverCard.jsx';
 import { CardTerms } from './CardDefs.jsx';
+import { NonOfficiel } from './NonOfficiel.jsx';
 import { WEAPON_SET_COLOR, weaponSetLabel, jewelRadiiShown } from '../tree-style.js';
 
 const U = (f) => `url(/assets/ui/${f})`;
@@ -178,8 +179,7 @@ export function PassiveTooltip({ node, graph, build, mode = 0, x, y, allocated, 
         {reveal && <div className="prop" style={{ marginTop: 4 }}>{reveal}</div>}
         {node.flavour && <div className="flavour">{node.flavour}</div>}
         {labelOther && labelOther !== label && <div className="en" style={{ marginTop: 6 }}>{L.otherName} : {labelOther}</div>}
-        {lang === 'fr' && node.frManquant && <div className="unofficial">Texte anglais du jeu : pas encore traduit en français dans le jeu</div>}
-        {node.unofficial && <div className="unofficial">Traduction non officielle (pas encore traduite dans le jeu)</div>}
+        <NonOfficiel maison={[...graph.maisonDe(node, build), ...(variants?.some((v) => v.effectId !== chosen?.effectId && v.maison) ? ['variantes'] : [])]} anglais={node.frManquant} />
         {hint && <div className="hint">{hint}</div>}
       </div>
     </Frame>
@@ -249,8 +249,8 @@ export function ItemTooltip({ item: raw, x, y, floating = true, showEn = false, 
           <div key={i} className="line"><Lk>{m}</Lk></div>
         ))}
         {item.corrupted && <div style={{ color: '#d20000', marginTop: 4 }}>{L.corrupted}</div>}
-        {showEn && item.nameEn && item.nameEn !== item.name && <div className="en" style={{ marginTop: 6 }}>{L.otherName} : {item.nameEn}</div>}
-        {(item.unofficial || item.unofficialName) && <div className="unofficial">Traduction non officielle (pas encore traduite dans le jeu)</div>}
+        {(showEn || item.maison?.includes('nom') || item.maison?.includes('base')) && item.nameEn && item.nameEn !== item.name && <div className="en" style={{ marginTop: 6 }}>{L.otherName} : {item.nameEn}</div>}
+        <NonOfficiel maison={item.maison} />
         {!floating ? null : <div className="hint">{RARITY_FR[rarity]}</div>}
       </div>
     </Frame>
@@ -344,8 +344,8 @@ function ItemTooltip10({ d, item, setRef, pos, floating, card, showEn, details, 
         {d.etats.map((e, i) => (
           <div key={i} style={{ color: '#d20000', marginTop: 4 }}>{e}</div>
         ))}
-        {showEn && item.nameEn && item.nameEn !== item.name && <div className="en" style={{ marginTop: 6 }}>{L.otherName} : {item.nameEn}</div>}
-        {(d.baseFrManquant || d.nomFrManquant) && <div className="unofficial">Traduction non officielle (pas encore traduite dans le jeu)</div>}
+        {(showEn || d.maison.includes('nom') || d.maison.includes('base')) && item.nameEn && item.nameEn !== item.name && <div className="en" style={{ marginTop: 6 }}>{L.otherName} : {item.nameEn}</div>}
+        <NonOfficiel maison={details && d.affixesMaison ? [...d.maison, 'affixes'] : d.maison} anglais={d.anglais} />
         {!floating ? null : <div className="hint">{RARITY_FR[rarity]}</div>}
       </div>
     </Frame>
@@ -415,8 +415,7 @@ export function GemTooltip({ gem, x, y, floating = true, level, card }) {
           </>
         )}
         {gem.nameEn && gem.nameEn !== gem.name && <div className="en" style={{ marginTop: 6 }}>{L.otherName} : {gem.nameEn}</div>}
-        {lang === 'fr' && (gem.frManquant || gem.texteAnglais) && <div className="unofficial">Texte anglais du jeu : {gem.frManquant ? 'pas encore traduit en français dans le jeu' : 'certaines lignes ne sont pas encore traduites en français dans le jeu'}</div>}
-        {gem.unofficial && <div className="unofficial">Traduction non officielle (pas encore traduite dans le jeu)</div>}
+        <NonOfficiel maison={gem.maison} anglais={gem.frManquant} />
       </div>
     </Frame>
   );

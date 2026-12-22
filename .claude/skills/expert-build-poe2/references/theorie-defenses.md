@@ -40,12 +40,12 @@ dégâts élémentaires/chaos, altérations et dégâts sur la durée — avec m
   La Résistance au Chaos n'a pas de pénalité. (Les fichiers contiennent aussi une ligne « −30 % à l'Acte 3 » :
   c'est un reste de Path of Exile Mobile, ni appliqué par PoB ni cohérent avec la table — ne pas en tenir compte.)
 - **Bonus de résistance de la campagne (1.0)** : passifs de quête de l'arbre (à allouer, voir
-  `progression.md` ; noms encore en anglais dans le jeu) — +10 % Froid (*Head of the Winter Wolf*, Acte 1),
-  +10 % Foudre (*Sisters of Garukhan*, Acte 2), +10 % Feu (*The Flame Core*, Acte 3), trois *Tattoo* de l'Acte 4
-  au choix +5 % d'une résistance **ou** +5 d'un attribut, +5 % à toutes les Résistances élémentaires (*Vorana's
-  Boon*, Marcheroi) ; hors arbre, +5 % de Résistance au Chaos.
+  `progression.md`, qui donne aussi leur nom anglais) — +10 % Froid (« Tête du Loup de l'hiver », Acte 1),
+  +10 % Foudre (« Sœurs de Garukhan », Acte 2), +10 % Feu (« Le Noyau de flammes », Acte 3), trois Tatouages de
+  l'Acte 4 au choix +5 % d'une résistance **ou** +5 d'un attribut, +5 % à toutes les Résistances élémentaires (« Bénédiction de
+  Vorana », Marcheroi) ; hors arbre, +5 % de Résistance au Chaos.
   Soit **jusqu'à +20 % par élément**. En fin de jeu il faut ~**135 %** brut par élément pour être à 75 % →
-  **~115 à 120 % sur l'équipement** selon le choix des *Tattoo*.
+  **~115 à 120 % sur l'équipement** selon le choix des Tatouages.
 - Objectifs : ≥ 30 % pendant la campagne (plus contre les boss d'un élément précis) ; **75 % élémentaire avant les
   premières cartes** ; chaos qui monte progressivement (viser positif dès les cartes moyennes, 30-75 % en fin de
   jeu, ou Inoculation du Chaos). La Résistance excédentaire protège des malédictions et réductions ennemies.
@@ -55,8 +55,8 @@ dégâts élémentaires/chaos, altérations et dégâts sur la durée — avec m
 - Réduction des dégâts physiques d'une Touche = **A / (A + 10 × D)** (PoB `ArmourRatio = 10`), plafond **90 %**.
   Exemple : 10 000 d'armure vs coup de 1 000 → 50 % ; vs coup de 5 000 → 16,7 %. **Forte contre les petits coups,
   faible contre les gros.** Par défaut, elle ne s'applique qu'aux dégâts physiques.
-- « X % de l'Armure s'applique aussi aux Dégâts élémentaires » (*Rakiata's Lesson*, choix de la récompense de quête
-  *Karui Lesson* de l'Acte 4 : 15 % ; soutien Réfraction I : 20 % au Toucher via Armure réfractaire ; objets) : rend l'armure utile contre
+- « X % de l'Armure s'applique aussi aux Dégâts élémentaires » (« Enseignement de Rakiata », choix de la récompense
+  de quête « Enseignement karui » de l'Acte 4 : 15 % ; soutien Réfraction I : 20 % au Toucher via Armure réfractaire ; objets) : rend l'armure utile contre
   l'élémentaire (cœur des builds Titan et Mur de bouclier).
 - Réflexes de fer : convertit tout le Score d'Évasion en Armure.
 - Qualité maximale des objets : **50 %** en 1.0 (40 % avant) → davantage de défenses sur l'équipement.
@@ -68,7 +68,7 @@ dégâts élémentaires/chaos, altérations et dégâts sur la durée — avec m
   plafonnée à 95 %. Ne protège pas des DoT.
 - **Déviation** : jet séparé de l'évasion ; **une Touche Déviée perd 40 % de ses dégâts** (glossaire) ; chance
   plafonnée à 95 % (supposition de PoB). Sources : « Score de Déviation équivalent à X % de l'Évasion » (gants,
-  bottes, torse, petits nœuds), *Rakiata's Lesson* (12 % de l'Évasion), Réfraction I (15 %). Coups déviés : chances
+  bottes, torse, petits nœuds), « Enseignement de Rakiata » (12 % de l'Évasion), Réfraction I (15 %). Coups déviés : chances
   d'Évasion Défavorables, chances de Déviation Favorables.
 - Couche typique Dextérité : évasion + Déviation + Vent porteur (Sagittaire : jusqu'à 10 cumuls, +10 % de Score
   d'Évasion chacun, tous perdus quand on est Touché) + Aveuglement des ennemis. Faiblesse : gros coups qui
@@ -79,7 +79,7 @@ dégâts élémentaires/chaos, altérations et dégâts sur la durée — avec m
 - Protège la vie de tout **sauf** le Saignement et le Poison ; le **chaos retire le double d'ES** (glossaire).
 - **Recharge** : 12,5 % du maximum par seconde après **4 s** sans dégâts. Leviers : « Démarrage de la Recharge du
   Bouclier d'énergie plus rapide », Le Quatrième enseignement (Disciple de Varashta : −1 s de délai de base, 40 %
-  Davantage de Recharge à ES Bas), *Rakiata's Lesson* (12 % plus rapide ; l'autre choix, *Kaom's Lesson*, donne 30 %
+  Davantage de Recharge à ES Bas), « Enseignement de Rakiata » (12 % plus rapide ; l'autre choix, « Enseignement de Kaom », donne 30 %
   d'Augmentation de l'Armure, de l'Évasion et du Bouclier d'énergie).
 - **Recharge de Vie** (1.0, mécanisme commun) : la Vie perdue se recharge à 12,5 %/s après 4 s ; les modificateurs
   de Recharge du Bouclier d'énergie s'y appliquent aussi. Jeunesse éternelle fait recharger la Vie à la place de
@@ -113,19 +113,19 @@ dégâts élémentaires/chaos, altérations et dégâts sur la durée — avec m
   (Mage de sang, coûts en Vie + Reliquats de Vie) : lire leur texte exact.
 - Transfert de dégâts : « Physique subi sous forme de Foudre » ne s'applique pas aux DoT ; « sous forme de Feu »
   s'applique aussi au Saignement (maxroll, 0.5 — à revérifier).
-- Étreinte de la Nuit (clé de voûte de l'Ombre, texte encore en anglais) : plus d'Esprit, mais une réserve
-  *Nightguard* (100 de base, +10 par niveau) qui encaisse les dégâts à la place de l'ES et de la Vie pendant 5 s.
+- Étreinte de la Nuit (clé de voûte de l'Ombre, effets traduits par l'outil) : vous n'avez plus aucun Esprit, mais une réserve
+  de Garde nocturne (*Nightguard*, 100 de base, +10 par niveau) qui encaisse les dégâts à la place de l'ES et de la Vie pendant 5 s.
 
 ## 7. Seuils et altérations subies
 
-- **Seuil d'Étourdissement = Vie maximale** (PoB) ; choix de la récompense de quête *Venom Draught* de l'Acte 3 :
-  +25 % (*Venom Draught of Stone*). Trop peu de vie = Étourdissements légers constants. Posture inflexible les supprime.
+- **Seuil d'Étourdissement = Vie maximale** (PoB) ; choix de la récompense de quête « Antivenin » de l'Acte 3 :
+  +25 % (« Antivenin de Pierre »). Trop peu de vie = Étourdissements légers constants. Posture inflexible les supprime.
 - **Seuil d'Altération** du joueur ≈ 50 % de la Vie (PoB) ; même quête, autre choix : +30 % de Seuil d'Altération
   élémentaire.
 - **Durées sur le joueur** (glossaire) : Gel 2 s, Frigorification 2 s, Électrocution 4 s, Saignement 5 s (non
   doublé quand le joueur bouge… sauf Saignement Aggravé), Verrouillage 2 s, Armure complètement brisée 4 s.
 - Réponses aux altérations : **Charmes** (jusqu'à **6 emplacements** en 1.0 ; la Ceinture en donne 1 à 2, la
-  récompense de quête *Clan Relics* de l'Acte 2 un de plus) — Charme de dégel (Gel), Charme de pierre
+  récompense de quête « Reliques de clan » de l'Acte 2 un de plus) — Charme de dégel (Gel), Charme de pierre
   (Étourdissement), Charme paratonnerre (Électrocution), Charme d'extinction (Embrasement), Charme de
   cicatrisation (Saignement), Charme antidote (Poison), Charme purifiant ; Charmes en rubis / saphir / topaze /
   améthyste contre un élément ou le chaos ; résistances (réduisent la durée et l'effet), immunités d'ascendance
@@ -143,7 +143,7 @@ dégâts élémentaires/chaos, altérations et dégâts sur la durée — avec m
 - **Flacons** (1.0) : les bonus « pendant l'effet du Flacon » de l'arbre deviennent des bonus à durée fixe ;
   récupération des Flacons de Vie doublée et des Flacons de Mana ×2,5 ; charges par seconde ×2,5. Paliers des
   Flacons de vie (niveau requis) : mineur 1, moyen 4, considérable 10, immense 16, gigantesque 23, colossal 30,
-  gargantuesque 40, transcendant 50, ultime 60. Récompense de quête de l'Acte 4 (*Goddess of Justice*) : +30 % de
+  gargantuesque 40, transcendant 50, ultime 60. Récompense de quête de l'Acte 4 (« Déesse de la Justice ») : +30 % de
   récupération des Flacons de Vie **ou** de Mana. Oasis : plus de Charmes mais 30 % Davantage de récupération des
   Flacons.
 

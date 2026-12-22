@@ -1,7 +1,7 @@
 <!-- Généré par scripts/generer_references.mjs depuis data/tree.json (jeu 1.0.0c). Ne pas éditer à la main. -->
 # Druide (Druid) — ascendances
 
-Notables d'ascendance : nom FR (nom EN) — effets FR officiels, puis EN. 8 points d'ascendance au total (Épreuves d'ascendance).
+Notables d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel » = le jeu affiche encore l'anglais, traduction de l'outil. 8 points d'ascendance au total (Épreuves d'ascendance).
 ⚑ signale une règle d'allocation propre au nœud (choix d'une variante, nœud révélé par un choix, propre à un Ensemble d'armes…).
 
 ## Oracle
@@ -14,7 +14,7 @@ Notables d'ascendance : nom FR (nom EN) — effets FR officiels, puis EN. 8 poin
   - ⓘ Défavorable : Les choses Défavorables sont tirées au sort deux fois et le moins bon des deux résultats est utilisé.
 
 ### Bois de cœur sans nom (Unnamed Heartwood) — id 52374
-- +1 au nombre maximum de Totems Invoqués · Les Totems meurent 6 secondes après être tombés à 0 de Vie · 50% increased Cost Efficiency of Skills used by Totems
+- +1 au nombre maximum de Totems Invoqués · Les Totems meurent 6 secondes après être tombés à 0 de Vie · Les Coûts des Aptitudes utilisées par les Totems ont 50% d'Augmentation d'Efficacité *(traduction non officielle)*
 - EN : +1 to maximum number of Summoned Totems · Totems die 6 seconds after their Life is reduced to 0 · 50% increased Cost Efficiency of Skills used by Totems
 
 ### Résultat forcé (Forced Outcome) — id 55135

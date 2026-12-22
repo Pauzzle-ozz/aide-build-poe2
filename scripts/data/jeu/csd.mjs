@@ -96,8 +96,9 @@ export function lireCsd(source, { langues = ['French'] } = {}) {
 /**
  * Descriptions de plusieurs fichiers, avec la chaîne des `include` et un index stat → description.
  * @param lireFichier (chemin en minuscules) => octets ou texte, null si absent
+ * @param options completer : (fichier lu) => fichier, pour ajouter des textes (traductions du projet, maison.mjs)
  */
-export function creerDescripteur(lireFichier, { langues = ['French'] } = {}) {
+export function creerDescripteur(lireFichier, { langues = ['French'], completer = (f) => f } = {}) {
   const fichiers = new Map();
   const index = new Map();
 
@@ -105,7 +106,7 @@ export function creerDescripteur(lireFichier, { langues = ['French'] } = {}) {
     const c = normaliserChemin(chemin);
     if (!fichiers.has(c)) {
       const brut = lireFichier(c);
-      fichiers.set(c, brut == null ? null : lireCsd(brut, { langues }));
+      fichiers.set(c, brut == null ? null : completer(lireCsd(brut, { langues })));
     }
     return fichiers.get(c);
   }

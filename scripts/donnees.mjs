@@ -7,17 +7,20 @@
 // data/items.json 0.5 a été retiré) ; S7 = glossaire (data/glossary.json, table KeywordPopups + formes relevées dans
 // les textes du jeu) ; S9 = instantané 0.5 pour migrer les anciens builds (data/migration-0.5.json, seulement sur
 // demande : il ne dépend pas de l'export du jeu, voir scripts/data/migration-05.mjs).
-// data/meta.json est réécrit à chaque fois.
+// data/meta.json est réécrit à chaque fois. Quand les quatre domaines sont faits, le rapport de couverture du français
+// (docs/couverture-fr.md : textes officiels, traduits par le projet, encore en anglais) l'est aussi (S10).
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { DATA_DIR, POB_DIR } from './lib/paths.mjs';
+import { DATA_DIR, POB_DIR, ROOT } from './lib/paths.mjs';
 import { metaExport, dossierExport } from './data/jeu/index.mjs';
 import { buildTree, VERSION_ARBRE } from './data/tree.mjs';
 import { buildGems } from './data/gems.mjs';
 import { buildItems } from './data/items.mjs';
 import { buildGlossary } from './data/glossary.mjs';
 import { buildMigration05 } from './data/migration-05.mjs';
+import { maison } from './data/maison.mjs';
+import { resumeCouverture, rapportCouverture } from './data/couverture-fr.mjs';
 
 const DOMAINES = ['arbre', 'gemmes', 'objets', 'glossaire'];
 // domaines faits seulement quand on les demande
@@ -51,6 +54,16 @@ function versionPob() {
   return out;
 }
 
+/** Couverture du français : résumé à l'écran, et rapport complet quand tous les domaines viennent d'être faits. */
+function couverture(jeu) {
+  const r = maison().rapport();
+  for (const l of resumeCouverture(r)) console.log(l);
+  if (!DOMAINES.every(veut)) return;
+  const fichier = path.join(ROOT, 'docs', 'couverture-fr.md');
+  fs.writeFileSync(fichier, rapportCouverture(r, jeu));
+  console.log('  -> docs/couverture-fr.md');
+}
+
 async function main() {
   if (!fs.existsSync(POB_DIR)) throw new Error('Path of Building est absent (sources/PathOfBuilding-PoE2) : lancez « npm run setup ».');
   dossierExport(); // lève une erreur claire si l'export du jeu manque
@@ -66,7 +79,7 @@ async function main() {
     enregistrer('tree.json', tree);
     console.log(
       `  ${bilan.noeuds} nœuds, ${tree.classes.length} classes ; textes du jeu pour ${bilan.rangeesLues} passifs et options ; ` +
-        `sans français officiel : ${bilan.nomsFrManquants} noms, ${bilan.lignesFrManquantes} lignes ; ` +
+        `traduits par le projet : ${bilan.nomsMaison} noms, ${bilan.lignesMaison} lignes ; ` +
         `${tree.points.quests} Points de Talent d'Ensemble d'armes de quêtes`,
     );
     for (const a of bilan.avertissements) console.warn(`  ! ${a}`);
@@ -82,7 +95,7 @@ async function main() {
     const parObtention = Object.entries(b.parObtention).map(([k, v]) => `${v} ${k}`).join(', ');
     console.log(
       `  ${gems.length} gemmes (${parObtention}) ; ${b.ecartees} écartées ([DNT], Coming Soon…), ${b.doublons} en double ; ` +
-        `${b.lignesRepli} lignes d'effet sur ${b.lignes} sans français officiel ; ${b.nomsSansFr.length} noms sans français officiel`,
+        `traduits par le projet : ${b.lignesMaison} lignes d'effet sur ${b.lignes}, ${b.nomsMaison} noms`,
     );
     if (b.fonctionsInconnues.length) console.warn(`  ! fonctions de format inconnues : ${b.fonctionsInconnues.join(', ')}`);
   }
@@ -100,10 +113,10 @@ async function main() {
     enregistrer('uniques.json', r.uniques);
     const possibles = r.mods.mods.filter((m) => m.possible).length;
     console.log(
-      `  ${r.bases.bases.length} bases (${r.bases.bases.filter((x) => !x.cachee).length} proposées, ${b.basesSansFr} sans nom français officiel) dans ${r.bases.classes.length} classes ; ` +
-        `${r.mods.mods.length} mods (${possibles} possibles, ${b.modsSansFr} sans texte français officiel) ; ` +
+      `  ${r.bases.bases.length} bases (${r.bases.bases.filter((x) => !x.cachee).length} proposées, ${b.basesMaison} noms traduits par le projet) dans ${r.bases.classes.length} classes ; ` +
+        `${r.mods.mods.length} mods (${possibles} possibles, ${b.modsMaison} textes traduits par le projet) ; ` +
         `${r.statTexts.descriptions.length} descriptions de stats ; ${r.socketables.augmentations.length} Augmentations ; ` +
-        `${r.uniques.uniques.length} uniques (${b.uniques.nomsSansFr.length} noms et ${b.uniques.lignesSansFr} lignes sans français officiel)`,
+        `${r.uniques.uniques.length} uniques (${b.uniques.lignesMaison} lignes traduites par le projet)`,
     );
     if (b.fonctionsInconnues.length) console.warn(`  ! fonctions de format inconnues : ${b.fonctionsInconnues.join(', ')}`);
     if (b.fonctionsNonResolues.length) console.warn(`  ! noms non résolus (fonctions de recherche) : ${b.fonctionsNonResolues.join(', ')}`);
@@ -118,7 +131,7 @@ async function main() {
     delete g._bilan;
     enregistrer('glossary.json', g);
     console.log(
-      `  ${b.termes} termes (${b.frManquant} sans définition française officielle ; écartés : ${b.ecartees} internes, ` +
+      `  ${b.termes} termes (${b.maison} traduits par le projet ; écartés : ${b.ecartees} internes, ` +
         `${b.refAffixes} affixes, ${b.objetsSansDescription} objets sans description) ; ${b.formes} formes FR et ${b.formesEn} formes EN ` +
         `relevées dans ${b.sources.tables} tables et ${b.sources.csd} fichiers de descriptions`,
     );
@@ -134,6 +147,9 @@ async function main() {
     console.log(`  ${b.noeuds} passifs (${b.options} effets propres à une classe), ${b.gemmes} gemmes, ${b.bases} bases et ${b.uniques} uniques renommés`);
     if (demandes.every((d) => A_PART.includes(d))) return console.log('Terminé (data/meta.json inchangé).');
   }
+
+  console.log('Couverture du français...');
+  couverture(jeu);
 
   const pob = versionPob();
   const meta = {

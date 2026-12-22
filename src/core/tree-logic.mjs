@@ -84,6 +84,16 @@ export class TreeGraph {
     return lang === 'fr' ? v.name : v.nameEn;
   }
 
+  /**
+   * Parties affichées de ce nœud traduites par le projet, pas par le jeu : 'nom', 'effets' (de ce qui s'affiche :
+   * attribut, variante ou option de classe), 'ambiance', 'quete' (du nœud). Liste vide : tout est officiel.
+   */
+  maisonDe(node, build) {
+    const v = this.view(node, build);
+    const source = v === node ? node : this.classOption(node, build)?.stats && v.id === node.id ? this.classOption(node, build) : v;
+    return [...(source.maison || []).filter((p) => p === 'nom' || p === 'effets'), ...(node.maison || []).filter((p) => p === 'ambiance' || p === 'quete')];
+  }
+
   /** Nom du nœud lui-même (option de classe comprise), sans la variante ni l'attribut choisis. */
   baseLabel(node, build, lang = 'fr') {
     const c = this.classOption(node, build);

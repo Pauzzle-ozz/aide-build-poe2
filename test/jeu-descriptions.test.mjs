@@ -63,13 +63,17 @@ test('Scie de ronces : les 7 lignes françaises de la copie faite en jeu', { ski
   assert.deepEqual(obtenu, attendu);
 });
 
-test('Scie de ronces : implicite sans texte français → texte anglais (comme le jeu)', { skip: sauter }, () => {
+test('Scie de ronces : implicite sans texte français → traduction du projet, signalée ; texte anglais comme dans le client', { skip: sauter }, () => {
   const base = table('BaseItemTypes').find((b) => b.Id.endsWith('/FourTwoHandSword15'));
   const implicite = table('Mods')[base.Implicit_Mods[0]];
   const stats = { [table('Stats')[implicite.Stat1].Id]: implicite.Stat1Value[0] };
   const r = descriptions().decrire(CSD, stats, { langue: 'French' });
-  assert.deepEqual(r.lignes.map((l) => l.texte), ['Intimidate enemies in your Presence on kill']);
-  assert.equal(r.lignes[0].repliAnglais, true);
+  assert.deepEqual(r.lignes.map((l) => l.texte), ['Vous Intimidez les ennemis dans votre Présence en tuant']);
+  assert.equal(r.lignes[0].maison, true);
+  assert.equal(r.lignes[0].repliAnglais, false);
+  const client = descriptions().decrire(CSD, stats, { langue: 'French', client: true });
+  assert.deepEqual(client.lignes.map((l) => l.texte), ['Intimidate enemies in your Presence on kill']);
+  assert.equal(client.lignes[0].repliAnglais, true);
 });
 
 test('anglais : mêmes affixes, plages comprises, identiques aux textes de Path of Building', { skip: sauterPob }, () => {

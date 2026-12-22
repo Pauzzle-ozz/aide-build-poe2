@@ -23,7 +23,7 @@ function searchItemParts(data, { kind, q, base: ref, genre, niveau, limit }) {
       .filter(([s]) => s > 0)
       .sort((x, y) => y[0] - x[0] || (x[1].niveau || 0) - (y[1].niveau || 0))
       .slice(0, limit)
-      .map(([, a, e]) => ({ id: a.id, nom: a.nom.fr, type: a.type, niveauRequis: a.niveau || 1, effet: e.texte.fr, ...(e.texteLie ? { effetLie: e.texteLie.fr } : {}) }));
+      .map(([, a, e]) => ({ id: a.id, nom: a.nom.fr, type: a.type, niveauRequis: a.niveau || 1, effet: e.texte.fr, ...(e.texteLie ? { effetLie: e.texteLie.fr } : {}), ...nonOfficiel([...(a.maison || []), ...(e.maison || [])]) }));
   }
   const genres = genre ? [genre] : ['prefixe', 'suffixe'];
   const pal = paliersBase(o, base);
@@ -44,18 +44,22 @@ function searchItemParts(data, { kind, q, base: ref, genre, niveau, limit }) {
       niveau: m.niveau,
       texte: m.texte?.fr,
       etiquettes: (m.etiquettes || []).map((e) => o.etiquettes[e]?.fr || e),
-      ...(m.frManquant ? { sansTexteFrancaisOfficiel: true } : {}),
+      ...nonOfficiel(m.maison),
     }));
 }
+
+/** Parties d'un texte traduites par le projet (le jeu les affiche en anglais), pour que Claude puisse le dire. */
+const nonOfficiel = (maison) => (maison?.length ? { traductionNonOfficielle: [...new Set(maison)] } : {});
 
 /** Classe d'une gemme : ses classes, ou les familles de l'Artisanat de gemmes (soutiens compris). */
 const gemOfClass = (g, classId) => (g.classes || ['common']).includes(classId) || (g.families || []).some((f) => f.classId === classId);
 
 /** Fiche d'une gemme pour Claude : textes français, sans les doublons anglais ni les détails d'affichage. */
 export function gemSheet(g) {
-  const { tooltip, tooltipEn, icon, iconUrl, tagsEn, descriptionEn, flavourEn, tagIds, ...rest } = g;
+  const { tooltip, tooltipEn, icon, iconUrl, tagsEn, descriptionEn, flavourEn, tagIds, maison, ...rest } = g;
   return {
     ...rest,
+    ...nonOfficiel(maison),
     infobulle: tooltip,
     obtention: OBTENTION[g.obtention] || g.obtention,
     familles: (g.families || []).map((f) => `${f.name}${f.classId ? ` (${f.classId})` : ''}`),
@@ -88,7 +92,7 @@ function passiveFlags(g, b, n) {
     out.revelePar = { noeud: n.variantRequirement.nodeId, nom: parent ? g.baseLabel(parent, b) : null, variante: v?.name ?? null };
     out.revele = g.isRevealed(n, b);
   }
-  if (n.frManquant) out.texteAnglaisSeulement = true;
+  Object.assign(out, nonOfficiel(g.maisonDe(n, b)));
   return out;
 }
 
@@ -142,7 +146,7 @@ export function searchRoutes({ store, data, glossary }) {
       const g = data.graph;
       const n = resolveNode(data, b, req.params.ref, 'any');
       const path = g.findPath(b, n.id, g.modeFor(n, b, n.isOnlyWeaponSet ? 1 : 0));
-      const { classOptions, overlay, icon, ...rest } = n;
+      const { classOptions, overlay, icon, maison, ...rest } = n;
       return {
         ...rest,
         // nom et effets pour la classe du build (nœud commutable) ; options des autres classes à part
@@ -187,6 +191,7 @@ export function searchRoutes({ store, data, glossary }) {
           ...(g.supportCategories?.length ? { categoriesDeSoutien: g.supportCategories.map((c) => c.name) } : {}),
           palier: g.tier,
           obtention: OBTENTION[g.obtention] || g.obtention,
+          ...nonOfficiel(g.maison),
           ...(g.spirit ? { esprit: g.spirit } : {}),
           ...(g.kalguuran ? { kalguurienne: true } : {}),
           tags: g.tags,
@@ -215,6 +220,7 @@ export function searchRoutes({ store, data, glossary }) {
           tier: g.tier,
           color: g.color,
           categories: (g.supportCategories || []).map((c) => c.name),
+          ...nonOfficiel(g.maison),
           ...(g.weaponRestrictionsFr ? { armes: g.weaponRestrictionsFr } : {}),
           description: g.description || g.descriptionEn,
         }));
@@ -252,7 +258,7 @@ export function searchRoutes({ store, data, glossary }) {
           ...(it.implicits?.length ? { implicites: it.implicits } : {}),
           ...(it.explicits?.length ? { modificateurs: it.explicits } : {}),
           ...(it.variantes ? { variantes: it.variantes } : {}),
-          ...(it.unofficial || it.unofficialName ? { sansNomFrancaisOfficiel: true } : {}),
+          ...nonOfficiel(it.maison),
         }));
     }],
   ];

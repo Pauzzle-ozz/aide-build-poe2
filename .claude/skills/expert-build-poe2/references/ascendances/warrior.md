@@ -1,7 +1,7 @@
 <!-- Généré par scripts/generer_references.mjs depuis data/tree.json (jeu 1.0.0c). Ne pas éditer à la main. -->
 # Guerrier (Warrior) — ascendances
 
-Notables d'ascendance : nom FR (nom EN) — effets FR officiels, puis EN. 8 points d'ascendance au total (Épreuves d'ascendance).
+Notables d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel » = le jeu affiche encore l'anglais, traduction de l'outil. 8 points d'ascendance au total (Épreuves d'ascendance).
 ⚑ signale une règle d'allocation propre au nœud (choix d'une variante, nœud révélé par un choix, propre à un Ensemble d'armes…).
 
 ## Titan
@@ -18,7 +18,8 @@ Notables d'ascendance : nom FR (nom EN) — effets FR officiels, puis EN. 8 poin
 - EN : 50% more Armour from Equipped Body Armour
 
 ### Brise-terre (Earthbreaker) — id 42275
-- 35% Surpassing chance for Slam Skills you use yourself to cause an Aftershock *(texte pas encore traduit dans le jeu)*
+- 35% de chances Cumulatives que les Aptitudes de Fracas que vous utilisez vous-même provoquent une Réplique *(traduction non officielle)*
+- EN : 35% Surpassing chance for Slam Skills you use yourself to cause an Aftershock
 
 ### Forme massive (Hulking Form) — id 30115
 - Les Talents mineurs ont 50% d'Augmentation d'Effet
@@ -86,7 +87,6 @@ Petits nœuds (en général 2 avant chaque notable) : 18% d'Augmentation d'Accum
 ### Charme de la tortue (Turtle Charm) — id 52068
 - Vous subissez 15% des Dégâts des Touches que vous Bloquez · Vos chances de Bloquer maximales sont de 75%
 - EN : You take 15% of damage from Blocked Hits · Maximum Block chance is 75%
-  - ⓘ Blocage : Le Blocage neutralise complètement les dégâts d'une Touche subie. Vous subirez tout de même les Étourdissements infligés par les touches Bloquées. Vous ne pouvez pas Bloquer lorsque vous êtes Étourdi ou Gelé. Certaines Aptitudes utilisées par les Boss ne peuvent pas être bloquées. Celles-ci sont signalées par une lueur rouge et un signal audio pendant la préparation de l'Aptitude.
 
 Petits nœuds (en général 2 avant chaque notable) : 20% d'Augmentation de la Vitesse des Cris de guerre | 8% d'Augmentation des chances de Bloquer | 20% d'Augmentation de l'Armure | 25% d'Augmentation de l'Armure Brisée | 20% d'Augmentation de la Vie des Totems
 
@@ -107,7 +107,7 @@ Petits nœuds (en général 2 avant chaque notable) : 20% d'Augmentation de la V
 - Octroie l'Aptitude : Renforcement d'arme
 - EN : Grants Skill: Temper Weapon
   - ↳ Aptitude « Renforcement d'arme » (Temper Weapon) [Attaque, Effet bénéfique, Déclenchement, Mêlée, Zone d'effet, Feu, Canalisation] : Une Canalisation qui permet de renforcer l'Arme martiale de Mêlée de votre main principale. Chaque coup de marteau contre l'enclume Améliore les Attaques ultérieures, qui provoquent alors une Combustion lorsqu'elles Touchent les ennemis.
-  - ⓘ Renforcé : Boosted Skills are skills which are any of the following: • Ancestrally Boosted • Holyflame Boosted • Lunaris Boosted • Vampirically Boosted • Runically Boosted Skills can have multiple different boosts at the same time. Boosted skills are considered Empowered, and there are a number of stats and modifiers that apply to boosted skills, in addition to the innate effects of the specific boost they have.
+  - ⓘ Renforcé : Les Aptitudes Renforcées sont toutes les aptitudes qui sont : • Renforcées par les ancêtres • Renforcées par la Flamme sacrée • Renforcées par Lunaris • Vampiriquement Renforcées • Runiquement Renforcées Les aptitudes peuvent bénéficier de plusieurs renforcements différents en même temps. Les aptitudes renforcées sont considérées comme étant Améliorées. Un certain nombre de statistiques et de modificateurs s'applique…
 
 ### Arme vivante (Living Weapon) — id 47184
 - Octroie l'Aptitude : Manifestation d'arme
