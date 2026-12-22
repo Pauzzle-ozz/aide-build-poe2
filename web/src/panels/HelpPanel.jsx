@@ -1,91 +1,130 @@
+// Page « Aide » : ce qu'il faut pour se servir de l'outil, dans l'ordre où on en a besoin.
 import { useEffect, useState } from 'react';
 import Page from '../components/Page.jsx';
 import { get, WEB } from '../api.js';
+import { PAGES } from '../adresse.js';
 
 const REPO = 'https://github.com/Pauzzle-ozz/aide-build-poe2';
+const Lien = ({ href, children }) => <a href={href} target="_blank" rel="noreferrer">{children}</a>;
 
-export default function HelpPanel({ connected }) {
+export default function HelpPanel({ connected, aller }) {
+  return (
+    <Page titre="Aide" className="etroite aide">
+      <div>
+        <h2>Commencer</h2>
+        <ol>
+          <li>Dans <button className="lien" onClick={() => aller('builds')}>Mes builds</button>, créez un build : classe, ascendance, niveau. Ou importez-en un depuis Path of Building.</li>
+          <li>Dans <button className="lien" onClick={() => aller('tree')}>Arbre</button>, cliquez sur un passif : le chemin jusqu'à lui est pris avec.</li>
+          <li>Dans <button className="lien" onClick={() => aller('skills')}>Gemmes</button>, choisissez une aptitude, puis ses soutiens. Dans <button className="lien" onClick={() => aller('items')}>Équipement</button>, touchez une case pour y mettre un objet.</li>
+          <li>En haut de l'écran, « Valider » enregistre vos changements.</li>
+        </ol>
+
+        <h2>L'arbre</h2>
+        <ul>
+          <li><b>À la souris</b> : glissez pour vous déplacer, molette pour zoomer. Survoler un passif montre le chemin et son coût, cliquer le prend ou le retire. Un clic droit sur un passif d'attribut choisit Force, Dextérité ou Intelligence.</li>
+          <li><b>Au doigt</b> : glissez pour vous déplacer, pincez pour zoomer. Toucher un passif ouvre sa carte, et rien n'est pris tant que vous n'appuyez pas sur « Allouer ».</li>
+        </ul>
+
+        <h2>Cartes et mots soulignés</h2>
+        <ul>
+          <li>Un mot souligné a sa définition officielle : survolez-le ou touchez-le.</li>
+          <li>Cliquez sur une carte pour la garder ouverte. Vous pouvez alors cliquer sur ses mots soulignés : leurs définitions s'ouvrent à côté. Un clic en dehors ferme tout, sans rien changer au build.</li>
+          <li>Le bouton FR / EN affiche les textes du jeu en anglais, pratique pour suivre un guide étranger.</li>
+        </ul>
+
+        <h2>Valider, annuler, essayer</h2>
+        <ul>
+          <li>Tout changement reste un brouillon jusqu'à « Valider ». Vous pouvez changer de build ou fermer la page : le brouillon vous attend. « Annuler » revient à la dernière version validée.</li>
+          <li>Le <b>bac à sable</b> est un espace libre. Copiez-y un build pour essayer une idée : l'original ne bouge pas.</li>
+        </ul>
+
+        <h2>Raccourcis clavier</h2>
+        <dl className="raccourcis">
+          {PAGES.filter((p) => p.touche).map((p) => (
+            <div key={p.id}><dt><kbd>{p.touche.toUpperCase()}</kbd></dt><dd>{p.label}</dd></div>
+          ))}
+          <div><dt><kbd>Échap</kbd></dt><dd>Fermer, puis revenir à l'arbre</dd></div>
+        </dl>
+
+        <h2>Où sont vos builds ?</h2>
+        {WEB ? (
+          <>
+            <p>Dans ce navigateur, sur cet appareil. Pas de compte, et personne d'autre ne les voit.</p>
+            <ul>
+              <li>Effacer les données de ce site les efface aussi : gardez une sauvegarde récente, depuis Mes builds.</li>
+              <li>Pour les avoir sur un autre appareil, téléchargez la sauvegarde ici et restaurez-la là-bas.</li>
+              <li>Pour en partager un, « Exporter vers PoB » (menu du build, en haut) donne un code à copier.</li>
+            </ul>
+          </>
+        ) : (
+          <p>Dans le dossier <code>builds</code> de l'outil, un fichier par build. Mes builds permet aussi de tout télécharger dans une sauvegarde, par exemple pour passer sur la version en ligne.</p>
+        )}
+
+        <h2>Avec Claude</h2>
+        {WEB ? <ClaudeEnLigne /> : <ClaudeInstalle connected={connected} />}
+
+        <h2>Sources</h2>
+        <ul>
+          <li>Passifs, gemmes, objets, définitions et textes français : les fichiers du jeu, version 1.0. Un texte que le jeu n'a pas encore traduit est signalé « Traduction non officielle ».</li>
+          <li>Positions de l'arbre et liste des uniques : <Lien href="https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2">Path of Building Community (PoE2)</Lien>. Icônes : <Lien href="https://poe2db.tw/fr/">poe2db.tw</Lien>.</li>
+          <li>Pour débuter dans le jeu : <Lien href="https://kami-labs.fr/path-of-exile-2/guide-debutant-path-of-exile-2/">le guide de Kami Labs</Lien>.</li>
+          <li>Code de l'outil : <Lien href={REPO}>GitHub</Lien>.</li>
+        </ul>
+        <p className="muted">Outil de fan, non affilié à Grinding Gear Games. Images et textes du jeu © Grinding Gear Games.</p>
+      </div>
+    </Page>
+  );
+}
+
+function ClaudeEnLigne() {
+  return (
+    <>
+      <p>
+        Claude peut lire et modifier vos builds, chercher dans les données du jeu et vous montrer ce dont il parle. Le bouton « Claude » du menu donne un lien
+        personnel, à ajouter dans Claude comme connecteur personnalisé (un compte gratuit suffit).
+      </p>
+      <ul>
+        <li>Gardez cette page ouverte pendant qu'il travaille : c'est elle qui détient vos builds.</li>
+        <li>Ce qu'il change reste un brouillon jusqu'à ce que vous cliquiez sur « Valider ».</li>
+        <li>
+          Pour qu'il garde la méthode « Expert build » dans toutes vos conversations, <a href="/expert-build-poe2.zip" download>téléchargez ce skill</a> et
+          ajoutez-le dans <Lien href="https://claude.ai/customize/skills">les réglages de Claude</Lien>.
+        </li>
+      </ul>
+      <p className="muted">Il existe aussi une <Lien href={REPO}>version à installer sur votre ordinateur</Lien>.</p>
+    </>
+  );
+}
+
+function ClaudeInstalle({ connected }) {
   const [state, setState] = useState(null);
   useEffect(() => {
     get('/api/state').then(setState).catch(() => {});
   }, []);
-  const root = state?.root || 'C:\\chemin\\vers\\aide build poe2';
-  const mcpPath = `${root}\\src\\mcp\\server.mjs`;
+  const mcpPath = `${state?.root || 'C:\\chemin\\vers\\aide build poe2'}\\src\\mcp\\server.mjs`;
   const desktopJson = JSON.stringify({ mcpServers: { 'aide-build-poe2': { command: 'node', args: [mcpPath] } } }, null, 2);
   return (
-    <Page titre="Aide" className="etroite">
-      <div style={{ maxWidth: 820, margin: '0 auto' }}>
-        <div className="section-title">Utilisation</div>
-        <div className="help-keys" style={{ lineHeight: 1.9 }}>
-          <div><b>Sur téléphone ou tablette</b> : la barre du bas ouvre l'arbre, les gemmes, l'équipement et les notes ; « Menu » donne les autres panneaux (mes builds, personnage, bibliothèque, aide) et la langue des textes du jeu. Dans l'arbre : glissez un doigt pour vous déplacer, pincez pour zoomer (ou boutons + / −), touchez un passif pour voir sa carte puis « Allouer » ou « Retirer » : rien n'est alloué sans appui sur ce bouton. Touchez une gemme ou un objet pour sa carte ; touchez en dehors pour la fermer.</div>
-          <div><kbd>M</kbd> mes builds · <kbd>P</kbd> / <kbd>Échap</kbd> arbre passif · <kbd>I</kbd> équipement · <kbd>G</kbd> gemmes · <kbd>C</kbd> personnage · <kbd>N</kbd> notes · <kbd>B</kbd> bibliothèque · <kbd>H</kbd> aide · <kbd>Tab</kbd> puis <kbd>Entrée</kbd> : parcourir et ouvrir les listes au clavier (bibliothèque, builds, gemmes, objets)</div>
-          <div>Arbre : glisser pour se déplacer, molette pour zoomer, <b>survol</b> = aperçu du chemin, <b>clic</b> = allouer / retirer, <b>clic droit</b> sur un nœud d'attribut = choisir Force / Dextérité / Intelligence.</div>
-          <div>Menu du build (en haut) : créer, dupliquer, importer / exporter un code Path of Building. <kbd>M</kbd> affiche tous vos builds avec leur résumé trié (arbre, gemmes, équipement, notes) ; on peut y <b>télécharger une sauvegarde</b> de tous vos builds (un fichier) et la <b>restaurer</b>, par exemple sur un autre appareil ou entre la version en ligne et la version installée.</div><div><b>Valider</b> (en haut à droite) : toute modification d'un build enregistré reste en brouillon tant que vous ne cliquez pas sur « Valider ». Vous pouvez quitter le build, en ouvrir un autre ou fermer l'outil puis revenir : rien n'est enregistré. « Annuler » revient à la dernière version validée.</div><div><b>Termes soulignés</b> (notes, arbre, gemmes, équipement, personnage, bibliothèque) : survolez un terme du jeu pour lire sa définition officielle ; les noms de gemmes, passifs et uniques ouvrent leur fiche, avec un bouton vers la bibliothèque ou l'arbre. Dans une définition, <b>cliquez</b> sur un mot souligné pour ouvrir le sien (« ← retour » pour revenir).</div><div><b>Infobulles « cartes »</b> (arbre, équipement, gemmes) : elles restent en place quand vous bougez la souris vers elles. Dans les panneaux Gemmes et Équipement, la carte se colle au bord du panneau (elle ne cache plus la liste) et suit la souris en hauteur, puis s'arrête dès que vous allez vers elle. <b>Cliquez sur la carte pour la bloquer.</b> Un clic en dehors (ou Échap) la ferme ; ce clic ne fait rien d'autre, pour éviter d'allouer un passif par erreur.</div><div><b>Définitions à côté de la carte</b> : survolez un mot souligné pour un aperçu, <b>cliquez</b> pour garder sa définition ouverte, en colonne à côté de la carte (jamais par-dessus). Un clic sur un mot d'une définition ouvre la suivante en dessous ; un clic sur un autre mot de la carte ferme toute la série et en ouvre une nouvelle. ✕ ferme une définition et celles qui la suivent.</div><div><b>Panneaux de côté</b> (Gemmes, Personnage, Équipement, Notes) : attrapez le bord intérieur du panneau (curseur ↔) pour l'agrandir ou le rétrécir ; la largeur est mémorisée. Double-clic sur le bord : taille normale.</div><div><b>FR / EN</b> (en haut à droite) : affiche les textes du jeu en anglais officiel (passifs, gemmes, objets, définitions), pratique pour suivre un guide anglais. L'interface de l'outil reste en français ; le nom dans l'autre langue est toujours indiqué.</div><div><b>Bac à sable</b> (bouton sous « AIDE BUILD POE2 », en haut à gauche) : mode libre, sans build sélectionné. Testez l'arbre, les gemmes et l'équipement sans rien modifier ; « Tester dans le bac à sable » y copie un build (l'original reste intact) ; « Enregistrer comme build » garde le résultat.</div><div>Gemmes : classées par classe selon les familles officielles du jeu (Masse = Guerrier, Bâton de combat = Moine, Arc = Rôdeuse, Arbalète = Mercenaire, Lance = Chasseresse, Élémentaire = Magicienne, Occulte = Sorcière, Primitif = Druide). Les soutiens sont communs à toutes les classes : leur couleur indique l'attribut demandé.</div>
-        </div>
-
-        {WEB ? (
-          <>
-            <div className="section-title">Où sont gardés vos builds ?</div>
-            <p>
-              Dans <b>ce navigateur, sur cet appareil</b> : ils restent là quand vous fermez la page ou éteignez l'ordinateur, sans compte à créer.
-              Personne d'autre ne les voit.
-            </p>
-            <ul>
-              <li>Ils ne passent pas tout seuls d'un appareil (ou d'un navigateur) à l'autre : téléchargez une sauvegarde dans « Mes builds » (<kbd>M</kbd>) et restaurez-la de l'autre côté.</li>
-              <li>Effacer les données de navigation de ce site efface aussi vos builds : gardez une sauvegarde récente.</li>
-              <li>Pour partager un build : « Exporter PoB » (menu du build) donne un code à copier, que l'on colle dans « Importer PoB ».</li>
-            </ul>
-            <div className="section-title">Avec Claude</div>
-            <p>
-              Le bouton <b>« ✦ Claude »</b> (en haut à droite) donne un lien personnel à ajouter dans Claude comme <b>connecteur personnalisé</b>
-              (réglages de Claude, rubrique Connecteurs ; possible avec un compte gratuit). Claude peut alors lire et modifier vos builds, chercher dans les données
-              du jeu en français, écrire les notes et piloter cette page (centrer l'arbre, surligner des passifs, afficher des messages).
-              Gardez cette page ouverte pendant qu'il travaille : c'est elle qui détient vos builds. Ses modifications restent en brouillon jusqu'à ce que vous cliquiez sur « Valider ».
-            </p>
-            <p>
-              Claude y suit la méthode du skill « Expert build » (synergies, dégâts, défenses, progression). Vous pouvez aussi{' '}
-              <a href="/expert-build-poe2.zip" download>télécharger ce skill</a> et l'ajouter dans Claude
-              (<a href="https://claude.ai/customize/skills" target="_blank" rel="noreferrer">claude.ai/customize/skills</a>, bouton « + ») pour l'avoir dans toutes vos conversations.
-            </p>
-            <p className="small muted">
-              Une <a href={REPO} target="_blank" rel="noreferrer">version à installer sur votre ordinateur</a> existe aussi, avec les builds enregistrés dans des fichiers.
-            </p>
-          </>
-        ) : (
-          <>
-        <div className="section-title">Brancher Claude (MCP)</div>
-        <p>
-          Claude peut lire vos builds, chercher dans les données du jeu en français, modifier l'arbre / les gemmes / l'équipement, écrire des notes et
-          <b> piloter cette interface</b> (centrer l'arbre, surligner des passifs, ouvrir des panneaux, afficher des messages).
-          État de la synchro : <span className={`status-dot ${connected ? 'on' : ''}`} /> {connected ? 'connecté' : 'déconnecté'}.
-        </p>
-        <p><b>Claude Code</b> — ouvrez Claude Code dans le dossier du projet : le fichier <code>.mcp.json</code> déclare déjà le serveur (acceptez-le au premier lancement). Pour l'avoir partout :</p>
-        <textarea className="input code-box" readOnly style={{ minHeight: 60 }} value={`claude mcp add --scope user aide-build-poe2 -- node "${mcpPath}"`} onFocus={(e) => e.target.select()} />
-        <p><b>Claude Desktop</b> — ajoutez ceci dans <code>claude_desktop_config.json</code> (Paramètres → Développeur → Modifier la config), puis redémarrez Claude :</p>
-        <textarea className="input code-box" readOnly style={{ minHeight: 150 }} value={desktopJson} onFocus={(e) => e.target.select()} />
-        <p className="small muted">Le serveur MCP démarre automatiquement ce serveur local (port 4747) s'il n'est pas déjà lancé.</p>
-
-        <div className="section-title">Exemples de demandes à Claude</div>
-        <ul>
-          <li>« Crée-moi un build Titan orienté Fracas et Armure, niveau 70, et explique-moi la progression dans les notes. »</li>
-          <li>« Montre-moi dans l'arbre les meilleures clés de voûte pour un build bouclier d'énergie. »</li>
-          <li>« Regarde mon build actuel : quels notables proches m'apporteraient de la résistance au chaos ? »</li>
-          <li>« Importe ce build pobb.in et dis-moi ce qu'il faut changer pour le leveling. »</li>
-          <li>« Quelles gemmes de soutien vont bien avec Lance de foudre ? Ajoute les 5 meilleures. »</li>
-        </ul>
-          </>
-        )}
-
-        <div className="section-title">Sources</div>
-        <ul className="small">
-          <li>Arbre passif, gemmes, objets, glossaire et textes français : les fichiers du jeu (version 1.0), en anglais et en français officiels ; un texte que le jeu n'a pas encore traduit est traduit par le projet et signalé « Traduction non officielle »</li>
-          <li>Positions de l'arbre et liste des uniques : <a href="https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2" target="_blank" rel="noreferrer">Path of Building Community (PoE2)</a></li>
-          <li>Icônes : <a href="https://poe2db.tw/fr/" target="_blank" rel="noreferrer">poe2db.tw</a></li>
-          <li>Guide pour débuter : <a href="https://kami-labs.fr/path-of-exile-2/guide-debutant-path-of-exile-2/" target="_blank" rel="noreferrer">Kami Labs — guide débutant PoE2</a></li>
-          <li>Code source : <a href={REPO} target="_blank" rel="noreferrer">github.com/Pauzzle-ozz/aide-build-poe2</a></li>
-          <li>Outil de fan non officiel, non affilié à Grinding Gear Games. Images et textes du jeu © Grinding Gear Games.</li>
-        </ul>
-      </div>
-    </Page>
+    <>
+      <p>
+        Claude peut lire et modifier vos builds, chercher dans les données du jeu et vous montrer ce dont il parle. Ce qu'il change reste un brouillon jusqu'à
+        « Valider ». Liaison avec l'outil : <span className={`status-dot ${connected ? 'on' : ''}`} /> {connected ? 'connectée' : 'coupée'}.
+      </p>
+      <p>Demandez-lui par exemple :</p>
+      <ul>
+        <li>« Crée-moi un build Titan niveau 70 et explique-moi la progression dans les notes. »</li>
+        <li>« Quels passifs remarquables proches m'apporteraient de la Résistance au Chaos ? »</li>
+        <li>« Quelles Gemmes de soutien vont bien avec mon aptitude principale ? »</li>
+      </ul>
+      <details>
+        <summary>Brancher Claude Code</summary>
+        <p>Ouvrez Claude Code dans le dossier de l'outil et acceptez le serveur proposé. Pour l'avoir dans tous vos dossiers :</p>
+        <textarea className="input code-box" aria-label="Commande pour Claude Code" readOnly rows={3} value={`claude mcp add --scope user aide-build-poe2 -- node "${mcpPath}"`} onFocus={(e) => e.target.select()} />
+      </details>
+      <details>
+        <summary>Brancher Claude Desktop</summary>
+        <p>Dans Paramètres, Développeur, « Modifier la config », ajoutez ceci à <code>claude_desktop_config.json</code>, puis redémarrez Claude :</p>
+        <textarea className="input code-box" aria-label="Réglage pour Claude Desktop" readOnly rows={9} value={desktopJson} onFocus={(e) => e.target.select()} />
+      </details>
+    </>
   );
 }

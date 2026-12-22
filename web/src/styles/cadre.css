@@ -204,7 +204,9 @@ button.mig-nom:hover { background: #3a3e49; }
   .contenu { min-height: 0; }
   .bandeau { min-height: 0; gap: 10px; padding: calc(7px + env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 7px max(10px, env(safe-area-inset-left)); }
   .bandeau-qui { gap: 0; }
-  .bandeau-nom { font-size: 17px; min-height: 26px; max-width: 100%; }
+  .bandeau-nom { position: relative; font-size: 17px; min-height: 26px; max-width: 100%; }
+  /* au doigt, toute la hauteur du bandeau ouvre le menu du build */
+  .bandeau-nom::after { content: ''; position: absolute; inset: -14px 0 -28px -50px; }
   .bandeau-resume { font-size: 14px; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .bandeau-etat { gap: 2px; flex: none; }
   .bandeau-etat .btn { padding: 4px 10px; }

@@ -499,7 +499,6 @@ function TreeView({ tree, graph, sprites, build, onAllocate, onDeallocate, onSet
     const n = hitTest(w.x, w.y);
     if ((n?.id ?? null) !== (hover?.node.id ?? null)) {
       setHover(n ? { node: n, x: ev.clientX, y: ev.clientY } : null);
-      onHoverNode?.(n);
       setCursor(n ? 'hovering' : '');
       if (n) hc.show(n.id, n, ev.clientX, ev.clientY);
       else hc.hide();

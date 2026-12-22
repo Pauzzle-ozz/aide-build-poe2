@@ -91,7 +91,7 @@ export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelect
         {...pressable(() => choose(id), { 'aria-label': `${SLOT_LABEL[id]}${it ? ` : ${it.name}` : ' (vide)'}`, 'aria-pressed': slot === id })}
         className={`slot ${it ? RAR[it.rarity] || '' : ''} ${slot === id ? 'selected' : ''}`}
         style={{ gridColumn: `${c} / span ${w}`, gridRow: `${r} / span ${h}` }}
-        onMouseEnter={(e) => it && hc.show(id, it, panelEdge(e, 'right'), e.clientY, { dock: 'right' })}
+        onMouseEnter={(e) => it && hc.show(id, it, panelEdge(e, 'right'), e.clientY, { dock: 'right', el: e.currentTarget })}
         onMouseMove={(e) => it && hc.follow(id, panelEdge(e, 'right'), e.clientY)}
         onMouseLeave={hc.hide}
       >
@@ -161,7 +161,7 @@ export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelect
               </div>
             </>
           ) : (
-            !picker && <div className="empty">Emplacement vide — cliquez dessus pour choisir un objet.</div>
+            !picker && <div className="empty">Cette case est vide. Cliquez dessus pour choisir un objet.</div>
           )}
         </>
       )}
@@ -264,7 +264,7 @@ function UniqueTab({ data, slot, equip }) {
             key={it.id}
             className="result"
             {...pressable(() => pickUnique(it))}
-            onMouseEnter={(e) => hc.show(it.id, card(it), panelEdge(e), e.clientY, { dock: 'left' })}
+            onMouseEnter={(e) => hc.show(it.id, card(it), panelEdge(e), e.clientY, { dock: 'left', el: e.currentTarget })}
             onMouseMove={(e) => hc.follow(it.id, panelEdge(e), e.clientY)}
             onMouseLeave={hc.hide}
           >
@@ -383,7 +383,7 @@ function BaseChoice({ data, slot, onPick }) {
             key={it.id}
             className="result"
             {...pressable(() => onPick(it))}
-            onMouseEnter={(e) => hc.show(it.id, { ...it, rarity: 'NORMAL' }, panelEdge(e), e.clientY, { dock: 'left' })}
+            onMouseEnter={(e) => hc.show(it.id, { ...it, rarity: 'NORMAL' }, panelEdge(e), e.clientY, { dock: 'left', el: e.currentTarget })}
             onMouseMove={(e) => hc.follow(it.id, panelEdge(e), e.clientY)}
             onMouseLeave={hc.hide}
           >

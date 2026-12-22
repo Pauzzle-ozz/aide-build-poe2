@@ -1,288 +1,341 @@
+// Page « Mes builds » : l'accueil. Reprendre le build ouvert, en ouvrir un autre, en créer un en trois choix,
+// importer, sauvegarder.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import Page from '../components/Page.jsx';
-import Markdown from '../components/Markdown.jsx';
+import Page, { Vide } from '../components/Page.jsx';
+import Icone from '../components/Icone.jsx';
+import ChampNombre from '../components/ChampNombre.jsx';
+import { ImportModal } from '../components/EchangePob.jsx';
+import { Portrait } from '../components/Bandeau.jsx';
 import { GemIcon } from './SkillsPanel.jsx';
-import { api, get, post, img, WEB } from '../api.js';
-import { summarizeBuild } from '@core/build-model.mjs';
-import { useLang } from '../lang.jsx';
-import { SANDBOX_ID, openSandbox, saveSandbox } from '../sandbox.js';
-import { useIsMobile } from '../mobile.js';
+import { get, post, WEB } from '../api.js';
+import { SANDBOX_ID } from '../sandbox.js';
+import { useActionsBuild } from '../actions-build.js';
 import { pressable } from '../a11y.js';
-import { useDialog } from '../components/Dialog.jsx';
 
-const RARITY_COLOR = { UNIQUE: '#cf8a4a', RARE: 'var(--rare)', MAGIC: 'var(--magic)', NORMAL: 'var(--normal)' };
+const sansAccent = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const dateCourte = (d) => (d ? new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : '');
 
-/** Panneau « Mes builds » : tous les builds, et le détail trié (arbre, gemmes, équipement, notes) du build choisi */
-export default function BuildsPanel({ data, build, builds, aller, montrer, refreshList, setBuild, showToast, showReport }) {
+export default function BuildsPanel({ data, build, builds, aller, switchBuild, refreshList, setBuild, showToast, doOps, showReport, premiereVisite }) {
   const { graph } = data;
+  const [creation, setCreation] = useState(!!premiereVisite && !builds.length);
+  const [importer, setImporter] = useState(false);
   const [q, setQ] = useState('');
-  const [selId, setSelIdState] = useState(build.id);
-  const [sel, setSel] = useState(null);
-  // téléphone : liste puis détail l'un sous l'autre ; choisir un build fait défiler jusqu'à son détail
-  const mobile = useIsMobile();
-  const dialog = useDialog();
-  const detailRef = useRef(null);
-  const scrollToDetail = useRef(false);
-  const setSelId = (id, fromList = false) => {
-    scrollToDetail.current = fromList && mobile;
-    setSelIdState(id);
-  };
-  useEffect(() => {
-    if (sel && scrollToDetail.current) {
-      scrollToDetail.current = false;
-      detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  }, [sel]);
-
+  const actions = useActionsBuild({ build, setBuild, refreshList, showToast, doOps });
   useEffect(() => {
     refreshList();
   }, []);
-  useEffect(() => {
-    if (!selId) return;
-    if (selId === build.id) setSel(build);
-    else get(`/api/builds/${selId}`).then(setSel).catch(() => setSel(null));
-  }, [selId, build]);
 
-  // regroupement par classe, tri par nom (les séries « 1/4 … 4/4 » restent dans l'ordre)
-  const groups = useMemo(() => {
-    const n = q.trim().toLowerCase();
-    const out = new Map();
-    for (const b of builds) {
-      const c = graph.classById[b.class];
-      const a = b.ascendancy && graph.ascById[b.ascendancy];
-      if (n && !`${b.name} ${c?.name} ${a?.name || ''}`.toLowerCase().includes(n)) continue;
-      const key = c?.name || b.class;
-      if (!out.has(key)) out.set(key, []);
-      out.get(key).push(b);
-    }
-    for (const list of out.values()) list.sort((x, y) => x.name.localeCompare(y.name, 'fr', { numeric: true }));
-    return [...out.entries()].sort((x, y) => x[0].localeCompare(y[0], 'fr'));
-  }, [builds, q, graph]);
+  const liste = useMemo(() => {
+    const mots = sansAccent(q).split(/\s+/).filter(Boolean);
+    return builds
+      .map((b) => ({ b, cls: graph.classById[b.class], asc: b.ascendancy ? graph.ascById[b.ascendancy] : null, gemme: data.gemsById.get(b.aptitude) }))
+      .filter(({ b, cls, asc, gemme }) => {
+        const texte = sansAccent([b.name, cls?.name, asc?.name, gemme?.name].join(' '));
+        return mots.every((m) => texte.includes(m));
+      })
+      .sort((x, y) => String(y.b.updatedAt).localeCompare(String(x.b.updatedAt)) || x.b.name.localeCompare(y.b.name, 'fr', { numeric: true }));
+  }, [builds, q, data]);
 
-  const { lang, raw } = useLang();
-  const summary = useMemo(() => (sel ? summarizeBuild(sel, { graph: (raw || data).graph, gemsById: (raw || data).gemsById, basesByName: (raw || data).basesByName, lang }) : null), [sel, data, raw, lang]);
+  const ouvrir = async (id) => {
+    if (id !== build.id) await switchBuild(id);
+    aller('tree');
+  };
+  const bac = build.id === SANDBOX_ID;
 
-  const open = async (panel) => {
-    if (sel.id !== build.id) {
-      await post(`/api/builds/${sel.id}/activate`);
-      setBuild(await get(`/api/builds/${sel.id}`));
-    }
-    if (panel === 'tree') {
-      aller('tree');
-      const ids = [...summary.keystones, ...summary.notables, ...summary.ascendancyNodes].map((n) => n.id);
-      if (ids.length) {
-        montrer(ids, { zoom: 0.05, duree: 6000 });
+  return (
+    <Page
+      titre="Mes builds"
+      className="mes-builds"
+      actions={
+        !creation && (
+          <>
+            <button className="btn" onClick={() => setImporter(true)}>Importer de PoB</button>
+            <button className="btn principal" onClick={() => setCreation(true)}><Icone nom="plus" taille={18} /> Nouveau build</button>
+          </>
+        )
       }
-    } else if (panel) aller(panel);
-  };
-  const remove = async () => {
-    if (!(await dialog.confirm(`Supprimer définitivement le build « ${sel.name} » ?`, { title: 'Supprimer le build', okLabel: 'Supprimer', danger: true }))) return;
-    const r = await api('DELETE', `/api/builds/${sel.id}`);
-    if (sel.id === build.id) setBuild(await get(`/api/builds/${r.activeBuildId}`));
-    setSelId(r.activeBuildId);
-    refreshList();
-    showToast('Build supprimé.');
-  };
-  const isSb = sel?.id === SANDBOX_ID;
-  const testInSandbox = async () => {
-    const sb = await get(`/api/builds/${SANDBOX_ID}`).catch(() => null);
-    const hasContent = sb && (sb.tree.nodes.length || sb.skills.length || Object.keys(sb.items).length);
-    if (hasContent && !(await dialog.confirm('Le bac à sable contient déjà des essais : les remplacer par une copie de ce build ?', { title: 'Bac à sable', okLabel: 'Remplacer', danger: true }))) return;
-    const b = await openSandbox({ fromBuild: sel.id });
-    setBuild(b);
-    setSelId(SANDBOX_ID);
-    showToast(`Copie de « ${sel.name} » dans le bac à sable : l'original reste intact.`);
-  };
-  const saveSb = async () => {
-    const name = await dialog.prompt('Nom du nouveau build :', 'Nouveau build', { title: 'Enregistrer comme build', okLabel: 'Enregistrer' });
-    if (!name) return;
-    const b = await saveSandbox(name);
-    setBuild(b);
-    setSelId(b.id);
-    refreshList();
-  };
-  const duplicate = async () => {
-    const b = await post(`/api/builds/${sel.id}/duplicate`, {});
-    setBuild(b);
-    setSelId(b.id);
-    refreshList();
-  };
+    >
+      {creation ? (
+        <Creation
+          data={data}
+          premiere={!builds.length}
+          onAnnuler={() => setCreation(false)}
+          onImporter={() => setImporter(true)}
+          onBac={async () => {
+            if (await actions.ouvrirBac()) {
+              setCreation(false);
+              aller('tree');
+            }
+          }}
+          onCreer={async (choix) => {
+            const b = await actions.creer(choix);
+            if (!b) return;
+            setCreation(false);
+            aller('tree');
+            showToast(`« ${b.name} » est créé. Cliquez sur les passifs pour les prendre, en partant du point lumineux.`);
+          }}
+        />
+      ) : (
+        <>
+          <Reprendre data={data} build={build} bac={bac} actions={actions} aller={aller} showReport={showReport} />
+          {builds.length > 6 && (
+            <input className="input builds-recherche" type="search" aria-label="Rechercher un build" placeholder="Rechercher : nom, classe, ascendance, aptitude…" value={q} onChange={(e) => setQ(e.target.value)} />
+          )}
+          <ul className="builds-cartes">
+            {liste.filter((x) => q || x.b.id !== build.id).map((x) => (
+              <CarteBuild key={x.b.id} {...x} ouvert={x.b.id === build.id} onOuvrir={() => ouvrir(x.b.id)} actions={actions} aller={aller} showReport={showReport} />
+            ))}
+          </ul>
+          {q && !liste.length && <p className="empty">Aucun build ne correspond à « {q} ».</p>}
+          {!builds.length && <Vide titre="Aucun build enregistré" action={<button className="btn principal" onClick={() => setCreation(true)}>Créer un build</button>}>Choisissez une classe, une ascendance et un niveau : l'arbre s'ouvre, prêt à remplir.</Vide>}
+          {!bac && (
+            <div className="builds-bac">
+              <p><b>Bac à sable.</b> Un espace libre pour essayer des idées, sans toucher à vos builds.</p>
+              <button className="btn" onClick={async () => (await actions.ouvrirBac()) && aller('tree')}>Ouvrir le bac à sable</button>
+            </div>
+          )}
+          <Sauvegarde refreshList={refreshList} showToast={showToast} vide={!builds.length} />
+        </>
+      )}
+      {importer && <ImportModal onClose={() => setImporter(false)} showToast={showToast} setBuild={setBuild} refreshList={refreshList} onFait={() => { setCreation(false); aller('tree'); }} />}
+    </Page>
+  );
+}
 
-  // --- sauvegarde de tous les builds dans un fichier, et restauration
-  const fileRef = useRef(null);
-  const downloadBackup = async () => {
+/** Le build ouvert, en grand : ce qu'il est, et de quoi reprendre où on en était. */
+function Reprendre({ data, build, bac, actions, aller, showReport }) {
+  const { graph, gemsById } = data;
+  const cls = graph.classById[build.class];
+  const asc = build.ascendancy ? graph.ascById[build.ascendancy] : null;
+  const used = graph.pointsUsed(build);
+  const points = graph.pointsAvailable(build);
+  const passifs = build.tree.nodes.map((id) => graph.node(id)).filter(Boolean);
+  const cles = passifs.filter((n) => n.type === 'keystone').map((n) => graph.nodeLabel(n, build));
+  const aptitudes = build.skills.filter((s) => s.enabled !== false && s.gems[0]).map((s) => gemsById.get(s.gems[0].gemId)).filter(Boolean);
+  const objets = Object.keys(build.items).length;
+  const fond = asc?.background?.image || cls?.background?.image;
+  return (
+    <section className="reprendre" aria-label="Build ouvert">
+      <span className="reprendre-image" aria-hidden="true" style={{ backgroundImage: fond ? `url(/assets/${fond})` : undefined }} />
+      <div className="reprendre-texte">
+        <h2>{bac ? 'Bac à sable' : build.name}</h2>
+        <p className="reprendre-qui">
+          {asc ? `${asc.name} (${cls.name})` : cls?.name}, niveau {build.level}
+          {!bac && build.pending && <span className="tag pending">non validé</span>}
+        </p>
+        <p>
+          {used.passive} passifs sur {points.passive}{cles.length > 0 && <>, dont {cles.length > 1 ? 'les Clés de voûte' : 'la Clé de voûte'} {cles.join(', ')}</>}. {objets ? `${objets} objet${objets > 1 ? 's' : ''} équipé${objets > 1 ? 's' : ''}.` : "Pas encore d'équipement."}
+        </p>
+        {aptitudes.length > 0 && (
+          <div className="reprendre-aptitudes">
+            {aptitudes.map((g, i) => (
+              <span key={i}><GemIcon gem={g} /> {g.name}</span>
+            ))}
+          </div>
+        )}
+        <div className="reprendre-actions">
+          <button className="btn principal" onClick={() => aller('tree')}>Continuer</button>
+          {bac && <button className="btn" onClick={() => actions.enregistrerBac()}>Enregistrer comme build</button>}
+          {!bac && <MenuBuild b={build} actions={actions} aller={aller} showReport={showReport} />}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Les autres actions d'un build, derrière un bouton « … ». */
+function MenuBuild({ b, actions, aller, showReport }) {
+  const [menu, setMenu] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!menu) return;
+    const dehors = (e) => !ref.current?.contains(e.target) && setMenu(false);
+    const touche = (e) => e.key === 'Escape' && (e.stopPropagation(), setMenu(false));
+    window.addEventListener('pointerdown', dehors);
+    window.addEventListener('keydown', touche, true);
+    return () => {
+      window.removeEventListener('pointerdown', dehors);
+      window.removeEventListener('keydown', touche, true);
+    };
+  }, [menu]);
+  const puis = (f) => async () => {
+    setMenu(false);
+    await f();
+  };
+  return (
+    <div className="menu-build" ref={ref}>
+      <button className="btn ghost carre" aria-label={`Autres actions pour ${b.name}`} aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu((m) => !m)}>
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>
+      </button>
+      {menu && (
+        <div className="menu-build-liste">
+          <button className="btn ghost" onClick={puis(() => actions.dupliquer(b))}>Dupliquer</button>
+          <button className="btn ghost" onClick={puis(async () => (await actions.copierEnBac(b)) && aller('tree'))}>Essayer dans le bac à sable</button>
+          {b.migration && <button className="btn ghost" onClick={puis(async () => showReport(await get(`/api/builds/${b.id}`)))}>Ce qui a changé en 1.0</button>}
+          <button className="btn ghost danger" onClick={puis(() => actions.supprimer(b))}>Supprimer</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CarteBuild({ b, cls, asc, gemme, ouvert, onOuvrir, actions, aller, showReport }) {
+  return (
+    <li className={`carte-build ${ouvert ? 'on' : ''}`}>
+      <div className="carte-build-corps" {...pressable(onOuvrir, { 'aria-label': `Ouvrir ${b.name}` })}>
+        <Portrait cls={cls} taille={60} />
+        <div className="carte-build-texte">
+          <div className="carte-build-nom">{b.name}</div>
+          <div className="muted">{asc?.name || cls?.name}, niveau {b.level}{gemme && <>, {gemme.name}</>}</div>
+          <div className="carte-build-bas">
+            {ouvert && <span className="tag ouvert">ouvert</span>}
+            {b.pending && <span className="tag pending">non validé</span>}
+            {b.migration && !b.migration.vu && <span className="tag migre" title="Ouvrez-le pour voir ce qui a changé">mis à jour pour la 1.0</span>}
+            <span className="muted">{dateCourte(b.updatedAt)}</span>
+          </div>
+        </div>
+      </div>
+      <MenuBuild b={b} actions={actions} aller={aller} showReport={showReport} />
+    </li>
+  );
+}
+
+const ETAPES = [
+  [12, 'Début de campagne'],
+  [65, 'Fin de campagne'],
+  [80, 'Cartes'],
+  [95, 'Fin de jeu'],
+];
+
+/** Un nouveau build en trois choix : classe, ascendance, niveau. Le nom est proposé, on peut le changer. */
+function Creation({ data, premiere, onAnnuler, onCreer, onImporter, onBac }) {
+  const { graph } = data;
+  const [clsId, setCls] = useState(null);
+  const [ascId, setAsc] = useState(null);
+  const [level, setLevel] = useState(65);
+  const [nom, setNom] = useState(null); // null : nom proposé
+  const [occupe, setOccupe] = useState(false);
+  const cls = clsId ? graph.classById[clsId] : null;
+  const asc = ascId ? graph.ascById[ascId] : null;
+  const propose = asc ? `${cls.name} ${asc.name}` : cls?.name || '';
+  const suite = useRef(null);
+  const choisirClasse = (id) => {
+    setCls(id);
+    setAsc(null);
+    // téléphone : la suite est plus bas, on l'amène à l'écran
+    requestAnimationFrame(() => suite.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
+  };
+  return (
+    <form
+      className="creation"
+      data-saisie=""
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setOccupe(true);
+        await onCreer({ name: (nom ?? propose).trim() || propose, cls: clsId, ascendancy: ascId, level });
+        setOccupe(false);
+      }}
+    >
+      {premiere && <p className="creation-intro">Choisissez une classe, une ascendance et un niveau : l'arbre s'ouvre ensuite, prêt à remplir. Tout se change plus tard.</p>}
+      <h2 id="cr-classe">Votre classe</h2>
+      <div className="creation-classes" role="radiogroup" aria-labelledby="cr-classe">
+        {graph.classes.map((c) => (
+          <button type="button" key={c.id} role="radio" aria-checked={clsId === c.id} className={`tuile-classe ${clsId === c.id ? 'on' : ''}`} onClick={() => choisirClasse(c.id)}>
+            <Portrait cls={c} taille={72} />
+            <span>{c.name}</span>
+          </button>
+        ))}
+      </div>
+      {cls && (
+        <div ref={suite} className="creation-suite">
+          <h2 id="cr-asc">Votre ascendance</h2>
+          <div className="creation-ascendances" role="radiogroup" aria-labelledby="cr-asc">
+            {cls.ascendancies.map((a) => (
+              <button type="button" key={a.id} role="radio" aria-checked={ascId === a.id} className={`tuile-asc ${ascId === a.id ? 'on' : ''}`} onClick={() => setAsc(a.id)}>
+                <span className="tuile-asc-image" aria-hidden="true" style={{ backgroundImage: a.background ? `url(/assets/${a.background.image})` : undefined }} />
+                <span className="tuile-asc-texte"><b>{a.name}</b>{a.flavour && <span>{a.flavour}</span>}</span>
+              </button>
+            ))}
+            <button type="button" role="radio" aria-checked={ascId === null} className={`tuile-asc ${ascId === null ? 'on' : ''}`} onClick={() => setAsc(null)}>
+              <span className="tuile-asc-texte"><b>Plus tard</b><span>Vous la choisirez quand vous voudrez, en haut de l'écran.</span></span>
+            </button>
+          </div>
+
+          <h2>Son niveau</h2>
+          <p className="muted">Il fixe les points de passif disponibles : {graph.pointsAvailable({ level, class: clsId, tree: { nodes: [] } }).passive} au niveau {level}.</p>
+          <div className="creation-niveau">
+            {ETAPES.map(([n, mot]) => (
+              <button type="button" key={n} className={`btn ${level === n ? 'active' : ''}`} aria-pressed={level === n} onClick={() => setLevel(n)}>{mot} ({n})</button>
+            ))}
+            <label className="row">Autre <ChampNombre value={level} min={1} max={100} onChange={setLevel} aria-label="Niveau du personnage" /></label>
+          </div>
+
+          <label className="champ creation-nom">
+            <span>Nom du build</span>
+            <input className="input" value={nom ?? propose} maxLength={120} onChange={(e) => setNom(e.target.value)} />
+          </label>
+        </div>
+      )}
+      <div className="creation-actions">
+        <button type="submit" className="btn principal" disabled={!cls || occupe}>{occupe ? 'Création…' : 'Créer le build'}</button>
+        {premiere ? (
+          <>
+            <button type="button" className="btn" onClick={onImporter}>Importer de Path of Building</button>
+            <button type="button" className="btn ghost" onClick={onBac}>Essayer sans créer de build</button>
+          </>
+        ) : (
+          <button type="button" className="btn ghost" onClick={onAnnuler}>Annuler</button>
+        )}
+      </div>
+      {premiere && WEB && <p className="muted">Vos builds sont gardés dans ce navigateur, sur cet appareil. Pas de compte à créer.</p>}
+    </form>
+  );
+}
+
+/** Tous les builds dans un fichier, et l'inverse. */
+function Sauvegarde({ refreshList, showToast, vide }) {
+  const fichier = useRef(null);
+  const telecharger = async () => {
     try {
-      const backup = await get('/api/backup');
+      const copie = await get('/api/backup');
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }));
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(copie, null, 2)], { type: 'application/json' }));
       a.download = `builds-poe2-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-      showToast(`Sauvegarde téléchargée : ${backup.builds.length} build(s).`);
+      showToast(`Sauvegarde téléchargée : ${copie.builds.length} build${copie.builds.length > 1 ? 's' : ''}.`);
     } catch (e) {
       showToast(e.message, 'error');
     }
   };
-  const restoreBackup = async (file) => {
-    if (!file) return;
+  const restaurer = async (f) => {
+    if (!f) return;
     try {
-      let content;
+      let contenu;
       try {
-        content = JSON.parse(await file.text());
+        contenu = JSON.parse(await f.text());
       } catch {
         throw new Error("Ce fichier n'est pas une sauvegarde de builds.");
       }
-      const r = await post('/api/backup/restore', content);
+      const r = await post('/api/backup/restore', contenu);
       refreshList();
-      if (r.added) showToast(`${r.added} build(s) restauré(s)${r.skipped ? ` (${r.skipped} déjà présent(s))` : ''}.`);
-      else showToast('Rien à restaurer : ces builds sont déjà là.');
+      showToast(r.added ? `${r.added} build${r.added > 1 ? 's' : ''} restauré${r.added > 1 ? 's' : ''}${r.skipped ? ` (${r.skipped} déjà présent${r.skipped > 1 ? 's' : ''})` : ''}.` : 'Rien à restaurer : ces builds sont déjà là.');
     } catch (e) {
       showToast(e.message, 'error');
     }
   };
-
   return (
-    <Page titre="Mes builds">
-      <div className="builds-layout">
-        <div className="builds-list">
-          <input className="input" style={{ width: '100%', marginBottom: 8 }} aria-label="Rechercher un build" placeholder="Rechercher un build…" value={q} onChange={(e) => setQ(e.target.value)} />
-          <div className={`result sb-entry ${selId === SANDBOX_ID ? 'on' : ''}`} {...pressable(() => setSelId(SANDBOX_ID, true), { 'aria-pressed': selId === SANDBOX_ID })}>
-            <div style={{ flex: 1 }}>
-              <div className="title" style={{ color: '#9fe0c0' }}>
-                Bac à sable {build.id === SANDBOX_ID && <span className="tag" style={{ color: '#9fe0c0', borderColor: '#3f6f5a' }}>ouvert</span>}
-              </div>
-              <div className="sub">Mode libre, hors de vos builds</div>
-            </div>
-          </div>
-          <div className="small muted" style={{ margin: '6px 0' }}>{builds.length} build(s) enregistré(s){WEB ? ' dans ce navigateur' : ''}</div>
-          <div className="row wrap" style={{ gap: 6, marginBottom: 8 }}>
-            <button className="btn small" onClick={downloadBackup} title="Enregistre tous vos builds dans un fichier : gardez-le pour ne rien perdre, ou ouvrez-le sur un autre appareil">
-              Télécharger une sauvegarde
-            </button>
-            <button className="btn small" onClick={() => fileRef.current?.click()} title="Ajoute les builds d'un fichier de sauvegarde (aucun build existant n'est écrasé)">
-              Restaurer une sauvegarde
-            </button>
-            <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => { restoreBackup(e.target.files?.[0]); e.target.value = ''; }} />
-          </div>
-          {groups.map(([cls, list]) => (
-            <div key={cls}>
-              <div className="section-title">{cls}</div>
-              {list.map((b) => {
-                const a = b.ascendancy && graph.ascById[b.ascendancy];
-                return (
-                  <div key={b.id} className={`result ${selId === b.id ? 'on' : ''}`} {...pressable(() => setSelId(b.id, true), { 'aria-pressed': selId === b.id })}>
-                    <div style={{ flex: 1 }}>
-                      <div className="title">
-                        {b.name} {b.id === build.id && <span className="tag" style={{ color: 'var(--gold-2)', borderColor: 'var(--gold-dim)' }}>ouvert</span>}{b.pending && <span className="tag pending">non validé</span>}{b.migration && <span className="tag migre" title={b.migration.vu ? 'Créé avec la version 0.5, mis à jour pour la 1.0' : 'Créé avec la version 0.5, mis à jour pour la 1.0 : ouvrez-le pour voir ce qui a changé'}>venu de la {b.migration.depuis}</span>}
-                      </div>
-                      <div className="sub">
-                        {a ? a.name : 'Sans ascendance'} · niveau {b.level} · modifié le {new Date(b.updatedAt).toLocaleDateString('fr-FR')}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          ))}
-          {!groups.length && <div className="empty">Aucun build.</div>}
-        </div>
-
-        <div className="builds-detail" ref={detailRef}>
-          {!summary ? (
-            <div className="empty">Choisissez un build dans la liste.</div>
-          ) : (
-            <>
-              <div style={{ textAlign: 'center' }}>
-                <div style={{ fontFamily: 'var(--font-title)', fontSize: 20, color: 'var(--white)' }}>{summary.name}</div>
-                <div className="muted">
-                  {summary.ascendancy ? `${summary.ascendancy.name} (${summary.class.name})` : summary.class?.name} · niveau {summary.level} · passifs {summary.points.passiveUsed}/{summary.points.passiveAvailableAtLevel} · ascendance {summary.points.ascendancyUsed}/{summary.points.ascendancyMax}
-                </div>
-                <div className="small muted">Force {summary.attributes?.str} · Dextérité {summary.attributes?.dex} · Intelligence {summary.attributes?.int}</div>
-                <div className="row wrap" style={{ justifyContent: 'center', marginTop: 8 }}>
-                  <button className="btn small" onClick={() => open('tree')}>Voir l'arbre</button>
-                  <button className="btn small" onClick={() => open('skills')}>Gemmes</button>
-                  <button className="btn small" onClick={() => open('items')}>Équipement</button>
-                  <button className="btn small" onClick={() => open('stats')}>Personnage</button>
-                  <button className="btn small" onClick={() => open('notes')}>Notes</button>
-                  {sel.migration && showReport && <button className="btn small" onClick={() => showReport(sel)} title={`Ce build vient de la version ${sel.migration.depuis} : ce qui a changé avec la mise à jour`}>Ce qui a changé en 1.0</button>}
-                  {sel.id !== build.id && <button className="btn small" onClick={() => open(null)}>{isSb ? 'Ouvrir le bac à sable' : 'Ouvrir ce build'}</button>}
-                  {isSb ? (
-                    <button className="btn small" onClick={saveSb}>Enregistrer comme build</button>
-                  ) : (
-                    <>
-                      <button className="btn small" onClick={testInSandbox} title="Expérimenter sur une copie : ce build reste intact">Tester dans le bac à sable</button>
-                      <button className="btn small" onClick={duplicate}>Dupliquer</button>
-                      <button className="btn small danger" onClick={remove}>Supprimer</button>
-                    </>
-                  )}
-                </div>
-              </div>
-
-              <div className="section-title">Arbre passif</div>
-              {summary.ascendancyNodes.length > 0 && (
-                <div style={{ marginBottom: 6 }}>
-                  <span className="muted small">Ascendance : </span>
-                  {summary.ascendancyNodes.filter((n) => graph.node(n.id)?.type === 'notable').map((n) => (
-                    <span key={n.id} className="tag" style={{ color: 'var(--gold-2)', borderColor: 'var(--line-2)' }} title={n.stats.join('\n')}>{n.name}</span>
-                  ))}
-                </div>
-              )}
-              {summary.keystones.length > 0 && (
-                <div style={{ marginBottom: 6 }}>
-                  <span className="muted small">Clés de voûte : </span>
-                  {summary.keystones.map((n) => <span key={n.id} className="tag" style={{ color: 'var(--white)', borderColor: 'var(--line-2)' }} title={n.stats.join('\n')}>{n.name}</span>)}
-                </div>
-              )}
-              <div>
-                <span className="muted small">Notables ({summary.notables.length}) : </span>
-                {summary.notables.map((n) => <span key={n.id} className="tag" style={{ color: 'var(--text)', borderColor: 'var(--line)' }} title={n.stats.join('\n')}>{n.name}</span>)}
-                {!summary.notables.length && <span className="muted small">aucun</span>}
-              </div>
-
-              <div className="section-title">Gemmes</div>
-              {summary.skills.length === 0 && <div className="empty">Aucune compétence.</div>}
-              {sel.skills.map((s, i) => (
-                <div key={s.id} style={{ marginBottom: 8 }}>
-                  {s.label && <div className="small" style={{ color: 'var(--gold)' }}>{s.label}</div>}
-                  <div className="row wrap" style={{ gap: 4 }}>
-                    {s.gems.map((g, j) => {
-                      const gd = data.gemsById.get(g.gemId);
-                      return (
-                        <span key={j} className="row" style={{ gap: 4, marginRight: 6 }}>
-                          {j > 0 && <span className="muted">+</span>}
-                          <GemIcon gem={gd} support={j > 0} />
-                          <span className={`gem-${gd?.color || 'none'} small`}>{gd?.name}{j === 0 ? ` (niv. ${g.level})` : ''}</span>
-                        </span>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
-              {summary.skillWarnings?.length > 0 && summary.skillWarnings.map((w, i) => <div key={i} className="gem-warning" style={{ marginLeft: 0 }}>⚠ {w}</div>)}
-
-              <div className="section-title">Équipement</div>
-              {summary.items.length === 0 && <div className="empty">Rien d'équipé.</div>}
-              {summary.items.map((it) => (
-                <div key={it.slot} className="row" style={{ marginBottom: 4 }}>
-                  {sel.items[it.slot]?.iconUrl && <img className="thumb" src={img(sel.items[it.slot].iconUrl)} alt="" style={{ width: 32, height: 32, objectFit: 'contain' }} />}
-                  <span className="muted small" style={{ minWidth: mobile ? 84 : 110 }}>{it.slotLabel}</span>
-                  <span style={{ color: RARITY_COLOR[it.rarity] }}>{it.name}</span>
-                  {it.base && it.base !== it.name && <span className="muted small">({it.base})</span>}
-                </div>
-              ))}
-
-              <div className="section-title">Notes</div>
-              {summary.notes ? (
-                <div style={{ maxHeight: 260, overflow: 'auto', border: '1px solid var(--line)', padding: '4px 10px', background: '#0b0907' }}>
-                  <Markdown text={summary.notes} />
-                </div>
-              ) : (
-                <div className="empty">Pas de notes.</div>
-              )}
-            </>
-          )}
-        </div>
+    <section className="sauvegarde">
+      <h2>Sauvegarde</h2>
+      <p>
+        {WEB ? 'Vos builds sont gardés dans ce navigateur, sur cet appareil : effacer ses données les efface aussi. ' : ''}
+        Un fichier de sauvegarde les garde à l'abri, et permet de les ouvrir sur un autre appareil. Restaurer n'écrase jamais un build existant.
+      </p>
+      <div className="row wrap">
+        {!vide && <button className="btn" onClick={telecharger}>Télécharger une sauvegarde</button>}
+        <button className="btn" onClick={() => fichier.current?.click()}>Restaurer une sauvegarde</button>
+        <input ref={fichier} type="file" accept=".json,application/json" hidden onChange={(e) => { restaurer(e.target.files?.[0]); e.target.value = ''; }} />
       </div>
-    </Page>
+    </section>
   );
 }

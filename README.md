@@ -69,18 +69,21 @@ bibliothèques Steam ; sinon, indiquez le dossier avec la variable `POE2_DIR` (P
 
 ## Ce que fait l'interface
 
-| Raccourci | Panneau |
+Chaque partie de l'outil est une page, avec sa propre adresse (« retour » du navigateur marche) ; hors de l'arbre, celui-ci se
+range en miniature dans le menu.
+
+| Raccourci | Page |
 |---|---|
-| `M` | Mes builds : liste de tous les builds (par classe) et résumé trié du build choisi, avec accès direct à son arbre, ses gemmes, son équipement et ses notes |
+| `M` | Mes builds, l'accueil : reprendre le build ouvert, en ouvrir un autre, en créer un en trois choix (classe, ascendance, niveau), importer, sauvegarder |
 | `P` / `Échap` | Arbre passif : glisser pour se déplacer, molette pour zoomer, survol = aperçu du chemin et du coût, clic = allouer / retirer, clic droit sur un nœud d'attribut = Force / Dextérité / Intelligence, barre de recherche (anneaux jaunes comme en jeu) |
 | `I` | Équipement, disposé comme l'inventaire du jeu : uniques, objets rares avec vos mods, ou objet collé depuis le jeu (Ctrl+C) |
-| `G` | Gemmes : compétences + jusqu'à 5 gemmes de soutien, infobulles FR complètes. Filtre par classe (familles officielles du jeu), soutiens filtrés selon leur compatibilité réelle |
+| `G` | Gemmes : les aptitudes du build, celle qu'on a choisie avec ses soutiens (5 au plus), et les soutiens possibles côte à côte. Aptitudes filtrées par classe (familles officielles du jeu), soutiens selon leur compatibilité réelle |
 | `C` | Personnage : attributs, points, clés de voûte, total des bonus de l'arbre et de l'équipement |
-| `N` | Notes du build (Markdown) |
+| `N` | Notes du build (Markdown), modifiées sur place ; le texte est gardé dans le brouillon dès qu'on quitte la page |
 | `B` | Bibliothèque rangée par personnage : choisissez une classe (portraits en haut) et tout est trié pour elle, avec un sommaire cliquable. **Passifs** : ses ascendances, puis l'arbre commun trié par distance depuis son départ (et par thème). **Gemmes** : sa famille officielle par palier (aptitudes 1→13, esprit 4→14), ses aptitudes d'ascendance, puis les soutiens communs par couleur et palier. **Uniques / Bases** : ses armes, les armures adaptées à ses attributs (par emplacement et type de défense, triées par niveau), puis bijoux, flacons et charmes communs, et enfin les autres armes |
 | `H` | Aide + configuration de Claude |
 
-Menu du build (en haut à gauche) : créer, dupliquer, renommer, supprimer, **importer / exporter un code Path of Building**
+Menu du build (son nom, en haut) : créer, dupliquer, renommer, supprimer, **importer / exporter un code Path of Building**
 (liens pobb.in et poe.ninja acceptés). L'export permet de vérifier les dégâts et défenses calculés par PoB.
 
 Les builds sont de simples fichiers JSON dans `builds/`.
@@ -101,12 +104,10 @@ un clic en dehors ou Échap la ferme (ce clic-là ne fait rien d'autre).
 **Définitions à côté des cartes** : survol d'un mot souligné = aperçu ; clic = définition gardée ouverte, en colonne à côté de la
 carte. Un clic dans une définition ouvre la suivante en dessous ; un clic sur un autre mot de la carte remplace toute la série.
 
-**Panneaux de côté redimensionnables** : glisser le bord intérieur (curseur ↔) ; largeur mémorisée ; double-clic = taille normale.
-
-**FR / EN** (en haut à droite) : bascule les textes du jeu en anglais officiel (passifs, gemmes, objets, définitions, noms de
+**FR / EN** (en bas du menu) : bascule les textes du jeu en anglais officiel (passifs, gemmes, objets, définitions, noms de
 classes) ; l'interface de l'outil reste en français. Les textes anglais viennent aussi des fichiers du jeu.
 
-**Bac à sable** (bouton sous « AIDE BUILD POE2 », en haut à gauche) : un mode libre où aucun build n'est sélectionné. On y teste l'arbre, les gemmes et l'équipement sans jamais modifier un build enregistré. Il est conservé à part (`builds/_bac-a-sable.json`), n'apparaît pas dans la liste des builds, peut recevoir une copie d'un build (« Tester dans le bac à sable ») et peut être enregistré comme nouveau build.
+**Bac à sable** (dans Mes builds) : un mode libre où aucun build n'est sélectionné. On y teste l'arbre, les gemmes et l'équipement sans jamais modifier un build enregistré. Il est conservé à part (`builds/_bac-a-sable.json`), n'apparaît pas dans la liste des builds, peut recevoir une copie d'un build (« Essayer dans le bac à sable ») et peut être enregistré comme nouveau build.
 
 ## Brancher Claude (MCP)
 

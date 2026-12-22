@@ -11,10 +11,12 @@ import { isTouchInput } from '../mobile.js';
 
 const SWITCH_DELAY = 120; // passage d'une cible à une autre (laisse le temps de rejoindre la carte)
 const HIDE_DELAY = 280;
+const DOCK_DELAY = 180; // carte de colonne : elle attend que la souris se pose, on peut traverser la liste sans l'ouvrir
+const CALME = 450; // après une fermeture, l'élément qui arrive sous la souris immobile n'ouvre pas sa carte
 
 export function useHoverCard() {
   const [card, setCard] = useState(null); // { key, payload, x, y, locked }
-  const st = useRef({ card: null, over: false, hideT: 0, showT: 0, swallowUntil: 0, el: null });
+  const st = useRef({ card: null, over: false, hideT: 0, showT: 0, swallowUntil: 0, calme: 0, el: null });
   st.current.card = card;
 
   const clearTimers = () => {
@@ -23,18 +25,20 @@ export function useHoverCard() {
   };
 
   // opts.dock = 'right' | 'left' : carte collée au bord d'une colonne (x = bord), qui suit la souris en hauteur
+  // opts.el = élément survolé : s'il disparaît (liste filtrée, gemme choisie), sa carte se ferme
   const show = useCallback((key, payload, x, y, opts = {}) => {
     const s = st.current;
     const c = s.card;
-    if (c?.locked || isTouchInput()) return;
+    if (c?.locked || isTouchInput() || Date.now() < s.calme) return;
     clearTimeout(s.hideT);
     if (c && c.key === key) {
       if (c.payload !== payload) setCard((p) => (p && p.key === key ? { ...p, payload } : p));
       return;
     }
     clearTimeout(s.showT);
-    const next = { key, payload, x, y, dock: opts.dock || null, locked: false };
-    if (!c) setCard(next);
+    const next = { key, payload, x, y, dock: opts.dock || null, el: opts.el || null, locked: false };
+    if (!c && !next.dock) setCard(next);
+    else if (!c) s.showT = setTimeout(() => setCard(next), DOCK_DELAY);
     else {
       s.showT = setTimeout(() => {
         if (!s.over && !s.card?.locked) setCard(next);
@@ -63,6 +67,7 @@ export function useHoverCard() {
   const close = useCallback(() => {
     clearTimers();
     st.current.over = false;
+    st.current.calme = Date.now() + CALME;
     setCard(null);
   }, []);
 
@@ -72,6 +77,15 @@ export function useHoverCard() {
     st.current.over = false;
     setCard({ key, payload, x, y, dock: null, locked: true });
   }, []);
+
+  // élément survolé retiré de la page : la souris ne le « quitte » jamais, on ferme sa carte nous-mêmes
+  useEffect(() => {
+    if (!card?.el || card.locked) return;
+    const t = setInterval(() => {
+      if (!card.el.isConnected && !st.current.over) close();
+    }, 150);
+    return () => clearInterval(t);
+  }, [card, close]);
 
   // page quittée : sa carte se ferme avec elle
   useEffect(() => close, [close]);

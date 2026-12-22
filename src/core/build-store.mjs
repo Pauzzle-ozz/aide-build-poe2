@@ -100,7 +100,9 @@ export class BuildStore extends Emitter {
         const b = this.read(name);
         if (!b) continue;
         const migre = b.migration ? { migration: { depuis: b.migration.depuis, vu: !!b.migration.vu } } : {};
-        out.push({ id: b.id, name: b.name, class: b.class, ascendancy: b.ascendancy, level: b.level, updatedAt: b.updatedAt, pending: this.hasDraft(b.id), ...migre });
+        // aptitude principale : la première gemme de la première compétence active
+        const aptitude = b.skills?.find((s) => s.enabled !== false && s.gems?.[0])?.gems[0].gemId || null;
+        out.push({ id: b.id, name: b.name, class: b.class, ascendancy: b.ascendancy, level: b.level, aptitude, updatedAt: b.updatedAt, pending: this.hasDraft(b.id), ...migre });
       } catch {}
     }
     return out.sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));

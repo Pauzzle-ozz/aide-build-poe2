@@ -135,7 +135,7 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
     inputSchema: {},
   }, tool(async () => {
     const [list, st] = await Promise.all([api('GET', '/api/builds'), api('GET', '/api/state')]);
-    return list.map((b) => ({ ...b, actif: b.id === st.activeBuildId }));
+    return list.map(({ aptitude, ...b }) => ({ ...b, actif: b.id === st.activeBuildId }));
   }));
 
   server.registerTool('creer_build', {

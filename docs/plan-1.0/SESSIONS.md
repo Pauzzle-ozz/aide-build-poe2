@@ -1,6 +1,6 @@
 # Sessions de travail — passage à la 1.0
 
-> ▶ **Prochaine session : U2 — Pages Mes builds, Gemmes, Notes, Aide** (Acte 3, A6), puis S12
+> ▶ **Prochaine session : S12 — Moteur v0 : modificateurs** (Acte 3, A1), puis S13
 >
 > ⚠ Le travail continue sur la branche **`passage-1.0`**, et ce fichier n'est à jour que là : `main` (= le site en
 > ligne, en 1.0 depuis le 22/12/2026) n'avance qu'aux mises en ligne, avec l'accord de l'utilisateur. Toujours changer
@@ -595,12 +595,12 @@ vérifiée contre PoB sur des builds de référence.
 - **Terminé quand** : tout ce qui marchait marche encore, plus aucun panneau ne recouvre l'arbre, `npm test` passe.
 - **Ce que tu vérifies** : te promener dans le menu, utiliser « retour », ouvrir l'outil sur ton téléphone.
 
-### U2 — Pages Mes builds, Gemmes, Notes, Aide (A6)
+### U2 — ✅ Pages Mes builds, Gemmes, Notes, Aide (A6)
 - **À faire**
-  - [ ] Mes builds : accueil, création en trois choix, importer, sauvegarder, « Ce qui a changé en 1.0 ».
-  - [ ] Gemmes : compétences, détail, soutiens possibles côte à côte (sur téléphone : l'un après l'autre).
-  - [ ] Notes en largeur de lecture ; Aide raccourcie, à jour avec les pages ; textes des pages vides.
-  - [ ] Essai de prise en main : créer un build, poser cinq passifs, ajouter une aptitude, sans ouvrir l'aide.
+  - [x] Mes builds : accueil, création en trois choix, importer, sauvegarder, « Ce qui a changé en 1.0 ».
+  - [x] Gemmes : compétences, détail, soutiens possibles côte à côte (sur téléphone : l'un après l'autre).
+  - [x] Notes en largeur de lecture ; Aide raccourcie, à jour avec les pages ; textes des pages vides.
+  - [x] Essai de prise en main : créer un build, poser cinq passifs, ajouter une aptitude, sans ouvrir l'aide.
 - **Terminé quand** : ces quatre pages suivent le document, sur ordinateur et téléphone.
 - **Ce que tu vérifies** : créer un build de zéro et me dire où tu as hésité.
 - **Mise en ligne possible** dès la fin de U2, avec ton accord : cette partie ne dépend pas du moteur.

@@ -40,7 +40,7 @@ async function ouvrirBuild(id) {
   return b;
 }
 
-/** Version en ligne : messages affichés à l'arrivée (première visite, mémoire du navigateur bloquée) */
+/** Version en ligne : message affiché à l'arrivée si la mémoire du navigateur est bloquée */
 function webNotices(state) {
   const out = [];
   if (state.persistent === false) {
@@ -48,15 +48,6 @@ function webNotices(state) {
       id: 'memoire',
       title: 'Attention : rien ne sera gardé',
       text: "Votre navigateur bloque l'enregistrement pour ce site (navigation privée ou cookies refusés) : vos builds seront **perdus en fermant la page**. Avant de partir, téléchargez une sauvegarde dans « Mes builds ».",
-    });
-  } else if (state.firstVisit) {
-    out.push({
-      id: 'bienvenue',
-      title: 'Bienvenue',
-      text: [
-        'Vos builds sont enregistrés **dans ce navigateur, sur cet appareil** : pas de compte à créer.',
-        'Pour ne rien perdre, téléchargez de temps en temps une sauvegarde depuis **Mes builds**.',
-      ].join('\n\n'),
     });
   }
   return out;
@@ -73,6 +64,7 @@ export default function App() {
   const data = useMemo(() => (raw && lang === 'en' ? englishView(raw) : raw), [raw, lang]);
   const langValue = useMemo(() => ({ lang, setLang, view: data, raw, L: labelsFor(lang) }), [lang, setLang, data, raw]);
   const [error, setError] = useState(null);
+  const [premiereVisite, setPremiereVisite] = useState(false);
   const [build, setBuild] = useState(null);
   const [builds, setBuilds] = useState([]);
   const [connected, setConnected] = useState(false);
@@ -134,10 +126,11 @@ export default function App() {
         }
         setRaw({ tree, graph, gems, gemsById, basesByName, items, objets, sprites, glossary });
         setBuilds(list);
-        // page et build demandés par l'adresse ; sinon l'arbre du dernier build ouvert
+        // page et build demandés par l'adresse ; sinon l'arbre du dernier build ouvert, ou l'accueil s'il n'y a aucun build
         const adresse = lireAdresse(window.location.hash);
         let ouvert = null;
-        let arrivee = adresse?.page || 'tree';
+        let arrivee = adresse?.page || (list.length ? 'tree' : 'builds');
+        setPremiereVisite(!list.length);
         if (adresse?.buildId && adresse.buildId !== state.activeBuildId) {
           ouvert = await ouvrirBuild(adresse.buildId).catch(() => null);
           if (!ouvert) {
@@ -313,13 +306,13 @@ export default function App() {
   const duBuild = PAGE_DU_BUILD.has(page);
   const ctx = { data, build, doOps, showToast, aller, montrer, switchBuild, builds, refreshList, setBuild, showReport: setRapport };
   const contenu = {
-    builds: () => <BuildsPanel {...ctx} />,
+    builds: () => <BuildsPanel {...ctx} premiereVisite={premiereVisite} />,
     items: () => <ItemsPanel {...ctx} selectedSlot={itemsSlot} setSelectedSlot={setItemsSlot} />,
     skills: () => <SkillsPanel {...ctx} />,
     stats: () => <StatsPanel {...ctx} />,
     notes: () => <NotesPanel key={build.id} {...ctx} />,
     library: () => <LibraryPanel {...ctx} query={libraryQuery} />,
-    help: () => <HelpPanel connected={connected} />,
+    help: () => <HelpPanel connected={connected} aller={aller} />,
   };
 
   const termLibrary = (q) => {

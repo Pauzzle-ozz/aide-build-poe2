@@ -49,7 +49,7 @@ export function classFilters(graph, gems) {
   const fams = classFamilies(gems);
   return [
     { id: 'all', label: 'Toutes les classes' },
-    ...graph.classes.map((c) => ({ id: c.id, label: `${c.name}${fams.get(c.id)?.length ? ` — ${fams.get(c.id).join(' / ')}` : ''}` })),
+    ...graph.classes.map((c) => ({ id: c.id, label: `${c.name}${fams.get(c.id)?.length ? ` (${fams.get(c.id).join(' / ')})` : ''}` })),
     { id: 'common', label: 'Communes à toutes les classes' },
   ];
 }
