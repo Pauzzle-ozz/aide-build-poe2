@@ -681,9 +681,8 @@ vérifiée contre PoB sur des builds de référence.
         pathofexile.com/developer/docs/game. Méta-gemmes pas acceptées par le jeu : le dire.
   - [x] Outil local : écrit dans `Documents/My Games/Path of Exile 2/BuildPlanner`, sans écraser un fichier qui ne vient
         pas de nous. Site : fichier à télécharger, avec le dossier où le mettre.
-- **Écarté** : la connexion directe au compte. L'API officielle donne bien les passifs et les gemmes de PoE2, mais
-  l'éditeur n'accepte plus de nouvelles applications (page lue le 22/12/2026) et on n'emprunte pas l'identifiant de PoB. À
-  revoir si les demandes rouvrent. Jamais de cookie de session ni de mot de passe demandé à l'utilisateur.
+- **Connexion directe au compte** : écrite dans E2, en attente d'un identifiant à nous. L'éditeur n'accepte plus de nouvelles
+  applications (page lue le 22/12/2026) et on n'emprunte pas l'identifiant de PoB. Jamais de cookie de session ni de mot de passe demandé à l'utilisateur.
 - **Ce que tu vérifies** : importer ton vrai personnage, puis voir ton build dans le Planificateur du jeu.
 - **Fait le 22/12/2026** : page `#/importer` (une page, pas une fenêtre) ; `src/core/echanges.mjs` (en-tête d'un build de PoB,
   réimport dans le même build, fichier `.build`), `src/server/echanges.mjs` (trouver et ouvrir PoB, lire son dossier, écrire dans
@@ -696,6 +695,31 @@ vérifiée contre PoB sur des builds de référence.
   `scripts/lib/outil-en-cours.mjs` (`lancer` remplace un outil ancien), message clair à la place du 404. Path of Building
   n'était pas installé : le vrai essai reste à faire.
 - **Reste possible** : prévenir, à l'ouverture d'un build relié, qu'une version plus récente existe dans PoB.
+
+### E2 — ✅ Personnage lu directement dans la réponse de Path of Exile (A7)
+- **But, demandé par l'utilisateur le 22/12** : reprendre la méthode de Path of Building (code libre, licence MIT) pour importer
+  le personnage sans intermédiaire. La licence couvre le code, pas l'identifiant `pob` que Path of Exile a donné à cet outil : on
+  ne s'en sert pas, même pour un essai (l'outil se ferait passer pour PoB).
+- **Fait le 22/12/2026**
+  - [x] `src/core/personnage-poe.mjs` : réponse de `GET /character/poe2/<nom>` → build (arbre, Ensembles d'armes, choix, objets
+        avec leurs modificateurs exacts, joyaux, gemmes). Partagé avec la version en ligne, sans Node.
+  - [x] Outil local : PoB garde la dernière réponse reçue à côté de son programme (`poe_api_response.json`). On la lit : le
+        personnage arrive dès *Passive Tree and Jewels*, sans *Items and Skills* ni *Save*, et sans les arrondis de PoB.
+  - [x] `src/server/compte-poe.mjs` : connexion au compte (OAuth, client public, PKCE), liste des personnages, import, mise à
+        jour, déconnexion, limites de requêtes. **Rien ne s'affiche et rien n'est envoyé tant qu'`APPLICATION` est vide.**
+  - [x] Un personnage se reconnaît à l'empreinte de son nom (`buildLie`), qu'il vienne du compte, de la réponse ou d'un build
+        enregistré par PoB : il met à jour le même build.
+  - [x] `data/tree.json` : `jewelSlots`, ordre des Châsses utilisé par Path of Exile (le même que celui de PoB).
+  - [x] Lecture des objets collés améliorée au passage : valeurs négatives ou nulles, lignes dont le mot change avec la valeur,
+        et « Implicits: N » de PoB qui compte aussi les Runes (des affixes passaient pour des implicites).
+- **Vérifié** : les 42 builds de référence écrits comme Path of Exile les enverrait puis relus (avec et sans identifiants), mêmes
+  valeurs calculées ; toutes les gemmes ; comparaison avec l'import de PoB ; connexion contre un faux serveur ; page essayée
+  dans un navigateur (ordinateur et téléphone).
+- **Pas encore vu en vrai** : une réponse du vrai Path of Exile, et l'endroit où une vraie installation de PoB écrit ce fichier.
+  S'il n'est pas trouvé, l'import par *Save* (E1) reste en place.
+- **Le jour où les demandes rouvrent** (https://www.pathofexile.com/developer/docs) : demander un « public client » avec le droit
+  `account:characters` et l'adresse de retour `http://127.0.0.1:4747/api/compte/retour`, puis remplir `APPLICATION`.
+- **Reste possible** : lire les identifiants exacts des modificateurs (`{range:…}`) dans un build enregistré par PoB.
 
 ### S15 — ✅ Page Équipement et éditeur d'objets, partie 1 (A3, A6)
 - **À faire** : page Équipement (mannequin et objet choisi côte à côte, cases vides qui proposent quoi mettre) ; choisir

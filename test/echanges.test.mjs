@@ -10,11 +10,12 @@ import path from 'node:path';
 import { loadData } from '../src/server/data.mjs';
 import { buildToPobXml, encodePobCode } from '../src/server/pob.mjs';
 import { createApp } from '../src/server/app.mjs';
-import { creerEchanges, dossierDesBuilds, exeDePiste } from '../src/server/echanges.mjs';
-import { AUTEUR_JEU, EMPLACEMENTS_JEU, fichierJeu, nomDeFichier, planJeu, resumePob } from '../src/core/echanges.mjs';
+import { creerEchanges, dossierDesBuilds, empreinteNom, exeDePiste } from '../src/server/echanges.mjs';
+import { AUTEUR_JEU, EMPLACEMENTS_JEU, buildLie, fichierJeu, nomDeFichier, planJeu, resumePob } from '../src/core/echanges.mjs';
 import { applyOp } from '../src/core/ops.mjs';
 import { createBuild, normalizeBuild, SLOTS } from '../src/core/build-model.mjs';
 import { disqueMemoire } from './outils-mcp.mjs';
+import { reponsePoe } from './reponse-poe.mjs';
 
 const data = loadData();
 const g = data.graph;
@@ -158,6 +159,65 @@ test('outil local : la liste des personnages, puis l\'import, puis la mise à jo
   } finally {
     await t.fermer();
   }
+});
+
+test('personnage que Path of Building vient de recevoir : importé sans y être enregistré', async () => {
+  const o = ordinateur('recu');
+  const { appel, store, fermer } = await outil(o.echanges);
+  const reponse = path.join(path.dirname(o.programme), 'poe_api_response.json');
+  const ecrire = (r) => fs.writeFileSync(reponse, typeof r === 'string' ? r : JSON.stringify(r));
+  const recu = async () => (await appel('GET', '/api/pob/etat')).corps.recu;
+  const lame = duelliste();
+  try {
+    assert.equal(await recu(), undefined, 'aucune réponse gardée');
+    // ses autres réponses, ou un fichier à moitié écrit : rien à importer
+    for (const autre of ['', '{"characters":[{"name":"Lame","class":"Duelist2"}]}', '{"error":{"code":1}}', { character: { name: 'Lame', class: 'Duelist' } }, JSON.stringify(reponsePoe(lame, data)).slice(0, -40)]) {
+      ecrire(autre);
+      assert.equal(await recu(), undefined);
+    }
+    assert.equal((await appel('GET', '/api/pob/personnage')).statut, 400);
+
+    ecrire(reponsePoe(lame, data));
+    const r = await recu();
+    assert.deepEqual([r.nom, r.niveau, r.classe, r.ascendance, r.ligue, r.personnage, r.complet], ['Lame', 60, 'Duelist', 'Master at Arms', 'Standard', empreinteNom('Lame'), true]);
+    const lu = (await appel('GET', '/api/pob/personnage')).corps;
+    const un = (await appel('POST', '/api/personnage/import', lu)).corps;
+    assert.deepEqual(un.warnings, []);
+    assert.equal(un.build.name, 'Lame');
+    assert.deepEqual([...un.build.tree.nodes].sort(), [...lame.tree.nodes].sort());
+    assert.deepEqual(un.build.tree.weaponSet3, lame.tree.weaponSet3);
+    assert.deepEqual(un.build.tree.variants, lame.tree.variants);
+    assert.equal(un.build.items.Belt.uniqueId, lame.items.Belt.uniqueId);
+
+    // enregistré ensuite dans Path of Building : c'est le même personnage, son empreinte y est
+    const pobXml = buildToPobXml(lame, data).replace('</PathOfBuilding2>', `<Import lastAccountHash="a" lastCharacterHash="${empreinteNom('Lame')}" exportParty="false"/></PathOfBuilding2>`);
+    fs.writeFileSync(path.join(o.builds, 'Lame.xml'), pobXml);
+    const enregistre = (await appel('GET', '/api/pob/etat')).corps.builds[0];
+    assert.equal(enregistre.personnage, r.personnage);
+    assert.equal(buildLie(store.list(), enregistre)?.id, un.build.id);
+    const { xml, ...f } = (await appel('GET', '/api/pob/fichier?f=Lame.xml')).corps;
+    const deux = (await appel('POST', '/api/pob/import', { code: xml, fichier: f.fichier, personnage: f.personnage, modifieLe: f.modifieLe, dans: un.build.id })).corps;
+    assert.equal(deux.build.id, un.build.id);
+    assert.deepEqual(store.get(un.build.id).pob, { fichier: 'Lame.xml', personnage: r.personnage, modifieLe: f.modifieLe });
+    assert.equal(store.list().filter((b) => b.name === 'Lame').length, 1);
+
+    for (const h of [{ Origin: 'https://exemple.com' }, { 'Sec-Fetch-Site': 'cross-site' }]) assert.equal((await appel('GET', '/api/pob/personnage', null, h)).statut, 403);
+  } finally {
+    await fermer();
+  }
+});
+
+test('build déjà importé d\'un personnage : par son fichier d\'abord, puis par son empreinte', () => {
+  const b = (id, pob) => ({ id, ...(pob ? { pob } : {}) });
+  const id = (builds, depuis) => buildLie(builds, depuis)?.id ?? null;
+  const liste = [b('main'), b('A', { fichier: 'A.xml', personnage: 'x' }), b('B', { fichier: 'B.xml', personnage: 'x' })];
+  assert.equal(id(liste, { fichier: 'B.xml', personnage: 'x' }), 'B');
+  assert.equal(id(liste, { fichier: 'C.xml', personnage: 'x' }), null, 'un autre build de Path of Building reste un autre build');
+  assert.equal(id(liste, { personnage: 'x' }), 'A');
+  assert.equal(id([...liste, b('direct', { personnage: 'x' })], { personnage: 'x' }), 'direct');
+  assert.equal(id([...liste, b('direct', { personnage: 'x' })], { fichier: 'C.xml', personnage: 'x' }), 'direct');
+  assert.equal(id(liste, { personnage: 'y' }), null);
+  assert.equal(id(liste, { fichier: 'Z.xml' }), null);
 });
 
 test('un code collé s\'importe toujours comme avant, et peut mettre à jour un build', async () => {

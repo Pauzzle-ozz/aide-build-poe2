@@ -162,6 +162,15 @@ function rayonsDesJoyaux() {
   });
 }
 
+/**
+ * Châsses de joyau de l'arbre dans l'ordre du jeu (PassiveJewelSlots) : un personnage reçu de Path of Exile donne la
+ * place d'un joyau par son rang dans cette liste, pas par le passif (src/core/personnage-poe.mjs).
+ */
+function rangsDesChasses() {
+  const ps = table('PassiveSkills');
+  return table('PassiveJewelSlots').map((r) => ps[r.Slot]?.PassiveSkillGraphId ?? 0);
+}
+
 export async function buildTree() {
   const fichierPob = path.join(POB_DIR, 'src', 'TreeData', VERSION_ARBRE, 'tree.json');
   const pob = JSON.parse(fs.readFileSync(fichierPob, 'utf8'));
@@ -412,6 +421,7 @@ export async function buildTree() {
     points: { passive: POINTS_NIVEAUX + quetes, ascendancy: POINTS_ASCENDANCE, weaponSet: quetes, quests: quetes },
     constants: { orbitRadii, skillsPerOrbit },
     jewelRadii,
+    jewelSlots: rangsDesChasses(),
     nodeOverlay: pob.nodeOverlay,
     classes,
     groups,

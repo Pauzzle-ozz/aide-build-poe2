@@ -41,27 +41,38 @@ export function valeursDepuisLignes(o, mod, lignes, lang) {
   };
   const vals = mod.stats.map(([, a, b]) => Math.min(a, b));
   if (ok(vals)) return vals;
+  const libres = mod.stats.filter(([, a, b]) => a !== b).length;
   for (let i = 0; i < mod.stats.length; i++) {
-    const lo = Math.min(mod.stats[i][1], mod.stats[i][2]);
-    const hi = Math.max(mod.stats[i][1], mod.stats[i][2]);
-    if (lo === hi) continue;
+    const min = Math.min(mod.stats[i][1], mod.stats[i][2]);
+    const max = Math.max(mod.stats[i][1], mod.stats[i][2]);
+    if (min === max) continue;
     const avec = (v) => vals.map((x, j) => (j === i ? v : x));
-    const nLo = nombres(rendu(avec(lo)).join('\n'));
-    const nHi = nombres(rendu(avec(hi)).join('\n'));
-    const k = nLo.length === nHi.length ? nLo.findIndex((x, j) => x !== nHi[j]) : -1;
-    if (k < 0 || k >= cible.length) continue;
-    const monte = nHi[k] > nLo[k];
-    const f = (v) => nombres(rendu(avec(v)).join('\n'))[k];
-    // plus petite valeur dont l'affichage atteint la cible (affichage monotone, paliers d'arrondi)
-    let a = lo;
-    let b = hi;
-    while (a < b) {
-      const m = Math.floor((a + b) / 2);
-      if (monte ? f(m) >= cible[k] : f(m) <= cible[k]) b = m;
-      else a = m + 1;
+    // de part et d'autre de zéro, le texte change (« Augmentation » / « Réduction ») ; à zéro, il n'y en a plus
+    const plages = [[Math.max(min, 1), max], [min, Math.min(max, -1)]].filter(([a, b]) => a <= b);
+    let essaye = false;
+    let trouve = null;
+    for (const [lo, hi] of min > 0 || max < 0 ? [[min, max]] : plages) {
+      const nLo = nombres(rendu(avec(lo)).join('\n'));
+      const nHi = nombres(rendu(avec(hi)).join('\n'));
+      const k = nLo.length === nHi.length ? (lo === hi ? cible.findIndex((x, j) => x === nLo[j]) : nLo.findIndex((x, j) => x !== nHi[j])) : -1;
+      if (k < 0 || k >= cible.length) continue;
+      essaye = true;
+      const monte = nHi[k] > nLo[k];
+      const f = (v) => nombres(rendu(avec(v)).join('\n'))[k];
+      // plus petite valeur dont l'affichage atteint la cible (affichage monotone, paliers d'arrondi)
+      let a = lo;
+      let b = hi;
+      while (a < b) {
+        const m = Math.floor((a + b) / 2);
+        if (monte ? f(m) >= cible[k] : f(m) <= cible[k]) b = m;
+        else a = m + 1;
+      }
+      if (Math.abs(f(a) - cible[k]) > 1e-9 || (libres === 1 && !ok(avec(a)))) continue;
+      trouve = a;
+      break;
     }
-    if (Math.abs(f(a) - cible[k]) > 1e-9) return null;
-    vals[i] = a;
+    if (trouve != null) vals[i] = trouve;
+    else if (essaye) return null;
   }
   return ok(vals) ? vals : null;
 }
@@ -205,6 +216,15 @@ function associerUnique(o, u, lignes, langue, versions) {
       } else trouve = { type, l, valeurs: null, ligne, autre: !exact([type, l, lang]) && !/\(/.test(t[k]) };
       suite = t.slice(k + 1).map(squelette);
       break;
+    }
+    // texte qui change avec la valeur (« 1 Charm Slot », « 2 Charm Slots » ; « Augmentation », « Réduction ») : on essaie
+    // les lignes de l'unique qui se tirent, une par une
+    for (const lang of trouve ? [] : lectures(langue)) {
+      for (const [type, l] of dispo) {
+        if (trouve || pris.has(l) || l.aptitude || pick(l.texte, lang)?.length !== 1 || !l.stats?.some(([, a, b]) => a !== b)) continue;
+        const v = valeursDepuisLignes(o, { stats: l.stats }, [ligne.texte], lang);
+        if (v) trouve = { type, l, valeurs: v, ligne };
+      }
     }
     if (trouve) {
       // une ligne d'unique de plusieurs lignes (aptitude octroyée…) : on la prend une fois
@@ -379,16 +399,15 @@ export function lireTexteObjet(o, texte, { variante = null } = {}) {
       for (const [, cle, v] of tout.matchAll(/\{([a-z]+)(?::([^}]*))?\}/gi)) balises[cle.toLowerCase()] = v ?? true;
       return '';
     }).trim();
+    // « Implicits: 5 » de Path of Building compte aussi les lignes des Runes et de la corruption, écrites avant les implicites
+    const comptee = implicitesPoB > 0;
+    if (comptee) implicitesPoB--;
     if (balises.variant && versions.length && !String(balises.variant).split(',').some((v) => versions.includes(Number(v)))) continue;
     const marque = (MARQUES.exec(l) || [])[1]?.toLowerCase() || null;
     const t = sansPlagesCopiees(l.replace(MARQUES, '').replace(MARQUES, '').trim());
     if (!t) continue;
     if (marque === 'rune' || balises.rune) { lignesRunes.push(t); continue; }
-    let sec = section || 'mod';
-    if (marque === 'implicit' || balises.implicit || (implicitesPoB != null && implicitesPoB > 0)) {
-      sec = 'implicite';
-      if (implicitesPoB != null) implicitesPoB--;
-    }
+    const sec = marque === 'implicit' || balises.implicit || (comptee && !balises.enchant) ? 'implicite' : section || 'mod';
     lignesMods.push({
       texte: t,
       section: sec,
@@ -420,8 +439,17 @@ export function lireTexteObjet(o, texte, { variante = null } = {}) {
       if (!versions.length) versions = versionsDuTexte(o, u, lignesMods, lang);
       if (versions.length) spec.variante = versions;
     }
-    const r = associerUnique(o, u, lignesMods, lang, variantesDe(u, spec.variante));
+    const visibles = variantesDe(u, spec.variante);
+    const r = associerUnique(o, u, lignesMods, lang, visibles);
     for (const x of r.sortie) if (x.valeurs && x.l.mod) (x.type === 'implicite' ? implicites : mods).push({ id: x.l.mod, valeurs: x.valeurs });
+    // valeur tirée à zéro (« +(0-80) de Vie maximale ») : le jeu n'écrit pas la ligne
+    const lues = new Set(r.sortie.map((x) => x.l));
+    if (r.sortie.length && !r.inconnues.length && !spec.nonIdentifie && (visibles || !(u.variantes?.length > 1))) {
+      for (const l of u.mods || []) {
+        if (!l.mod || l.aptitude || lues.has(l) || !ligneVisible(l, visibles) || !l.stats?.length) continue;
+        if (l.stats.every(([, a, b]) => a !== b && Math.min(a, b) <= 0 && Math.max(a, b) >= 0)) mods.push({ id: l.mod, valeurs: l.stats.map(() => 0) });
+      }
+    }
     // texte d'ambiance de l'unique : les blocs après la dernière ligne reconnue
     const dernier = Math.max(-1, ...r.sortie.map((x) => x.ligne.bloc));
     // objet corrompu : une ligne en plus de celles de l'unique peut être son effet de corruption

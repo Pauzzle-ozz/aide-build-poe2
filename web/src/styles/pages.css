@@ -199,6 +199,10 @@ textarea.notes { width: 100%; min-height: 60vh; resize: vertical; line-height: 1
 .pob-bouton { display: inline-block; padding: 1px 10px; background: #1a1a1a; border: 1px solid #8c8c8c; color: #fff; font: 15px/1.6 Arial, sans-serif; white-space: nowrap; }
 .importer-attente { display: flex; align-items: center; gap: 10px; color: var(--white); font-size: var(--t-grand); }
 .importer-arrive { margin-bottom: 24px; padding: 16px 18px; background: var(--or-voile); border-radius: 6px; }
+.importer-compte { margin-bottom: 10px; }
+.importer-compte .importer-liste { margin-bottom: 8px; }
+.importer-compte .btn + p { margin-top: 10px; }
+.importer-compte > h2:last-child { margin-top: 30px; }
 .importer-liste { list-style: none; margin: 0; padding: 0; }
 .importer-liste > li { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; min-height: 64px; padding: 8px 0; }
 .importer-liste > li + li { border-top: 1px solid var(--line); }

@@ -4,16 +4,22 @@
 // Le format des fichiers est dans src/core/echanges.mjs. Rien d'autre que ces deux dossiers n'est lu ni écrit, et
 // aucun fichier du jeu lui-même n'est touché.
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
 import { AUTEUR_JEU, nomDeFichier, planJeu, resumePob } from '../core/echanges.mjs';
+import { personnageDe, resumePersonnage } from '../core/personnage-poe.mjs';
 
 const executer = promisify(execFile);
 
 export const TAILLE_MAX = 4 * 1024 * 1024; // un build de PoB pèse quelques centaines de Ko au plus
 const NB_MAX = 400;
+/** Empreinte du nom d'un personnage, la même que celle de Path of Building (lastCharacterHash). */
+export const empreinteNom = (nom) => crypto.createHash('sha1').update(String(nom)).digest('hex');
+/** Dernière réponse de Path of Exile, gardée telle quelle par PoB à côté de son programme (Classes/PoEAPI.lua). */
+const REPONSE_POB = 'poe_api_response.json';
 const EXE = /^path(\{space\}| )of(\{space\}| )building.*poe2.*\.exe$/i;
 
 // ------------------------------------------------------------ Windows : où est Documents, où est Path of Building
@@ -148,6 +154,27 @@ export function creerEchanges({ graph, chercher, lancer } = {}) {
     return out.sort((a, b) => b.modifieLe.localeCompare(a.modifieLe));
   }
 
+  // Personnage que PoB vient de recevoir : pas besoin de l'y enregistrer. PoB y écrit aussi ses autres réponses (liste
+  // des personnages…) : seul un personnage compte.
+  let recu = { cle: null, valeur: null };
+  function personnageRecu(exe) {
+    if (!exe) return null;
+    try {
+      const chemin = path.join(path.dirname(exe), REPONSE_POB);
+      const st = fs.statSync(chemin);
+      const cle = `${chemin}:${st.mtimeMs}:${st.size}`;
+      if (recu.cle !== cle) {
+        const texte = st.size <= TAILLE_MAX ? fs.readFileSync(chemin, 'utf8') : '';
+        const c = personnageDe(texte);
+        const complet = c && (c.passives || c.equipment);
+        recu = { cle, valeur: complet ? { resume: { ...resumePersonnage(c, graph), personnage: empreinteNom(c.name), modifieLe: new Date(st.mtimeMs).toISOString(), taille: st.size, contenu: empreinteNom(texte), complet: true }, personnage: c } : null };
+      }
+      return recu.valeur;
+    } catch {
+      return null;
+    }
+  }
+
   const jeuDe = (documents) => (documents ? path.join(documents, 'My Games', 'Path of Exile 2') : null);
 
   return {
@@ -155,7 +182,8 @@ export function creerEchanges({ graph, chercher, lancer } = {}) {
     async etat({ encore = false } = {}) {
       const l = await lieux({ encore });
       const base = dossierDesBuilds(l);
-      return { installe: !!l.exe, dossier: base, builds: base ? lister(base) : [], jeu: existe(jeuDe(l.documents) || '') };
+      const direct = personnageRecu(l.exe);
+      return { installe: !!l.exe, dossier: base, builds: base ? lister(base) : [], jeu: existe(jeuDe(l.documents) || ''), ...(direct ? { recu: direct.resume } : {}) };
     },
 
     async ouvrir() {
@@ -170,6 +198,13 @@ export function creerEchanges({ graph, chercher, lancer } = {}) {
       const f = base && lister(base).find((x) => x.fichier === fichier);
       if (!f) throw new Error(`Path of Building n'a pas (ou plus) de build « ${nomDeFichier(fichier) || 'sans nom'} ».`);
       return { ...f, xml: fs.readFileSync(path.join(base, f.fichier), 'utf8') };
+    },
+
+    /** Le personnage que PoB vient de recevoir de Path of Exile. */
+    async personnage() {
+      const r = personnageRecu((await lieux()).exe);
+      if (!r) throw new Error("Path of Building n'a pas (ou plus) de personnage reçu de Path of Exile.");
+      return { personnage: r.personnage, empreinte: r.resume.personnage, modifieLe: r.resume.modifieLe };
     },
 
     /** Dépose le build dans le dossier du Planificateur du jeu ; un fichier qui n'est pas à nous n'est jamais remplacé. */
@@ -227,6 +262,7 @@ export function localSeulement(req, res, next) {
 export function routesEchanges(app, { echanges, store, data, wrap }) {
   app.get('/api/pob/etat', localSeulement, wrap((req) => echanges.etat({ encore: req.query.encore === '1' })));
   app.get('/api/pob/fichier', localSeulement, wrap((req) => echanges.lire(String(req.query.f || ''))));
+  app.get('/api/pob/personnage', localSeulement, wrap(() => echanges.personnage()));
   app.post('/api/pob/ouvrir', localSeulement, wrap(() => echanges.ouvrir()));
   app.post('/api/builds/:id/jeu', localSeulement, wrap((req) => echanges.envoyerAuJeu(store.resolve(req.params.id === 'active' ? null : req.params.id), data)));
 }

@@ -7,14 +7,28 @@ export const TELECHARGER_POB = 'https://github.com/PathOfBuildingCommunity/PathO
 
 const enLigne = () => import('./web/pob-dossier.js');
 
+/** Un personnage de la liste : un build enregistré par Path of Building (fichier), ou celui qu'il vient de recevoir (direct). */
+const cleDe = (b) => b.fichier || 'recu';
+
 /** { installe (null : on ne sait pas), acces, dossier, builds, jeu } */
 async function lireEtat(graph, encore) {
   if (import.meta.env.MODE === 'web') return { installe: null, jeu: false, ...(await (await enLigne()).etatDossier(graph)) };
-  return { acces: 'oui', ...(await get(`/api/pob/etat${encore ? '?encore=1' : ''}`)) };
+  const { recu, ...e } = await get(`/api/pob/etat${encore ? '?encore=1' : ''}`);
+  return { acces: 'oui', ...e, builds: recu ? [{ ...recu, direct: true }, ...e.builds] : e.builds };
 }
-export async function lirePob(fichier, graph) {
+async function lirePob(fichier, graph) {
   if (import.meta.env.MODE === 'web') return (await enLigne()).lireFichier(fichier, graph);
   return get(`/api/pob/fichier?f=${encodeURIComponent(fichier)}`);
+}
+/** Importe un personnage de la liste, ou du compte Path of Exile ; dans : identifiant du build à mettre à jour. */
+export async function importerPersonnage(b, { graph, dans }) {
+  if (b.fichier) {
+    const { xml, fichier, personnage, modifieLe } = await lirePob(b.fichier, graph);
+    return post('/api/pob/import', { code: xml, fichier, personnage, modifieLe, dans });
+  }
+  const r = await post('/api/personnage/import', { ...(await get(b.direct ? '/api/pob/personnage' : `/api/compte/personnage?nom=${encodeURIComponent(b.nom)}`)), dans });
+  if (b.contenu) dernierRecu = b.contenu;
+  return r;
 }
 /** Ouvre le programme : « ouvert », « deja » (sa fenêtre était déjà là) ou « absent ». */
 export async function ouvrirPob() {
@@ -29,10 +43,11 @@ export async function donnerAcces(acces) {
 
 // Un personnage enregistré après ce moment est celui qu'on attend. Gardé quand on change de page un instant.
 let depuis = 0;
+let dernierRecu = null;
 const OUBLI = 30 * 60 * 1000;
 
 /**
- * Surveille les builds de Path of Building tant que la page est ouverte : toutes les 2 secondes, et dès qu'on revient
+ * Surveille les personnages de Path of Building tant que la page est ouverte : toutes les 2 secondes, et dès qu'on revient
  * sur l'onglet. onArrive(build) est appelé une fois par enregistrement, quand le fichier est complet et ne bouge plus.
  */
 export function useSurveillance(graph, onArrive) {
@@ -40,6 +55,7 @@ export function useSurveillance(graph, onArrive) {
   const arrive = useRef(onArrive);
   arrive.current = onArrive;
   const actif = useRef(true);
+  const ouverte = useRef(0);
   const vu = useRef(new Map());
   const enCours = useRef(false);
 
@@ -50,8 +66,16 @@ export function useSurveillance(graph, onArrive) {
       const e = await lireEtat(graph, encore);
       if (!actif.current) return;
       setEtat((avant) => (JSON.stringify(avant) === JSON.stringify(e) ? avant : e));
-      const pret = e.builds.find((b) => b.complet && Date.parse(b.modifieLe) > depuis && vu.current.get(b.fichier) === `${b.modifieLe}:${b.taille}`);
-      vu.current = new Map(e.builds.map((b) => [b.fichier, `${b.modifieLe}:${b.taille}`]));
+      const direct = e.builds.find((b) => b.direct);
+      const pret = e.builds.find((b) => {
+        const date = Date.parse(b.modifieLe);
+        if (!b.complet || date <= depuis || vu.current.get(cleDe(b)) !== `${b.modifieLe}:${b.taille}`) return false;
+        // le même personnage, enregistré en plus dans Path of Building : on l'a déjà, sans arrondis
+        if (!b.direct) return !direct || b.personnage !== direct.personnage || date - Date.parse(direct.modifieLe) > OUBLI;
+        // reçu une seconde fois sans changement pendant qu'on était sur une autre page (deux boutons de suite là-bas)
+        return b.contenu !== dernierRecu || date > ouverte.current;
+      });
+      vu.current = new Map(e.builds.map((b) => [cleDe(b), `${b.modifieLe}:${b.taille}`]));
       if (pret) {
         depuis = Math.max(depuis, Date.parse(pret.modifieLe));
         await arrive.current(pret);
@@ -65,6 +89,7 @@ export function useSurveillance(graph, onArrive) {
 
   useEffect(() => {
     actif.current = true;
+    ouverte.current = Date.now();
     if (Date.now() - depuis > OUBLI) depuis = Date.now();
     relire({ encore: true });
     const t = setInterval(relire, 2000);

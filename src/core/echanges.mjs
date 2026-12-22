@@ -31,6 +31,8 @@ export function resumePob(xml, graph) {
   const s = String(xml || '');
   if (!/<PathOfBuilding2[\s>]/.test(s.slice(0, 2000))) return null;
   const build = /<Build\s[^>]*>/.exec(s)?.[0] || '';
+  // empreinte (SHA-1) du nom du personnage importé dans ce build de PoB
+  const personnage = attribut(/<Import\s[^>]*>/.exec(s)?.[0] || '', 'lastCharacterHash');
   const nomClasse = attribut(build, 'className');
   const nomAsc = attribut(build, 'ascendClassName');
   const cls = graph?.classes.find((c) => c.id === nomClasse || c.nameEn === nomClasse) || null;
@@ -40,6 +42,7 @@ export function resumePob(xml, graph) {
     niveau: Number(attribut(build, 'level')) || 1,
     classe: cls?.id || null,
     ascendance: asc?.id || null,
+    ...(/^[0-9a-f]{40}$/i.test(personnage) ? { personnage: personnage.toLowerCase() } : {}),
   };
 }
 
@@ -49,6 +52,18 @@ export function nomImporte(fichier, build, graph) {
   if (nom) return nom;
   const qui = (build.ascendancy && graph.ascById[build.ascendancy]?.name) || graph.classById[build.class]?.name || 'Personnage';
   return `${qui} niveau ${build.level}`;
+}
+
+/**
+ * Build déjà importé de ce personnage, ou null. depuis : { fichier } (build enregistré par PoB) et / ou { personnage }
+ * (empreinte du nom). Deux builds de PoB du même personnage restent deux builds ici : l'empreinte seule ne relie un
+ * fichier qu'à un build qui ne vient d'aucun autre.
+ */
+export function buildLie(builds, depuis) {
+  const parFichier = depuis.fichier && builds.find((b) => b.pob?.fichier === depuis.fichier);
+  if (parFichier || !depuis.personnage) return parFichier || null;
+  const memes = builds.filter((b) => b.pob?.personnage === depuis.personnage);
+  return memes.find((b) => !b.pob.fichier) || (!depuis.fichier && memes[0]) || null;
 }
 
 /**

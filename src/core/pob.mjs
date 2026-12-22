@@ -156,8 +156,7 @@ export function pobXmlToBuild(xml, data, { name } = {}) {
     if (lu.inconnues?.length) warnings.push(`${nomEmplacement(slot.name, { graph, build: b })} : ${lu.inconnues.length} ligne(s) non reconnue(s), gardée(s) telle(s) quelle(s) (${lu.inconnues.slice(0, 2).join(' ; ')}${lu.inconnues.length > 2 ? '…' : ''}).`);
   }
   if (horsOutil.length) warnings.push(`${horsOutil.length} objet(s) ignoré(s), emplacement pas encore géré par l'outil : ${horsOutil.join(', ')}.`);
-  // l'arbre se vérifie une fois les joyaux connus : certains uniques attribuent des passifs sans lien, ou depuis un autre départ
-  const { dropped } = graph.sanitize(b);
+  verifierImport(b, data, { inconnus, warnings });
   const nb = nombreEnsembles(b, graph);
   for (const [groupe, utilise] of reserves) {
     const ici = utilise.filter((n) => n <= nb);
@@ -167,14 +166,24 @@ export function pobXmlToBuild(xml, data, { name } = {}) {
   const parSlot = Object.fromEntries((iset?.Slot || []).map((s) => [s.name, Number(s.itemId) || 0]));
   const partagees = armesEnsemble(1).filter((s) => parSlot[s] && b.items[s] && [2, 3].slice(0, nb - 1).every((n) => parSlot[slotEnsemble(s, n)] === parSlot[s]));
   if (partagees.length) b.armesPartagees = partagees;
-  const perdus = new Set([...inconnus, ...dropped]);
-  if (perdus.size) warnings.push(`${perdus.size} nœud(s) de l'arbre non reconnus ou déconnectés ont été ignorés (version d'arbre différente ?).`);
-  if (data.objets) for (const c of chassesJoyaux(b, data)) if (c.item && !c.actif) warnings.push(`${nomEmplacement(c.slot, { graph, build: b })} : « ${c.item.name} » ne compte pas. ${c.raison}`);
   const runes = (iset?.RuneSlot || []).filter((r) => r.runeName && r.runeName !== 'None');
   if (runes.length) warnings.push(`Runes de l'Artiste martial ignorées (pas encore gérées) : ${runes.map((r) => `${r.slotName} : ${r.runeName}`).join(', ')}.`);
   // codes de couleur de PoB (^7, ^xRRGGBB) retirés des notes
   b.notes = asText(root.Notes).replace(/\^x[0-9a-f]{6}|\^\d/gi, '').trim();
   return { build: normalizeBuild(b), warnings };
+}
+
+/**
+ * Fin d'un import, une fois les objets en place : l'arbre se vérifie avec les joyaux (certains uniques attribuent des
+ * passifs sans lien, ou depuis un autre départ), et ce qui n'a pas pu être repris est signalé.
+ * inconnus : passifs que l'arbre ne connaît pas. Partagé avec personnage-poe.mjs.
+ */
+export function verifierImport(b, data, { inconnus = [], warnings }) {
+  const { graph } = data;
+  const { dropped } = graph.sanitize(b);
+  const perdus = new Set([...inconnus, ...dropped]);
+  if (perdus.size) warnings.push(`${perdus.size} nœud(s) de l'arbre non reconnus ou déconnectés ont été ignorés (version d'arbre différente ?).`);
+  if (data.objets) for (const c of chassesJoyaux(b, data)) if (c.item && !c.actif) warnings.push(`${nomEmplacement(c.slot, { graph, build: b })} : « ${c.item.name} » ne compte pas. ${c.raison}`);
 }
 
 /**

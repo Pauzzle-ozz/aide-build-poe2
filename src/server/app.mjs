@@ -11,10 +11,12 @@ import { searchRoutes } from '../core/search-routes.mjs';
 import { makeGlossary } from '../core/glossary.mjs';
 import { nodePob } from './pob.mjs';
 import { creerEchanges, routesEchanges } from './echanges.mjs';
+import { creerCompte, routesCompte } from './compte-poe.mjs';
 import { versionCode } from './version.mjs';
 
-/** disque, echanges : remplacés dans les tests (sinon : dossier builds/, Path of Building et le jeu de cet ordinateur). */
-export async function createApp({ disque, echanges } = {}) {
+/** disque, echanges, compte : remplacés dans les tests (sinon : dossier builds/, Path of Building et le jeu de cet
+ *  ordinateur, site de Path of Exile). */
+export async function createApp({ disque, echanges, compte } = {}) {
   const version = versionCode();
   const data = loadData();
   const store = new BuildStore(data, disque);
@@ -60,6 +62,9 @@ export async function createApp({ disque, echanges } = {}) {
 
   // ---------- Path of Building installé ici, Planificateur de Build du jeu
   routesEchanges(app, { echanges: echanges || creerEchanges({ graph: data.graph }), store, data, wrap });
+
+  // ---------- Compte Path of Exile (en attente d'un identifiant)
+  routesCompte(app, { compte: compte || creerCompte({ graph: data.graph }), wrap });
 
   // ---------- Recherche dans les données du jeu + glossaire (routes partagées avec la version en ligne)
   for (const [method, route, handler] of searchRoutes({ store, data, glossary })) app[method](route, wrap((req) => handler(req)));

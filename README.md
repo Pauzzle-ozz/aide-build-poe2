@@ -86,10 +86,10 @@ range en miniature dans le menu.
 | `H` | Aide + configuration de Claude |
 
 **Importer mon personnage** (page Mes builds) : l'outil ouvre [Path of Building PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases),
-montre les boutons à y cliquer, puis ouvre le personnage dès qu'il y est enregistré ; le réimporter met à jour le même
+montre les boutons à y cliquer, puis ouvre le personnage dès que Path of Building l'a reçu ; le réimporter met à jour le même
 build. Un code, un fichier ou un lien (pobb.in, poe.ninja) marche aussi. **Envoyer dans le jeu** écrit le build pour le
 Planificateur de Build du jeu (`Documents/My Games/Path of Exile 2/BuildPlanner`) : un guide affiché en jeu, qui ne place
-aucun point. Sur le site, le navigateur lit un dossier choisi une fois (Chrome, Edge) et le fichier du jeu se télécharge.
+aucun point. Sur le site, le personnage doit être enregistré dans Path of Building : le navigateur lit un dossier choisi une fois (Chrome, Edge) et le fichier du jeu se télécharge.
 
 **Valeurs en direct** : Vie, Bouclier d'énergie, Mana et Résistances restent en haut de l'écran. Pointer un passif ou un objet montre
 ce qu'il changerait (« +12 Vie »), sous le chiffre concerné et dans sa carte. Les effets que le calcul ne connaît pas encore

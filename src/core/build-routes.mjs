@@ -8,6 +8,7 @@ import { applyOp, resolveClass } from './ops.mjs';
 import { pobXmlToBuild, buildToPobXml, itemFromText } from './pob.mjs';
 import { resumerMigration } from './migration.mjs';
 import { garderBuild, nomImporte, planJeu } from './echanges.mjs';
+import { personnageVersBuild } from './personnage-poe.mjs';
 
 /**
  * @param store  BuildStore (src/core/build-store.mjs)
@@ -21,6 +22,21 @@ export function buildRoutes({ store, data, pob, extraState = () => ({}) }) {
   const summary = (b, lang = 'fr', ensemble = 1) => summarizeBuild(b, { graph: data.graph, gemsById: data.gemsById, basesByName: data.basesByName, objets: data.objets, lang, ensemble });
   // classe de départ du bac à sable : id, ou nom FR/EN de classe ou d'ascendance
   const classId = (ref) => (ref ? resolveClass(data, ref).cls.id : undefined);
+
+  /** Range un import : nouveau build, ou mise à jour de celui qu'on a déjà (dans), en brouillon comme toute modification. */
+  function ranger(req, { build, warnings, lien }) {
+    const { dans, activate, source = 'ui' } = body(req);
+    let id;
+    if (dans) {
+      id = store.resolveId(dans);
+      store.commit(garderBuild(store.working(id), build), { source });
+      if (lien) store.noterPob(id, { ...store.get(id).pob, ...lien });
+    } else {
+      id = store.add(lien ? { ...build, pob: lien } : build, { source }).id;
+    }
+    if (activate !== false) store.setActive(id);
+    return { build: store.working(id), warnings };
+  }
 
   return [
     ['get', '/api/state', () => ({
@@ -101,24 +117,20 @@ export function buildRoutes({ store, data, pob, extraState = () => ({}) }) {
 
     // ---------- PoB
     ['post', '/api/pob/import', async (req) => {
-      const { code: donne, url, name, fichier, modifieLe, dans, activate, source = 'ui' } = body(req);
+      const { code: donne, url, name, fichier, personnage, modifieLe } = body(req);
       const code = await pob.resolveInput(donne || url || '');
       const xml = code.trim().startsWith('<') ? code : await pob.decode(code);
       const { build, warnings } = pobXmlToBuild(xml, data, { name });
       if (!name && fichier) build.name = nomImporte(fichier, build, data.graph);
       // fichier enregistré par Path of Building : on le note, pour proposer « Mettre à jour » plus tard
-      const lien = fichier ? { fichier: String(fichier), modifieLe: modifieLe || null } : null;
-      let id;
-      if (dans) {
-        // personnage déjà importé : le build existant est mis à jour, en brouillon comme toute modification
-        id = store.resolveId(dans);
-        store.commit(garderBuild(store.working(id), build), { source });
-        if (lien) store.noterPob(id, lien);
-      } else {
-        id = store.add(lien ? { ...build, pob: lien } : build, { source }).id;
-      }
-      if (activate !== false) store.setActive(id);
-      return { build: store.working(id), warnings };
+      const lien = fichier ? { fichier: String(fichier), ...(personnage ? { personnage: String(personnage) } : {}), modifieLe: modifieLe || null } : null;
+      return ranger(req, { build, warnings, lien });
+    }],
+    // personnage tel que Path of Exile l'envoie (reçu par Path of Building, ou par la connexion directe)
+    ['post', '/api/personnage/import', (req) => {
+      const { personnage, empreinte, modifieLe } = body(req);
+      const { build, warnings } = personnageVersBuild(personnage, data);
+      return ranger(req, { build, warnings, lien: empreinte ? { personnage: String(empreinte), modifieLe: modifieLe || null } : null });
     }],
     // build au format du Planificateur de Build du jeu (l'outil local sait aussi le déposer dans le dossier du jeu)
     ['get', '/api/builds/:id/jeu', (req) => planJeu(store.resolve(ref(req)), data)],

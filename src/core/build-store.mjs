@@ -257,7 +257,7 @@ export class BuildStore extends Emitter {
     return this.noter(id, (b) => b.migration && !b.migration.vu && (b.migration.vu = true));
   }
 
-  /** Fichier de Path of Building d'où vient ce build, et sa date : { fichier, modifieLe }. */
+  /** D'où vient ce personnage : { fichier } de Path of Building et / ou { personnage } (empreinte de son nom), et la date { modifieLe }. */
   noterPob(id, pob) {
     return this.noter(id, (b) => (b.pob = pob));
   }
