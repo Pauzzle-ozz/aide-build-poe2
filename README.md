@@ -52,6 +52,7 @@ positions de l'arbre et les images : `npm run setup` le télécharge la premièr
    ```bash
    npm run jeu      # ~1 minute : exporte toutes les tables (EN + FR) et les fichiers utiles du jeu
    npm run donnees  # quelques secondes : régénère data/ (arbre, gemmes, objets, glossaire) et data/meta.json
+   npm run donnees -- calcul  # ~30 secondes (Python 3) : données du moteur de calcul, lues avec Path of Building
    npm test         # vérifie que tout se lit et que data/ est à jour
    ```
 
@@ -146,13 +147,16 @@ scripts/            génération des données (fichiers du jeu + PoB) et des ima
   jeu.mjs             npm run jeu : export des fichiers du jeu installé -> sources/jeu-<version>/
   donnees.mjs         npm run donnees [-- arbre|gemmes|objets|glossaire] : data/ 1.0 depuis l'export du jeu + PoB
                       (data/tree.mjs, gems.mjs, items.mjs + uniques.mjs, glossary.mjs)
+  calc/               npm run donnees -- calcul : fait lire tous les textes du jeu par PoB (data/calc/), refait les
+                      résultats de référence (test/fixtures/calc/) ; comparer.mjs affiche les écarts avec PoB
   setup.mjs           npm run setup : télécharge PoB, refait les images, les données (si export du jeu) et l'interface
   data/jeu/           lecture du jeu (index Steam, tables, descriptions de stats .csd, filtres) et de son export
 src/core/           logique partagée navigateur / serveur : arbre, stats, modèle de build, opérations,
                     stockage des builds (build-store), routes de l'API (build-routes, search-routes),
                     conversion PoB, glossaire, texte des statistiques du jeu (stat-format) ; objets 1.0 :
                     items-logic (affixes, Paliers), items-model (objet en structure, infobulle, emplacements),
-                    items-copie (lecture d'un objet copié en jeu ou depuis PoB)
+                    items-copie (lecture d'un objet copié en jeu ou depuis PoB) ;
+                    calc/ = moteur de calcul (modificateurs avec leur provenance, objets, personnage)
 test/               npm test (node --test) ; les tests qui demandent le jeu ou son export sont sautés sans eux
 src/server/         serveur local : Express, WebSocket temps réel, fichiers builds/*.json
 src/mcp/            outils MCP pour Claude (tools.mjs, guide.mjs = skill expert, partagés) ; server.mjs = serveur MCP local (stdio)

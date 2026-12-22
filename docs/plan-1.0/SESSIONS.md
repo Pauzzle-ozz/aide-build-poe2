@@ -1,6 +1,6 @@
 # Sessions de travail — passage à la 1.0
 
-> ▶ **Prochaine session : S12 — Moteur v0 : modificateurs** (Acte 3, A1), puis S13
+> ▶ **Prochaine session : S13 — Moteur v1 : défenses** (Acte 3, A1), puis S14
 >
 > ⚠ Le travail continue sur la branche **`passage-1.0`**, et ce fichier n'est à jour que là : `main` (= le site en
 > ligne, en 1.0 depuis le 22/12/2026) n'avance qu'aux mises en ligne, avec l'accord de l'utilisateur. Toujours changer
@@ -605,15 +605,23 @@ vérifiée contre PoB sur des builds de référence.
 - **Ce que tu vérifies** : créer un build de zéro et me dire où tu as hésité.
 - **Mise en ligne possible** dès la fin de U2, avec ton accord : cette partie ne dépend pas du moteur.
 
-### S12 — Moteur v0 : modificateurs (A1)
+### S12 — ✅ Moteur v0 : modificateurs (A1)
 - **À lire** : [07-mecaniques.md](recherche/07-mecaniques.md) § 1 et « Décision D1 : recommandation ».
 - **À faire**
-  - [ ] Table « stat → modificateurs » générée hors ligne avec PoB (`data/calc/`) ; base de modificateurs
+  - [x] Table « stat → modificateurs » générée hors ligne avec PoB (`data/calc/`) ; base de modificateurs
         (BASE / INC / MORE / FLAG / OVERRIDE) dans `src/core/calc/`. **Chaque modificateur garde sa provenance**
         (passif, objet, gemme) : les pages Personnage et Dégâts en ont besoin pour « D'où ça vient ».
-  - [ ] Rapport de couverture (≥ 85 % des lignes de passifs, ≥ 90 % des affixes) ; tests unitaires.
-  - [ ] Banc de comparaison avec PoB (20 à 30 builds de référence).
+  - [x] Rapport de couverture (≥ 85 % des lignes de passifs, ≥ 90 % des affixes) ; tests unitaires.
+  - [x] Banc de comparaison avec PoB (20 à 30 builds de référence).
 - **Terminé quand** : chaque passif et affixe est traduit en modificateurs, avec un rapport de couverture.
+- **À savoir pour la suite**
+  - `npm run donnees -- calcul` (à part, ~30 s, Python 3 et Windows) refait `data/calc/`, le rapport
+    [couverture-calcul.md](../couverture-calcul.md) et le banc `test/fixtures/calc/`. À relancer après une mise à jour du
+    jeu ou de PoB : le test `calcul-donnees` le dit. Écarts avec PoB : `node scripts/calc/comparer.mjs`.
+  - Couverture : passifs 91,9 %, affixes possibles 94,8 %, uniques 84,9 %, Augmentations 84,1 %.
+  - `rassembler()` ne compte pas encore, et devra le dire : lignes non comprises (`nonCompris`), joyaux (absents du modèle
+    de build), Charmes et Flacons, effets « liés » des Runes, effets donnés par une aptitude (S18).
+  - Version web : `vite.config.mjs` ne copie que `data/*.json` ; ajouter `data/calc/` quand S14 s'en servira.
 
 ### S13 — Moteur v1 : défenses (A1)
 - **À faire** : Attributs, Vie, Mana, Bouclier d'énergie, Esprit, Résistances avec pénalité de zone, Armure,

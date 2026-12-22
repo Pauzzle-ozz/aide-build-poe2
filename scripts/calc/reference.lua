@@ -1,0 +1,58 @@
+-- Calcule des builds dans Path of Building : résultats de référence du banc de comparaison.
+-- Entrée (arg[1]) : { stats = [noms], builds = [{ id, xml }] }
+-- Sortie (arg[2]) : { [id] = { niveau, passifs, stats = { nom = valeur }, objets = { emplacement = défenses },
+--   sommes = { "nom|type|drapeaux|mots-clés|origine" = { somme, nombre } } } }
+local ENTREE, SORTIE = arg[1], arg[2]
+local ICI = arg[3]
+dofile("HeadlessWrapper.lua")
+local commun = dofile(ICI .. "/commun.lua")
+local entree = commun.lire(ENTREE)
+
+local out = {}
+for _, b in ipairs(entree.builds) do
+	loadBuildFromXML(b.xml, b.id)
+	runCallback("OnFrame")
+	local env = build.calcsTab.mainEnv
+	local o = env.player.output
+	local stats = {}
+	for _, n in ipairs(entree.stats) do
+		local v = o[n]
+		if type(v) == "number" and v == v and math.abs(v) < 1e300 then stats[n] = v
+		elseif type(v) == "boolean" then stats[n] = v end
+	end
+	-- modificateurs bruts venus de l'arbre et de l'équipement, avant toute condition
+	local sommes = {}
+	local function ajouter(db)
+		for nom, liste in pairs(db.mods) do
+			for _, m in ipairs(liste) do
+				local origine = type(m.source) == "string" and m.source:match("^(%a+):")
+				if origine == "Tree" or origine == "Item" then
+					local cle = table.concat({ nom, m.type, tostring(m.flags or 0), tostring(m.keywordFlags or 0), origine }, "|")
+					local s = sommes[cle] or { 0, 0 }
+					if type(m.value) == "number" then s[1] = s[1] + m.value end
+					s[2] = s[2] + 1
+					sommes[cle] = s
+				end
+			end
+		end
+		if db.parent then ajouter(db.parent) end
+	end
+	ajouter(env.modDB)
+	for _, s in pairs(sommes) do commun.liste(s) end
+	-- défenses propres à chaque objet, telles que PoB les lit
+	local objets = {}
+	for slot, it in pairs(env.player.itemList) do
+		local d = it.armourData
+		objets[slot] = commun.objet({
+			base = it.baseName,
+			armure = d and d.Armour or nil, evasion = d and it:GetArmourDataValue("Evasion", build.characterLevel) or nil,
+			bouclier = d and it:GetArmourDataValue("EnergyShield", build.characterLevel) or nil, blocage = d and d.BlockChance or nil,
+			esprit = it.spiritValue or nil, qualite = it.quality or nil,
+		})
+	end
+	out[b.id] = {
+		niveau = build.characterLevel, passifs = (function() local n = 0 for _ in pairs(env.allocNodes) do n = n + 1 end return n end)(),
+		stats = commun.objet(stats), sommes = commun.objet(sommes), objets = commun.objet(objets),
+	}
+end
+commun.ecrire(SORTIE, commun.objet(out))

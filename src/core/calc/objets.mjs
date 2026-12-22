@@ -1,0 +1,187 @@
+// Objets équipés → modificateurs (moteur de calcul, S12). Un effet LOCAL (« 40% increased Armour » sur un casque) ne
+// change que l'objet lui-même : il sert à calculer ses propres défenses et ne va jamais au personnage. Pour un objet en
+// structure (1.0), ce sont les stats du jeu qui le disent (identifiants « local_… ») ; pour un ancien objet en lignes de
+// texte, on suit la règle de Path of Building (Classes/Item.lua : effet sans condition, du type que porte l'objet).
+import { decrireStatsObjet, statsDuMod } from '../items-logic.mjs';
+import { effetAugmentation } from '../items-model.mjs';
+import { norm } from '../text.mjs';
+import { arrondir, creerMod, mettreAEchelle } from './mods.mjs';
+import { traduireLignes } from './lignes.mjs';
+
+/** Type d'objet dans les conditions de PoB, quand il diffère de notre classe. */
+const TYPES = {
+  TowerShield: 'Shield', Targe: 'Shield', CrestShield: 'Shield', Buckler: 'Shield', TrapTool: 'Trap', FishingRod: 'Fishing Rod',
+  LifeFlask: 'Flask', ManaFlask: 'Flask', UtilityFlask: 'Charm', IncursionArm: 'Transcendent Limb', IncursionLeg: 'Transcendent Limb',
+  AssassinCoin: "Prospero's Coin",
+};
+export const typeObjet = (classe) => TYPES[classe] || classe;
+
+/** Armes de Path of Building (data.weaponTypeInfo) : drapeau de condition (« UsingBow »), une main, mêlée. */
+export const INFO_ARMES = {
+  Bow: ['Bow', false, false], Crossbow: ['Crossbow', false, false], Claw: ['Claw', true, true], Dagger: ['Dagger', true, true],
+  Spear: ['Spear', true, true], Flail: ['Flail', true, true], Trap: ['Trap', false, false], Warstaff: ['Staff', false, true],
+  'One Hand Axe': ['Axe', true, true], 'One Hand Mace': ['Mace', true, true], 'One Hand Sword': ['Sword', true, true],
+  'Two Hand Axe': ['Axe', false, true], 'Two Hand Mace': ['Mace', false, true], 'Two Hand Sword': ['Sword', false, true],
+  Talisman: ['Talisman', false, true], 'Fishing Rod': ['Fishing', false, true],
+  Wand: ['Wand', true, false], Staff: ['CasterStaff', false, false], Sceptre: ['Sceptre', true, false],
+};
+
+const PLAGE = /\((-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)\)/g;
+/** Ligne écrite avec des plages : le haut de chaque plage (comme les valeurs par défaut de l'éditeur). */
+const auMaximum = (l) => l.replace(PLAGE, '$2').replace(/\+-/g, '-');
+
+/** Lignes anglaises d'un objet : [{ lignes: [texte…], locales: [bool…], origine }] par effet. */
+export function lignesObjet(o, item) {
+  if (item.v !== 2) {
+    const groupe = (l, origine) => (l?.length ? [{ lignes: l.map(auMaximum), locales: null, origine }] : []);
+    return [...groupe(item.implicits, 'implicite'), ...groupe(item.socketed, 'rune'), ...groupe(item.explicits, 'affixe')];
+  }
+  const base = o.bases.get(item.baseId);
+  const out = [];
+  const decrire = (stats) => decrireStatsObjet(o.statTexts, stats, { langue: 'English' }).lignes;
+  const ajouter = (mod, valeurs, origine, texte = null) => {
+    if (!mod.stats?.length) {
+      if (texte?.length) out.push({ lignes: texte.map(auMaximum), locales: texte.map(() => false), origine });
+      return;
+    }
+    const vals = valeurs || mod.stats.map(([, min, max]) => Math.max(min, max));
+    const l = decrire(statsDuMod(mod, vals));
+    // ligne à valeurs fixes : le texte des données remplace certains nombres par un nom (passif, aptitude…)
+    const fixe = !valeurs && mod.stats.every(([, min, max]) => min === max) && texte?.length === l.length;
+    if (l.length) out.push({ lignes: l.map((x, i) => (fixe ? texte[i] : x.texte)), locales: l.map((x) => x.stats.every((s) => s.startsWith('local_'))), origine });
+  };
+  const u = item.uniqueId ? o.uniques.get(item.uniqueId) : null;
+  if (u) {
+    const choisies = new Map([...(item.mods || []), ...(item.implicites || [])].filter((l) => l.valeurs).map((l) => [l.id, l.valeurs]));
+    for (const [liste, origine] of [[u.implicites, 'implicite'], [u.mods, 'affixe']]) {
+      for (const l of liste || []) {
+        if (l.variantes && item.variante && !l.variantes.includes(item.variante)) continue;
+        ajouter(l.aptitude ? { stats: [] } : l, l.mod ? choisies.get(l.mod) : null, origine, l.texte?.en);
+      }
+    }
+  } else {
+    for (const l of item.implicites || []) if (o.mods.has(l.id)) ajouter(o.mods.get(l.id), l.valeurs, 'implicite', o.mods.get(l.id).texte?.en);
+    for (const l of item.mods || []) if (o.mods.has(l.id)) ajouter(o.mods.get(l.id), l.valeurs, 'affixe', o.mods.get(l.id).texte?.en);
+  }
+  // runes : effets additionnés par stat, comme sur l'objet en jeu
+  const stats = {};
+  for (const id of item.runes || []) for (const [s, min] of (o.augmentations.has(id) && base && effetAugmentation(o, o.augmentations.get(id), base)?.stats) || []) stats[s] = (stats[s] || 0) + min;
+  if (!item.runes?.length && item.statsRunes) Object.assign(stats, item.statsRunes);
+  if (Object.keys(stats).length) ajouter({ stats: Object.entries(stats).map(([id, v]) => [id, v, v]) }, null, 'rune');
+  else if (item.lignesRunes?.en?.length) out.push({ lignes: item.lignesRunes.en, locales: null, origine: 'rune' });
+  return out;
+}
+
+/** Retire de la liste les effets locaux d'un nom et d'un type donnés, et renvoie leur somme (calcLocal de PoB). */
+function retirerLocal(mods, nom, type, drapeaux = 0) {
+  let total = 0;
+  for (let i = mods.length - 1; i >= 0; i--) {
+    const m = mods[i];
+    if (m.local === false || m.n !== nom || m.t !== type || (m.f || 0) !== drapeaux || m.k || m.g?.length) continue;
+    total += type === 'FLAG' ? 1 : m.v;
+    mods.splice(i, 1);
+  }
+  return total;
+}
+
+const DEFENSES = [
+  ['armure', 'Armour', ['ArmourAndEvasion', 'ArmourAndEnergyShield']],
+  ['evasion', 'Evasion', ['ArmourAndEvasion', 'EvasionAndEnergyShield']],
+  ['bouclierEnergie', 'EnergyShield', ['ArmourAndEnergyShield', 'EvasionAndEnergyShield']],
+  ['sauvegarde', 'Ward', []],
+];
+
+/**
+ * Lit un objet équipé.
+ * @returns { type, classe, base, rarete, corrompu, qualite, lignes, mods (pour le personnage), defenses, blocage, esprit,
+ *   arme, inconnues: [lignes que le moteur ne compte pas] }
+ */
+export function lireObjetCalcul(data, table, item, slot, niveau) {
+  const o = data.objets;
+  const base = o.bases.get(item.baseId) || o.basesParNom.get(norm(item.baseEn || item.base || '')) || (item.uniqueId && o.bases.get(o.uniques.get(item.uniqueId)?.base)) || null;
+  const source = `Item:${slot}`;
+  const main = /^Weapon 2/.test(slot) || /2$/.test(slot) ? 2 : 1;
+  const mods = [];
+  const inconnues = [];
+  const toutes = [];
+  const groupes = lignesObjet(o, item).map((g) => ({ ...g, ...traduireLignes(table, g.lignes, source, g.locales) }));
+  // « x % d'Augmentation de l'effet des Runes enchâssées » (certains uniques)
+  const effetRunes = groupes.flatMap((g) => g.mods).reduce((s, m) => s + (m.n === 'SocketedRuneEffect' && m.t === 'INC' ? m.v : 0), 0);
+  for (const r of groupes) {
+    toutes.push(...r.lignes);
+    mods.push(...(effetRunes && r.origine === 'rune' ? r.mods.map((m) => mettreAEchelle(m, 1 + effetRunes / 100)) : r.mods));
+    inconnues.push(...r.inconnues);
+  }
+  // effets propres à une main ou à un emplacement, et noms à compléter (« {Hand} », « {SlotName} »)
+  const emplacement = slot.replace(/ (Swap|Set 3)$/, '');
+  const remplacer = (x) => x.replace('{SlotName}', emplacement).replace('{Hand}', main === 1 ? 'MainHand' : 'OffHand').replace('{OtherSlotNum}', main === 1 ? '2' : '1');
+  for (let i = mods.length - 1; i >= 0; i--) {
+    const m = mods[i];
+    // prérequis d'attributs de l'objet : déjà comptés dans son infobulle
+    if (m.local !== false && /Requirement/.test(m.n)) mods.splice(i, 1);
+    else if (m.g?.some((t) => (t.type === 'SlotNumber' || t.type === 'InSlot') && t.num !== main)) mods.splice(i, 1);
+    else if (m.g) m.g = m.g.filter((t) => t.type !== 'InSlot').map((t) => Object.fromEntries(Object.entries(t).map(([k, v]) => [k, typeof v === 'string' ? remplacer(v) : v])));
+  }
+
+  const qualite = (item.qualite ?? item.quality ?? 0) + retirerLocal(mods, 'Quality', 'BASE');
+  const lu = {
+    slot, type: typeObjet(base?.classe || item.itemClass), classe: base?.classe || null, base, nom: item.name || base?.nom.fr || slot, rarete: item.rarity,
+    corrompu: !!(item.corrompu || item.corrupted), qualite, lignes: toutes, inconnues, mods,
+  };
+  if (qualite) mods.push(creerMod(`Multiplier:QualityOn${emplacement}`, 'BASE', qualite, 'Quality'));
+  if (!base) return lu;
+
+  if (base.esprit) {
+    const sans = retirerLocal(mods, 'NoSpirit', 'FLAG');
+    const plat = retirerLocal(mods, 'Spirit', 'BASE');
+    const inc = retirerLocal(mods, 'Spirit', 'INC');
+    lu.esprit = sans ? 0 : arrondir((base.esprit + plat) * (1 + inc / 100));
+  }
+  if (base.arme) lu.arme = armeLocale(base, mods, qualite);
+  else if (base.defenses) {
+    const L = (n, t) => retirerLocal(mods, n, t);
+    const commun = Object.fromEntries(['ArmourAndEvasion', 'ArmourAndEnergyShield', 'EvasionAndEnergyShield'].map((n) => [n, [L(n, 'BASE'), L(n, 'INC')]]));
+    const defInc = L('Defences', 'INC');
+    const sansQualite = L('AlternateQualityArmour', 'BASE') > 0;
+    lu.defenses = {};
+    for (const [cle, nom, couples] of DEFENSES) {
+      const plat = (base.defenses[cle] || 0) + L(nom, 'BASE') + couples.reduce((s, c) => s + commun[c][0], 0);
+      const inc = L(nom, 'INC') + couples.reduce((s, c) => s + commun[c][1], 0) + defInc;
+      const parNiveau = L(`${nom}PerLevel`, 'BASE');
+      const v = arrondir((plat + Math.floor(parNiveau * niveau)) * (1 + inc / 100) * (sansQualite ? 1 : 1 + qualite / 100));
+      if (v) lu.defenses[cle] = v;
+    }
+    // valeur imposée par un unique (« Has no Energy Shield »…)
+    for (const m of mods) if (m.n === 'ArmourData' && m.t === 'LIST') {
+      const d = DEFENSES.find(([, nom]) => nom === m.v?.key);
+      if (d) lu.defenses[d[0]] = m.v.value;
+      else if (m.v?.key === 'BlockChance') lu.blocageImpose = m.v.value;
+    }
+    if (base.blocage) lu.blocage = Math.floor((base.blocage + L('BlockChance', 'BASE')) * (1 + L('BlockChance', 'INC') / 100) + 1e-9);
+    if (lu.blocageImpose != null) lu.blocage = lu.blocageImpose;
+    if (base.defenses.deplacement) mods.push(creerMod('MovementSpeed', 'BASE', base.defenses.deplacement / 100, source, { type: 'Condition', var: 'IgnoreMovementPenalties', neg: true }));
+  }
+  for (const m of mods) delete m.local;
+  return lu;
+}
+
+const TYPES_DEGATS = ['Physical', 'Lightning', 'Cold', 'Fire', 'Chaos'];
+
+/** Dégâts, critique et vitesse propres à l'arme (affixes locaux et qualité compris) ; sert aux dégâts à partir de S18. */
+function armeLocale(base, mods, qualite) {
+  const a = base.arme;
+  const L = (n, t, f) => retirerLocal(mods, n, t, f);
+  const vitesse = L('Speed', 'INC', 1);
+  const out = { type: typeObjet(base.classe), attaquesParSeconde: arrondir(a.attaquesParSeconde * (1 + vitesse / 100), 2), degats: {} };
+  if (a.rechargement) out.rechargement = arrondir(a.rechargement / (1 + (L('ReloadSpeed', 'INC', 1) + vitesse) / 100), 2);
+  const elem = L('LocalElementalDamage', 'INC');
+  for (const t of TYPES_DEGATS) {
+    const phys = t === 'Physical';
+    const inc = phys ? L('PhysicalDamage', 'INC') : t === 'Chaos' ? 0 : L(`Local${t}Damage`, 'INC') + elem;
+    const q = phys ? 1 + qualite / 100 : 1;
+    const [min, max] = ['Min', 'Max'].map((b) => arrondir(((phys ? a[b.toLowerCase()] : 0) + L(t + b, 'BASE')) * (1 + inc / 100) * q));
+    if (min > 0 && max > 0) out.degats[t] = [min, max];
+  }
+  out.critique = arrondir((a.critique + L('CritChance', 'BASE')) * (1 + L('CritChance', 'INC') / 100), 2);
+  return out;
+}

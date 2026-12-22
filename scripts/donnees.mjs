@@ -1,5 +1,6 @@
 // Génère les données 1.0 de data/ à partir de l'export du jeu (`npm run jeu`) et de Path of Building.
-// Usage : npm run donnees [-- arbre] [-- gemmes] [-- objets] [-- glossaire] ; npm run donnees -- migration (à part)
+// Usage : npm run donnees [-- arbre] [-- gemmes] [-- objets] [-- glossaire] ;
+// npm run donnees -- calcul, npm run donnees -- migration (à part)
 //
 // Remplace pas à pas l'ancienne chaîne 0.5 (`npm run data`, scripts/build-data.mjs) pendant l'Acte 2 :
 // S2 = arbre (data/tree.json) ; S4 = gemmes (data/gems.json, data/gem-levels.json) ; S5 = objets (data/bases.json,
@@ -7,6 +8,9 @@
 // data/items.json 0.5 a été retiré) ; S7 = glossaire (data/glossary.json, table KeywordPopups + formes relevées dans
 // les textes du jeu) ; S9 = instantané 0.5 pour migrer les anciens builds (data/migration-0.5.json, seulement sur
 // demande : il ne dépend pas de l'export du jeu, voir scripts/data/migration-05.mjs).
+// S12 = moteur de calcul (data/calc/ : texte → modificateurs, valeurs de départ ; docs/couverture-calcul.md et les résultats
+// de référence de Path of Building dans test/fixtures/calc/), seulement sur demande : il fait tourner PoB (Python 3, sous
+// Windows). À refaire après une mise à jour du jeu ou de PoB : le test calcul-donnees le rappelle.
 // data/meta.json est réécrit à chaque fois. Quand les quatre domaines sont faits, le rapport de couverture du français
 // (docs/couverture-fr.md : textes officiels, traduits par le projet, encore en anglais) l'est aussi (S10).
 import fs from 'node:fs';
@@ -24,7 +28,7 @@ import { resumeCouverture, rapportCouverture } from './data/couverture-fr.mjs';
 
 const DOMAINES = ['arbre', 'gemmes', 'objets', 'glossaire'];
 // domaines faits seulement quand on les demande
-const A_PART = ['migration'];
+const A_PART = ['calcul', 'migration'];
 const demandes = process.argv.slice(2);
 for (const d of demandes) {
   if (!DOMAINES.includes(d) && !A_PART.includes(d)) {
@@ -136,6 +140,32 @@ async function main() {
         `relevées dans ${b.sources.tables} tables et ${b.sources.csd} fichiers de descriptions`,
     );
     if (b.liensSansCible.length) console.warn(`  ! liens du jeu vers un terme absent (laissés en texte) : ${b.liensSansCible.map(([k, n]) => `${k} (${n})`).join(', ')}`);
+  }
+
+  if (veut('calcul')) {
+    console.log('Moteur de calcul (Path of Building tourne environ 30 secondes)...');
+    const { construireLignes, bilanCouverture, empreinteLignes, rapportCouverture } = await import('./calc/lignes.mjs');
+    const { construireBase } = await import('./calc/base.mjs');
+    const { construireReference } = await import('./calc/reference.mjs');
+    const { loadData } = await import('../src/server/data.mjs');
+    const lire = (n) => JSON.parse(fs.readFileSync(path.join(DATA_DIR, `${n}.json`), 'utf8'));
+    const v = versionPob();
+    const r = construireLignes({ tree: lire('tree'), mods: lire('mods'), statTexts: lire('stat-texts'), uniques: lire('uniques'), socketables: lire('socketables') });
+    const provenance = { pob: v.version, commit: v.commit, empreinte: empreinteLignes(r.collecte) };
+    fs.mkdirSync(path.join(DATA_DIR, 'calc'), { recursive: true });
+    enregistrer('calc/lignes.json', { provenance, lignes: r.lignes });
+    enregistrer('calc/base.json', construireBase());
+    fs.writeFileSync(path.join(ROOT, 'docs', 'couverture-calcul.md'), rapportCouverture(r, { jeu: jeu.libelle || jeu.version, pob: v.version }));
+    console.log('  -> docs/couverture-calcul.md');
+    for (const [s, b] of Object.entries(bilanCouverture(r))) console.log(`  ${s} : ${b.comprises} lignes comprises sur ${b.total} (${b.pct} %), dont ${b.maison} traduites par le projet`);
+    for (const a of r.avertissements) console.warn(`  ! ${a}`);
+    const ref = construireReference(loadData());
+    const dossier = path.join(ROOT, 'test', 'fixtures', 'calc');
+    fs.mkdirSync(dossier, { recursive: true });
+    fs.writeFileSync(path.join(dossier, 'builds.json'), `[\n${ref.builds.map((b) => JSON.stringify(b)).join(',\n')}\n]\n`);
+    fs.writeFileSync(path.join(dossier, 'pob.json'), `{\n${Object.entries(ref.pob).map(([k, x]) => `${JSON.stringify(k)}:${JSON.stringify(x)}`).join(',\n')}\n}\n`);
+    console.log(`  -> test/fixtures/calc (${ref.builds.length} builds de référence)`);
+    if (demandes.every((d) => A_PART.includes(d) && d !== 'migration')) return console.log('Terminé (data/meta.json inchangé).');
   }
 
   if (veut('migration')) {

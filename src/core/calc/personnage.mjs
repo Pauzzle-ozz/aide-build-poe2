@@ -1,0 +1,192 @@
+// Rassemble tout ce qui agit sur le personnage (moteur de calcul, S12) : valeurs de départ, passifs, objets. Suit
+// calcs.initEnv de Path of Building (Modules/CalcSetup.lua). Le calcul des stats se fait ensuite (stats.mjs).
+import { BaseMods, creerMod, mettreAEchelle } from './mods.mjs';
+import { traduireLignes } from './lignes.mjs';
+import { INFO_ARMES, lireObjetCalcul } from './objets.mjs';
+import { SLOT_IDS } from '../build-model.mjs';
+
+const ATTRIBUTS = { str: 'Str', dex: 'Dex', int: 'Int' };
+/** Emplacements d'armes tenus avec chaque Ensemble d'armes. */
+const ARMES_ENSEMBLE = { 1: ['Weapon 1', 'Weapon 2'], 2: ['Weapon 1 Swap', 'Weapon 2 Swap'], 3: ['Weapon 1 Set 3', 'Weapon 2 Set 3'] };
+const EST_ARME = /^Weapon /;
+
+/**
+ * Pénalité de Résistances élémentaires selon le niveau de zone (campagne puis fin de jeu).
+ * Voir docs/plan-1.0/recherche/07-mecaniques.md § 2.
+ */
+export function penaliteResistances(niveauZone) {
+  if (niveauZone == null) return -60;
+  const paliers = [[65, -60], [60, -50], [54, -40], [45, -30], [33, -20], [16, -10]];
+  return paliers.find(([n]) => niveauZone >= n)?.[1] ?? 0;
+}
+
+/** Modificateurs d'un passif alloué. */
+function modsPassif(noeud, build, graph, table) {
+  return traduireLignes(table, graph.nodeStats(noeud, build, 'en'), `Tree:${noeud.id}`);
+}
+
+/**
+ * Prépare le calcul d'un build.
+ * @param data index des données (data-index.mjs)
+ * @param calcul { lignes, base } : data/calc/lignes.json et data/calc/base.json
+ * @param options { ensemble: 1 à 3, niveauZone, conditions: { nom: vrai }, multiplicateurs: { nom: n } }
+ * @returns { joueur, ennemi, niveau, ensemble, constantes, nonCompris: [{ source, nom, lignes }], donnes: [passifs donnés par un
+ *   objet], desactives: { emplacement: celui qui l'interdit } } ; joueur = { mods, stats, objets, niveau }
+ */
+export function rassembler(build, data, calcul, options = {}) {
+  const { graph } = data;
+  const { lignes: table, base } = calcul;
+  const niveau = Math.max(1, Math.min(100, build.level || 1));
+  const ensemble = options.ensemble || 1;
+  const nonCompris = [];
+  const joueur = { stats: {}, objets: {}, niveau };
+  const mods = (joueur.mods = new BaseMods(joueur));
+  const ennemi = { stats: {}, niveau: Math.min(base.misc.MaxEnemyLevel, options.niveauEnnemi || niveau), joueur };
+  ennemi.mods = new BaseMods(ennemi);
+  joueur.ennemi = ennemi;
+  joueur.joueur = joueur;
+  ennemi.ennemi = joueur;
+
+  // --- valeurs de départ
+  mods.multiplicateurs.Level = niveau;
+  Object.assign(mods.conditions, base.conditions);
+  Object.assign(ennemi.mods.conditions, base.conditions);
+  mods.ajouterListe(base.joueur);
+  ennemi.mods.ajouterListe(base.ennemi);
+  const classe = graph.classById[build.class];
+  for (const [k, nom] of Object.entries(ATTRIBUTS)) mods.nouveau(nom, 'BASE', classe?.base?.[k] ?? 7, 'Base');
+  for (const e of ['Fire', 'Cold', 'Lightning']) mods.nouveau(`${e}Resist`, 'BASE', penaliteResistances(options.niveauZone), 'Base');
+  mods.nouveau(`Condition:WeaponSet${ensemble}`, 'FLAG', true, 'Base');
+  // départ de classe (« si relié au départ de… ») : le sien, et ceux que donnent certains passifs
+  for (const id of graph.startNodes(build)) for (const c of graph.node(id)?.classesStart || []) mods.conditions[`ConnectedTo${graph.classById[c]?.nameEn || c}Start`] = true;
+  Object.assign(mods.conditions, options.conditions);
+  Object.assign(mods.multiplicateurs, options.multiplicateurs);
+
+  // --- passifs actifs : communs, et ceux de l'Ensemble d'armes tenu
+  const modes = graph.modes(build);
+  const passifs = [];
+  for (const id of build.tree.nodes) {
+    const n = graph.node(id);
+    const m = modes.get(id) || 0;
+    if (!n || (m && m !== ensemble)) continue;
+    const r = modsPassif(n, build, graph, table);
+    if (r.inconnues.length) nonCompris.push({ source: `Tree:${id}`, nom: graph.nodeLabel(n, build), lignes: r.inconnues });
+    passifs.push({ n, mods: r.mods });
+  }
+  const modsArbre = new BaseMods(joueur);
+  for (const p of passifs) modsArbre.ajouterListe(p.mods);
+
+  // --- objets de l'ensemble tenu
+  const tenus = ARMES_ENSEMBLE[ensemble];
+  for (const slot of SLOT_IDS) {
+    const it = build.items[slot];
+    if (!it || (EST_ARME.test(slot) && !tenus.includes(slot))) continue;
+    if (slot === 'Ring 3' && !modsArbre.drapeau(null, 'AdditionalRingSlot')) continue;
+    if (slot.startsWith('Prospero') && !modsArbre.drapeau(null, 'EnableProsperosCoins')) continue;
+    const place = slot.replace(/ (Swap|Set 3)$/, '');
+    const lu = lireObjetCalcul(data, table, it, place, niveau);
+    if (lu.inconnues.length) nonCompris.push({ source: `Item:${place}`, nom: lu.nom, lignes: lu.inconnues });
+    joueur.objets[place] = lu;
+  }
+  // « Can't use Body Armour », « Can't use other Rings » : l'objet reste équipé dans l'outil mais ne compte plus
+  const desactives = {};
+  for (const [place, lu] of Object.entries(joueur.objets)) {
+    if (desactives[place]) continue;
+    for (const m of lu.mods) for (const t of m.g || []) if (t.type === 'DisablesItem' && t.slotName !== place && joueur.objets[t.slotName]) desactives[t.slotName] = place;
+  }
+  for (const place in desactives) delete joueur.objets[place];
+  // effet augmenté de certains objets
+  const echelleObjet = (lu) => {
+    if (lu.type === 'Wand') return modsArbre.multiplicateurDe(null, 'EffectOfBonusesFromWand');
+    if (lu.type === 'Focus') return modsArbre.multiplicateurDe(null, 'EffectOfBonusesFromFocus');
+    if (lu.type === 'Quiver') return 1 + modsArbre.somme('INC', null, 'EffectOfBonusesFromQuiver') / 100;
+    if (lu.type === 'Amulet') return 1 + modsArbre.somme('INC', null, 'EffectOfBonusesFromAmulet') / 100;
+    return 1;
+  };
+  const sansEsprit = modsArbre.drapeau(null, 'CannotGainSpiritFromEquipment');
+  const M = mods.multiplicateurs;
+  const compter = (nom, n = 1) => { M[nom] = (M[nom] || 0) + n; };
+  for (const [place, lu] of Object.entries(joueur.objets)) {
+    // Flacons et Charmes : leurs effets ne valent que pendant l'utilisation
+    if (lu.type === 'Flask') continue;
+    if (lu.type === 'Charm') { compter('EquippedCharm'); continue; }
+    const echelle = echelleObjet(lu);
+    for (const m of lu.mods) {
+      if (sansEsprit && m.n === 'Spirit' && m.t === 'BASE') continue;
+      mods.ajouter(m);
+      // « x % d'Augmentation de l'effet » : la part en plus s'ajoute à part, comme dans PoB
+      if (echelle !== 1) mods.ajouter({ ...mettreAEchelle(m, echelle - 1), source: m.source });
+    }
+    if (lu.esprit && !sansEsprit) mods.nouveau('Spirit', 'BASE', lu.esprit, `Item:${place}`);
+    const rarete = { UNIQUE: 'UniqueItem', RARE: 'RareItem', MAGIC: 'MagicItem' }[lu.rarete] || 'NormalItem';
+    compter(rarete);
+    mods.conditions[`${rarete}In${place}`] = true;
+    compter(lu.corrompu ? 'CorruptedItem' : 'NonCorruptedItem');
+    compter(`${lu.type.replace(/ /g, '').replace(/.+Hand(?=[A-Z])/, '')}Item`);
+    const runes = build.items[place]?.runes?.length || 0;
+    M[`RunesSocketedIn${place}`] = runes;
+    if (runes) compter('RunesSocketedIn', runes);
+    for (const e of ['Fire', 'Cold', 'Lightning', 'Chaos']) {
+      if (lu.mods.some((m) => m.t === 'BASE' && (m.n === `${e}Resist` || (e !== 'Chaos' && m.n === 'ElementalResist')))) compter(`${e}ResistModItem`);
+    }
+  }
+
+  // --- passifs, avec les effets qui en augmentent d'autres
+  const petits = passifs.reduce((s, p) => s + p.mods.reduce((t, m) => t + (m.n === 'SmallPassiveSkillEffect' && m.t === 'INC' ? m.v : 0), 0), 0);
+  const cles = new Set();
+  const donnes = [];
+  for (const p of passifs) {
+    let liste = p.mods;
+    const effet = liste.filter((m) => m.n === 'PassiveSkillEffect' && m.t === 'INC').reduce((s, m) => s + m.v, 0);
+    if (effet) liste = liste.map((m) => mettreAEchelle(m, 1 + effet / 100));
+    if (petits && p.n.type === 'normal' && !p.n.isQuestReward && !p.n.isAttribute && !graph.ascendancyOf(p.n, build)) liste = liste.map((m) => mettreAEchelle(m, 1 + petits / 100));
+    if (p.n.type === 'keystone') cles.add(p.n.nameEn);
+    mods.ajouterListe(liste);
+  }
+  // passifs et clés de voûte donnés par un objet ou un autre passif
+  const parNom = (nom, types) => (data.nodesByName?.get(nom.toLowerCase()) || []).find((n) => types.includes(n.type));
+  const donner = (nom, types, source) => {
+    const n = parNom(String(nom), types);
+    if (!n || cles.has(n.nameEn) || build.tree.nodes.includes(n.id)) return;
+    cles.add(n.nameEn);
+    donnes.push({ id: n.id, source });
+    const r = modsPassif(n, build, graph, table);
+    if (r.inconnues.length) nonCompris.push({ source, nom: n.name, lignes: r.inconnues });
+    mods.ajouterListe(r.mods.map((m) => ({ ...m, source })));
+  };
+  for (const { valeur, mod } of mods.detail('LIST', null, 'GrantedPassive')) donner(valeur, ['notable', 'keystone'], mod.source);
+  for (const { valeur, mod } of mods.detail('LIST', null, 'Keystone')) donner(valeur, ['keystone'], mod.source);
+
+  conditionsEquipement(joueur);
+  return { joueur, ennemi, niveau, ensemble, nonCompris, donnes, desactives, constantes: base };
+}
+
+/** Conditions tirées de l'équipement : arme tenue, bouclier, deux armes… (doActorAttribsConditions de PoB). */
+function conditionsEquipement(joueur) {
+  const { objets, mods } = joueur;
+  const c = mods.conditions;
+  const [a1, a2] = [objets['Weapon 1'], objets['Weapon 2']];
+  if (a2?.type === 'Shield') c.UsingShield = true;
+  else if (a2?.type === 'Focus') c.UsingFocus = true;
+  else if (!a2) c.OffHandIsEmpty = true;
+  const armes = [a1, a2].filter((x) => x && INFO_ARMES[x.type]);
+  if (!a1) {
+    c.Unarmed = true;
+    if (!a2 && !objets.Gloves) c.Unencumbered = true;
+  }
+  for (const x of armes) {
+    const [drapeau, uneMain, melee] = INFO_ARMES[x.type];
+    c[`Using${drapeau}`] = true;
+    if (!x.arme) continue; // baguettes, bâtons de sorts, sceptres : pas des armes martiales
+    c.UsingMartialWeapon = true;
+    if (melee) c.UsingMeleeWeapon = true;
+    c[uneMain ? 'UsingOneHandedWeapon' : 'UsingTwoHandedWeapon'] = true;
+  }
+  for (const p of ['Helmet', 'Body Armour', 'Gloves', 'Boots']) if (objets[p]) c[`Using${p}`] = true;
+  if (a1?.arme && a2?.arme) {
+    c.DualWielding = true;
+    if (a1.type === 'Claw' && a2.type === 'Claw') c.DualWieldingClaws = true;
+    if (a1.type === 'Dagger' && a2.type === 'Dagger') c.DualWieldingDaggers = true;
+    if (a1.type !== a2.type && INFO_ARMES[a1.type][1] && INFO_ARMES[a2.type][1]) c.WieldingDifferentWeaponTypes = true;
+  }
+}
