@@ -1,10 +1,10 @@
 # Sessions de travail — passage à la 1.0
 
-> ▶ **Prochaine session : S11 (suite) — mise en ligne de la 1.0** (Acte 2, étape 2.8) : la recette est faite, il reste
-> la fusion de `passage-1.0` dans `main` et le push, avec l'accord de l'utilisateur, puis le contrôle du site en ligne.
+> ▶ **Prochaine session : S12 — Moteur v0 : modificateurs** (Acte 3, A1)
 >
-> ⚠ À partir de S1, ce fichier n'est tenu à jour que sur la branche **`passage-1.0`** : sur `main`, le ▶ reste sur
-> S1 jusqu'à la fusion (S11). Toujours changer de branche **avant** de lire la suite.
+> ⚠ Le travail continue sur la branche **`passage-1.0`**, et ce fichier n'est à jour que là : `main` (= le site en
+> ligne, en 1.0 depuis le 22/12/2026) n'avance qu'aux mises en ligne, avec l'accord de l'utilisateur. Toujours changer
+> de branche **avant** de lire la suite.
 
 **Pour l'utilisateur** : au début d'une session, dis simplement « **Session suivante** » (ou « lis le plan et fais la
 suite »). Claude lit ce fichier, fait la session marquée ▶, puis te dit à la fin ce qui a été fait, ce que tu peux
@@ -538,7 +538,7 @@ Plan général et décisions : [PLAN.md](PLAN.md). Recherche : [recherche/](rech
 ### S11 — Recette et mise en ligne de la 1.0 (2.8)
 - **À faire**
   - [x] Tous les tests ; outils MCP en local et en ligne ; `npm run build:web`, chaque fichier < 25 Mio.
-  - [ ] Avec ton accord : fusion de `passage-1.0` dans `main` et push → le site passe en 1.0.
+  - [x] Avec ton accord : fusion de `passage-1.0` dans `main` et push → le site passe en 1.0.
   - [ ] Après la fusion (demandé le 21/12) : contrôle Cloudflare « Workers Builds » en échec sur toute branche autre
         que `main` (« Missing entry-point » : la commande des branches non principales ne donne pas la config). Dans
         le tableau de bord, Worker `aide-build-poe2-claude` → Settings → Build : commande des branches non
@@ -556,8 +556,12 @@ Plan général et décisions : [PLAN.md](PLAN.md). Recherche : [recherche/](rech
     brouillon : tous migrés, rapport affiché une seule fois, sur ordinateur et téléphone.
   - Tous les panneaux ouverts sans erreur (ordinateur FR et EN, affichage téléphone FR) ; icônes et liens PoB relayés.
   - **Corrigé** : `npm run setup` échouait (il appelait la chaîne 0.5 désactivée) et réécrivait `.mcp.json` avec un
-    chemin personnel ; Échap ne fermait pas « Connecter Claude » ni « Importer / Exporter » ; README remis à jour (fin de
+    chemin absolu ; Échap ne fermait pas « Connecter Claude » ni « Importer / Exporter » ; README remis à jour (fin de
     l'avertissement « passage en cours », sources) ; messages d'erreur « données absentes ».
+- ✅ **Mis en ligne le 22/12/2026** (accord donné, `main` = 0bc48a2, avance rapide) : les deux contrôles Cloudflare ont
+  réussi. Rejoué sur https://aide-build-poe2.pages.dev : 36 outils MCP sur 36, tous les panneaux sans erreur, 16 builds
+  0.5 sur 16 convertis (ordinateur et téléphone), données identiques à celles du dépôt.
+- **Reste à faire par toi** : la commande des autres branches dans le tableau de bord Cloudflare (case ci-dessus).
 
 ---
 
