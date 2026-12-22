@@ -149,6 +149,8 @@ Moteur et interface avancent ensemble. Choix d'interface : [refonte-interface.md
 - [ ] **A6 Refonte de l'interface** : des pages entières à la place des panneaux, nouveau menu, bandeau du personnage,
       arbre qui se range en miniature. Structure en U1 et U2, puis chaque page avec sa fonction (S14, S15, S19),
       finitions en S21. L'arbre passif lui-même ne change pas.
+- [ ] **A7 Échanges avec le jeu** (session E1) : importer son personnage par Path of Building presque sans copier-coller, et
+      envoyer un build dans le Planificateur de Build du jeu.
 
 ### B. Wiki
 - [ ] **B1 Deux espaces** : « Atelier » (builds) et « Wiki », chacun avec sa navigation, dans le même style de base (D4).
@@ -198,3 +200,4 @@ Moteur et interface avancent ensemble. Choix d'interface : [refonte-interface.md
 | 22/12/2026 | **U2 faite** : Mes builds devient l'accueil (reprendre, créer en trois choix, sauvegarder), Gemmes en trois colonnes, Notes modifiées sur place, Aide raccourcie. Essai de prise en main réussi sans l'aide ; aucun texte sous 14 px ni contraste sous 4,5. Corrigé : la carte d'un passif ne s'ouvrait plus au survol depuis U1. Mise en ligne possible, avec accord |
 | 22/12/2026 | **S12 faite** : base du moteur de calcul (`src/core/calc/`, `data/calc/`). Chaque ligne des passifs et des objets devient des modificateurs qui gardent leur provenance ; passifs compris à 91,9 %, affixes possibles à 94,8 %, le reste est listé dans [couverture-calcul.md](../couverture-calcul.md). Banc de 27 builds de référence (un par ascendance, niveaux 12 à 98) : 2 217 modificateurs identiques à Path of Building, aucun écart, défenses des objets comprises. Rien de visible à l'écran |
 | 22/12/2026 | **S13 faite** : moteur de calcul, défenses (`src/core/calc/stats.mjs`) : Attributs, Vie, Mana, Esprit, Résistances, Armure, Évasion, Bouclier d'énergie, Déviation, Blocage, régénération et Recharge. 1 967 stats comparées à PoB sur 27 builds, aucun écart de plus de 1 % (deux aptitudes conférées mises à part, comptées en S18). 248 tests |
+| 22/12/2026 | Plan | **Session E1 ajoutée** après S14, à la demande de l'utilisateur : importer son personnage en passant par Path of Building, et envoyer un build dans le Planificateur du jeu. Connexion directe au compte écartée : l'éditeur n'accepte plus de nouvelles applications. |

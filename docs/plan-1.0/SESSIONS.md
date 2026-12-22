@@ -1,6 +1,6 @@
 # Sessions de travail — passage à la 1.0
 
-> ▶ **Prochaine session : S14 — Page Personnage en temps réel** (Acte 3, A2, A6), puis S15
+> ▶ **Prochaine session : S14 — Page Personnage en temps réel** (Acte 3, A2, A6), puis E1 (échanges avec le jeu)
 >
 > ⚠ Le travail continue sur la branche **`passage-1.0`**, et ce fichier n'est à jour que là : `main` (= le site en
 > ligne, en 1.0 depuis le 22/12/2026) n'avance qu'aux mises en ligne, avec l'accord de l'utilisateur. Toujours changer
@@ -28,7 +28,9 @@ Plan général et décisions : [PLAN.md](PLAN.md). Recherche : [recherche/](rech
 3. À partir de S2 : comparer la version du jeu installé (`buildid` de
    `<Steam>/steamapps/appmanifest_2694490.acf`, voir [01](recherche/01-fichiers-du-jeu.md#procédure)) avec celle de
    l'export (`buildid` de `meta.json` dans le dossier noté par `sources/jeu-courant.txt`). Si le jeu a été mis à
-   jour, relancer d'abord `npm run jeu` (puis `npm test`) et noter les différences dans le journal.
+   jour, **demander d'abord à l'utilisateur** (22/12/2026 : l'éditeur interdit les applications qui « interagissent avec
+   le jeu ou ses fichiers », sous peine de fermeture du compte ; à lui de décider), puis `npm run jeu`, `npm test`, et noter
+   les différences dans le journal.
 
 **Pendant**
 - Données = fichiers du jeu (D2). Moteur de calcul maison, **fidèle aux données du jeu**, vérifié contre PoB (D1).
@@ -647,6 +649,30 @@ vérifiée contre PoB sur des builds de référence.
   vrais chiffres dans le bandeau ; écarts en direct quand on pointe ou touche un passif ou un objet (« +12 Vie, −3 % de
   Résistance au Feu »).
 - **Ce que tu vérifies** : poser un passif de Vie et voir le total changer dans le bandeau.
+
+### E1 — Échanges avec le jeu et Path of Building (A7)
+- **But, demandé par l'utilisateur le 22/12** : « un bouton, on clique, ça nous met sur Path of Building, on se connecte,
+  on retourne sur le site et tout est bon ». Le moins de clics possible, chaque clic restant montré.
+- **À faire, du jeu vers l'outil** : fenêtre « Importer mon personnage »
+  - [ ] Bouton « Ouvrir Path of Building » : l'outil local lance le programme ; le site passe par un lien `pob2:` (à
+        vérifier avec une vraie installation). S'il n'est pas installé : lien vers la page officielle de téléchargement.
+  - [ ] Les clics à faire dans PoB, en images, avec le nom exact des boutons : *Import/Export Build*, *Authorize with Path
+        of Exile* (la première fois), le personnage, *Passive Tree and Jewels*, *Items and Skills*, puis enregistrer.
+  - [ ] Retour sans rien copier : la fenêtre attend, et ouvre le personnage dès que PoB l'a enregistré. Outil local : il
+        surveille le dossier `Path of Building (PoE2)/Builds`. Site sur Chrome et Edge : dossier autorisé une fois
+        (`showDirectoryPicker`), relu au retour sur l'onglet. Autres navigateurs : bouton « Coller » (*Generate* puis
+        *Copy* dans PoB) ou fichier `.xml` glissé.
+  - [ ] « Mettre à jour mon personnage » : relit le même fichier dans le même build, en brouillon.
+- **À faire, de l'outil vers le jeu** : bouton « Envoyer dans le jeu »
+  - [ ] Fichier `.build` (JSON) pour le Planificateur de Build du jeu : passifs (`stringId`) et leur Ensemble d'armes, gemmes
+        (`itemId`) et soutiens, notes d'équipement. Modèle : `Modules/BuildExportPoE2.lua` de PoB ; format documenté sur
+        pathofexile.com/developer/docs/game. Méta-gemmes pas acceptées par le jeu : le dire.
+  - [ ] Outil local : écrit dans `Documents/My Games/Path of Exile 2/BuildPlanner`, sans écraser un fichier qui ne vient
+        pas de nous. Site : fichier à télécharger, avec le dossier où le mettre.
+- **Écarté** : la connexion directe au compte. L'API officielle donne bien les passifs et les gemmes de PoE2, mais
+  l'éditeur n'accepte plus de nouvelles applications (page lue le 22/12/2026) et on n'emprunte pas l'identifiant de PoB. À
+  revoir si les demandes rouvrent. Jamais de cookie de session ni de mot de passe demandé à l'utilisateur.
+- **Ce que tu vérifies** : importer ton vrai personnage, puis voir ton build dans le Planificateur du jeu.
 
 ### S15 — Page Équipement et éditeur d'objets, partie 1 (A3, A6)
 - **À faire** : page Équipement (mannequin et objet choisi côte à côte, cases vides qui proposent quoi mettre) ; choisir
