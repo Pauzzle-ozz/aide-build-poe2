@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useIsMobile } from '../mobile.js';
 
 // Largeur choisie pour chaque panneau de côté (mémorisée dans ce navigateur)
@@ -82,12 +82,22 @@ export default function Window({ title, side = 'left', wide, onClose, children, 
 }
 
 export function Modal({ title, onClose, children }) {
+  useEffect(() => {
+    const k = (e) => {
+      // une question ouverte par-dessus (Dialog.jsx) passe d'abord : Échap ne ferme qu'elle
+      if (e.key !== 'Escape' || document.querySelector('.dialog-back')) return;
+      e.stopPropagation();
+      onClose();
+    };
+    window.addEventListener('keydown', k, true);
+    return () => window.removeEventListener('keydown', k, true);
+  }, [onClose]);
   return (
     <div className="modal-back" onMouseDown={onClose}>
       <div className="window modal" onMouseDown={(e) => e.stopPropagation()}>
         <div className="window-title">
           {title}
-          <button className="window-close" onClick={onClose} aria-label="Fermer">✕</button>
+          <button className="window-close" onClick={onClose} title="Fermer (Échap)" aria-label="Fermer">✕</button>
         </div>
         <div className="window-body">{children}</div>
       </div>

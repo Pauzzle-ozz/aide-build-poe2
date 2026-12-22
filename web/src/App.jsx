@@ -249,7 +249,7 @@ export default function App() {
         {WEB ? (
           <p className="muted">Vérifiez votre connexion à Internet, puis rechargez la page.</p>
         ) : (
-          <p className="muted">Lancez <code>npm run setup</code> dans le dossier du projet, puis <code>npm start</code>.</p>
+          <p className="muted">Fermez la fenêtre noire de l'outil, puis relancez <code>lancer</code>. Si l'erreur revient, téléchargez de nouveau l'outil.</p>
         )}
       </div>
     );

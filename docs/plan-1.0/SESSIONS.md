@@ -1,6 +1,7 @@
 # Sessions de travail — passage à la 1.0
 
-> ▶ **Prochaine session : S11 — Recette et mise en ligne de la 1.0** (Acte 2, étape 2.8)
+> ▶ **Prochaine session : S11 (suite) — mise en ligne de la 1.0** (Acte 2, étape 2.8) : la recette est faite, il reste
+> la fusion de `passage-1.0` dans `main` et le push, avec l'accord de l'utilisateur, puis le contrôle du site en ligne.
 >
 > ⚠ À partir de S1, ce fichier n'est tenu à jour que sur la branche **`passage-1.0`** : sur `main`, le ▶ reste sur
 > S1 jusqu'à la fusion (S11). Toujours changer de branche **avant** de lire la suite.
@@ -536,7 +537,7 @@ Plan général et décisions : [PLAN.md](PLAN.md). Recherche : [recherche/](rech
 
 ### S11 — Recette et mise en ligne de la 1.0 (2.8)
 - **À faire**
-  - [ ] Tous les tests ; outils MCP en local et en ligne ; `npm run build:web`, chaque fichier < 25 Mio.
+  - [x] Tous les tests ; outils MCP en local et en ligne ; `npm run build:web`, chaque fichier < 25 Mio.
   - [ ] Avec ton accord : fusion de `passage-1.0` dans `main` et push → le site passe en 1.0.
   - [ ] Après la fusion (demandé le 21/12) : contrôle Cloudflare « Workers Builds » en échec sur toute branche autre
         que `main` (« Missing entry-point » : la commande des branches non principales ne donne pas la config). Dans
@@ -545,6 +546,18 @@ Plan général et décisions : [PLAN.md](PLAN.md). Recherche : [recherche/](rech
         constructions. Réglage du tableau de bord : à faire par toi, Claude n'y a pas accès.
 - **Terminé quand** : le site en ligne est en 1.0.
 - **Ce que tu vérifies** : le site en ligne, sur ordinateur et téléphone.
+- **Recette faite le 22/12/2026** (jeu inchangé : build 27491293), dans un clone neuf de la branche, comme Cloudflare :
+  - 161 tests (138 dans le clone, où les 23 qui demandent l'export du jeu sont sautés) ; site de 33 Mo, 253 fichiers,
+    le plus gros `gems.json` = 4,4 Mo ; Worker 1,8 Mo (362 Ko compressé), les 19 fiches du skill dedans.
+  - Claude en ligne : site (`wrangler pages dev`) et Worker (`wrangler dev`) reliés en local, un vrai navigateur et un
+    vrai client MCP par `/mcp/<jeton>` : 36 outils sur 36 sans échec, message clair si l'onglet est fermé. En local
+    (stdio) : 37 outils listés, 6 essayés (tous le sont dans `npm test`).
+  - Passage 0.5 → 1.0 à la même adresse : vrai site 0.5 (`main`) puis site 1.0 dans le même navigateur, 16 builds et un
+    brouillon : tous migrés, rapport affiché une seule fois, sur ordinateur et téléphone.
+  - Tous les panneaux ouverts sans erreur (ordinateur FR et EN, affichage téléphone FR) ; icônes et liens PoB relayés.
+  - **Corrigé** : `npm run setup` échouait (il appelait la chaîne 0.5 désactivée) et réécrivait `.mcp.json` avec un
+    chemin personnel ; Échap ne fermait pas « Connecter Claude » ni « Importer / Exporter » ; README remis à jour (fin de
+    l'avertissement « passage en cours », sources) ; messages d'erreur « données absentes ».
 
 ---
 

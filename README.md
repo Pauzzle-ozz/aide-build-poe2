@@ -36,16 +36,14 @@ pour mettre à jour.
 Les données du jeu sont déjà incluses. Sans `lancer.bat` : `npm install` puis `npm start` et ouvrir
 http://localhost:4747.
 
-> ⚠ **Passage à la 1.0 en cours** (branche `passage-1.0`, voir [docs/plan-1.0/](docs/plan-1.0/SESSIONS.md)) : ne
-> lancez **ni** `npm run data` **ni** `npm run setup -- --update`. Cette ancienne chaîne vise encore la 0.5 et
-> réécrirait `data/tree.json`, `gems.json`… avec un mélange 0.5 / 1.0 (`npm run data` refuse
-> désormais de se lancer). Elle est remplacée, étape par étape, par `npm run donnees`, qui lit l'export ci-dessous
-> (arbre, gemmes et objets 1.0 : `bases.json`, `mods.json`, `stat-texts.json`, `socketables.json`, `uniques.json`).
+L'ancienne chaîne de la 0.5 (`npm run data`) est désactivée : les données 1.0 viennent de `npm run donnees`, qui lit
+l'export du jeu ci-dessous. Suite du chantier (atelier de build, wiki) : [docs/plan-1.0/](docs/plan-1.0/SESSIONS.md).
 
 ### Mettre à jour les données du jeu après un patch
 
 Les données viennent **des fichiers du jeu installé** (source officielle, textes anglais et français). Il faut
-Path of Exile 2 installé avec **Steam** (le client autonome n'est pas pris en charge).
+Path of Exile 2 installé avec **Steam** (le client autonome n'est pas pris en charge), et Path of Building pour les
+positions de l'arbre et les images : `npm run setup` le télécharge la première fois (`npm run setup -- --update` le met à jour).
 
 1. Laissez Steam installer la mise à jour, puis **lancez le jeu une fois** (jusqu'à l'écran de connexion suffit) :
    c'est ce qui écrit le numéro de version (« 1.0.0c ») dans le journal du jeu.
@@ -53,7 +51,7 @@ Path of Exile 2 installé avec **Steam** (le client autonome n'est pas pris en c
 
    ```bash
    npm run jeu      # ~1 minute : exporte toutes les tables (EN + FR) et les fichiers utiles du jeu
-   npm run donnees  # quelques secondes : régénère data/ (arbre, gemmes, objets 1.0) et data/meta.json
+   npm run donnees  # quelques secondes : régénère data/ (arbre, gemmes, objets, glossaire) et data/meta.json
    npm test         # vérifie que tout se lit et que data/ est à jour
    ```
 
@@ -93,7 +91,7 @@ Les builds sont de simples fichiers JSON dans `builds/`.
 
 **Termes soulignés** : partout où un texte du jeu s'affiche (notes, arbre, gemmes, équipement, personnage, bibliothèque),
 les termes officiels sont soulignés comme en jeu, avec leur définition officielle au survol (glossaire `data/glossary.json`,
-tiré de poe2db.tw/fr/Keywords et /us/Keywords). Les noms de gemmes, passifs et uniques ouvrent leur fiche. Dans une
+tiré des fichiers du jeu). Les noms de gemmes, passifs et uniques ouvrent leur fiche. Dans une
 définition, un clic sur un mot souligné ouvre le sien (avec « ← retour »).
 
 **Infobulles « cartes »** (arbre, équipement, gemmes) : elles restent en place ; dans les panneaux Gemmes et Équipement elles se
@@ -141,12 +139,13 @@ Exemples : « Crée-moi un Titan orienté Fracas niveau 70 et explique la progre
 ## Organisation du code
 
 ```
-scripts/            génération des données (PoB + poe2db + API d'échange FR) et des images
+scripts/            génération des données (fichiers du jeu + PoB) et des images
   extract-assets.mjs  textures DDS du jeu -> atlas WebP (web/public/assets)
-  build-data.mjs      ancienne chaîne 0.5 (désactivée) : tree.json, gems.json, items.json, translations.json
+  build-data.mjs      ancienne chaîne 0.5 (désactivée)
   jeu.mjs             npm run jeu : export des fichiers du jeu installé -> sources/jeu-<version>/
-  donnees.mjs         npm run donnees [-- arbre|gemmes|objets] : data/ 1.0 depuis l'export du jeu + PoB
-                      (data/tree.mjs, gems.mjs, items.mjs + uniques.mjs)
+  donnees.mjs         npm run donnees [-- arbre|gemmes|objets|glossaire] : data/ 1.0 depuis l'export du jeu + PoB
+                      (data/tree.mjs, gems.mjs, items.mjs + uniques.mjs, glossary.mjs)
+  setup.mjs           npm run setup : télécharge PoB, refait les images, les données (si export du jeu) et l'interface
   data/jeu/           lecture du jeu (index Steam, tables, descriptions de stats .csd, filtres) et de son export
 src/core/           logique partagée navigateur / serveur : arbre, stats, modèle de build, opérations,
                     stockage des builds (build-store), routes de l'API (build-routes, search-routes),
@@ -205,9 +204,11 @@ Tout est affiché en français. Ordre de priorité : les textes officiels des fi
 
 ## Sources et crédits
 
-- [Path of Building Community — PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) : arbre passif, gemmes, objets, images.
-- [poe2db.tw/fr](https://poe2db.tw/fr/) : noms, effets et infobulles en français.
-- API officielle du site d'échange (fr.pathofexile.com) : traduction des modificateurs.
+- **Fichiers du jeu** (Path of Exile 2 1.0.0c) : passifs, gemmes, objets, affixes, glossaire, en anglais et en français.
+- [Path of Building Community — PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) : positions de l'arbre, liste des uniques, images.
+- [poe2db.tw](https://poe2db.tw/fr/) : icônes des gemmes et des objets.
+- API officielle du site d'échange (fr.pathofexile.com) : quelques noms d'uniques en français.
+- [dat-schema](https://github.com/poe-tool-dev/dat-schema) : description des tables du jeu.
 - [Kami Labs — guide débutant PoE2](https://kami-labs.fr/path-of-exile-2/guide-debutant-path-of-exile-2/) (lien dans l'aide).
 
 Path of Exile 2 et ses images sont la propriété de Grinding Gear Games. Outil de fan non officiel, non affilié à Grinding Gear Games.

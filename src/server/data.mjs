@@ -17,7 +17,7 @@ function readJson(name, fallback) {
 
 export function loadData() {
   const tree = readJson('tree.json', null);
-  if (!tree) throw new Error('Données absentes : lancez "npm run setup" (ou "npm run data").');
+  if (!tree) throw new Error("Données absentes : téléchargez de nouveau l'outil, ou lancez « npm run jeu » puis « npm run donnees ».");
   return indexData({
     tree,
     gems: readJson('gems.json', []),

@@ -1,11 +1,13 @@
-// Installation complète : récupère Path of Building PoE2, extrait les images,
-// génère les données FR et construit l'interface.
-//   npm run setup            -> tout
-//   npm run setup -- --update -> met à jour PoB (git pull) et régénère tout
+// Installation pour travailler sur les données : récupère Path of Building PoE2, extrait les images, régénère
+// les données 1.0 (seulement si le jeu a été exporté avec « npm run jeu ») et construit l'interface.
+// Inutile pour se servir de l'outil : les images et les données sont déjà dans le dépôt (lancer.bat suffit).
+//   npm run setup             -> tout
+//   npm run setup -- --update -> met d'abord à jour PoB (git pull)
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { ROOT, POB_DIR } from './lib/paths.mjs';
+import { dossierExport } from './data/jeu/index.mjs';
 
 const update = process.argv.includes('--update');
 const [maj, min] = process.versions.node.split('.').map(Number);
@@ -31,11 +33,13 @@ if (!fs.existsSync(path.join(POB_DIR, 'src', 'TreeData'))) {
 }
 
 run(process.execPath, [path.join(ROOT, 'scripts', 'extract-assets.mjs')]);
-run(process.execPath, [path.join(ROOT, 'scripts', 'build-data.mjs')]);
+let exportDuJeu = true;
+try {
+  dossierExport();
+} catch {
+  exportDuJeu = false;
+}
+if (exportDuJeu) run(process.execPath, [path.join(ROOT, 'scripts', 'donnees.mjs')]);
+else console.log('\nPas d\'export du jeu : les données du dépôt (data/) sont gardées. Pour les régénérer : npm run jeu, puis npm run donnees.');
 run('npx', ['vite', 'build', '--config', 'vite.config.mjs'], { shell: process.platform === 'win32' });
-// Déclare le serveur MCP pour Claude Code (chemin absolu de ce dossier)
-fs.writeFileSync(
-  path.join(ROOT, '.mcp.json'),
-  JSON.stringify({ mcpServers: { 'aide-build-poe2': { command: 'node', args: [path.join(ROOT, 'src', 'mcp', 'server.mjs')] } } }, null, 2) + '\n',
-);
 console.log('\nInstallation terminée ! Lancez "npm start" puis ouvrez http://localhost:4747');
