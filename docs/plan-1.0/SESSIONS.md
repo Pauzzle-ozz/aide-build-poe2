@@ -1,6 +1,6 @@
 # Sessions de travail — passage à la 1.0
 
-> ▶ **Prochaine session : S9 — Migration des builds 0.5** (Acte 2, étape 2.6)
+> ▶ **Prochaine session : S10 — Français** (Acte 2, étape 2.7)
 >
 > ⚠ À partir de S1, ce fichier n'est tenu à jour que sur la branche **`passage-1.0`** : sur `main`, le ▶ reste sur
 > S1 jusqu'à la fusion (S11). Toujours changer de branche **avant** de lire la suite.
@@ -56,6 +56,9 @@ Plan général et décisions : [PLAN.md](PLAN.md). Recherche : [recherche/](rech
   `data/gems.json`, `data/gem-levels.json`), S5 y ajoute les objets, S7 le glossaire (`npm run donnees -- glossaire` :
   `data/glossary.json`, ~9 s). Les tests `arbre-jeu`, `gemmes-jeu`, `objets-jeu` et `glossaire` échouent si ces
   fichiers ne sont plus à jour avec l'export.
+- **Instantané 0.5 : `npm run donnees -- migration`** (S9) écrit `data/migration-0.5.json` (passifs, gemmes et
+  renommages de la 0.5, lus par la migration des builds). Domaine « à part » : jamais refait par `npm run donnees` seul,
+  car il lui faut le commit 0.5 `7dc897a` de git et l'arbre `TreeData/0_5` de PoB. Fichier figé : ne plus le refaire.
 - **Essayer les outils MCP sans l'interface** : `test/outils-mcp.mjs` (`ouvrirOutils()` → `appeler('nom', { … })`)
   branche le serveur MCP sur les routes et un stockage de builds **en mémoire** (le dossier `builds/` n'est pas touché).
 - Tout fichier `data/*.json` est **copié dans le site** (`vite.config.mjs`, `copyGameData`) : les données brutes du
@@ -455,17 +458,54 @@ Plan général et décisions : [PLAN.md](PLAN.md). Recherche : [recherche/](rech
     jamais traduits « maison » dans le skill.
   - Le vérificateur `verifier_noms.mjs` interroge le serveur du port 4747 : tant que ton outil local tourne avec
     l'ancien code, ses propositions de vocabulaire sont celles de la 0.5 (relancer l'outil).
-  - Les évals 2 et 3 du skill utilisent les builds « Moine Foudre » 0.5 (`evals/builds/`) : à migrer avec S9.
+  - Les évals 2 et 3 du skill utilisent les builds « Moine Foudre » 0.5 (`evals/builds/`) : migrés en S9.
 
 ### S9 — Migration des builds 0.5 (2.6)
 - **À lire** : [04-arbre-passif.md](recherche/04-arbre-passif.md) (correspondance des nœuds),
   [05-gemmes.md](recherche/05-gemmes.md) (renommages).
 - **À faire**
-  - [ ] `src/core/migration.mjs` : nœuds gardés ou « à replacer », gemmes et objets renommés ou supprimés.
-  - [ ] Rapport affiché à l'ouverture d'un ancien build (en local et en ligne).
-  - [ ] Migrer aussi les 4 builds des évals du skill (`.claude/skills/expert-build-poe2/evals/builds/`).
+  - [x] `src/core/migration.mjs` : nœuds gardés ou « à replacer », gemmes et objets renommés ou supprimés.
+  - [x] Rapport affiché à l'ouverture d'un ancien build (en local et en ligne).
+  - [x] Migrer aussi les 4 builds des évals du skill (`.claude/skills/expert-build-poe2/evals/builds/`).
 - **Terminé quand** : tes builds 0.5 s'ouvrent sans erreur, avec la liste de ce qui a changé.
 - **Ce que tu vérifies** : ouvrir un de tes anciens builds.
+- ✅ **Fait le 22/12/2026**.
+  - **Constat** : de la 0.5 à la 1.0, les passifs gardent leur numéro (aucun déplacement) ; 4 374 passifs 0.5
+    ont le même nom, 392 sont remplacés par un autre passif au même endroit, 126 ont disparu. Gemmes : 905
+    identiques, 56 renommées, 5 retirées (remplacées : Carreaux électrochoquants → Carreaux galvaniques, Éclats
+    galvaniques → Éclats électrochoquants, Pénétration de la foudre / du feu / du froid → Pénétration élémentaire).
+    29 bases et 5 uniques renommés (listes de PoB).
+  - **Données** : `scripts/data/migration-05.mjs` → `data/migration-0.5.json` (0,58 Mo, 145 Ko compressé) : nom FR/EN,
+    type et signature de l'effet de chaque passif 0.5 (options de classe comprises), gemmes, renommages. Chargé par
+    `src/server/data.mjs` ; en ligne, seulement si un build 0.5 est présent (ou à la restauration d'une sauvegarde).
+  - **Migration** (`src/core/migration.mjs`, `migrerBuild`) : passifs gardés si même nom (effet modifié signalé
+    avec l'avant / après) ; un passif remplacé n'est gardé que s'il sert de passage ; les passifs gardés coupés du
+    reste sont reliés par le plus court chemin (au plus 3 passifs, ou la taille du groupe), sinon « à replacer » ;
+    nœuds d'une autre ascendance « retirés » (ex. passifs de l'Oracle). Gemmes renommées, remplacées, retirées ou
+    « ne se taille plus ». Objets 0.5 (texte) relus par le collage d'objet de S6 → objets 1.0 : implicites de base
+    remis, valeurs hors plage ramenées au palier le plus proche, lignes inconnues gardées en texte, bases et uniques
+    renommés. Rapport `build.migration` (avec l'`original` 0.5 et `vu`), champ `versionJeu` sur tous les builds.
+  - **Où** : `BuildStore` migre un build 0.5 à sa **première lecture** et le réécrit (dossier `builds/` en local,
+    navigateur en ligne), aussi pour le brouillon, le bac à sable et la restauration d'une sauvegarde 0.5.
+    `planifier_arbre.mjs --build` migre en mémoire. `lire_build` (MCP) affiche « BUILD MIGRÉ » et le rapport.
+  - **Interface** : fenêtre « Ce build vient de la version 0.5 » à l'ouverture (passifs à replacer cliquables,
+    effets modifiés, chemins refaits, gemmes, équipement, rappel des récompenses de quête), bouton « Voir les
+    changements dans l'arbre » (surligne les passifs), « J'ai compris » ; dans « Mes builds » : étiquette « venu
+    de la 0.5 » et bouton « Ce qui a changé en 1.0 ». Vérifié sur ordinateur et téléphone (site construit).
+  - **Évals du skill** : les 4 « Moine Foudre » migrés (4/4 : 113 → 98 passifs), avec leur rapport ; versions 0.5
+    dans `test/fixtures/builds-0.5/evals/`. `SKILL.md` : quoi faire d'un build migré.
+  - **Tests** : `test/migration.test.mjs` sur 16 builds 0.5 fabriqués avec l'outil 0.5 (2 par classe 0.5, armes,
+    uniques, rares, gemmes retirées) + les 4 des évals : aucun passif retiré par `sanitize`, pas plus de 3 points
+    ajoutés, gemmes et objets valides, cas précis (Arrêt du cœur, Je suis le Tonnerre…, Pénétration de la foudre,
+    Matsya, Armoured Vest → Adorned Coat), stockage, brouillon, restauration, MCP. `npm test` = 153.
+  **Choix faits** :
+  - Pas de remplacement automatique d'un passif disparu par un autre : les points libérés restent à replacer par
+    le joueur (ou par Claude, à sa demande) ; le rapport dit lesquels.
+  - Le rapport s'affiche une fois (« vu » dès qu'on le ferme) et reste disponible dans « Mes builds ».
+  - Une copie (dupliquer, bac à sable copié) ne garde pas le rapport ; la sauvegarde 0.5 est gardée dans le build.
+  - Les récompenses de quête de la 1.0 ne sont pas ajoutées : le rapport rappelle de les prendre selon l'avancée.
+  - Ton outil local (port 4747) tourne encore avec l'ancien code : relance-le pour que tes builds soient migrés.
+    Ton `builds/_bac-a-sable.json` est un bac à sable 0.5 : il sera migré à sa première ouverture.
 
 ### S10 — Français (2.7)
 - **À lire** : PLAN.md D2 ; [02-sources.md](recherche/02-sources.md) (couverture FR).

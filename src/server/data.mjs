@@ -30,5 +30,6 @@ export function loadData() {
     },
     translations: readJson('translations.json', {}),
     glossary: readJson('glossary.json', { entries: {}, forms: {} }),
+    migration05: readJson('migration-0.5.json', null),
   });
 }

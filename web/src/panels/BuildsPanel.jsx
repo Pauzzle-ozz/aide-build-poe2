@@ -13,7 +13,7 @@ import { useDialog } from '../components/Dialog.jsx';
 const RARITY_COLOR = { UNIQUE: '#cf8a4a', RARE: 'var(--rare)', MAGIC: 'var(--magic)', NORMAL: 'var(--normal)' };
 
 /** Panneau « Mes builds » : tous les builds, et le détail trié (arbre, gemmes, équipement, notes) du build choisi */
-export default function BuildsPanel({ data, build, builds, onClose, openPanel, setFocusCmd, setHighlight, refreshList, setBuild, showToast }) {
+export default function BuildsPanel({ data, build, builds, onClose, openPanel, setFocusCmd, setHighlight, refreshList, setBuild, showToast, showReport }) {
   const { graph } = data;
   const [q, setQ] = useState('');
   const [selId, setSelIdState] = useState(build.id);
@@ -174,7 +174,7 @@ export default function BuildsPanel({ data, build, builds, onClose, openPanel, s
                   <div key={b.id} className={`result ${selId === b.id ? 'on' : ''}`} {...pressable(() => setSelId(b.id, true), { 'aria-pressed': selId === b.id })}>
                     <div style={{ flex: 1 }}>
                       <div className="title">
-                        {b.name} {b.id === build.id && <span className="tag" style={{ color: 'var(--gold-2)', borderColor: 'var(--gold-dim)' }}>ouvert</span>}{b.pending && <span className="tag pending">non validé</span>}
+                        {b.name} {b.id === build.id && <span className="tag" style={{ color: 'var(--gold-2)', borderColor: 'var(--gold-dim)' }}>ouvert</span>}{b.pending && <span className="tag pending">non validé</span>}{b.migration && <span className="tag migre" title={b.migration.vu ? 'Créé avec la version 0.5, mis à jour pour la 1.0' : 'Créé avec la version 0.5, mis à jour pour la 1.0 : ouvrez-le pour voir ce qui a changé'}>venu de la {b.migration.depuis}</span>}
                       </div>
                       <div className="sub">
                         {a ? a.name : 'Sans ascendance'} · niveau {b.level} · modifié le {new Date(b.updatedAt).toLocaleDateString('fr-FR')}
@@ -205,6 +205,7 @@ export default function BuildsPanel({ data, build, builds, onClose, openPanel, s
                   <button className="btn small" onClick={() => open('items')}>Équipement</button>
                   <button className="btn small" onClick={() => open('stats')}>Personnage</button>
                   <button className="btn small" onClick={() => open('notes')}>Notes</button>
+                  {sel.migration && showReport && <button className="btn small" onClick={() => showReport(sel)} title={`Ce build vient de la version ${sel.migration.depuis} : ce qui a changé avec la mise à jour`}>Ce qui a changé en 1.0</button>}
                   {sel.id !== build.id && <button className="btn small" onClick={() => open(null)}>{isSb ? 'Ouvrir le bac à sable' : 'Ouvrir ce build'}</button>}
                   {isSb ? (
                     <button className="btn small" onClick={saveSb}>Enregistrer comme build</button>

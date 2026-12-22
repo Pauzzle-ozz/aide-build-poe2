@@ -9,6 +9,7 @@ import { searchRoutes } from '@core/search-routes.mjs';
 import { makeGlossary } from '@core/glossary.mjs';
 import { indexData } from '@core/data-index.mjs';
 import { pobSourceUrl } from '@core/pob-source.mjs';
+import { estBuild05 } from '@core/migration.mjs';
 
 const PREFIX = 'aide-build-poe2:';
 
@@ -163,6 +164,18 @@ function init() {
     const disk = browserDisk();
     const firstVisit = !disk.has('_etat');
     retirerAnciensExemples(disk);
+    // builds enregistrés avec l'outil 0.5 : l'instantané 0.5 (≈ 150 Ko) n'est téléchargé que s'il y en a
+    data.chargerMigration05 = async () => {
+      data.migration05 ||= await fetchJson('/data/migration-0.5.json');
+    };
+    const ancien = (n) => {
+      try {
+        return estBuild05(disk.read(n));
+      } catch {
+        return false;
+      }
+    };
+    if (disk.names().some(ancien)) await data.chargerMigration05();
     const store = new BuildStore(data, disk);
     store.on('build', ({ build, source }) => dispatch({ type: 'build', build, source }));
     store.on('list', (list) => dispatch({ type: 'list', list }));

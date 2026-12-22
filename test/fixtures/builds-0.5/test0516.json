@@ -1,0 +1,352 @@
+{
+ "id": "test0516",
+ "name": "Test 0.5 — Moine Évocateur",
+ "createdAt": "2026-11-01T10:00:00.000Z",
+ "updatedAt": "2026-11-02T10:00:00.000Z",
+ "class": "Monk",
+ "ascendancy": "Invoker",
+ "level": 75,
+ "tree": {
+  "nodes": [
+   10364,
+   55342,
+   17248,
+   53960,
+   49220,
+   14725,
+   34233,
+   30555,
+   4203,
+   49046,
+   8569,
+   55507,
+   38338,
+   5257,
+   58182,
+   7344,
+   47177,
+   11672,
+   48030,
+   62436,
+   3215,
+   46034,
+   41029,
+   22219,
+   47614,
+   3688,
+   25557,
+   24165,
+   4328,
+   3463,
+   28021,
+   9782,
+   20677,
+   63668,
+   9069,
+   42245,
+   18167,
+   49150,
+   40783,
+   17711,
+   46989,
+   33180,
+   60269,
+   55668,
+   47754,
+   23455,
+   55847,
+   35896,
+   53266,
+   20387,
+   57810,
+   40073,
+   17672,
+   38732,
+   42290,
+   52254,
+   37991,
+   40345,
+   57710,
+   4456,
+   42127,
+   41573,
+   24655,
+   3025,
+   61419,
+   5314,
+   29009,
+   59362,
+   62677,
+   47759,
+   46554,
+   48611,
+   4271,
+   62887,
+   42076,
+   17706,
+   46972,
+   42379,
+   16705,
+   61834,
+   17088,
+   42750,
+   37691,
+   56453,
+   51741,
+   15424,
+   58157,
+   61149,
+   42760,
+   17268,
+   7621,
+   55611,
+   64031,
+   29133,
+   23415,
+   8143,
+   44357
+  ],
+  "attributes": {
+   "3463": "Dexterity",
+   "4203": "Intelligence",
+   "4328": "Intelligence",
+   "4456": "Intelligence",
+   "11672": "Dexterity",
+   "17672": "Intelligence",
+   "24165": "Dexterity",
+   "25557": "Dexterity",
+   "40783": "Intelligence",
+   "41029": "Strength",
+   "42379": "Dexterity",
+   "47177": "Dexterity",
+   "51741": "Strength",
+   "55668": "Intelligence",
+   "62677": "Dexterity"
+  },
+  "weaponSet1": [],
+  "weaponSet2": []
+ },
+ "skills": [
+  {
+   "id": "s0",
+   "label": "Principale",
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemSunder",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemEncroachingGroundSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemChaoticFreezeSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemCrescendoSupportThree",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemPerpetualCharge",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  },
+  {
+   "id": "s1",
+   "label": null,
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemEyeOfWinter",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemAftershockChanceSupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemDrainedAilmentSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemDoubleBarrelSupportThree",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "label": null,
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemFlameWall",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemColdPenetrationSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemBurgeonSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "label": null,
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemWolfArcticHowl",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemMobilitySupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemCulminationSupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  }
+ ],
+ "items": {
+  "Body Armour": {
+   "rarity": "RARE",
+   "name": "Vœu du Cataclysme",
+   "nameEn": "Doom Vow",
+   "base": "Pardessus en cuir durci runeforgé",
+   "baseEn": "Runeforged Hardleather Coat",
+   "baseId": "Runeforged_Hardleather_Coat",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/BodyArmours/Basetypes/BodyDex01.webp",
+   "properties": [
+    "Vitesse de déplacement de base : -0.03",
+    "Sauvegarde runique: 378"
+   ],
+   "implicitsFr": [],
+   "implicits": [],
+   "explicitsFr": [
+    "+85 de Vie maximale",
+    "+42% à la Résistance au feu",
+    "+30 de Dextérité",
+    "30% d'Augmentation de la Vitesse de déplacement",
+    "+60 de Mana maximal"
+   ],
+   "explicits": [
+    "+85 to maximum Life",
+    "+42% to Fire Resistance",
+    "+30 to Dexterity",
+    "30% increased Movement Speed",
+    "+60 to maximum Mana"
+   ]
+  },
+  "Helmet": {
+   "rarity": "UNIQUE",
+   "uniqueId": "Mask_of_the_Stitched_Demon",
+   "name": "Masque du Démon suturé",
+   "nameEn": "Mask of the Stitched Demon",
+   "base": "Tiare à plumes",
+   "baseEn": "Feathered Tiara",
+   "iconUrl": null,
+   "implicitsFr": [],
+   "explicitsFr": [
+    "(120—160)% d'Augmentation du Bouclier d'énergie",
+    "+(17—23)% à la Résistance au chaos",
+    "Ne peut pas avoir de Bouclier d'énergie",
+    "Vous Régénérez 0.05 de Vie par seconde par point de Bouclier d'énergie maximal"
+   ],
+   "implicits": [],
+   "explicits": [],
+   "requirements": [
+    "Niveau 33, 48 Int"
+   ]
+  },
+  "Gloves": {
+   "rarity": "UNIQUE",
+   "uniqueId": "Deathblow",
+   "name": "Coup fatal",
+   "nameEn": "Deathblow",
+   "base": "Gantelets doublés",
+   "baseEn": "Fists of Stone",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/Gloves/Uniques/Deathblow.webp",
+   "implicitsFr": [],
+   "explicitsFr": [
+    "(100—150)% d'Augmentation de l'Armure et de l'Évasion",
+    "(5—10)% d'Augmentation de la Vitesse d'Attaque",
+    "Vous gagnez (20—30) de Vie par Ennemi Tué",
+    "Vous gagnez (20—30) de Mana par Ennemi Tué",
+    "Coup de grâce"
+   ],
+   "implicits": [],
+   "explicits": [],
+   "requirements": [
+    "Niveau 33, 24 For, 24 Dex"
+   ]
+  },
+  "Boots": {
+   "rarity": "RARE",
+   "name": "Vœu du Cataclysme",
+   "nameEn": "Doom Vow",
+   "base": "Grèves en acier récifal",
+   "baseEn": "Reefsteel Greaves",
+   "baseId": "Reefsteel_Greaves",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/Boots/Basetypes/BootsStr06.webp",
+   "properties": [
+    "Armure: 174"
+   ],
+   "implicitsFr": [],
+   "implicits": [],
+   "explicitsFr": [
+    "+28 d'Intelligence",
+    "+25 de Force",
+    "+85 de Vie maximale",
+    "+120 de Bouclier d'énergie maximal",
+    "+30 de Dextérité"
+   ],
+   "explicits": [
+    "+28 to Intelligence",
+    "+25 to Strength",
+    "+85 to maximum Life",
+    "+120 to maximum Energy Shield",
+    "+30 to Dexterity"
+   ]
+  }
+ },
+ "notes": "Build 0.5 fabriqué pour les tests de migration."
+}

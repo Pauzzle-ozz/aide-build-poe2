@@ -1,0 +1,388 @@
+{
+ "id": "test0513",
+ "name": "Test 0.5 — Magicienne Tisseuse d'orages",
+ "createdAt": "2026-11-01T10:00:00.000Z",
+ "updatedAt": "2026-11-02T10:00:00.000Z",
+ "class": "Sorceress",
+ "ascendancy": "Stormweaver",
+ "level": 80,
+ "tree": {
+  "nodes": [
+   44871,
+   30346,
+   29695,
+   43736,
+   2254,
+   14666,
+   9642,
+   4748,
+   17973,
+   517,
+   39037,
+   11672,
+   47177,
+   40760,
+   21779,
+   57204,
+   8569,
+   31950,
+   58329,
+   61196,
+   55088,
+   34168,
+   13419,
+   630,
+   17548,
+   40783,
+   63009,
+   37593,
+   63739,
+   49046,
+   4203,
+   42076,
+   17706,
+   46972,
+   56360,
+   64643,
+   27176,
+   46034,
+   41029,
+   25557,
+   29763,
+   39423,
+   53207,
+   47635,
+   4059,
+   10382,
+   21984,
+   61403,
+   56349,
+   57710,
+   8616,
+   36746,
+   40691,
+   25893,
+   51169,
+   3251,
+   10131,
+   46554,
+   48611,
+   4271,
+   62887,
+   47307,
+   36302,
+   14446,
+   58022,
+   26762,
+   35380,
+   44373,
+   15358,
+   10320,
+   14548,
+   3443,
+   55180,
+   17602,
+   59799,
+   7338,
+   22152,
+   15304,
+   16466,
+   56045,
+   11604,
+   17088,
+   61834,
+   24958,
+   41877,
+   64601,
+   45702,
+   61333,
+   46197,
+   47976,
+   59538,
+   31765,
+   61421,
+   46171,
+   56334,
+   41753,
+   45319,
+   55041,
+   35564,
+   13673,
+   61985,
+   29398,
+   64789,
+   8867,
+   7246,
+   44484,
+   18849
+  ],
+  "attributes": {
+   "3251": "Intelligence",
+   "8569": "Dexterity",
+   "8616": "Dexterity",
+   "10131": "Dexterity",
+   "11604": "Intelligence",
+   "11672": "Strength",
+   "14446": "Strength",
+   "17088": "Intelligence",
+   "24958": "Dexterity",
+   "25557": "Intelligence",
+   "31950": "Strength",
+   "39037": "Dexterity",
+   "41877": "Strength",
+   "47177": "Intelligence",
+   "56045": "Strength",
+   "58329": "Dexterity",
+   "59538": "Strength",
+   "61196": "Intelligence",
+   "61403": "Dexterity"
+  },
+  "weaponSet1": [],
+  "weaponSet2": []
+ },
+ "skills": [
+  {
+   "id": "s0",
+   "label": "Principale",
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemArc",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemAmbrosiaSupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemMagnifiedAreaSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemImpaleSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemAmbrosiaSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  },
+  {
+   "id": "s1",
+   "label": null,
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemLightningWarp",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemDeadlyHeraldsSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemEncroachingGroundSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "label": null,
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemGlacialLance",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemArmourBreakSupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemIncreaseLimitSupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemUnleashSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "label": null,
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemPrimalStrikes",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemMagnifiedAreaSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemStunSupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemCurseEffectSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  }
+ ],
+ "items": {
+  "Body Armour": {
+   "rarity": "RARE",
+   "name": "Vœu du Cataclysme",
+   "nameEn": "Doom Vow",
+   "base": "Manteau de perce-cœur runeforgé",
+   "baseEn": "Runeforged Heartcarver Mantle",
+   "baseId": "Runeforged_Heartcarver_Mantle",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/BodyArmours/Basetypes/BodyIntStr06.webp",
+   "properties": [
+    "Armure: 230",
+    "Bouclier d'énergie: 64",
+    "Vitesse de déplacement de base : -0.04",
+    "Sauvegarde runique: 103"
+   ],
+   "implicitsFr": [],
+   "implicits": [],
+   "explicitsFr": [
+    "+42% à la Résistance au feu",
+    "+30 de Dextérité",
+    "+36% à la Résistance à la foudre",
+    "+60 de Mana maximal",
+    "+120 de Bouclier d'énergie maximal"
+   ],
+   "explicits": [
+    "+42% to Fire Resistance",
+    "+30 to Dexterity",
+    "+36% to Lightning Resistance",
+    "+60 to maximum Mana",
+    "+120 to maximum Energy Shield"
+   ]
+  },
+  "Helmet": {
+   "rarity": "RARE",
+   "name": "Vœu du Cataclysme",
+   "nameEn": "Doom Vow",
+   "base": "Diadème en vermeil",
+   "baseEn": "Vermeil Circlet",
+   "baseId": "Vermeil_Circlet",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/Helmets/Basetypes/HelmetInt07.webp",
+   "properties": [
+    "Bouclier d'énergie: 68"
+   ],
+   "implicitsFr": [],
+   "implicits": [],
+   "explicitsFr": [
+    "30% d'Augmentation de la Vitesse de déplacement",
+    "+25 de Force",
+    "+36% à la Résistance à la foudre",
+    "+28 d'Intelligence",
+    "+38% à la Résistance au froid"
+   ],
+   "explicits": [
+    "30% increased Movement Speed",
+    "+25 to Strength",
+    "+36% to Lightning Resistance",
+    "+28 to Intelligence",
+    "+38% to Cold Resistance"
+   ]
+  },
+  "Gloves": {
+   "rarity": "RARE",
+   "name": "Vœu du Cataclysme",
+   "nameEn": "Doom Vow",
+   "base": "Gantelets imbriqués",
+   "baseEn": "Layered Gauntlets",
+   "baseId": "Layered_Gauntlets",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/Gloves/Basetypes/GlovesStrDex02.webp",
+   "properties": [
+    "Armure: 27",
+    "Score d'Évasion: 23"
+   ],
+   "implicitsFr": [],
+   "implicits": [],
+   "explicitsFr": [
+    "+60 de Mana maximal",
+    "+42% à la Résistance au feu",
+    "+28 d'Intelligence",
+    "+25 de Force",
+    "+85 de Vie maximale"
+   ],
+   "explicits": [
+    "+60 to maximum Mana",
+    "+42% to Fire Resistance",
+    "+28 to Intelligence",
+    "+25 to Strength",
+    "+85 to maximum Life"
+   ]
+  },
+  "Boots": {
+   "rarity": "RARE",
+   "name": "Vœu du Cataclysme",
+   "nameEn": "Doom Vow",
+   "base": "Bottes brodées runeforgées",
+   "baseEn": "Runeforged Embroidered Boots",
+   "baseId": "Runeforged_Embroidered_Boots",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/Boots/Basetypes/BootsDex01.webp",
+   "properties": [
+    "Sauvegarde runique: 211"
+   ],
+   "implicitsFr": [],
+   "implicits": [],
+   "explicitsFr": [
+    "+85 de Vie maximale",
+    "+25 de Force",
+    "+30 de Dextérité",
+    "30% d'Augmentation de la Vitesse de déplacement",
+    "+60 de Mana maximal"
+   ],
+   "explicits": [
+    "+85 to maximum Life",
+    "+25 to Strength",
+    "+30 to Dexterity",
+    "30% increased Movement Speed",
+    "+60 to maximum Mana"
+   ]
+  }
+ },
+ "notes": "Build 0.5 fabriqué pour les tests de migration."
+}

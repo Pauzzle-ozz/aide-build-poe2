@@ -6,7 +6,11 @@
 //   read(nom) -> objet | null   write(nom, objet)   remove(nom)   has(nom)   names() -> [noms]
 // Un nom sans « _ » initial est un build enregistré ; « _etat », « _bac-a-sable » et
 // « _brouillon-<id> » sont internes. Chaque read() renvoie un objet neuf.
+//
+// Un build enregistré par l'outil 0.5 (et son brouillon) est migré vers la 1.0 à sa première lecture, puis
+// réenregistré avec son rapport (src/core/migration.mjs) ; data.migration05 doit alors être chargé.
 import { createBuild, normalizeBuild, newId, diffBuilds } from './build-model.mjs';
+import { estBuild05, migrerBuild, versionDonnees } from './migration.mjs';
 
 // Le bac à sable est un espace libre : il n'apparaît pas dans la liste des builds
 // (nom préfixé par « _ ») et ne modifie jamais un build enregistré.
@@ -68,6 +72,22 @@ export class BuildStore extends Emitter {
     return id === SANDBOX_ID;
   }
 
+  /** Lit un objet du support ; un build 0.5 est migré vers la 1.0 et réenregistré à sa première lecture. */
+  read(name) {
+    const raw = this.disk.read(name);
+    if (!estBuild05(raw) || !this.data?.migration05) return raw;
+    const b = migrerBuild(raw, this.data);
+    try {
+      this.disk.write(name, b);
+    } catch {}
+    return b;
+  }
+
+  /** Version des données du jeu (« 1.0.0c ») notée dans les builds créés ou migrés. */
+  version() {
+    return versionDonnees(this.data);
+  }
+
   saveState() {
     this.disk.write(STATE, this.state);
   }
@@ -77,9 +97,10 @@ export class BuildStore extends Emitter {
     for (const name of this.disk.names()) {
       if (name.startsWith('_')) continue;
       try {
-        const b = this.disk.read(name);
+        const b = this.read(name);
         if (!b) continue;
-        out.push({ id: b.id, name: b.name, class: b.class, ascendancy: b.ascendancy, level: b.level, updatedAt: b.updatedAt, pending: this.hasDraft(b.id) });
+        const migre = b.migration ? { migration: { depuis: b.migration.depuis, vu: !!b.migration.vu } } : {};
+        out.push({ id: b.id, name: b.name, class: b.class, ascendancy: b.ascendancy, level: b.level, updatedAt: b.updatedAt, pending: this.hasDraft(b.id), ...migre });
       } catch {}
     }
     return out.sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
@@ -87,7 +108,7 @@ export class BuildStore extends Emitter {
 
   get(id) {
     if (id === SANDBOX_ID) this.ensureSandbox();
-    const raw = this.disk.read(this.key(id));
+    const raw = this.read(this.key(id));
     if (!raw) throw new Error(`Build introuvable : ${id}`);
     return normalizeBuild(raw);
   }
@@ -112,6 +133,7 @@ export class BuildStore extends Emitter {
     delete build.pendingChanges;
     build.updatedAt = new Date().toISOString();
     if (build.id === SANDBOX_ID) build.sandbox = true;
+    if (!build.versionJeu && this.version()) build.versionJeu = this.version();
     this.disk.write(this.key(build.id), build);
     this.emit('build', { build: this.working(build.id), source });
     return build;
@@ -131,7 +153,7 @@ export class BuildStore extends Emitter {
   working(id) {
     const saved = this.get(id);
     if (!this.hasDraft(id)) return saved;
-    const draft = normalizeBuild(this.disk.read(this.draftKey(id)));
+    const draft = normalizeBuild(this.read(this.draftKey(id)));
     return { ...draft, pending: true, pendingChanges: diffBuilds(saved, draft) };
   }
 
@@ -147,6 +169,7 @@ export class BuildStore extends Emitter {
       if (this.hasDraft(build.id)) this.disk.remove(this.draftKey(build.id));
     } else {
       draft.updatedAt = new Date().toISOString();
+      if (!draft.versionJeu && this.version()) draft.versionJeu = this.version();
       this.disk.write(this.draftKey(build.id), draft);
     }
     const w = this.working(build.id);
@@ -157,7 +180,7 @@ export class BuildStore extends Emitter {
 
   validate(id) {
     if (!this.hasDraft(id)) return this.get(id);
-    const draft = normalizeBuild(this.disk.read(this.draftKey(id)));
+    const draft = normalizeBuild(this.read(this.draftKey(id)));
     this.disk.remove(this.draftKey(id));
     const b = this.save(draft);
     this.emit('list', this.list());
@@ -181,7 +204,10 @@ export class BuildStore extends Emitter {
   }
 
   add(build, { source = 'ui' } = {}) {
-    const b = normalizeBuild(build);
+    const ancien = estBuild05(build) && this.data?.migration05;
+    const b = ancien ? migrerBuild(build, this.data) : normalizeBuild(build);
+    // copie d'un build migré (dupliquer, bac à sable enregistré) : le rapport reste au build d'origine
+    if (!ancien) delete b.migration;
     if (b.id !== SANDBOX_ID) {
       // une copie du bac à sable devient un build normal
       delete b.sandbox;
@@ -211,6 +237,22 @@ export class BuildStore extends Emitter {
     this.emit('list', this.list());
   }
 
+  /** « J'ai compris » sur le rapport de migration : noté dans la version enregistrée et dans le brouillon. */
+  markMigrationSeen(id) {
+    const names = [this.key(id), ...(this.hasDraft(id) ? [this.draftKey(id)] : [])];
+    for (const name of names) {
+      const b = this.read(name);
+      if (b?.migration && !b.migration.vu) {
+        b.migration.vu = true;
+        this.disk.write(name, b);
+      }
+    }
+    const w = this.working(id);
+    this.emit('build', { build: w, source: 'ui' });
+    this.emit('list', this.list());
+    return w;
+  }
+
   setActive(id) {
     this.get(id);
     if (id !== SANDBOX_ID) this.state.lastBuildId = id;
@@ -234,6 +276,7 @@ export class BuildStore extends Emitter {
       delete src.pending;
       delete src.pendingChanges;
       b = { ...structuredClone(src), name: `Bac à sable (copie de « ${src.name} »)`, copiedFrom: src.id };
+      delete b.migration;
     } else {
       let cur = null;
       try {
@@ -290,7 +333,8 @@ export class BuildStore extends Emitter {
         skipped++;
         continue;
       }
-      const b = { ...raw };
+      // sauvegarde faite avec l'outil 0.5 : migrée avant d'être comparée et enregistrée
+      const b = estBuild05(raw) && this.data?.migration05 ? migrerBuild(raw, this.data) : { ...raw };
       delete b.pending;
       delete b.pendingChanges;
       if (b.id === SANDBOX_ID || b.sandbox) {

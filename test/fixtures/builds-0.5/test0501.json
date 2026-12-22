@@ -1,0 +1,406 @@
+{
+ "id": "test0501",
+ "name": "Test 0.5 — Rôdeuse Sagittaire",
+ "createdAt": "2026-11-01T10:00:00.000Z",
+ "updatedAt": "2026-11-02T10:00:00.000Z",
+ "class": "Ranger",
+ "ascendancy": "Deadeye",
+ "level": 83,
+ "tree": {
+  "nodes": [
+   13828,
+   1140,
+   15507,
+   48401,
+   35987,
+   29843,
+   20831,
+   10909,
+   16489,
+   28556,
+   53996,
+   17686,
+   43575,
+   41512,
+   61312,
+   21280,
+   28050,
+   60505,
+   18831,
+   49545,
+   64851,
+   48568,
+   26786,
+   42250,
+   22976,
+   56118,
+   36596,
+   45013,
+   59881,
+   44605,
+   33053,
+   17726,
+   11826,
+   16484,
+   18923,
+   17118,
+   38814,
+   62341,
+   52836,
+   56806,
+   27493,
+   19342,
+   46296,
+   54417,
+   49657,
+   63526,
+   28370,
+   7628,
+   36170,
+   53853,
+   39570,
+   56330,
+   33391,
+   49661,
+   41646,
+   48670,
+   51299,
+   35265,
+   6274,
+   56567,
+   24753,
+   32185,
+   3665,
+   52568,
+   14997,
+   47856,
+   32561,
+   51825,
+   13708,
+   43578,
+   41210,
+   6772,
+   16460,
+   24825,
+   29479,
+   55227,
+   15829,
+   39658,
+   15030,
+   14091,
+   23993,
+   52684,
+   39298,
+   21274,
+   22188,
+   38763,
+   27859,
+   57190,
+   43895,
+   23650,
+   13562,
+   56616,
+   31903,
+   38876,
+   61490,
+   47429,
+   4015,
+   37226,
+   9187,
+   61461,
+   42416,
+   46854,
+   49165,
+   59913,
+   29871,
+   24226,
+   12033
+  ],
+  "attributes": {
+   "1140": "Intelligence",
+   "6772": "Dexterity",
+   "7628": "Strength",
+   "16489": "Strength",
+   "17118": "Intelligence",
+   "18923": "Dexterity",
+   "21274": "Dexterity",
+   "28050": "Intelligence",
+   "28370": "Strength",
+   "28556": "Dexterity",
+   "35265": "Intelligence",
+   "38814": "Intelligence",
+   "38876": "Dexterity",
+   "39298": "Dexterity",
+   "42250": "Dexterity",
+   "48401": "Dexterity",
+   "48670": "Strength",
+   "49657": "Dexterity",
+   "51299": "Dexterity",
+   "54417": "Dexterity",
+   "60505": "Dexterity"
+  },
+  "weaponSet1": [],
+  "weaponSet2": []
+ },
+ "skills": [
+  {
+   "id": "s0",
+   "label": "Principale",
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemSnap",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemThornskinSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemRapidAttacksSupportThree",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  },
+  {
+   "id": "s1",
+   "label": null,
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemTameBeast",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemMaimSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemNimbleReloadSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemMultishotSupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemDangerousResolveSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "label": null,
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemWingBlast",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemEfficiencySupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemHeightenedAccuracySupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "label": null,
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemFrostDarts",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemUrgentTotemsSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemIgniteSupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemLongFuseSupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  }
+ ],
+ "items": {
+  "Body Armour": {
+   "rarity": "UNIQUE",
+   "uniqueId": "Tabula_Rasa",
+   "name": "Tabula Rasa",
+   "nameEn": "Tabula Rasa",
+   "base": "Habillement",
+   "baseEn": "Garment",
+   "iconUrl": null,
+   "implicitsFr": [],
+   "explicitsFr": [
+    "Possède 6 Châsses de Joyau (cachées)"
+   ],
+   "implicits": [],
+   "explicits": [],
+   "requirements": [
+    "Niveau 1"
+   ]
+  },
+  "Helmet": {
+   "rarity": "UNIQUE",
+   "uniqueId": "Crown_of_the_Pale_King",
+   "name": "Couronne du Roi pâle",
+   "nameEn": "Crown of the Pale King",
+   "base": "Couronne de cultiste",
+   "baseEn": "Cultist Crown",
+   "iconUrl": null,
+   "implicitsFr": [],
+   "explicitsFr": [
+    "(50—100)% d'Augmentation de l'Armure et du Bouclier d'énergie",
+    "+(40—80) de Vie maximale",
+    "10% d'Augmentation de la Rareté des Objets cédés",
+    "Les Épines ont (10—15) à (20—25) Dégâts Physiques",
+    "Les Épines peuvent Riposter contre toutes les Touches"
+   ],
+   "implicits": [],
+   "explicits": [],
+   "requirements": [
+    "Niveau 16, 15 For, 15 Int"
+   ]
+  },
+  "Gloves": {
+   "rarity": "UNIQUE",
+   "uniqueId": "Thunderfist",
+   "name": "Poing-tonnerre",
+   "nameEn": "Thunderfist",
+   "base": "Mitaines utilitaires",
+   "baseEn": "Utility Wraps",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/Gloves/Uniques/Thunderfist.webp",
+   "implicitsFr": [
+    "Octroie l'Aptitude: Niveau 15 Paume crépitante"
+   ],
+   "explicitsFr": [
+    "(1—111)% d'Augmentation de l'Évasion et du Bouclier d'énergie",
+    "(1—11)% d'Augmentation de la Vitesse d'Attaque",
+    "+(1—33)% à la Résistance à la foudre",
+    "Ajoute 1 à (77—111) Dégâts de foudre aux Touches de Mêlée à mains nues",
+    "+(0.1—1.1)% aux Chances de Touche critique des Attaques de Mêlée à mains nues"
+   ],
+   "implicits": [],
+   "explicits": [],
+   "requirements": [
+    "Niveau 65, 44 Dex, 44 Int"
+   ]
+  },
+  "Boots": {
+   "rarity": "RARE",
+   "name": "Vœu du Cataclysme",
+   "nameEn": "Doom Vow",
+   "base": "Grèves ornementées",
+   "baseEn": "Trimmed Greaves",
+   "baseId": "Trimmed_Greaves",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/Boots/Basetypes/BootsStr04.webp",
+   "properties": [
+    "Armure: 112"
+   ],
+   "implicitsFr": [],
+   "implicits": [],
+   "explicitsFr": [
+    "+36% à la Résistance à la foudre",
+    "+30 de Dextérité",
+    "+38% à la Résistance au froid",
+    "30% d'Augmentation de la Vitesse de déplacement"
+   ],
+   "explicits": [
+    "+36% to Lightning Resistance",
+    "+30 to Dexterity",
+    "+38% to Cold Resistance",
+    "30% increased Movement Speed"
+   ]
+  },
+  "Amulet": {
+   "rarity": "UNIQUE",
+   "uniqueId": "Defiance_of_Destiny",
+   "name": "Insoumission à la Destinée",
+   "nameEn": "Defiance of Destiny",
+   "base": "Amulette de jade",
+   "baseEn": "Jade Amulet",
+   "iconUrl": null,
+   "implicitsFr": [
+    "+(10—15) de Dextérité"
+   ],
+   "explicitsFr": [
+    "(6—10)% d'Augmentation de la Vie maximale",
+    "+(10—20) de Force",
+    "(25—40)% d'Augmentation du Taux de Régénération de Mana",
+    "Vous regagnez (20—30)% de Vie manquante avant d'être Touché par un Ennemi"
+   ],
+   "implicits": [],
+   "explicits": [],
+   "requirements": [
+    "Niveau 56"
+   ]
+  },
+  "Ring 1": {
+   "rarity": "UNIQUE",
+   "uniqueId": "Veilpiercer",
+   "name": "Transpercevoile",
+   "nameEn": "Veilpiercer",
+   "base": "Bague d'améthyste",
+   "baseEn": "Amethyst Ring",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Rings/Uniques/Veilpiercer.webp",
+   "implicitsFr": [
+    "+(7—13)% à la Résistance au chaos"
+   ],
+   "explicitsFr": [
+    "+(60—100) de Mana maximal",
+    "+(15—25) d'Intelligence",
+    "Vos Malédictions peuvent affecter les Ennemis ayant la Protection contre les Calamités",
+    "Les Malédictions que vous infligez se propagent aux ennemis dans un rayon de 3 mètres lorsque l'ennemi Maudit meurt",
+    "Vous gagnez 1 cumul de Murmure obscur chaque seconde tant qu'un Ennemi Maudit est dans votre Présence",
+    "(20—40)% d'Augmentation des Dégâts au Toucher contre les cibles dans votre Présence"
+   ],
+   "implicits": [],
+   "explicits": [],
+   "requirements": [
+    "Niveau 20"
+   ]
+  }
+ },
+ "notes": "Build 0.5 fabriqué pour les tests de migration."
+}

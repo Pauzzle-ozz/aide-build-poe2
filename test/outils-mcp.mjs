@@ -15,7 +15,7 @@ import { makeGlossary } from '../src/core/glossary.mjs';
 let donnees = null;
 
 /** Stockage en mémoire (même interface que les fichiers builds/*.json). */
-function disqueMemoire() {
+export function disqueMemoire() {
   const m = new Map();
   return {
     read: (n) => (m.has(n) ? JSON.parse(m.get(n)) : null),
@@ -27,10 +27,11 @@ function disqueMemoire() {
 }
 
 /** lireGuide : (fichier du skill) => texte, pour brancher aussi guide_expert (absent par défaut). */
-export async function ouvrirOutils({ pob = nodePob, lireGuide = null } = {}) {
+/** disque : stockage déjà rempli (disqueMemoire() + write), par exemple avec un build 0.5 à migrer. */
+export async function ouvrirOutils({ pob = nodePob, lireGuide = null, disque = null } = {}) {
   donnees ||= loadData();
   const data = donnees;
-  const store = new BuildStore(data, disqueMemoire());
+  const store = new BuildStore(data, disque || disqueMemoire());
   const glossary = makeGlossary(data);
   const commandes = [];
   const routes = [

@@ -7,9 +7,9 @@ import { indexerObjets10, vueObjets } from './items-model.mjs';
 /**
  * objets = fichiers d'objets 1.0 { bases, mods, statTexts, socketables, uniques } (data/bases.json…) : index
  * `data.objets` (modèle d'objet, items-model.mjs) et vue `data.items` au format des anciennes listes (bibliothèque,
- * glossaire, recherche).
+ * glossaire, recherche). migration05 = data/migration-0.5.json (facultatif : sans lui, les builds 0.5 ne sont pas migrés).
  */
-export function indexData({ tree, gems = [], objets = null, items = { bases: [], uniques: [], classes: {} }, translations = {}, glossary = { entries: {}, forms: {} } }) {
+export function indexData({ tree, gems = [], objets = null, items = { bases: [], uniques: [], classes: {} }, translations = {}, glossary = { entries: {}, forms: {} }, migration05 = null }) {
   const graph = new TreeGraph(tree);
   const objets10 = objets ? indexerObjets10(objets) : null;
   if (objets10) items = vueObjets(objets10);
@@ -51,6 +51,8 @@ export function indexData({ tree, gems = [], objets = null, items = { bases: [],
   }
   return {
     tree, graph, gems, items, translations, glossary, objets: objets10,
+    // instantané 0.5 pour migrer les anciens builds (data/migration-0.5.json, src/core/migration.mjs)
+    migration05,
     gemsById, gemsBySkillId, gemsByName,
     uniquesById, uniquesByName, basesById, basesByName, nodesByName,
   };

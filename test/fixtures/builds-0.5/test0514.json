@@ -1,0 +1,442 @@
+{
+ "id": "test0514",
+ "name": "Test 0.5 — Magicienne Chronomancienne",
+ "createdAt": "2026-11-01T10:00:00.000Z",
+ "updatedAt": "2026-11-02T10:00:00.000Z",
+ "class": "Sorceress",
+ "ascendancy": "Chronomancer",
+ "level": 81,
+ "tree": {
+  "nodes": [
+   4739,
+   18845,
+   1755,
+   41965,
+   51184,
+   47555,
+   39886,
+   56935,
+   57710,
+   58090,
+   34367,
+   48774,
+   29502,
+   36302,
+   47307,
+   2254,
+   8616,
+   46819,
+   61419,
+   5314,
+   29391,
+   50715,
+   39037,
+   11672,
+   47177,
+   8569,
+   55507,
+   22359,
+   60692,
+   46034,
+   10552,
+   18895,
+   12661,
+   49512,
+   51194,
+   24060,
+   3091,
+   8782,
+   41029,
+   25557,
+   24165,
+   8908,
+   13711,
+   30562,
+   31950,
+   58329,
+   56360,
+   64643,
+   27176,
+   61196,
+   56045,
+   11604,
+   17088,
+   42750,
+   50635,
+   25971,
+   29763,
+   39423,
+   53207,
+   56914,
+   50121,
+   3128,
+   19722,
+   53697,
+   3041,
+   59795,
+   10156,
+   28950,
+   24647,
+   30634,
+   63064,
+   4328,
+   3463,
+   26885,
+   59775,
+   20782,
+   52191,
+   53149,
+   32683,
+   3025,
+   38732,
+   17672,
+   11230,
+   55668,
+   29240,
+   57513,
+   43691,
+   21746,
+   32701,
+   26598,
+   19880,
+   11472,
+   40270,
+   50469,
+   29479,
+   24825,
+   16460,
+   28992,
+   43128,
+   10731,
+   54194,
+   50219,
+   42035,
+   10987,
+   1579,
+   3605
+  ],
+  "attributes": {
+   "3041": "Intelligence",
+   "3463": "Dexterity",
+   "5314": "Dexterity",
+   "8569": "Dexterity",
+   "8616": "Intelligence",
+   "17088": "Strength",
+   "21746": "Dexterity",
+   "24647": "Strength",
+   "24825": "Dexterity",
+   "25557": "Dexterity",
+   "29479": "Strength",
+   "32701": "Intelligence",
+   "39037": "Dexterity",
+   "39886": "Intelligence",
+   "47177": "Intelligence",
+   "47555": "Dexterity",
+   "50469": "Dexterity",
+   "53697": "Intelligence",
+   "59795": "Strength"
+  },
+  "weaponSet1": [],
+  "weaponSet2": []
+ },
+ "skills": [
+  {
+   "id": "s0",
+   "label": "Principale",
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemGatheringStorm",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemBlazingCriticalSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemDeepCutsSupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemTerrainChainSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  },
+  {
+   "id": "s1",
+   "label": null,
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemWyvernFlameBreath",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemThornskinSupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemChargedMarkSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemInfernalLegionSupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "label": null,
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemSunder",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemBleedSupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemRipSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemCadenceSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "label": null,
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemPrimalStrikes",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemMinionMasterySupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemRipSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemDanseMacabreSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  }
+ ],
+ "items": {
+  "Body Armour": {
+   "rarity": "UNIQUE",
+   "uniqueId": "Atziris_Splendour",
+   "name": "Splendeur d'Atziri",
+   "nameEn": "Atziri's Splendour",
+   "base": "Apparat sacrificiel",
+   "baseEn": "Sacrificial Regalia",
+   "iconUrl": null,
+   "implicitsFr": [
+    "+1 au Niveau de toutes les Gemmes d'aptitude Corrompues"
+   ],
+   "explicitsFr": [
+    "Seuls des Noyaux d'âme peuvent être Enchâssés dans cet objet",
+    "N'a pas de prérequis d'Attributs",
+    "(80—120)% d'Augmentation de l'Armure, de l'Évasion et du Bouclier d'énergie",
+    "+(10—20)% à toutes les Résistances Élémentaires",
+    "50% du Coût en Mana des Aptitudes issues de Gemmes Corrompues est Converti en Coût en Vie",
+    "Cet objet obtient les bonus des Noyaux d'âme Enchâssés comme s'il était également [Type d'équipement à Châsses aléatoire]",
+    "Possède 6 Châsses d'Augmentation (cachées)"
+   ],
+   "implicits": [],
+   "explicits": [],
+   "requirements": [
+    "Niveau 65"
+   ]
+  },
+  "Helmet": {
+   "rarity": "RARE",
+   "name": "Vœu du Cataclysme",
+   "nameEn": "Doom Vow",
+   "base": "Couronne lourde runomaîtrisée",
+   "baseEn": "Runemastered Heavy Crown",
+   "baseId": "Runemastered_Heavy_Crown",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/Helmets/Basetypes/HelmetIntStr05.webp",
+   "properties": [
+    "Armure: 77",
+    "Bouclier d'énergie: 22",
+    "Sauvegarde runique: 122"
+   ],
+   "implicitsFr": [],
+   "implicits": [],
+   "explicitsFr": [
+    "+60 de Mana maximal",
+    "30% d'Augmentation de la Vitesse de déplacement",
+    "+85 de Vie maximale",
+    "+30 de Dextérité"
+   ],
+   "explicits": [
+    "+60 to maximum Mana",
+    "30% increased Movement Speed",
+    "+85 to maximum Life",
+    "+30 to Dexterity"
+   ]
+  },
+  "Gloves": {
+   "rarity": "UNIQUE",
+   "uniqueId": "The_Masters_Reach",
+   "name": "The Master's Reach",
+   "nameEn": "The Master's Reach",
+   "base": "Bracelets entravants",
+   "baseEn": "Tethering Bands",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/Gloves/Uniques/Darkreach.webp",
+   "implicitsFr": [
+    "Octroie l'Aptitude: Niveau 15 Bombe vivante abyssale"
+   ],
+   "explicitsFr": [
+    "(200—300)% d'Augmentation de l'Armure et du Bouclier d'énergie",
+    "+(75—125) de Vie maximale",
+    "+(15—25) d'Intelligence",
+    "Révèle les Points faibles des Ennemis Rares et Uniques",
+    "Vous Mangez une Âme lorsque vous Touchez un ennemi ayant un Point faible exploitable",
+    "(80—100)% des Dégâts subis de la part d'ennemis ayant un Point faible exploitable sont Recouvrés sous forme de Vie"
+   ],
+   "implicits": [],
+   "explicits": [],
+   "requirements": [
+    "Niveau 65, 55 For, 55 Int"
+   ]
+  },
+  "Boots": {
+   "rarity": "RARE",
+   "name": "Vœu du Cataclysme",
+   "nameEn": "Doom Vow",
+   "base": "Chaussures en velours runeforgées",
+   "baseEn": "Runeforged Velour Shoes",
+   "baseId": "Runeforged_Velour_Shoes",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/Boots/Basetypes/BootsDexInt01.webp",
+   "properties": [
+    "Sauvegarde runique: 175"
+   ],
+   "implicitsFr": [],
+   "implicits": [],
+   "explicitsFr": [
+    "+28 d'Intelligence",
+    "30% d'Augmentation de la Vitesse de déplacement",
+    "+30 de Dextérité"
+   ],
+   "explicits": [
+    "+28 to Intelligence",
+    "30% increased Movement Speed",
+    "+30 to Dexterity"
+   ]
+  },
+  "Amulet": {
+   "rarity": "UNIQUE",
+   "uniqueId": "Eye_of_Chayula",
+   "name": "Œil de Chayula",
+   "nameEn": "Eye of Chayula",
+   "base": "Amulette en or",
+   "baseEn": "Gold Amulet",
+   "iconUrl": null,
+   "implicitsFr": [
+    "(12—20)% d'Augmentation de la Rareté des Objets cédés"
+   ],
+   "explicitsFr": [
+    "(20—30)% de Réduction de la Vie maximale",
+    "+(10—15) à tous les Attributs",
+    "Vous ne pouvez pas subir d'Étourdissement léger"
+   ],
+   "implicits": [],
+   "explicits": [],
+   "requirements": [
+    "Niveau 35"
+   ]
+  },
+  "Ring 1": {
+   "rarity": "UNIQUE",
+   "uniqueId": "Blackheart",
+   "name": "Cœur noir",
+   "nameEn": "Blackheart",
+   "base": "Bague en fer",
+   "baseEn": "Iron Ring",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Rings/Uniques/Blackheart.webp",
+   "implicitsFr": [
+    "Ajoute 1 à 4 Dégâts Physiques aux Attaques"
+   ],
+   "explicitsFr": [
+    "(3—6) de Vie Régénérée par seconde",
+    "Ajoute (4—6) à (8—10) Dégâts de Chaos aux Attaques",
+    "+(10—20)% de l'Armure s'applique également aux Dégâts de Chaos",
+    "25% de chances d'Intimider les Ennemis au Toucher pendant 4 secondes"
+   ],
+   "implicits": [],
+   "explicits": [],
+   "requirements": [
+    "Niveau 1"
+   ]
+  },
+  "Ring 2": {
+   "rarity": "UNIQUE",
+   "uniqueId": "Gifts_from_Above",
+   "name": "Dons du ciel",
+   "nameEn": "Gifts from Above",
+   "base": "Bague prismatique",
+   "baseEn": "Prismatic Ring",
+   "iconUrl": null,
+   "implicitsFr": [
+    "+(7—10)% à toutes les Résistances Élémentaires"
+   ],
+   "explicitsFr": [
+    "(20—30)% d'Augmentation des Chances de Touche critique",
+    "(20—30)% d'Augmentation du Rayonnement lumineux",
+    "(20—30)% d'Augmentation de la Rareté des Objets cédés par les Ennemis Tués avec des Touches critiques",
+    "Vous avez du Sol consacré autour de vous tant que vous êtes stationnaire"
+   ],
+   "implicits": [],
+   "explicits": [],
+   "requirements": [
+    "Niveau 35"
+   ]
+  }
+ },
+ "notes": "Build 0.5 fabriqué pour les tests de migration."
+}

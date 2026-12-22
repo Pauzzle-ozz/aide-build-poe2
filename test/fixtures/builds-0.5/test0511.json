@@ -1,0 +1,383 @@
+{
+ "id": "test0511",
+ "name": "Test 0.5 — Sorcière Infernaliste",
+ "createdAt": "2026-11-01T10:00:00.000Z",
+ "updatedAt": "2026-11-02T10:00:00.000Z",
+ "class": "Witch",
+ "ascendancy": "Infernalist",
+ "level": 78,
+ "tree": {
+  "nodes": [
+   44871,
+   30346,
+   29695,
+   43736,
+   2254,
+   13769,
+   59636,
+   3242,
+   51184,
+   22314,
+   51968,
+   51335,
+   14666,
+   9642,
+   47307,
+   36302,
+   22290,
+   48821,
+   5501,
+   47555,
+   39886,
+   56935,
+   34058,
+   36286,
+   41130,
+   8397,
+   60685,
+   42736,
+   4203,
+   30555,
+   53960,
+   49220,
+   59376,
+   46358,
+   50423,
+   38856,
+   2071,
+   38420,
+   37543,
+   30979,
+   44733,
+   1433,
+   48530,
+   4623,
+   48524,
+   49357,
+   32194,
+   50558,
+   12462,
+   64299,
+   49046,
+   8569,
+   46034,
+   41029,
+   44563,
+   59053,
+   54805,
+   25557,
+   26804,
+   55405,
+   25620,
+   55507,
+   22359,
+   60692,
+   55933,
+   37629,
+   41338,
+   31673,
+   48649,
+   15782,
+   46628,
+   44872,
+   22949,
+   35171,
+   18846,
+   8660,
+   4456,
+   4776,
+   14363,
+   61338,
+   57710,
+   8616,
+   46819,
+   61419,
+   5314,
+   29391,
+   61354,
+   29432,
+   4061,
+   27491,
+   20848,
+   16721,
+   34187,
+   7128,
+   7793,
+   18348,
+   46016,
+   63484,
+   64379,
+   25239,
+   23880,
+   13174
+  ],
+  "attributes": {
+   "4203": "Intelligence",
+   "4456": "Intelligence",
+   "5314": "Intelligence",
+   "8569": "Dexterity",
+   "8616": "Strength",
+   "15782": "Intelligence",
+   "25557": "Intelligence",
+   "30555": "Dexterity",
+   "32194": "Intelligence",
+   "34058": "Intelligence",
+   "42736": "Intelligence",
+   "44733": "Strength",
+   "44872": "Dexterity",
+   "46034": "Dexterity",
+   "46819": "Dexterity",
+   "50423": "Dexterity",
+   "55933": "Dexterity",
+   "56935": "Strength",
+   "57710": "Strength"
+  },
+  "weaponSet1": [],
+  "weaponSet2": []
+ },
+ "skills": [
+  {
+   "id": "s0",
+   "label": "Principale",
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemStormLance",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemPerpetualCharge",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemDeadlyIgnitesSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemMinionMeleeSplashSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  },
+  {
+   "id": "s1",
+   "label": null,
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemDetonatingArrow",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemHitAndRunSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemCooldownRecoverySupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemMeleePhysicalDamageSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemDeadlyCurrentSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "label": null,
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemIceShards",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemFarCombatSupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemSpectralVolleySupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemChaosMasterySupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemCurseEffectSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "label": null,
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemBallLightning",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemPersistentGroundSupportThree",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemCullingStrikeSupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemAncestralCallSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  }
+ ],
+ "items": {
+  "Body Armour": {
+   "rarity": "RARE",
+   "name": "Vœu du Cataclysme",
+   "nameEn": "Doom Vow",
+   "base": "Plastron orné",
+   "baseEn": "Ornate Plate",
+   "baseId": "Ornate_Plate",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/BodyArmours/Basetypes/BodyStr06.webp",
+   "properties": [
+    "Armure: 496",
+    "Vitesse de déplacement de base : -0.05"
+   ],
+   "implicitsFr": [
+    "(1.5—2.5)% de Vie Régénérée par seconde"
+   ],
+   "implicits": [
+    "Regenerate (1.5—2.5)% of maximum Life per second"
+   ],
+   "explicitsFr": [
+    "+60 de Mana maximal",
+    "+30 de Dextérité",
+    "+85 de Vie maximale"
+   ],
+   "explicits": [
+    "+60 to maximum Mana",
+    "+30 to Dexterity",
+    "+85 to maximum Life"
+   ]
+  },
+  "Helmet": {
+   "rarity": "RARE",
+   "name": "Vœu du Cataclysme",
+   "nameEn": "Doom Vow",
+   "base": "Capuche pourrie",
+   "baseEn": "Rotted Hood",
+   "baseId": "Rotted_Hood",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/Helmets/Basetypes/HelmetDex01.webp",
+   "properties": [
+    "Score d'Évasion: 210"
+   ],
+   "implicitsFr": [],
+   "implicits": [],
+   "explicitsFr": [
+    "+85 de Vie maximale",
+    "+30 de Dextérité",
+    "+42% à la Résistance au feu"
+   ],
+   "explicits": [
+    "+85 to maximum Life",
+    "+30 to Dexterity",
+    "+42% to Fire Resistance"
+   ]
+  },
+  "Gloves": {
+   "rarity": "RARE",
+   "name": "Vœu du Cataclysme",
+   "nameEn": "Doom Vow",
+   "base": "Manchettes vieillies runeforgées",
+   "baseEn": "Runeforged Aged Cuffs",
+   "baseId": "Runeforged_Aged_Cuffs",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/Gloves/Basetypes/GlovesIntStr02.webp",
+   "properties": [
+    "Armure: 27",
+    "Bouclier d'énergie: 10",
+    "Sauvegarde runique: 17"
+   ],
+   "implicitsFr": [],
+   "implicits": [],
+   "explicitsFr": [
+    "+60 de Mana maximal",
+    "+36% à la Résistance à la foudre",
+    "+120 de Bouclier d'énergie maximal",
+    "+25 de Force",
+    "+38% à la Résistance au froid"
+   ],
+   "explicits": [
+    "+60 to maximum Mana",
+    "+36% to Lightning Resistance",
+    "+120 to maximum Energy Shield",
+    "+25 to Strength",
+    "+38% to Cold Resistance"
+   ]
+  },
+  "Boots": {
+   "rarity": "UNIQUE",
+   "uniqueId": "Trampletoe",
+   "name": "Piétineur",
+   "nameEn": "Trampletoe",
+   "base": "Grèves ornementées",
+   "baseEn": "Trimmed Greaves",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/Boots/Uniques/Trampletoe.webp",
+   "implicitsFr": [],
+   "explicitsFr": [
+    "15% d'Augmentation de la Vitesse de déplacement",
+    "(50—100)% d'Augmentation de l'Armure",
+    "50% d'Augmentation du prérequis d'Attributs",
+    "Inflige 30% des Dégâts Excédentaires aux Ennemis situés à 2 mètres ou moins de l'Ennemi Tué"
+   ],
+   "implicits": [],
+   "explicits": [],
+   "requirements": [
+    "Niveau 27, 57 For"
+   ]
+  }
+ },
+ "notes": "Build 0.5 fabriqué pour les tests de migration."
+}

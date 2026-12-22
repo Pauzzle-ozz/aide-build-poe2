@@ -6,6 +6,7 @@ import { SANDBOX_ID } from './build-store.mjs';
 import { summarizeBuild, normalizeBuild } from './build-model.mjs';
 import { applyOp, resolveClass } from './ops.mjs';
 import { pobXmlToBuild, buildToPobXml, itemFromText } from './pob.mjs';
+import { resumerMigration } from './migration.mjs';
 
 /**
  * @param store  BuildStore (src/core/build-store.mjs)
@@ -77,8 +78,10 @@ export function buildRoutes({ store, data, pob, extraState = () => ({}) }) {
     }],
     ['get', '/api/builds/:id/summary', (req) => {
       const b = store.resolve(ref(req));
-      return { ...summary(b, req.query?.lang === 'en' ? 'en' : 'fr'), sandbox: b.id === SANDBOX_ID, pending: !!b.pending, pendingChanges: b.pendingChanges || [] };
+      return { ...summary(b, req.query?.lang === 'en' ? 'en' : 'fr'), sandbox: b.id === SANDBOX_ID, pending: !!b.pending, pendingChanges: b.pendingChanges || [], migration: resumerMigration(b.migration) };
     }],
+    // rapport de migration 0.5 → 1.0 lu (« J'ai compris ») ; le rapport reste consultable
+    ['post', '/api/builds/:id/migration/vu', (req) => store.markMigrationSeen(store.resolveId(ref(req)))],
     // version enregistrée (sans le brouillon)
     ['get', '/api/builds/:id/saved', (req) => store.get(store.resolveId(ref(req)))],
     // « Valider » : le brouillon devient la version enregistrée ; « Annuler » : on jette le brouillon
@@ -113,8 +116,10 @@ export function buildRoutes({ store, data, pob, extraState = () => ({}) }) {
 
     // ---------- Sauvegarde de tous les builds dans un fichier (et restauration)
     ['get', '/api/backup', () => ({ format: 'aide-build-poe2', version: 1, exportedAt: new Date().toISOString(), builds: store.backup() })],
-    ['post', '/api/backup/restore', (req) => {
+    ['post', '/api/backup/restore', async (req) => {
       const b = body(req);
+      // version en ligne : l'instantané 0.5 n'est chargé que si une sauvegarde 0.5 arrive
+      await data.chargerMigration05?.();
       // fichier de sauvegarde complet, liste de builds, ou un seul build (fichier builds/<id>.json)
       const list = Array.isArray(b.builds) ? b.builds : Array.isArray(b) ? b : b.tree ? [b] : null;
       if (!list) throw new Error("Ce fichier n'est pas une sauvegarde de builds.");

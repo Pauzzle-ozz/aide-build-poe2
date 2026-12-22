@@ -1,0 +1,350 @@
+{
+ "id": "test0502",
+ "name": "Test 0.5 — Rôdeuse Exploratrice",
+ "createdAt": "2026-11-01T10:00:00.000Z",
+ "updatedAt": "2026-11-02T10:00:00.000Z",
+ "class": "Ranger",
+ "ascendancy": "Pathfinder",
+ "level": 75,
+ "tree": {
+  "nodes": [
+   56651,
+   35234,
+   35660,
+   18548,
+   28992,
+   16460,
+   6772,
+   60505,
+   65009,
+   61373,
+   63610,
+   38459,
+   28050,
+   63888,
+   35901,
+   12120,
+   51606,
+   29517,
+   32701,
+   26598,
+   52501,
+   60700,
+   44974,
+   65207,
+   63566,
+   43044,
+   7526,
+   17447,
+   24843,
+   56860,
+   61976,
+   18923,
+   16484,
+   41770,
+   33080,
+   43254,
+   33400,
+   42250,
+   65176,
+   14045,
+   33848,
+   47677,
+   9472,
+   21746,
+   43691,
+   24647,
+   53149,
+   32683,
+   3624,
+   18470,
+   4447,
+   24922,
+   34201,
+   46882,
+   38463,
+   46431,
+   28199,
+   60273,
+   36298,
+   8510,
+   13030,
+   55,
+   60735,
+   11825,
+   54984,
+   34015,
+   10472,
+   17687,
+   2021,
+   17118,
+   27493,
+   19342,
+   17553,
+   38479,
+   21572,
+   6660,
+   39050,
+   48116,
+   2582,
+   20649,
+   65290,
+   57069,
+   52257,
+   56045,
+   62841,
+   17367,
+   12761,
+   12249,
+   19156,
+   11882,
+   42460,
+   46182,
+   12183,
+   49503,
+   57141,
+   9798,
+   24868,
+   16433,
+   36676,
+   16
+  ],
+  "attributes": {
+   "6772": "Strength",
+   "7526": "Dexterity",
+   "11825": "Intelligence",
+   "16484": "Dexterity",
+   "18923": "Intelligence",
+   "24922": "Dexterity",
+   "26598": "Intelligence",
+   "28050": "Intelligence",
+   "32701": "Intelligence",
+   "34015": "Dexterity",
+   "43044": "Intelligence",
+   "54984": "Dexterity",
+   "61976": "Intelligence",
+   "63566": "Intelligence",
+   "63888": "Dexterity"
+  },
+  "weaponSet1": [],
+  "weaponSet2": []
+ },
+ "skills": [
+  {
+   "id": "s0",
+   "label": "Principale",
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemGasArrow",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemBarbsSupportThree",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemThrillOfTheKillSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemStompingGroundSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  },
+  {
+   "id": "s1",
+   "label": null,
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemArc",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemVitalitySupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemEnergyCapacitorSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "label": null,
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemFirestorm",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemIcicleSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemRefractionSupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemFocusedCurseSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "label": null,
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemHexblast",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemPierceSupportThree",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemSecondWindSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  }
+ ],
+ "items": {
+  "Body Armour": {
+   "rarity": "RARE",
+   "name": "Vœu du Cataclysme",
+   "nameEn": "Doom Vow",
+   "base": "Tenue d'assassin",
+   "baseEn": "Assassin Garb",
+   "baseId": "Assassin_Garb",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/BodyArmours/Basetypes/BodyDexInt01.webp",
+   "properties": [
+    "Score d'Évasion: 248",
+    "Bouclier d'énergie: 76",
+    "Vitesse de déplacement de base : -0.03"
+   ],
+   "implicitsFr": [
+    "5% d'Augmentation de la Vitesse de déplacement"
+   ],
+   "implicits": [
+    "5% increased Movement Speed"
+   ],
+   "explicitsFr": [
+    "+85 de Vie maximale",
+    "+25 de Force",
+    "+28 d'Intelligence",
+    "+42% à la Résistance au feu"
+   ],
+   "explicits": [
+    "+85 to maximum Life",
+    "+25 to Strength",
+    "+28 to Intelligence",
+    "+42% to Fire Resistance"
+   ]
+  },
+  "Helmet": {
+   "rarity": "UNIQUE",
+   "uniqueId": "Keeper_of_the_Arc",
+   "name": "Gardien de la destinée",
+   "nameEn": "Keeper of the Arc",
+   "base": "Couronne spirituelle",
+   "baseEn": "Spiritbone Crown",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/Helmets/Uniques/KeeperOfTheArc.webp",
+   "implicitsFr": [],
+   "explicitsFr": [
+    "(240—340)% d'Augmentation de l'Armure et du Bouclier d'énergie",
+    "(15—25) de Vie Régénérée par seconde",
+    "(15—25)% d'Augmentation du Taux de Régénération de Mana",
+    "Alterne toutes les 5 secondes :Vous avez 40% de Perte des Dégâts au Toucher subisVous avez 40% de Perte des Dégâts sur la durée subis"
+   ],
+   "implicits": [],
+   "explicits": [],
+   "requirements": [
+    "Niveau 62, 36 For, 36 Int"
+   ]
+  },
+  "Gloves": {
+   "rarity": "UNIQUE",
+   "uniqueId": "The_Masters_Reach",
+   "name": "The Master's Reach",
+   "nameEn": "The Master's Reach",
+   "base": "Bracelets entravants",
+   "baseEn": "Tethering Bands",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/Gloves/Uniques/Darkreach.webp",
+   "implicitsFr": [
+    "Octroie l'Aptitude: Niveau 15 Bombe vivante abyssale"
+   ],
+   "explicitsFr": [
+    "(200—300)% d'Augmentation de l'Armure et du Bouclier d'énergie",
+    "+(75—125) de Vie maximale",
+    "+(15—25) d'Intelligence",
+    "Révèle les Points faibles des Ennemis Rares et Uniques",
+    "Vous Mangez une Âme lorsque vous Touchez un ennemi ayant un Point faible exploitable",
+    "(80—100)% des Dégâts subis de la part d'ennemis ayant un Point faible exploitable sont Recouvrés sous forme de Vie"
+   ],
+   "implicits": [],
+   "explicits": [],
+   "requirements": [
+    "Niveau 65, 55 For, 55 Int"
+   ]
+  },
+  "Boots": {
+   "rarity": "UNIQUE",
+   "uniqueId": "Wondertrap",
+   "name": "Merveilles insidieuses",
+   "nameEn": "Wondertrap",
+   "base": "Souliers en soie",
+   "baseEn": "Silk Slippers",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/Boots/Uniques/Wondertrap.webp",
+   "implicitsFr": [],
+   "explicitsFr": [
+    "(10—20)% d'Augmentation de la Vitesse de déplacement",
+    "+(30—50) de Bouclier d'énergie maximal",
+    "+(10—20) de Force",
+    "+(10—20) de Dextérité",
+    "+(10—20) d'Intelligence",
+    "50% d'Augmentation de la Rareté des Objets cédés lorsque votre Vie est Basse"
+   ],
+   "implicits": [],
+   "explicits": [],
+   "requirements": [
+    "Niveau 27, 38 Int"
+   ]
+  }
+ },
+ "notes": "Build 0.5 fabriqué pour les tests de migration."
+}

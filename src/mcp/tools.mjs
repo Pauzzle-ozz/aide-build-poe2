@@ -32,6 +32,10 @@ function formatSummary(s) {
   const L = [];
   L.push(`# ${s.name}  (id: ${s.id})${s.id === 'bac-a-sable' ? ' — BAC À SABLE (mode libre, pas un build enregistré)' : ''}`);
   if (s.pending) L.push(`⚠ MODIFICATIONS NON VALIDÉES (brouillon) : ${s.pendingChanges.join(', ')}. L'utilisateur doit cliquer sur « Valider » pour les enregistrer.`);
+  if (s.migration) {
+    L.push(`ℹ BUILD MIGRÉ de la ${s.migration.depuis} vers la ${s.migration.vers} (rapport ${s.migration.vu ? 'déjà lu' : 'pas encore lu'} par l'utilisateur dans l'interface) :`);
+    L.push(...s.migration.lignes.map((l) => `- ${l}`));
+  }
   L.push(`Classe : ${s.class?.name || '?'}${s.ascendancy ? ` — Ascendance : ${s.ascendancy.name}` : ' — pas d\'ascendance'} — Niveau ${s.level}`);
   L.push(`Points passifs : ${s.points.passiveUsed} utilisés (≈ ${s.points.passiveAvailableAtLevel} disponibles au niveau ${s.level}, max ${s.points.passiveMax}) — Ascendance : ${s.points.ascendancyUsed}/${s.points.ascendancyMax}`);
   if (s.points.weaponSetUsed) {

@@ -42,6 +42,7 @@ const fail = (msg) => { console.error(`Erreur : ${msg}`); process.exit(1); };
 const { loadData, norm, matchScore } = await imp('src/server/data.mjs');
 const { createBuild, normalizeBuild } = await imp('src/core/build-model.mjs');
 const { aggregateLines } = await imp('src/core/stats.mjs');
+const { estBuild05, migrerBuild } = await imp('src/core/migration.mjs');
 const { resolveClass, resolveNode } = await imp('src/server/ops.mjs');
 
 const data = loadData();
@@ -52,7 +53,9 @@ let build;
 if (args.build) {
   const f = path.join(ROOT, 'builds', `${args.build}.json`);
   if (!fs.existsSync(f)) fail(`build introuvable : ${f}`);
-  build = normalizeBuild(JSON.parse(fs.readFileSync(f, 'utf8')));
+  const brut = JSON.parse(fs.readFileSync(f, 'utf8'));
+  // build de l'outil 0.5 pas encore ouvert : migré en mémoire, comme l'outil le fera à sa première ouverture
+  build = estBuild05(brut) && data.migration05 ? migrerBuild(brut, data) : normalizeBuild(brut);
 } else if (args.classe) {
   const { cls, asc } = resolveClass(data, String(args.classe));
   build = createBuild({ class: cls.id, ascendancy: asc?.id || null, level: 100 });

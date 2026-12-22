@@ -1,0 +1,363 @@
+{
+ "id": "test0509",
+ "name": "Test 0.5 — Druide Oracle",
+ "createdAt": "2026-11-01T10:00:00.000Z",
+ "updatedAt": "2026-11-02T10:00:00.000Z",
+ "class": "Druid",
+ "ascendancy": "Oracle",
+ "level": 63,
+ "tree": {
+  "nodes": [
+   13855,
+   50626,
+   32597,
+   12777,
+   28950,
+   63469,
+   30834,
+   57967,
+   10156,
+   6744,
+   49357,
+   32194,
+   36478,
+   43014,
+   34308,
+   28002,
+   42452,
+   51743,
+   57617,
+   483,
+   12601,
+   50908,
+   2955,
+   28800,
+   55308,
+   49938,
+   26196,
+   11741,
+   20791,
+   13777,
+   38532,
+   51618,
+   43324,
+   57596,
+   13468,
+   51795,
+   53632,
+   28482,
+   39131,
+   52,
+   47931,
+   33722,
+   4140,
+   57273,
+   33562,
+   27611,
+   26104,
+   16506,
+   35417,
+   28770,
+   479,
+   11580,
+   34769,
+   52115,
+   55933,
+   22558,
+   51052,
+   22616,
+   41615,
+   49192,
+   43396,
+   37509,
+   57921,
+   38856,
+   50423,
+   46358,
+   30979,
+   8631,
+   32660,
+   24483,
+   59376,
+   34058,
+   36286,
+   14033,
+   34553,
+   55635,
+   52440,
+   53893,
+   21784,
+   56505,
+   11335,
+   25092,
+   34313,
+   39659,
+   37782,
+   21284,
+   4197
+  ],
+  "attributes": {
+   "6744": "Strength",
+   "32194": "Intelligence",
+   "34058": "Dexterity",
+   "38856": "Intelligence",
+   "39131": "Dexterity",
+   "46358": "Dexterity",
+   "55933": "Strength",
+   "59376": "Strength"
+  },
+  "weaponSet1": [],
+  "weaponSet2": []
+ },
+ "skills": [
+  {
+   "id": "s0",
+   "label": "Principale",
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemBarrage",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemFirePenetrationSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemRetreatSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemIgniteSupportThree",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemMinionInstabilitySupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  },
+  {
+   "id": "s1",
+   "label": null,
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemOrbOfStorms",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemDeadlyPoisonSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemDeadlyHeraldsSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemColdMasterySupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemZenithSupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "label": null,
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemBallLightning",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemRipSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemCulminationSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "label": null,
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemStaggeringPalm",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemFeedingFrenzySupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemAdhesiveGrenadesSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemBrinkSupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemFieryDeathSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  }
+ ],
+ "items": {
+  "Body Armour": {
+   "rarity": "RARE",
+   "name": "Vœu du Cataclysme",
+   "nameEn": "Doom Vow",
+   "base": "Veste de fauconnier",
+   "baseEn": "Falconer's Jacket",
+   "baseId": "Falconers_Jacket",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/BodyArmours/Basetypes/BodyDexInt06.webp",
+   "properties": [
+    "Score d'Évasion: 248",
+    "Bouclier d'énergie: 76",
+    "Vitesse de déplacement de base : -0.03"
+   ],
+   "implicitsFr": [
+    "5% d'Augmentation de la Vitesse de déplacement"
+   ],
+   "implicits": [
+    "5% increased Movement Speed"
+   ],
+   "explicitsFr": [
+    "+85 de Vie maximale",
+    "+60 de Mana maximal",
+    "+120 de Bouclier d'énergie maximal",
+    "+38% à la Résistance au froid"
+   ],
+   "explicits": [
+    "+85 to maximum Life",
+    "+60 to maximum Mana",
+    "+120 to maximum Energy Shield",
+    "+38% to Cold Resistance"
+   ]
+  },
+  "Helmet": {
+   "rarity": "UNIQUE",
+   "uniqueId": "Alphas_Howl",
+   "name": "Hurlement de l'Alpha",
+   "nameEn": "Alpha's Howl",
+   "base": "Capuchon blindé",
+   "baseEn": "Armoured Cap",
+   "iconUrl": null,
+   "implicitsFr": [],
+   "explicitsFr": [
+    "(80—100)% d'Augmentation du Score d'Évasion",
+    "+100 d'Esprit",
+    "+(50—75)% à la Résistance au froid",
+    "Le Rayon de votre Présence est doublé"
+   ],
+   "implicits": [],
+   "explicits": [],
+   "requirements": [
+    "Niveau 65, 91 Dex"
+   ]
+  },
+  "Gloves": {
+   "rarity": "RARE",
+   "name": "Vœu du Cataclysme",
+   "nameEn": "Doom Vow",
+   "base": "Gantelets de commandant runeforgés",
+   "baseEn": "Runeforged Commander Gauntlets",
+   "baseId": "Runeforged_Commander_Gauntlets",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/Gloves/Basetypes/GlovesStrDex02.webp",
+   "properties": [
+    "Armure: 66",
+    "Score d'Évasion: 60",
+    "Sauvegarde runique: 63"
+   ],
+   "implicitsFr": [],
+   "implicits": [],
+   "explicitsFr": [
+    "+36% à la Résistance à la foudre",
+    "+42% à la Résistance au feu",
+    "+28 d'Intelligence",
+    "+120 de Bouclier d'énergie maximal",
+    "+60 de Mana maximal"
+   ],
+   "explicits": [
+    "+36% to Lightning Resistance",
+    "+42% to Fire Resistance",
+    "+28 to Intelligence",
+    "+120 to maximum Energy Shield",
+    "+60 to maximum Mana"
+   ]
+  },
+  "Boots": {
+   "rarity": "RARE",
+   "name": "Vœu du Cataclysme",
+   "nameEn": "Doom Vow",
+   "base": "Jambières fiables",
+   "baseEn": "Secured Leggings",
+   "baseId": "Secured_Leggings",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/Boots/Basetypes/BootsIntStr02.webp",
+   "properties": [
+    "Armure: 41",
+    "Bouclier d'énergie: 15"
+   ],
+   "implicitsFr": [],
+   "implicits": [],
+   "explicitsFr": [
+    "+85 de Vie maximale",
+    "+42% à la Résistance au feu",
+    "+28 d'Intelligence",
+    "+25 de Force"
+   ],
+   "explicits": [
+    "+85 to maximum Life",
+    "+42% to Fire Resistance",
+    "+28 to Intelligence",
+    "+25 to Strength"
+   ]
+  }
+ },
+ "notes": "Build 0.5 fabriqué pour les tests de migration."
+}

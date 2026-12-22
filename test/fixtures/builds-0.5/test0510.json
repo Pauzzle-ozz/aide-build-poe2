@@ -1,0 +1,395 @@
+{
+ "id": "test0510",
+ "name": "Test 0.5 — Druide Chaman",
+ "createdAt": "2026-11-01T10:00:00.000Z",
+ "updatedAt": "2026-11-02T10:00:00.000Z",
+ "class": "Druid",
+ "ascendancy": "Shaman",
+ "level": 78,
+ "tree": {
+  "nodes": [
+   50084,
+   1143,
+   58170,
+   61067,
+   6898,
+   17517,
+   13233,
+   38103,
+   25429,
+   48305,
+   37629,
+   55933,
+   32194,
+   36478,
+   48714,
+   65193,
+   8248,
+   48079,
+   60014,
+   49357,
+   38856,
+   21081,
+   25745,
+   31890,
+   38827,
+   1546,
+   8406,
+   35426,
+   6015,
+   38323,
+   5710,
+   58528,
+   45363,
+   5692,
+   35708,
+   2863,
+   28002,
+   49938,
+   26196,
+   21568,
+   41105,
+   38835,
+   4091,
+   11248,
+   44872,
+   46628,
+   15782,
+   53675,
+   59498,
+   54814,
+   1433,
+   44733,
+   49363,
+   22928,
+   27373,
+   51369,
+   56061,
+   6544,
+   16725,
+   54811,
+   34210,
+   64939,
+   30123,
+   6923,
+   1087,
+   31238,
+   10452,
+   44213,
+   869,
+   18959,
+   53405,
+   26798,
+   9638,
+   39083,
+   57703,
+   26725,
+   22975,
+   49023,
+   12817,
+   22967,
+   4970,
+   23195,
+   55375,
+   39710,
+   51821,
+   65509,
+   41384,
+   51672,
+   31955,
+   20115,
+   24420,
+   33829,
+   18737,
+   17725,
+   28022,
+   62523,
+   26063,
+   54512,
+   56933,
+   35920,
+   35762,
+   61722
+  ],
+  "attributes": {
+   "11248": "Intelligence",
+   "15782": "Strength",
+   "20115": "Dexterity",
+   "22928": "Intelligence",
+   "27373": "Intelligence",
+   "35426": "Intelligence",
+   "38856": "Strength",
+   "44733": "Strength",
+   "46628": "Dexterity",
+   "48305": "Strength",
+   "49357": "Strength",
+   "55933": "Intelligence"
+  },
+  "weaponSet1": [
+   24420,
+   33829,
+   18737
+  ],
+  "weaponSet2": [
+   41384,
+   51672,
+   20115
+  ]
+ },
+ "skills": [
+  {
+   "id": "s0",
+   "label": "Principale",
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemSkeletalSniper",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemRemnantPotencySupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemJaggedGroundSupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemRemnantPotencySupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemSecondWindSupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  },
+  {
+   "id": "s1",
+   "label": null,
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemLightningRod",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemMinionInstabilitySupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemProjectileAccelerationSupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemIceBiteSupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemStoicismSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "label": null,
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemSiegeCascade",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemWildshardsSupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemRageSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "label": null,
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemFlameblast",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemLastingFrostSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemEnragedWarcrySupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  }
+ ],
+ "items": {
+  "Body Armour": {
+   "rarity": "RARE",
+   "name": "Vœu du Cataclysme",
+   "nameEn": "Doom Vow",
+   "base": "Cuirasse glorieuse runeforgée",
+   "baseEn": "Runeforged Glorious Plate",
+   "baseId": "Runeforged_Glorious_Plate",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/BodyArmours/Basetypes/BodyStr01.webp",
+   "properties": [
+    "Vitesse de déplacement de base : -0.05",
+    "Sauvegarde runique: 430"
+   ],
+   "implicitsFr": [],
+   "implicits": [],
+   "explicitsFr": [
+    "+28 d'Intelligence",
+    "30% d'Augmentation de la Vitesse de déplacement",
+    "+60 de Mana maximal",
+    "+36% à la Résistance à la foudre"
+   ],
+   "explicits": [
+    "+28 to Intelligence",
+    "30% increased Movement Speed",
+    "+60 to maximum Mana",
+    "+36% to Lightning Resistance"
+   ]
+  },
+  "Helmet": {
+   "rarity": "RARE",
+   "name": "Vœu du Cataclysme",
+   "nameEn": "Doom Vow",
+   "base": "Diadème druidique",
+   "baseEn": "Druidic Circlet",
+   "baseId": "Druidic_Circlet",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/Helmets/Basetypes/HelmetInt01.webp",
+   "properties": [
+    "Bouclier d'énergie: 68"
+   ],
+   "implicitsFr": [],
+   "implicits": [],
+   "explicitsFr": [
+    "+28 d'Intelligence",
+    "+25 de Force",
+    "+42% à la Résistance au feu",
+    "+36% à la Résistance à la foudre",
+    "+85 de Vie maximale"
+   ],
+   "explicits": [
+    "+28 to Intelligence",
+    "+25 to Strength",
+    "+42% to Fire Resistance",
+    "+36% to Lightning Resistance",
+    "+85 to maximum Life"
+   ]
+  },
+  "Gloves": {
+   "rarity": "UNIQUE",
+   "uniqueId": "Maligaros_Virtuosity",
+   "name": "Virtuosité de Maligaro",
+   "nameEn": "Maligaro's Virtuosity",
+   "base": "Brassards raffinés",
+   "baseEn": "Fine Bracers",
+   "iconUrl": null,
+   "implicitsFr": [],
+   "explicitsFr": [
+    "(60—80)% d'Augmentation du Score d'Évasion",
+    "(20—30)% d'Augmentation des Chances de Touche critique",
+    "5% d'Augmentation de la Vitesse d'Attaque",
+    "+(10—20) de Dextérité",
+    "Vos Chances de Touche critique ne peuvent pas être Relancées",
+    "Votre Bonus de Dégâts critiques est de 250%"
+   ],
+   "implicits": [],
+   "explicits": [],
+   "requirements": [
+    "Niveau 45, 56 Dex"
+   ]
+  },
+  "Boots": {
+   "rarity": "RARE",
+   "name": "Vœu du Cataclysme",
+   "nameEn": "Doom Vow",
+   "base": "Chaussures à dague",
+   "baseEn": "Daggerfoot Shoes",
+   "baseId": "Daggerfoot_Shoes",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/Boots/Basetypes/BootsDexInt04.webp",
+   "properties": [
+    "Score d'Évasion: 140",
+    "Bouclier d'énergie: 43"
+   ],
+   "implicitsFr": [],
+   "implicits": [],
+   "explicitsFr": [
+    "+85 de Vie maximale",
+    "+42% à la Résistance au feu",
+    "30% d'Augmentation de la Vitesse de déplacement"
+   ],
+   "explicits": [
+    "+85 to maximum Life",
+    "+42% to Fire Resistance",
+    "30% increased Movement Speed"
+   ]
+  },
+  "Amulet": {
+   "rarity": "UNIQUE",
+   "uniqueId": "The_Anvil",
+   "name": "L'Enclume",
+   "nameEn": "The Anvil",
+   "base": "Amulette de pierre de sang",
+   "baseEn": "Bloodstone Amulet",
+   "iconUrl": null,
+   "implicitsFr": [
+    "+(30—40) de Vie maximale"
+   ],
+   "explicitsFr": [
+    "10% de Réduction de la Vitesse de déplacement",
+    "10% de Réduction de Vitesse d'Aptitude",
+    "(25—50)% d'Augmentation de l'Armure",
+    "25% d'Augmentation des chances de Bloquer",
+    "+(5—10)% aux chances de Bloquer maximales"
+   ],
+   "implicits": [],
+   "explicits": [],
+   "requirements": [
+    "Niveau 18"
+   ]
+  }
+ },
+ "notes": "Build 0.5 fabriqué pour les tests de migration."
+}

@@ -1,0 +1,366 @@
+{
+ "id": "test0504",
+ "name": "Test 0.5 — Chasseresse Marcheuse spirituelle",
+ "createdAt": "2026-11-01T10:00:00.000Z",
+ "updatedAt": "2026-11-02T10:00:00.000Z",
+ "class": "Huntress",
+ "ascendancy": "Spirit Walker",
+ "level": 91,
+ "tree": {
+  "nodes": [
+   13828,
+   1140,
+   15507,
+   48401,
+   35987,
+   55397,
+   44527,
+   29843,
+   20831,
+   61312,
+   21280,
+   28050,
+   60505,
+   19808,
+   30695,
+   10909,
+   16489,
+   28556,
+   59881,
+   44605,
+   65009,
+   29517,
+   32701,
+   43877,
+   51522,
+   56493,
+   31855,
+   37408,
+   18831,
+   39658,
+   15030,
+   21746,
+   43691,
+   46146,
+   15829,
+   24647,
+   5702,
+   13411,
+   48198,
+   48568,
+   26786,
+   42250,
+   44014,
+   11855,
+   30829,
+   56999,
+   63888,
+   35901,
+   6951,
+   23608,
+   61741,
+   26598,
+   23915,
+   41529,
+   21380,
+   53149,
+   32683,
+   22049,
+   55429,
+   42781,
+   54417,
+   49657,
+   63526,
+   48635,
+   21755,
+   9825,
+   934,
+   52501,
+   60700,
+   44974,
+   56045,
+   11604,
+   17088,
+   61834,
+   16705,
+   42379,
+   25520,
+   28370,
+   7628,
+   41646,
+   14091,
+   23993,
+   42981,
+   17867,
+   37092,
+   55817,
+   48670,
+   51299,
+   35265,
+   18374,
+   2964,
+   17762,
+   61196,
+   58329,
+   56638,
+   10677,
+   53935,
+   55598,
+   15644,
+   54127,
+   54282,
+   52125,
+   21721,
+   55066,
+   19129,
+   9290,
+   13783,
+   28992,
+   37769,
+   62743,
+   21519,
+   26294,
+   41401,
+   62702,
+   27773,
+   5733
+  ],
+  "attributes": {
+   "7628": "Strength",
+   "10909": "Dexterity",
+   "11604": "Intelligence",
+   "16489": "Dexterity",
+   "16705": "Strength",
+   "21280": "Intelligence",
+   "21746": "Strength",
+   "26598": "Intelligence",
+   "26786": "Dexterity",
+   "28556": "Intelligence",
+   "42379": "Strength",
+   "48568": "Intelligence",
+   "48635": "Intelligence",
+   "52125": "Intelligence",
+   "58329": "Intelligence",
+   "59881": "Intelligence",
+   "63526": "Strength"
+  },
+  "weaponSet1": [],
+  "weaponSet2": []
+ },
+ "skills": [
+  {
+   "id": "s0",
+   "label": "Principale",
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemTameBeast",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemCloseCombatSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemAmmoConservationSupportThree",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  },
+  {
+   "id": "s1",
+   "label": null,
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemVineArrow",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemPierceSupportThree",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemRemnantPotencySupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemRefractionSupportThree",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "label": null,
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemRollingMagma",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemBrutalitySupportThree",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemElementalDischarge",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemExecuteSupportThree",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "label": null,
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemChargedStaff",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemElementalArmamentSupportThree",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemMagnifiedAreaSupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  }
+ ],
+ "items": {
+  "Body Armour": {
+   "rarity": "UNIQUE",
+   "uniqueId": "Temporalis",
+   "name": "Temporalis",
+   "nameEn": "Temporalis",
+   "base": "Robe en soie",
+   "baseEn": "Silk Robe",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/BodyArmours/Uniques/PilgrimsImage.webp",
+   "implicitsFr": [],
+   "explicitsFr": [
+    "+(100—150) de Bouclier d'énergie maximal",
+    "+(10—20)% à toutes les Résistances Élémentaires",
+    "(5—30)% des Dégâts subis sont Recouvrés sous forme de Vie",
+    "(5—30)% des Dégâts subis sont Recouvrés sous forme de Mana",
+    "Les Aptitudes ont (-2—-1) secondes de Temps de Recharge"
+   ],
+   "implicits": [],
+   "explicits": [],
+   "requirements": [
+    "Niveau 64, 37 Int"
+   ]
+  },
+  "Helmet": {
+   "rarity": "RARE",
+   "name": "Vœu du Cataclysme",
+   "nameEn": "Doom Vow",
+   "base": "Capuchon du desert runeforgé",
+   "baseEn": "Runeforged Desert Cap",
+   "baseId": "Runeforged_Desert_Cap",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/Helmets/Basetypes/HelmetDex04.webp",
+   "properties": [
+    "Score d'Évasion: 243",
+    "Sauvegarde runique: 99"
+   ],
+   "implicitsFr": [],
+   "implicits": [],
+   "explicitsFr": [
+    "+85 de Vie maximale",
+    "+42% à la Résistance au feu",
+    "+28 d'Intelligence",
+    "+38% à la Résistance au froid",
+    "+25 de Force"
+   ],
+   "explicits": [
+    "+85 to maximum Life",
+    "+42% to Fire Resistance",
+    "+28 to Intelligence",
+    "+38% to Cold Resistance",
+    "+25 to Strength"
+   ]
+  },
+  "Gloves": {
+   "rarity": "UNIQUE",
+   "uniqueId": "Candlemaker",
+   "name": "Attise-cierge",
+   "nameEn": "Candlemaker",
+   "base": "Gants sombres",
+   "baseEn": "Sombre Gloves",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/Gloves/Uniques/Candlemaker.webp",
+   "implicitsFr": [],
+   "explicitsFr": [
+    "(50—80)% d'Augmentation du Bouclier d'énergie",
+    "(20—40)% d'Augmentation des Dégâts de Feu",
+    "(10—20)% de Réduction des Dégâts de Froid",
+    "+(20—40)% à la Résistance au feu",
+    "(-20—-10)% à la Résistance au froid",
+    "L'Amplitude de l'Inflammabilité est doublée"
+   ],
+   "implicits": [],
+   "explicits": [],
+   "requirements": [
+    "Niveau 12, 17 Int"
+   ]
+  },
+  "Boots": {
+   "rarity": "RARE",
+   "name": "Vœu du Cataclysme",
+   "nameEn": "Doom Vow",
+   "base": "Chaussures de voyageur",
+   "baseEn": "Wayfarer Shoes",
+   "baseId": "Wayfarer_Shoes",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/Boots/Basetypes/BootsDexInt01.webp",
+   "properties": [
+    "Score d'Évasion: 86",
+    "Bouclier d'énergie: 28"
+   ],
+   "implicitsFr": [],
+   "implicits": [],
+   "explicitsFr": [
+    "30% d'Augmentation de la Vitesse de déplacement",
+    "+36% à la Résistance à la foudre",
+    "+38% à la Résistance au froid"
+   ],
+   "explicits": [
+    "30% increased Movement Speed",
+    "+36% to Lightning Resistance",
+    "+38% to Cold Resistance"
+   ]
+  }
+ },
+ "notes": "Build 0.5 fabriqué pour les tests de migration."
+}

@@ -1,0 +1,413 @@
+{
+ "id": "test0505",
+ "name": "Test 0.5 — Guerrier Titan",
+ "createdAt": "2026-11-01T10:00:00.000Z",
+ "updatedAt": "2026-11-02T10:00:00.000Z",
+ "class": "Warrior",
+ "ascendancy": "Titan",
+ "level": 72,
+ "tree": {
+  "nodes": [
+   3936,
+   13397,
+   1207,
+   38323,
+   5710,
+   58528,
+   45363,
+   6015,
+   35426,
+   48631,
+   59006,
+   37956,
+   35581,
+   8406,
+   48305,
+   37629,
+   8248,
+   48079,
+   60014,
+   55933,
+   32194,
+   28002,
+   49938,
+   51795,
+   53632,
+   28482,
+   26196,
+   39710,
+   51821,
+   25014,
+   62360,
+   36333,
+   11741,
+   39131,
+   47931,
+   63170,
+   65192,
+   33423,
+   27096,
+   22616,
+   14654,
+   6222,
+   57608,
+   61703,
+   9037,
+   32353,
+   58295,
+   47263,
+   60064,
+   3027,
+   54228,
+   64240,
+   33722,
+   4140,
+   4725,
+   49593,
+   34493,
+   17229,
+   32474,
+   29611,
+   1130,
+   50847,
+   42914,
+   17468,
+   53405,
+   31419,
+   35787,
+   42813,
+   2653,
+   19203,
+   10260,
+   33730,
+   39540,
+   18465,
+   27373,
+   16725,
+   54811,
+   57703,
+   19674,
+   41493,
+   50253,
+   20115,
+   30258,
+   40105,
+   20558,
+   52,
+   29323,
+   13715,
+   59372,
+   35453,
+   42275,
+   56842,
+   19424,
+   60634
+  ],
+  "attributes": {
+   "11741": "Intelligence",
+   "13397": "Dexterity",
+   "16725": "Intelligence",
+   "17468": "Strength",
+   "20115": "Dexterity",
+   "22616": "Dexterity",
+   "27373": "Dexterity",
+   "32194": "Dexterity",
+   "35426": "Strength",
+   "37629": "Intelligence",
+   "39710": "Dexterity",
+   "47263": "Strength",
+   "47931": "Dexterity",
+   "49938": "Strength",
+   "54811": "Strength"
+  },
+  "weaponSet1": [
+   20115,
+   30258,
+   40105
+  ],
+  "weaponSet2": [
+   57703,
+   19674,
+   41493
+  ]
+ },
+ "skills": [
+  {
+   "id": "s0",
+   "label": "Principale",
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemBarrage",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemIceBiteSupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemElementalArmySupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemBiddingSupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  },
+  {
+   "id": "s1",
+   "label": null,
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemEscapeShot",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemCooldownRecoverySupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemTerrainChainSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemAdhesiveGrenadesSupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "label": null,
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemSnipe",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemAddedLightningDamageSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemCulminationSupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "label": null,
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemStampede",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemRapidCastingSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemMomentumSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  }
+ ],
+ "items": {
+  "Body Armour": {
+   "rarity": "RARE",
+   "name": "Vœu du Cataclysme",
+   "nameEn": "Doom Vow",
+   "base": "Habits révérés",
+   "baseEn": "Revered Vestments",
+   "baseId": "Revered_Vestments",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/BodyArmours/Basetypes/BodyIntStr11.webp",
+   "properties": [
+    "Armure: 273",
+    "Bouclier d'énergie: 76",
+    "Vitesse de déplacement de base : -0.04"
+   ],
+   "implicitsFr": [
+    "+1% à toutes les Résistances élémentaires maximales"
+   ],
+   "implicits": [
+    "+1% to all Maximum Elemental Resistances"
+   ],
+   "explicitsFr": [
+    "+85 de Vie maximale",
+    "+25 de Force",
+    "+38% à la Résistance au froid"
+   ],
+   "explicits": [
+    "+85 to maximum Life",
+    "+25 to Strength",
+    "+38% to Cold Resistance"
+   ]
+  },
+  "Helmet": {
+   "rarity": "RARE",
+   "name": "Vœu du Cataclysme",
+   "nameEn": "Doom Vow",
+   "base": "Heaume de commandant runeforgé",
+   "baseEn": "Runeforged Commander Greathelm",
+   "baseId": "Runeforged_Commander_Greathelm",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/Helmets/Basetypes/HelmetStr07.webp",
+   "properties": [
+    "Armure: 233",
+    "Sauvegarde runique: 56"
+   ],
+   "implicitsFr": [],
+   "implicits": [],
+   "explicitsFr": [
+    "+85 de Vie maximale",
+    "+25 de Force",
+    "+36% à la Résistance à la foudre",
+    "+120 de Bouclier d'énergie maximal",
+    "+60 de Mana maximal"
+   ],
+   "explicits": [
+    "+85 to maximum Life",
+    "+25 to Strength",
+    "+36% to Lightning Resistance",
+    "+120 to maximum Energy Shield",
+    "+60 to maximum Mana"
+   ]
+  },
+  "Gloves": {
+   "rarity": "RARE",
+   "name": "Vœu du Cataclysme",
+   "nameEn": "Doom Vow",
+   "base": "Gants lacérés runeforgés",
+   "baseEn": "Runeforged Torn Gloves",
+   "baseId": "Runeforged_Torn_Gloves",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/Gloves/Basetypes/GlovesInt01.webp",
+   "properties": [
+    "Bouclier d'énergie: 9",
+    "Sauvegarde runique: 10"
+   ],
+   "implicitsFr": [],
+   "implicits": [],
+   "explicitsFr": [
+    "+85 de Vie maximale",
+    "+38% à la Résistance au froid",
+    "+30 de Dextérité",
+    "+120 de Bouclier d'énergie maximal",
+    "+36% à la Résistance à la foudre"
+   ],
+   "explicits": [
+    "+85 to maximum Life",
+    "+38% to Cold Resistance",
+    "+30 to Dexterity",
+    "+120 to maximum Energy Shield",
+    "+36% to Lightning Resistance"
+   ]
+  },
+  "Boots": {
+   "rarity": "RARE",
+   "name": "Vœu du Cataclysme",
+   "nameEn": "Doom Vow",
+   "base": "Grèves ornées",
+   "baseEn": "Ornate Greaves",
+   "baseId": "Ornate_Greaves",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/Boots/Basetypes/BootsStr04.webp",
+   "properties": [
+    "Armure: 256"
+   ],
+   "implicitsFr": [],
+   "implicits": [],
+   "explicitsFr": [
+    "+120 de Bouclier d'énergie maximal",
+    "+38% à la Résistance au froid",
+    "+36% à la Résistance à la foudre",
+    "+42% à la Résistance au feu",
+    "30% d'Augmentation de la Vitesse de déplacement"
+   ],
+   "explicits": [
+    "+120 to maximum Energy Shield",
+    "+38% to Cold Resistance",
+    "+36% to Lightning Resistance",
+    "+42% to Fire Resistance",
+    "30% increased Movement Speed"
+   ]
+  },
+  "Amulet": {
+   "rarity": "UNIQUE",
+   "uniqueId": "Ligurium_Talisman",
+   "name": "Talisman pierre de lynx",
+   "nameEn": "Ligurium Talisman",
+   "base": "Amulette de lapis",
+   "baseEn": "Lapis Amulet",
+   "iconUrl": null,
+   "implicitsFr": [
+    "+(10—15) d'Intelligence"
+   ],
+   "explicitsFr": [
+    "+(30—40) de Bouclier d'énergie maximal",
+    "+(25—35) d'Esprit",
+    "+(20—30) d'Intelligence",
+    "La Régénération de Vie est appliquée au Bouclier d'énergie à la place"
+   ],
+   "implicits": [],
+   "explicits": [],
+   "requirements": [
+    "Niveau 35"
+   ]
+  },
+  "Ring 1": {
+   "rarity": "UNIQUE",
+   "uniqueId": "Bursting_Decay",
+   "name": "Décomposition explosive",
+   "nameEn": "Bursting Decay",
+   "base": "Bague inachevée",
+   "baseEn": "Unset Ring",
+   "iconUrl": null,
+   "implicitsFr": [
+    "Octroie 1 Emplacements d'Aptitude supplémentaires"
+   ],
+   "explicitsFr": [
+    "(15—25)% d'Augmentation de la Rareté des Objets cédés",
+    "+(17—23)% à la Résistance au chaos",
+    "Vous Perdez 5% de Vie par seconde",
+    "Les Attaques ont des Dégâts Physiques supplémentaires équivalents à 3% de votre Vie maximale"
+   ],
+   "implicits": [],
+   "explicits": [],
+   "requirements": [
+    "Niveau 60"
+   ]
+  }
+ },
+ "notes": "Build 0.5 fabriqué pour les tests de migration."
+}

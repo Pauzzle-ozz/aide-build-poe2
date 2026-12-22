@@ -1,0 +1,389 @@
+{
+ "id": "test0515",
+ "name": "Test 0.5 — Moine Artiste martial",
+ "createdAt": "2026-11-01T10:00:00.000Z",
+ "updatedAt": "2026-11-02T10:00:00.000Z",
+ "class": "Monk",
+ "ascendancy": "Martial Artist",
+ "level": 71,
+ "tree": {
+  "nodes": [
+   10364,
+   55342,
+   17248,
+   53960,
+   49220,
+   4157,
+   34168,
+   8975,
+   61196,
+   56045,
+   62841,
+   53941,
+   58329,
+   31950,
+   8569,
+   55507,
+   22359,
+   60692,
+   58182,
+   7344,
+   11604,
+   21713,
+   13367,
+   38969,
+   17088,
+   61834,
+   51741,
+   45798,
+   62578,
+   30102,
+   43944,
+   47177,
+   11672,
+   39037,
+   22691,
+   17973,
+   57821,
+   31765,
+   59538,
+   34912,
+   62496,
+   8644,
+   27417,
+   722,
+   15775,
+   30808,
+   29990,
+   36217,
+   47021,
+   34425,
+   16705,
+   42379,
+   4552,
+   50817,
+   61355,
+   29306,
+   48030,
+   62436,
+   3215,
+   13701,
+   17871,
+   32672,
+   4031,
+   14267,
+   28976,
+   23374,
+   2500,
+   6030,
+   15986,
+   36778,
+   36479,
+   3463,
+   4328,
+   44628,
+   20820,
+   40166,
+   32763,
+   48773,
+   38493,
+   55621,
+   38537,
+   14262,
+   41017,
+   12253,
+   35696,
+   64064,
+   10277,
+   35477,
+   34081,
+   19370,
+   57449,
+   17356,
+   37604,
+   51546,
+   52295,
+   39595
+  ],
+  "attributes": {
+   "722": "Strength",
+   "8569": "Dexterity",
+   "31950": "Strength",
+   "39037": "Strength",
+   "42379": "Intelligence",
+   "47177": "Intelligence",
+   "53960": "Intelligence",
+   "55342": "Intelligence",
+   "56045": "Intelligence",
+   "58329": "Dexterity",
+   "59538": "Intelligence",
+   "61196": "Strength"
+  },
+  "weaponSet1": [
+   35696,
+   64064,
+   10277
+  ],
+  "weaponSet2": [
+   14262,
+   41017,
+   12253
+  ]
+ },
+ "skills": [
+  {
+   "id": "s0",
+   "label": "Principale",
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemBoneCage",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemShockburstRounds",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemFreshClipSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemDanseMacabreSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  },
+  {
+   "id": "s1",
+   "label": null,
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemThrashingVines",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemSalvoSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemExplosiveGrowthSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemImpaleSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "label": null,
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemDetonateDead",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemAmbrosiaSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemMultishotSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "label": null,
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemOrbOfStorms",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemChainSupportThree",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemReinforcedTotemsSupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemRemnantPotencySupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemProfanitySupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  }
+ ],
+ "items": {
+  "Body Armour": {
+   "rarity": "RARE",
+   "name": "Vœu du Cataclysme",
+   "nameEn": "Doom Vow",
+   "base": "Cotte de mailles mantelée",
+   "baseEn": "Mantled Mail",
+   "baseId": "Mantled_Mail",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/BodyArmours/Basetypes/BodyStrDex04.webp",
+   "properties": [
+    "Armure: 230",
+    "Score d'Évasion: 208",
+    "Vitesse de déplacement de base : -0.04"
+   ],
+   "implicitsFr": [],
+   "implicits": [],
+   "explicitsFr": [
+    "+120 de Bouclier d'énergie maximal",
+    "+28 d'Intelligence",
+    "+36% à la Résistance à la foudre"
+   ],
+   "explicits": [
+    "+120 to maximum Energy Shield",
+    "+28 to Intelligence",
+    "+36% to Lightning Resistance"
+   ]
+  },
+  "Helmet": {
+   "rarity": "UNIQUE",
+   "uniqueId": "Mask_of_the_Sanguimancer",
+   "name": "Masque du Sanguinomancien",
+   "nameEn": "Mask of the Sanguimancer",
+   "base": "Masque facial",
+   "baseEn": "Face Mask",
+   "iconUrl": null,
+   "implicitsFr": [],
+   "explicitsFr": [
+    "+(20—25) au Score d'Évasion",
+    "+(10—15) de Bouclier d'énergie maximal",
+    "(20—40)% d'Augmentation des Chances de Touche critique pour les Sorts",
+    "+(10—20) de Force",
+    "+(10—20) d'Intelligence",
+    "Magie du sang"
+   ],
+   "implicits": [],
+   "explicits": [],
+   "requirements": [
+    "Niveau 10, 10 Dex, 10 Int"
+   ]
+  },
+  "Gloves": {
+   "rarity": "RARE",
+   "name": "Vœu du Cataclysme",
+   "nameEn": "Doom Vow",
+   "base": "Brassards épineux",
+   "baseEn": "Spined Bracers",
+   "baseId": "Spined_Bracers",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/Gloves/Basetypes/GlovesDex05.webp",
+   "properties": [
+    "Score d'Évasion: 79"
+   ],
+   "implicitsFr": [],
+   "implicits": [],
+   "explicitsFr": [
+    "+25 de Force",
+    "+38% à la Résistance au froid",
+    "+36% à la Résistance à la foudre",
+    "30% d'Augmentation de la Vitesse de déplacement",
+    "+30 de Dextérité"
+   ],
+   "explicits": [
+    "+25 to Strength",
+    "+38% to Cold Resistance",
+    "+36% to Lightning Resistance",
+    "30% increased Movement Speed",
+    "+30 to Dexterity"
+   ]
+  },
+  "Boots": {
+   "rarity": "UNIQUE",
+   "uniqueId": "Shankgonne",
+   "name": "Canonijambe",
+   "nameEn": "Shankgonne",
+   "base": "Solerets recouverts",
+   "baseEn": "Covered Sabatons",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/Boots/Uniques/Shankgonne.webp",
+   "implicitsFr": [
+    "Octroie l'Aptitude: Niveau 11 Explosion de poudre noire"
+   ],
+   "explicitsFr": [
+    "(80—100)% d'Augmentation de l'Armure et de l'Évasion",
+    "(10—20)% d'Augmentation de la Rareté des Objets cédés",
+    "+(15—25)% à la Résistance au feu",
+    "Vous gagnez un Score de Déviation équivalent à 20% de votre Armure",
+    "+(200—300) de Seuil d'Étourdissement",
+    "Vous ne pouvez pas Sprinter"
+   ],
+   "implicits": [],
+   "explicits": [],
+   "requirements": [
+    "Niveau 45, 34 For, 34 Dex"
+   ]
+  },
+  "Ring 1": {
+   "rarity": "UNIQUE",
+   "uniqueId": "Icefang_Orbit",
+   "name": "Orbite de Glacecroc",
+   "nameEn": "Icefang Orbit",
+   "base": "Bague en fer",
+   "baseEn": "Iron Ring",
+   "iconUrl": null,
+   "implicitsFr": [
+    "Ajoute 1 à 4 Dégâts Physiques aux Attaques"
+   ],
+   "explicitsFr": [
+    "Ajoute (5—7) à (9—13) Dégâts Physiques aux Attaques",
+    "+(20—30) de Dextérité",
+    "(10—20)% de chances d'Empoisonner au Toucher",
+    "Tous les Dégâts au Toucher subis pendant que vous êtes Empoisonné Contribuent à l'Amplitude des Frigorifications vous affectant",
+    "Tous les Dégâts au Toucher contre des cibles Empoisonnées Contribuent à l'Amplitude de la Frigorification",
+    "Le Poison que vous infligez a (15—25)% d'Augmentation d'Amplitude"
+   ],
+   "implicits": [],
+   "explicits": [],
+   "requirements": [
+    "Niveau 36"
+   ]
+  }
+ },
+ "notes": "Build 0.5 fabriqué pour les tests de migration."
+}

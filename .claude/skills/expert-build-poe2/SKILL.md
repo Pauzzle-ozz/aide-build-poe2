@@ -187,7 +187,10 @@ leveling : `references/progression.md`.
 - **Vérifier avant de recommander** : `rechercher_passifs`, `details_passif`, `rechercher_gemmes`,
   `details_gemme`, `soutiens_compatibles`, `rechercher_objets`. Accepte FR et EN.
 - **Lire un build** : `lister_builds` puis `lire_build` (points, attributs, clés de voûte, notables, gemmes,
-  équipement, stats cumulées, notes).
+  équipement, stats cumulées, notes). Si `lire_build` affiche « BUILD MIGRÉ de la 0.5 », le build a été
+  converti automatiquement : partez de son rapport (passifs « à replacer », effets modifiés en 1.0, gemmes
+  renommées ou remplacées, récompenses de quête à prendre sur l'arbre) — les points libérés sont la première
+  chose à proposer de replacer, et les notes du joueur peuvent encore citer des noms de la 0.5.
 - **Comparer des options sans rien modifier** (depuis la racine du projet) :
   `node .claude/skills/expert-build-poe2/scripts/planifier_arbre.mjs --classe "<classe ou ascendance>" --cibles "A;B;C" --stats`
   `node .claude/skills/expert-build-poe2/scripts/planifier_arbre.mjs --build <id> --chercher "<mots>" --max 15`

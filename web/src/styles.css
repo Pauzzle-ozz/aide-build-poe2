@@ -318,6 +318,31 @@ select.input { padding-right: 4px; }
 .modal { position: relative; top: auto; bottom: auto; max-height: 86vh; width: min(760px, 94vw); }
 .modal .window-body { max-height: calc(86vh - 60px); }
 
+/* ---------- Rapport de migration d'un build 0.5 (MigrationReport.jsx) */
+.modal.mig { width: min(820px, 94vw); }
+.mig-intro { margin: 0 0 8px; line-height: 1.5; color: var(--white); }
+.mig-points { margin-bottom: 10px; color: var(--gold-2); }
+.mig-bloc { border: 1px solid var(--line); background: #0b0907; padding: 8px 10px; margin-bottom: 10px; }
+.mig-bloc.mig-alerte { border-color: #7a5a2a; }
+.mig-titre { font-family: var(--font-title); color: var(--gold-2); letter-spacing: 0.04em; margin-bottom: 2px; }
+.mig-aide { margin-bottom: 6px; }
+.mig-sous { color: var(--gold); margin: 6px 0 2px; }
+.mig-noms { display: flex; flex-wrap: wrap; gap: 2px; }
+.mig-nom { font: inherit; font-size: 12.5px; cursor: default; background: none; color: var(--text); border-color: var(--line-2); }
+button.mig-nom { cursor: pointer; }
+button.mig-nom:hover { border-color: var(--gold-dim); color: var(--white); }
+.mig-effets { display: grid; gap: 6px; }
+.mig-effet { border-left: 2px solid var(--line-2); padding-left: 8px; }
+.mig-lien { background: none; border: 0; padding: 0; font: inherit; color: var(--white); cursor: pointer; text-decoration: underline dotted var(--gold-dim); }
+.mig-lien:hover { color: var(--gold-2); }
+.mig-avant { color: #b89a8a; }
+.mig-apres { color: #a9d0a0; }
+.mig-details { margin: -4px 0 10px; padding: 0 10px; }
+.mig-details summary { cursor: pointer; color: var(--gold); padding: 4px 0; }
+.mig-liste { margin: 0; padding-left: 18px; line-height: 1.5; }
+.mig-actions { position: sticky; bottom: -16px; margin-bottom: -16px; background: #0c0a07; box-shadow: 0 -12px 12px -4px #0c0a07; padding: 8px 0 14px; }
+.tag.migre { color: #9fc5e0; border-color: #3a5a70; }
+
 /* ---------- Fenêtres de confirmation / saisie (Dialog.jsx, à la place de confirm() / prompt() du navigateur) */
 .dialog-back { z-index: 90; animation: fadein .12s ease-out; }
 .modal.dialog { width: min(440px, calc(100vw - 24px)); }

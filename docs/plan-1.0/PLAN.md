@@ -1,10 +1,10 @@
 # Plan « Aide Build PoE2 » — passage à la 1.0
 
-> **Prochaine étape : session S9** (étape 2.6, migration des builds 0.5) — voir le
+> **Prochaine étape : session S10** (étape 2.7, français) — voir le
 > **[plan de sessions](SESSIONS.md)**, qui dit quoi faire à chaque session. Acte 1 terminé le 21/12/2026
 > ([synthèse](recherche/09-synthese.md)) ; décisions D1, D2, D3 prises ; S1 à S7 (pipeline du jeu, arbre, gemmes,
-> objets, glossaire, outils MCP, Path of Building) faites le 21/12 et S8 (skill expert en 1.0) le 22/12, sur la
-> branche `passage-1.0`.
+> objets, glossaire, outils MCP, Path of Building) faites le 21/12, S8 (skill expert en 1.0) et S9 (migration des
+> builds 0.5) le 22/12, sur la branche `passage-1.0`.
 > (À mettre à jour à la fin de chaque session, avec une ligne dans le [journal](#journal-des-sessions).)
 
 **Pour reprendre une session** : suivre [SESSIONS.md](SESSIONS.md) (session marquée ▶ et protocole de début et de
@@ -120,7 +120,8 @@ Détail (fichiers touchés, dépendances, regroupement en sessions) : [synthèse
 - [x] **2.5 Le reste** : glossaire, bibliothèque, outils MCP, import/export PoB (format 1.0), skill expert
       (fiches régénérées, études de cas 0.5 revues). Glossaire, bibliothèque, outils MCP et PoB 0.27 faits en S7
       (21/12/2026) ; skill expert en S8 (22/12/2026). ✅ S7 + S8.
-- [ ] **2.6 Migration des builds 0.5** : correspondance des nœuds, alerte sur ce qui a disparu.
+- [x] **2.6 Migration des builds 0.5** : correspondance des nœuds, alerte sur ce qui a disparu. Fait en S9
+      (22/12/2026) : `src/core/migration.mjs`, rapport à l'ouverture, builds des évals migrés. ✅ S9.
 - [ ] **2.7 Traduction FR** (décision D2) : base = textes **anglais** du jeu (100 %) ; textes **FR officiels** du jeu
       partout où ils existent (~96 %) ; les manques sont traduits « maison » (`traductions-manuelles.json`), en
       respectant le vocabulaire officiel, et **signalés comme non officiels** dans l'interface ; poe2db/API d'échange
@@ -181,3 +182,4 @@ Détail (fichiers touchés, dépendances, regroupement en sessions) : [synthèse
 | 21/12/2026 | S6 (2.4, modèle et interface) | Objet 1.0 enregistré en structure (`items-model.mjs` : base, mods du jeu et valeurs, runes ; infobulle FR / EN recalculée avec Paliers et propriétés locales). Collage d'un objet copié en jeu (`items-copie.mjs` : FR ou EN, copie simple ou détaillée, texte PoB) : Scie de ronces lue entièrement. Emplacements Bague 3, Ensemble d'armes III, Charmes 4 à 6, Pièces de Prospéro, Membres transcendants. `ItemsPanel.jsx` réécrit (ensembles d'armes, collage avec aperçu, éditeur d'affixes, variantes d'uniques), bibliothèque aux classes 1.0, outils MCP `rechercher_objets` / `equiper_objet`. `data/items.json` 0.5 retiré. 123 tests. |
 | 21/12/2026 | S7 (2.5) | Glossaire 1.0 depuis la table `KeywordPopups` (`npm run donnees -- glossaire`) : 1 012 termes FR / EN liés entre eux (5 721 liens, aucun cassé), 104 sans texte français dans le jeu signalés, formes relevées dans les textes du jeu. Bibliothèque : onglet Glossaire, Récompenses de quête, Châsses de joyau. 35 outils MCP essayés avec les données 1.0 (banc `test/outils-mcp.mjs`), `dupliquer_build` corrigé. Path of Building 0.27 : classe, ascendance, Ensembles d'armes, variantes, gemmes par identifiant du jeu ; un vrai build PoB 1.0 importé sans avertissement et identique après aller-retour. 138 tests. |
 | 22/12/2026 | S8 (2.5) | Skill expert en 1.0 : `generer_references.mjs` réécrit (variantes, choix et nœuds révélés, aptitudes conférées, Liche abyssale), 12 fiches dont Duelliste et Ombre, 38 clés de voûte ; `SKILL.md`, théorie des dégâts et des défenses, ressources, progression et glossaire réécrits avec les valeurs 1.0 vérifiées (glossaire du jeu, `details_gemme`) ; études de cas gardées comme builds 0.5 avec une ligne « En 1.0 » par cas. Fiches ajoutées au guide local et au Worker. `details_gemme` donne la gemme taillable avant son homonyme d'objet. 143 tests. |
+| 22/12/2026 | S9 (2.6) | Migration des builds 0.5 : instantané `data/migration-0.5.json` (`npm run donnees -- migration`), `src/core/migration.mjs` (passifs gardés, effets modifiés, passifs à replacer, chemins refaits au plus court ; gemmes renommées ou remplacées ; objets 0.5 convertis en objets 1.0), migration à la première lecture (local et en ligne, brouillon, bac à sable, restauration), rapport à l'ouverture et dans « Mes builds », `lire_build` le résume. 4 builds des évals migrés ; 16 builds 0.5 de test (toutes les classes). 153 tests. |

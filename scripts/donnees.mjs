@@ -1,11 +1,12 @@
 // Génère les données 1.0 de data/ à partir de l'export du jeu (`npm run jeu`) et de Path of Building.
-// Usage : npm run donnees [-- arbre] [-- gemmes] [-- objets] [-- glossaire]
+// Usage : npm run donnees [-- arbre] [-- gemmes] [-- objets] [-- glossaire] ; npm run donnees -- migration (à part)
 //
 // Remplace pas à pas l'ancienne chaîne 0.5 (`npm run data`, scripts/build-data.mjs) pendant l'Acte 2 :
 // S2 = arbre (data/tree.json) ; S4 = gemmes (data/gems.json, data/gem-levels.json) ; S5 = objets (data/bases.json,
 // data/mods.json, data/stat-texts.json, data/socketables.json, data/uniques.json ; l'interface les lit depuis S6,
 // data/items.json 0.5 a été retiré) ; S7 = glossaire (data/glossary.json, table KeywordPopups + formes relevées dans
-// les textes du jeu).
+// les textes du jeu) ; S9 = instantané 0.5 pour migrer les anciens builds (data/migration-0.5.json, seulement sur
+// demande : il ne dépend pas de l'export du jeu, voir scripts/data/migration-05.mjs).
 // data/meta.json est réécrit à chaque fois.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,16 +17,19 @@ import { buildTree, VERSION_ARBRE } from './data/tree.mjs';
 import { buildGems } from './data/gems.mjs';
 import { buildItems } from './data/items.mjs';
 import { buildGlossary } from './data/glossary.mjs';
+import { buildMigration05 } from './data/migration-05.mjs';
 
 const DOMAINES = ['arbre', 'gemmes', 'objets', 'glossaire'];
+// domaines faits seulement quand on les demande
+const A_PART = ['migration'];
 const demandes = process.argv.slice(2);
 for (const d of demandes) {
-  if (!DOMAINES.includes(d)) {
-    console.error(`Domaine inconnu : « ${d} » (connus : ${DOMAINES.join(', ')})`);
+  if (!DOMAINES.includes(d) && !A_PART.includes(d)) {
+    console.error(`Domaine inconnu : « ${d} » (connus : ${[...DOMAINES, ...A_PART].join(', ')})`);
     process.exit(1);
   }
 }
-const veut = (d) => demandes.length === 0 || demandes.includes(d);
+const veut = (d) => (demandes.length === 0 && !A_PART.includes(d)) || demandes.includes(d);
 
 function enregistrer(nom, donnees) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -119,6 +123,16 @@ async function main() {
         `relevées dans ${b.sources.tables} tables et ${b.sources.csd} fichiers de descriptions`,
     );
     if (b.liensSansCible.length) console.warn(`  ! liens du jeu vers un terme absent (laissés en texte) : ${b.liensSansCible.map(([k, n]) => `${k} (${n})`).join(', ')}`);
+  }
+
+  if (veut('migration')) {
+    console.log('Instantané 0.5 (migration des anciens builds)...');
+    const m = buildMigration05();
+    const b = m._bilan;
+    delete m._bilan;
+    enregistrer('migration-0.5.json', m);
+    console.log(`  ${b.noeuds} passifs (${b.options} effets propres à une classe), ${b.gemmes} gemmes, ${b.bases} bases et ${b.uniques} uniques renommés`);
+    if (demandes.every((d) => A_PART.includes(d))) return console.log('Terminé (data/meta.json inchangé).');
   }
 
   const pob = versionPob();

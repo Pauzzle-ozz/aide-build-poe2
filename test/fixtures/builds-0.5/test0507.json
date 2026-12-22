@@ -1,0 +1,406 @@
+{
+ "id": "test0507",
+ "name": "Test 0.5 — Mercenaire Tacticien",
+ "createdAt": "2026-11-01T10:00:00.000Z",
+ "updatedAt": "2026-11-02T10:00:00.000Z",
+ "class": "Mercenary",
+ "ascendancy": "Tactician",
+ "level": 66,
+ "tree": {
+  "nodes": [
+   59915,
+   7741,
+   42500,
+   59881,
+   44605,
+   28556,
+   16489,
+   10909,
+   48401,
+   35987,
+   29582,
+   19104,
+   43923,
+   28992,
+   16460,
+   24825,
+   29479,
+   44239,
+   60083,
+   48568,
+   26786,
+   42250,
+   16484,
+   25100,
+   14340,
+   58109,
+   59281,
+   14394,
+   35743,
+   18923,
+   61976,
+   38966,
+   30210,
+   64650,
+   33053,
+   17726,
+   11826,
+   50469,
+   32701,
+   26598,
+   33366,
+   10944,
+   55193,
+   61312,
+   21280,
+   28050,
+   63888,
+   35901,
+   62464,
+   17854,
+   13783,
+   30695,
+   14658,
+   12253,
+   34497,
+   60735,
+   11825,
+   47374,
+   18049,
+   5802,
+   41770,
+   33080,
+   43254,
+   33400,
+   32183,
+   4806,
+   336,
+   37304,
+   64543,
+   17118,
+   38814,
+   43431,
+   19224,
+   32555,
+   9535,
+   51850,
+   41096,
+   31345,
+   55400,
+   30372,
+   42065,
+   12054,
+   37523,
+   24696,
+   4086,
+   29162,
+   15044,
+   32560,
+   54892
+  ],
+  "attributes": {
+   "11825": "Dexterity",
+   "12253": "Intelligence",
+   "16489": "Dexterity",
+   "17118": "Strength",
+   "18923": "Dexterity",
+   "26786": "Dexterity",
+   "28050": "Dexterity",
+   "28556": "Strength",
+   "32183": "Dexterity",
+   "32701": "Dexterity",
+   "35901": "Intelligence",
+   "42250": "Dexterity",
+   "48568": "Intelligence",
+   "58109": "Strength",
+   "61976": "Intelligence",
+   "63888": "Dexterity"
+  },
+  "weaponSet1": [],
+  "weaponSet2": []
+ },
+ "skills": [
+  {
+   "id": "s0",
+   "label": "Principale",
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemSiegeBallista",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemAlignmentSupportThree",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemVolatilitySupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemChillingIceSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  },
+  {
+   "id": "s1",
+   "label": null,
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemLightningSpear",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemShortFuseSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemBlindSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemDrainedAilmentSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemFireExposureSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "label": null,
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemLightningConduit",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemRefractionSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemSkitteringStoneSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemEssenceHarvestSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemDeadlyHeraldsSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "label": null,
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemFangsOfFrost",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemFreshClipSupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemDeepCutsSupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  }
+ ],
+ "items": {
+  "Body Armour": {
+   "rarity": "RARE",
+   "name": "Vœu du Cataclysme",
+   "nameEn": "Doom Vow",
+   "base": "Tenue d'assassin runeforgée",
+   "baseEn": "Runeforged Assassin Garb",
+   "baseId": "Runeforged_Assassin_Garb",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/BodyArmours/Basetypes/BodyDexInt01.webp",
+   "properties": [
+    "Vitesse de déplacement de base : -0.03",
+    "Sauvegarde runique: 430"
+   ],
+   "implicitsFr": [
+    "5% d'Augmentation de la Vitesse de déplacement"
+   ],
+   "implicits": [
+    "5% increased Movement Speed"
+   ],
+   "explicitsFr": [
+    "+30 de Dextérité",
+    "+38% à la Résistance au froid",
+    "+36% à la Résistance à la foudre",
+    "+85 de Vie maximale"
+   ],
+   "explicits": [
+    "+30 to Dexterity",
+    "+38% to Cold Resistance",
+    "+36% to Lightning Resistance",
+    "+85 to maximum Life"
+   ]
+  },
+  "Helmet": {
+   "rarity": "UNIQUE",
+   "uniqueId": "Crown_of_Thorns",
+   "name": "Couronne d'épines",
+   "nameEn": "Crown of Thorns",
+   "base": "Diadème en brindilles",
+   "baseEn": "Twig Circlet",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/Helmets/Uniques/CrownOfThorns.webp",
+   "implicitsFr": [],
+   "explicitsFr": [
+    "+(100—150) de Bouclier d'énergie maximal",
+    "Vous perdez 5 de Vie lorsque vous utilisez une Aptitude",
+    "Les Épines ont (3—5) à (6—10) Dégâts Physiques",
+    "En Harmonie avec la douleur"
+   ],
+   "implicits": [],
+   "explicits": [],
+   "requirements": [
+    "Niveau 1"
+   ]
+  },
+  "Gloves": {
+   "rarity": "UNIQUE",
+   "uniqueId": "Treefingers",
+   "name": "Sylvedoigts",
+   "nameEn": "Treefingers",
+   "base": "Paumelles rivetées",
+   "baseEn": "Riveted Mitts",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/Gloves/Uniques/Treefingers.webp",
+   "implicitsFr": [],
+   "explicitsFr": [
+    "(30—60)% d'Augmentation de l'Armure",
+    "Ajoute (6—10) à (12—16) Dégâts Physiques aux Attaques",
+    "5% de Réduction de la Vitesse d'Attaque",
+    "+(15—20) de Force",
+    "(20—30)% d'Augmentation d'Accumulation d'Étourdissement",
+    "Sang de géant"
+   ],
+   "implicits": [],
+   "explicits": [],
+   "requirements": [
+    "Niveau 11, 16 For"
+   ]
+  },
+  "Boots": {
+   "rarity": "RARE",
+   "name": "Vœu du Cataclysme",
+   "nameEn": "Doom Vow",
+   "base": "Sandales érodées par le sable",
+   "baseEn": "Sandsworn Sandals",
+   "baseId": "Sandsworn_Sandals",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/Boots/Basetypes/BootsInt05.webp",
+   "properties": [
+    "Bouclier d'énergie: 78"
+   ],
+   "implicitsFr": [],
+   "implicits": [],
+   "explicitsFr": [
+    "+25 de Force",
+    "+120 de Bouclier d'énergie maximal",
+    "30% d'Augmentation de la Vitesse de déplacement"
+   ],
+   "explicits": [
+    "+25 to Strength",
+    "+120 to maximum Energy Shield",
+    "30% increased Movement Speed"
+   ]
+  },
+  "Amulet": {
+   "rarity": "UNIQUE",
+   "uniqueId": "Immaculate_Adherence",
+   "name": "Observance immaculée",
+   "nameEn": "Immaculate Adherence",
+   "base": "Amulette solaire",
+   "baseEn": "Solar Amulet",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Amulets/Uniques/ChainsOfAdherence.webp",
+   "implicitsFr": [
+    "+(10—15) d'Esprit"
+   ],
+   "explicitsFr": [
+    "100% des Dégâts retirent du Mana avant de retirer de la Vie",
+    "Ne peut pas avoir de Bouclier d'énergie",
+    "Vous Convertissez 100% de votre Bouclier d'énergie maximal en Divinité maximale",
+    "(0—100)% d'Augmentation de la Divinité maximale",
+    "20% de Réduction de la Divinité maximale par objet Corrompu Équipé",
+    "Les Aptitudes Coûtent de la Divinité plutôt que du Mana ou de la Vie"
+   ],
+   "implicits": [],
+   "explicits": [],
+   "requirements": [
+    "Niveau 30"
+   ]
+  },
+  "Ring 2": {
+   "rarity": "UNIQUE",
+   "uniqueId": "Venopuncture",
+   "name": "Vénoponction",
+   "nameEn": "Venopuncture",
+   "base": "Bague en fer",
+   "baseEn": "Iron Ring",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Rings/Uniques/Venopuncture.webp",
+   "implicitsFr": [
+    "Ajoute 1 à 4 Dégâts Physiques aux Attaques"
+   ],
+   "explicitsFr": [
+    "Ajoute (5—7) à (9—13) Dégâts Physiques aux Attaques",
+    "+(20—30) de Force",
+    "Tous les Dégâts au Toucher subis pendant que vous Saignez Contribuent à l'Amplitude des Frigorifications vous affectant",
+    "Tous les Dégâts au Toucher contre des cibles qui Saignent Contribuent à l'Amplitude de la Frigorification",
+    "(10—20)% de chances d'infliger le Saignement au Toucher",
+    "Les Saignements que vous infligez ont (15—25)% d'Augmentation d'Amplitude"
+   ],
+   "implicits": [],
+   "explicits": [],
+   "requirements": [
+    "Niveau 36"
+   ]
+  }
+ },
+ "notes": "Build 0.5 fabriqué pour les tests de migration."
+}

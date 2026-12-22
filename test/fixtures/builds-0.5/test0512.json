@@ -1,0 +1,412 @@
+{
+ "id": "test0512",
+ "name": "Test 0.5 — Sorcière Mage de sang",
+ "createdAt": "2026-11-01T10:00:00.000Z",
+ "updatedAt": "2026-11-02T10:00:00.000Z",
+ "class": "Witch",
+ "ascendancy": "Blood Mage",
+ "level": 82,
+ "tree": {
+  "nodes": [
+   44871,
+   30346,
+   29695,
+   43736,
+   2254,
+   14666,
+   9642,
+   47307,
+   36302,
+   4748,
+   17973,
+   60685,
+   42736,
+   4203,
+   59603,
+   62159,
+   57110,
+   49046,
+   8569,
+   55507,
+   22359,
+   60692,
+   16367,
+   5703,
+   31950,
+   58329,
+   61196,
+   56045,
+   62841,
+   53941,
+   517,
+   39037,
+   57710,
+   58090,
+   34367,
+   48774,
+   24647,
+   43691,
+   21746,
+   32701,
+   43877,
+   51522,
+   56493,
+   30555,
+   53960,
+   49220,
+   21336,
+   62984,
+   26598,
+   23915,
+   41529,
+   21380,
+   46034,
+   41029,
+   22219,
+   47614,
+   3688,
+   14658,
+   12253,
+   35696,
+   24070,
+   58397,
+   29517,
+   65009,
+   60505,
+   18831,
+   49545,
+   64851,
+   16401,
+   44490,
+   43090,
+   28050,
+   63888,
+   35901,
+   12120,
+   51606,
+   34497,
+   32183,
+   49996,
+   33463,
+   41877,
+   53958,
+   63517,
+   48974,
+   4456,
+   32427,
+   62844,
+   18086,
+   65207,
+   63566,
+   43044,
+   7526,
+   21572,
+   6660,
+   39050,
+   24958,
+   61834,
+   16705,
+   25851,
+   52695,
+   60138,
+   8415,
+   3165,
+   56162,
+   50192,
+   31223,
+   47442,
+   65518,
+   30071
+  ],
+  "attributes": {
+   "4456": "Strength",
+   "8569": "Intelligence",
+   "12253": "Dexterity",
+   "14658": "Intelligence",
+   "29517": "Dexterity",
+   "32183": "Dexterity",
+   "35696": "Intelligence",
+   "35901": "Strength",
+   "39037": "Strength",
+   "41877": "Dexterity",
+   "43044": "Strength",
+   "43691": "Strength",
+   "46034": "Intelligence",
+   "49046": "Strength",
+   "57710": "Strength",
+   "61196": "Intelligence",
+   "63566": "Strength",
+   "63888": "Intelligence"
+  },
+  "weaponSet1": [],
+  "weaponSet2": []
+ },
+ "skills": [
+  {
+   "id": "s0",
+   "label": "Principale",
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemTameBeast",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemLightningPenetrationSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemBattershoutSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemConcoctSupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  },
+  {
+   "id": "s1",
+   "label": null,
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemDisengage",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemRefractionSupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemVolatilitySupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "label": null,
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemElementalSundering",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemThornskinSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemPersistentGroundSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemFieryDeathSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "label": null,
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemEmergencyReload",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemArmourDemolisherSupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemIgniteDurationSupportThree",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemExtractionSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemDeadlyPoisonSupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  }
+ ],
+ "items": {
+  "Body Armour": {
+   "rarity": "UNIQUE",
+   "uniqueId": "Waveshaper",
+   "name": "Sculpte-vague",
+   "nameEn": "Waveshaper",
+   "base": "Manteau de clairvoyant",
+   "baseEn": "Tideseer Mantle",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/BodyArmours/Uniques/Waveshaper.webp",
+   "implicitsFr": [],
+   "explicitsFr": [
+    "+(100—200) de Bouclier d'énergie maximal",
+    "+(20—40) d'Esprit",
+    "+(25—35)% à la Résistance au feu",
+    "+(25—35)% à la Résistance au froid",
+    "Les Augmentations et Réductions affectant la Régénération de Mana s'appliquent également au Taux de Recharge du Bouclier d'énergie",
+    "Vous Gagnez (30—50)% de votre Mana maximal sous forme d'Armure"
+   ],
+   "implicits": [],
+   "explicits": [],
+   "requirements": [
+    "Niveau 51, 45 For, 45 Int"
+   ]
+  },
+  "Helmet": {
+   "rarity": "UNIQUE",
+   "uniqueId": "Vestige_of_Darkness",
+   "name": "Vestige des Ténèbres",
+   "nameEn": "Vestige of Darkness",
+   "base": "Couronne ténébreuse",
+   "baseEn": "Tenebrous Crown",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/Helmets/Uniques/CrownOfTheWendigo.webp",
+   "implicitsFr": [],
+   "explicitsFr": [
+    "(150—200)% d'Augmentation de l'Armure et du Bouclier d'énergie",
+    "+(20—30) de Force et d'Intelligence",
+    "Les Dégâts Physiques au Toucher Contribuent à l'Amplitude de la Frigorification et à l'Accumulation de Gel",
+    "Les Ennemis en votre Présence sont Aveuglés",
+    "Le Bodach hante votre Présence"
+   ],
+   "implicits": [],
+   "explicits": [],
+   "requirements": [
+    "Niveau 65, 59 For, 59 Int"
+   ]
+  },
+  "Gloves": {
+   "rarity": "UNIQUE",
+   "uniqueId": "Doedres_Tenure",
+   "name": "Mainmise de Doedre",
+   "nameEn": "Doedre's Tenure",
+   "base": "Gants recousus",
+   "baseEn": "Stitched Gloves",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/Gloves/Uniques/EnraptHands.webp",
+   "implicitsFr": [],
+   "explicitsFr": [
+    "+(20—30) de Bouclier d'énergie maximal",
+    "100% d'Augmentation des Dégâts des Sorts",
+    "(15—25)% de Réduction de la Vitesse d'incantation",
+    "+(10—15) d'Intelligence"
+   ],
+   "implicits": [],
+   "explicits": [],
+   "requirements": [
+    "Niveau 16, 22 Int"
+   ]
+  },
+  "Boots": {
+   "rarity": "RARE",
+   "name": "Vœu du Cataclysme",
+   "nameEn": "Doom Vow",
+   "base": "Sandales élaborées",
+   "baseEn": "Elaborate Sandals",
+   "baseId": "Elaborate_Sandals",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/Boots/Basetypes/BootsInt01.webp",
+   "properties": [
+    "Bouclier d'énergie: 68"
+   ],
+   "implicitsFr": [],
+   "implicits": [],
+   "explicitsFr": [
+    "30% d'Augmentation de la Vitesse de déplacement",
+    "+60 de Mana maximal",
+    "+36% à la Résistance à la foudre",
+    "+38% à la Résistance au froid",
+    "+28 d'Intelligence"
+   ],
+   "explicits": [
+    "30% increased Movement Speed",
+    "+60 to maximum Mana",
+    "+36% to Lightning Resistance",
+    "+38% to Cold Resistance",
+    "+28 to Intelligence"
+   ]
+  },
+  "Amulet": {
+   "rarity": "UNIQUE",
+   "uniqueId": "The_Pandemonius",
+   "name": "Tumulte",
+   "nameEn": "The Pandemonius",
+   "base": "Amulette de lapis",
+   "baseEn": "Lapis Amulet",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Amulets/Uniques/ThePandemonius.webp",
+   "implicitsFr": [
+    "+(10—15) d'Intelligence"
+   ],
+   "explicitsFr": [
+    "+(50—100)% à la Résistance au froid",
+    "Vos Dégâts ont 75% de Pénétration de Résistance au froid",
+    "Aveugle les Ennemis Frigorifiés au Toucher"
+   ],
+   "implicits": [],
+   "explicits": [],
+   "requirements": [
+    "Niveau 52"
+   ]
+  },
+  "Ring 1": {
+   "rarity": "UNIQUE",
+   "uniqueId": "Levinstone",
+   "name": "Pierréclair",
+   "nameEn": "Levinstone",
+   "base": "Bague de topaze",
+   "baseEn": "Topaz Ring",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Rings/Uniques/StoneOfOndar.webp",
+   "implicitsFr": [
+    "+(20—30)% à la Résistance à la foudre"
+   ],
+   "explicitsFr": [
+    "+(40—60) de Mana maximal",
+    "(10—20)% d'Augmentation des chances d'Électrocuter",
+    "Les Aptitudes de Foudre Ricochent +1 fois",
+    "Les Électrocutions que vous infligez ont (10—20)% d'Augmentation d'Amplitude"
+   ],
+   "implicits": [],
+   "explicits": [],
+   "requirements": [
+    "Niveau 16"
+   ]
+  }
+ },
+ "notes": "Build 0.5 fabriqué pour les tests de migration."
+}

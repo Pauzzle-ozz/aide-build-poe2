@@ -14,6 +14,7 @@ import LibraryPanel from './panels/LibraryPanel.jsx';
 import HelpPanel from './panels/HelpPanel.jsx';
 import BuildsPanel from './panels/BuildsPanel.jsx';
 import MobileNav from './components/MobileNav.jsx';
+import MigrationReport from './components/MigrationReport.jsx';
 import { TermsProvider } from './components/Terms.jsx';
 import { LangCtx, readLang, saveLang, englishView, labelsFor } from './lang.jsx';
 import { useIsMobile } from './mobile.js';
@@ -74,6 +75,9 @@ export default function App() {
   const [search, setSearch] = useState('');
   const [libraryQuery, setLibraryQuery] = useState(null);
   const [itemsSlot, setItemsSlot] = useState(null);
+  // rapport de migration 0.5 → 1.0 : build dont on montre le rapport (à l'ouverture d'un ancien build, ou à la demande)
+  const [rapport, setRapport] = useState(null);
+  const rapportsVus = useRef(new Set());
   const buildRef = useRef(null);
   buildRef.current = build;
   // téléphone : un seul panneau à la fois, en plein écran
@@ -197,6 +201,22 @@ export default function App() {
   }, [showToast]);
 
   const refreshList = useCallback(async () => setBuilds(await get('/api/builds')), []);
+
+  // build venu de la 0.5 ouvert pour la première fois : on montre ce qui a changé
+  useEffect(() => {
+    if (build?.migration && !build.migration.vu && !rapportsVus.current.has(build.id)) setRapport(build);
+  }, [build?.id, build?.migration?.vu]);
+  const fermerRapport = useCallback(async () => {
+    const b = rapport;
+    setRapport(null);
+    if (!b || b.migration.vu) return;
+    rapportsVus.current.add(b.id);
+    try {
+      const w = await post(`/api/builds/${b.id}/migration/vu`, {});
+      if (buildRef.current?.id === w.id) setBuild(w);
+      setBuilds(await get('/api/builds'));
+    } catch {}
+  }, [rapport]);
   const switchBuild = useCallback(async (id) => {
     await post(`/api/builds/${id}/activate`);
     setBuild(await get(`/api/builds/${id}`));
@@ -242,7 +262,7 @@ export default function App() {
     );
   }
 
-  const ctx = { data, build, doOps, showToast, openPanel: forcePanel, setFocusCmd, setHighlight, builds, refreshList, setBuild };
+  const ctx = { data, build, doOps, showToast, openPanel: forcePanel, setFocusCmd, setHighlight, builds, refreshList, setBuild, showReport: setRapport };
   const renderPanel = (id) => {
     const close = () => setPanels((p) => ({ ...p, [PANELS.find((x) => x.id === id).side]: null }));
     switch (id) {
@@ -336,6 +356,24 @@ export default function App() {
             </div>
           ))}
         </div>
+        {rapport && (
+          <MigrationReport
+            build={rapport}
+            onClose={fermerRapport}
+            onNode={async (id) => {
+              if (rapport.id !== buildRef.current?.id) await switchBuild(rapport.id);
+              await fermerRapport();
+              termNode(id);
+            }}
+            onShowAll={async (ids) => {
+              if (rapport.id !== buildRef.current?.id) await switchBuild(rapport.id);
+              await fermerRapport();
+              setPanels(NO_PANEL);
+              setHighlight({ ids, until: Date.now() + 15000 });
+              setFocusCmd({ node: ids[0], highlight: ids, zoom: 0.05, t: Date.now() });
+            }}
+          />
+        )}
         {toast && <div key={toast.id} className={`toast ${toast.kind}`} role={toast.kind === 'error' ? 'alert' : 'status'}>{toast.text}</div>}
       </div>
       {mobile && (

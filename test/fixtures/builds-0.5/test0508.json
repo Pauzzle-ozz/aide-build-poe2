@@ -1,0 +1,376 @@
+{
+ "id": "test0508",
+ "name": "Test 0.5 — Mercenaire Chasseur de sorcières",
+ "createdAt": "2026-11-01T10:00:00.000Z",
+ "updatedAt": "2026-11-02T10:00:00.000Z",
+ "class": "Mercenary",
+ "ascendancy": "Witchhunter",
+ "level": 91,
+ "tree": {
+  "nodes": [
+   59915,
+   97,
+   52442,
+   34061,
+   56910,
+   29328,
+   43201,
+   43383,
+   47150,
+   44836,
+   37450,
+   28370,
+   63526,
+   38003,
+   47782,
+   7628,
+   36170,
+   53853,
+   7741,
+   42500,
+   59881,
+   28556,
+   53996,
+   9941,
+   38888,
+   16489,
+   48568,
+   26786,
+   18882,
+   30047,
+   41538,
+   15644,
+   21280,
+   28050,
+   63888,
+   35901,
+   62464,
+   17854,
+   44707,
+   54785,
+   32885,
+   45599,
+   41646,
+   48670,
+   43895,
+   23650,
+   13562,
+   56616,
+   29941,
+   60829,
+   36630,
+   49473,
+   61104,
+   9275,
+   5704,
+   62166,
+   19337,
+   60735,
+   11825,
+   54984,
+   55118,
+   50420,
+   31364,
+   34015,
+   24287,
+   5305,
+   3431,
+   43082,
+   10472,
+   17687,
+   2021,
+   44605,
+   24786,
+   58848,
+   22962,
+   22817,
+   55724,
+   42714,
+   14091,
+   23993,
+   52684,
+   42658,
+   63566,
+   43044,
+   7526,
+   22972,
+   43238,
+   14211,
+   48116,
+   2582,
+   27705,
+   64990,
+   60891,
+   53185,
+   51299,
+   35265,
+   31903,
+   14540,
+   38876,
+   61490,
+   47429,
+   4015,
+   37226,
+   9187,
+   25172,
+   43131,
+   61973,
+   40719,
+   17646,
+   3704,
+   32559,
+   46535
+  ],
+  "attributes": {
+   "2582": "Intelligence",
+   "16489": "Dexterity",
+   "18882": "Intelligence",
+   "26786": "Intelligence",
+   "34015": "Dexterity",
+   "35265": "Intelligence",
+   "38876": "Strength",
+   "42500": "Intelligence",
+   "48116": "Strength",
+   "48568": "Dexterity",
+   "54984": "Intelligence",
+   "61490": "Strength",
+   "63566": "Intelligence",
+   "63888": "Strength"
+  },
+  "weaponSet1": [],
+  "weaponSet2": []
+ },
+ "skills": [
+  {
+   "id": "s0",
+   "label": "Principale",
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemShockGrenade",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemCannibalismSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemCadenceSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  },
+  {
+   "id": "s1",
+   "label": null,
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemBloodhoundsMark",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemTerrainChainSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemManaOnCullSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "label": null,
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemRake",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemCommiserateSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemPersistentGroundSupportThree",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemRageSupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemThrillOfTheKillSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "label": null,
+   "enabled": true,
+   "gems": [
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemWolfLunarBlessing",
+     "level": 20,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemStunSupportTwo",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemIgniteSupportThree",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemDecayingHexSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    },
+    {
+     "gemId": "Metadata/Items/Gems/SkillGemMeatShieldSupport",
+     "level": 1,
+     "quality": 0,
+     "enabled": true
+    }
+   ]
+  }
+ ],
+ "items": {
+  "Body Armour": {
+   "rarity": "UNIQUE",
+   "uniqueId": "Wandering_Reliquary",
+   "name": "Reliquaire errant",
+   "nameEn": "Wandering Reliquary",
+   "base": "Plastron en acier",
+   "baseEn": "Steel Plate",
+   "iconUrl": null,
+   "implicitsFr": [],
+   "explicitsFr": [
+    "(50—100)% d'Augmentation de l'Armure",
+    "+(40—60) de Mana maximal",
+    "+(10—20) de Force",
+    "+(60—80) de Seuil d'Étourdissement",
+    "50% des Dégâts physiques prévenus sont Recouvrés sous forme de Vie"
+   ],
+   "implicits": [],
+   "explicits": [],
+   "requirements": [
+    "Niveau 27, 45 For"
+   ]
+  },
+  "Helmet": {
+   "rarity": "RARE",
+   "name": "Vœu du Cataclysme",
+   "nameEn": "Doom Vow",
+   "base": "Couronne d'inquisiteur",
+   "baseEn": "Inquisitor Crown",
+   "baseId": "Inquisitor_Crown",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/Helmets/Basetypes/HelmetIntStr05.webp",
+   "properties": [
+    "Armure: 163",
+    "Bouclier d'énergie: 46"
+   ],
+   "implicitsFr": [],
+   "implicits": [],
+   "explicitsFr": [
+    "+120 de Bouclier d'énergie maximal",
+    "+36% à la Résistance à la foudre",
+    "+60 de Mana maximal"
+   ],
+   "explicits": [
+    "+120 to maximum Energy Shield",
+    "+36% to Lightning Resistance",
+    "+60 to maximum Mana"
+   ]
+  },
+  "Gloves": {
+   "rarity": "RARE",
+   "name": "Vœu du Cataclysme",
+   "nameEn": "Doom Vow",
+   "base": "Brassards de vélocité",
+   "baseEn": "Swift Bracers",
+   "baseId": "Swift_Bracers",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/Gloves/Basetypes/GlovesDex03.webp",
+   "properties": [
+    "Score d'Évasion: 118"
+   ],
+   "implicitsFr": [],
+   "implicits": [],
+   "explicitsFr": [
+    "+120 de Bouclier d'énergie maximal",
+    "30% d'Augmentation de la Vitesse de déplacement",
+    "+36% à la Résistance à la foudre",
+    "+60 de Mana maximal",
+    "+30 de Dextérité"
+   ],
+   "explicits": [
+    "+120 to maximum Energy Shield",
+    "30% increased Movement Speed",
+    "+36% to Lightning Resistance",
+    "+60 to maximum Mana",
+    "+30 to Dexterity"
+   ]
+  },
+  "Boots": {
+   "rarity": "RARE",
+   "name": "Vœu du Cataclysme",
+   "nameEn": "Doom Vow",
+   "base": "Chaussures à lames",
+   "baseEn": "Bladed Shoes",
+   "baseId": "Bladed_Shoes",
+   "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/Boots/Basetypes/BootsDexInt01.webp",
+   "properties": [
+    "Score d'Évasion: 122",
+    "Bouclier d'énergie: 37"
+   ],
+   "implicitsFr": [],
+   "implicits": [],
+   "explicitsFr": [
+    "+28 d'Intelligence",
+    "+30 de Dextérité",
+    "+25 de Force",
+    "+85 de Vie maximale",
+    "30% d'Augmentation de la Vitesse de déplacement"
+   ],
+   "explicits": [
+    "+28 to Intelligence",
+    "+30 to Dexterity",
+    "+25 to Strength",
+    "+85 to maximum Life",
+    "30% increased Movement Speed"
+   ]
+  }
+ },
+ "notes": "Build 0.5 fabriqué pour les tests de migration."
+}
