@@ -2,11 +2,11 @@
 
 > ▶ **Prochaine session : S24 — Recherche du wiki** (Acte 3)
 >
-> ⏳ **S22, mise en ligne** : tout est prêt (corrections E3 et E4, wiki S23), il reste l'accord de l'utilisateur. Le 24/12/2026, il a dit : « si
-> après S23 on n'a plus rien à faire, là on va publier ». Lui redemander avant tout push.
+> ✅ **En ligne depuis le 24/12/2026** (S22, `main` = eca9b12) : l'Atelier, le bac à sable et le wiki (S18 à S23, E3, E4). L'utilisateur a
+> annoncé la suite : S24, S25, S26, S27 et S28, dans une autre conversation. Prochaine mise en ligne prévue : S28, avec son accord.
 >
 > ⚠ Le travail continue sur la branche **`passage-1.0`**, et ce fichier n'est à jour que là : `main` (= le site en
-> ligne, en 1.0 depuis le 22/12/2026) n'avance qu'aux mises en ligne, avec l'accord de l'utilisateur. Toujours changer
+> ligne) n'avance qu'aux mises en ligne, avec l'accord de l'utilisateur. Toujours changer
 > de branche **avant** de lire la suite.
 
 **Pour l'utilisateur** : au début d'une session, dis simplement « **Session suivante** » (ou « lis le plan et fais la
@@ -887,10 +887,10 @@ vérifiée contre PoB sur des builds de référence.
     consacré, sans effet une fois cochés.
 - **Ce que tu vérifies** : une baguette, un bâton ou un sceptre, puis son aptitude dans Gemmes et dans Dégâts.
 
-### S22 — Recette et mise en ligne de l'Atelier
+### S22 — Recette et mise en ligne de l'Atelier ✅ (24/12/2026)
 - **À faire**
   - [x] Tests, comparaison PoB finale, recette dans un clone neuf.
-  - [ ] Avec ton accord : avance rapide de `main` sur `passage-1.0` et push des deux, puis rejouer les contrôles sur le site.
+  - [x] Avec ton accord : avance rapide de `main` sur `passage-1.0` et push des deux, puis rejouer les contrôles sur le site.
 - **Recette faite le 24/12/2026** (jeu inchangé : build 27643583) :
   - **Comparaison finale avec Path of Building** sur des builds et des aptitudes tirés avec d'autres graines que celles du banc
     (six tirages, plus de 800 aptitudes chacun) : elle a trouvé des règles rares que le moteur ne connaissait pas, corrigées et
@@ -904,6 +904,15 @@ vérifiée contre PoB sur des builds de référence.
     lignes « Base Type Id » que l'ancienne version gardait sur les objets importés disparaissent à l'ouverture.
   - Claude en ligne (Pages et Worker en local, vrai navigateur, vrai client MCP) : 36 outils sur 36, message clair page fermée.
   - Refaire ces contrôles : `test/outils-mcp.test.mjs` accepte n'importe quel client MCP à la place de `ouvrirOutils()`.
+- ✅ **Mis en ligne le 24/12/2026** (accord donné, `main` = eca9b12, avance rapide, avec E3, E4 et S23) : les deux contrôles Cloudflare
+  ont réussi.
+  - **Avant l'envoi** : clone neuf (526 tests, dont 24 sautés sans l'export du jeu ; 36 Mo, 251 fichiers) ; 72 builds ouverts sur le site d'avant puis dans
+    la nouvelle version à la même adresse : aucune différence, brouillon compris, 360 pages sans erreur.
+  - **Sur le vrai site** : 35 pages sur 35 sur ordinateur et en format téléphone, sans erreur ; données identiques à celles du dépôt ; tous
+    les outils de Claude par le vrai lien `/mcp/<jeton>`.
+  - **À refaire en S28** : dans Playwright, ouvrir le site encore en ligne, y mettre des builds dans `localStorage`, garder
+    `storageState()`, puis servir `web/dist-web` à la même adresse avec `context.route(…, r => r.fulfill({ path }))`. On essaie ainsi
+    le passage d'une version à l'autre avant tout push.
 
 ### E3 — Corrections après essai (demandées le 24/12/2026, avant la mise en ligne)
 - **À faire** (mots de l'utilisateur, résumés)

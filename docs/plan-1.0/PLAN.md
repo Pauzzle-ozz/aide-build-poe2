@@ -1,6 +1,6 @@
 # Plan « Aide Build PoE2 » — passage à la 1.0
 
-> **Prochaine étape : S22 (suite)** (mise en ligne de l'Atelier, avec l'accord de l'utilisateur)
+> **Prochaine étape : S24** (recherche du wiki). L'Atelier et l'espace Wiki sont en ligne depuis le 24/12/2026 (S22).
 > **[plan de sessions](SESSIONS.md)**, qui dit quoi faire à chaque session. Acte 1 terminé le 21/12/2026
 > ([synthèse](recherche/09-synthese.md)) ; décisions D1, D2, D3 prises ; S1 à S7 (pipeline du jeu, arbre, gemmes,
 > objets, glossaire, outils MCP, Path of Building) faites le 21/12, S8 (skill expert en 1.0), S9 (migration des
@@ -34,7 +34,7 @@ fin). Ce fichier-ci garde la vue d'ensemble, les règles, les décisions et le j
 - Données lourdes : Cloudflare Pages limite chaque fichier à 25 Mio → découper et charger à la demande.
 - Les builds déjà enregistrés (0.5) ne doivent pas casser : prévoir une migration.
 - Pas de push sans accord ; un push sur `main` redéploie le site. Le travail se fait sur la branche `passage-1.0` ;
-  `main` n'avance qu'aux mises en ligne (S11 faite ; ensuite U2 si l'utilisateur est d'accord, S22 et S28, ou plus tôt s'il le demande).
+  `main` n'avance qu'aux mises en ligne (S11 et S22 faites ; ensuite S28, ou plus tôt s'il le demande).
 
 ---
 
@@ -217,3 +217,4 @@ Moteur et interface avancent ensemble. Choix d'interface : [refonte-interface.md
 | 24/12/2026 | S. E3 | **Corrections après essai**, à la demande de l'utilisateur : image en grand dans la Bibliothèque, étapes pour débloquer un passif caché, équipement du jeu verrouillé et équipement théorique à côté, dégâts apportés par chaque objet, page Gemmes avec tous ses dégâts, Personnage calculé tel qu'il est, et **artisanat** : objets nécessaires et ordre pour fabriquer un objet, onglet Artisanat dans la Bibliothèque. 503 tests |
 | 24/12/2026 | S. E4 | **Trois espaces**, à la demande de l'utilisateur : « Votre build », « Bac à sable » (mêmes pages, sans effet sur le build) et « Wiki ». Dégâts des ordres donnés aux djinns, sans soutien proposé. **Comment obtenir** chaque objet d'artisanat, Augmentation, gemme, Unique et base, dans le wiki, l'éditeur d'objets et les outils de Claude. 520 tests |
 | 24/12/2026 | S. S23 | **Espace Wiki** (B1) : sa navigation dans le menu, son accueil avec une recherche dans les sept rubriques à la fois, une adresse par rubrique et par fiche (retour du navigateur, autre onglet, favori). La façon d'obtenir les objets n'est téléchargée qu'à la première fiche ouverte. La page « Bibliothèque » disparaît. 526 tests |
+| 24/12/2026 | S. S22 (mise en ligne) | `main` avancée à eca9b12 avec l'accord de l'utilisateur : Atelier (Personnage, Équipement, Gemmes, Dégâts), bac à sable et wiki en ligne. Avant l'envoi, 72 builds passés du site d'avant à la nouvelle version sans aucune différence ; ensuite, sur le vrai site, toutes les pages sans erreur (ordinateur et format téléphone), données identiques au dépôt, tous les outils de Claude. Suite annoncée par l'utilisateur : S24 à S28 |
