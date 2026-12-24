@@ -29,7 +29,7 @@ function modsPassif(noeud, build, graph, table) {
  * @param calcul { lignes, base } : data/calc/lignes.json et data/calc/base.json
  * @param options { ensemble: 1 à 3, niveauZone, conditions: { nom: vrai }, multiplicateurs: { nom: n } }
  * @returns { joueur, ennemi, niveau, ensemble, constantes, nonCompris: [{ source, nom, lignes }], donnes: [passifs donnés par un
- *   objet], desactives: { emplacement: celui qui l'interdit } } ; joueur = { mods, stats, objets, niveau }
+ *   objet], cles: noms anglais des Clés de voûte, desactives: { emplacement: celui qui l'interdit } } ; joueur = { mods, stats, objets, niveau }
  * Joyaux : joueur.joyaux = { emplacement: { nom, … } } de ceux qui comptent (joyaux.mjs).
  * Pas encore comptés : passifs transformés par un Joyau intemporel, Flacons et Charmes, effets liés des Runes, aptitudes conférées (S18).
  */
@@ -133,9 +133,7 @@ export function rassembler(build, data, calcul, options = {}) {
     }
     // les Affinités comptent les objets qui portent au moins un affixe de leur étiquette
     for (const e of lu.etiquettes || []) compter(`AffinityItem${e}`);
-    for (const e of ['Fire', 'Cold', 'Lightning', 'Chaos']) {
-      if (lu.mods.some((m) => m.t === 'BASE' && (m.n === `${e}Resist` || (e !== 'Chaos' && m.n === 'ElementalResist')))) compter(`${e}ResistModItem`);
-    }
+    for (const e of lu.resistances) compter(`${e}ResistModItem`);
   }
 
   // --- joyaux : comme un objet, sans compter parmi les objets équipés
@@ -186,7 +184,7 @@ export function rassembler(build, data, calcul, options = {}) {
 
   effetDesBagues(joueur);
   conditionsEquipement(joueur);
-  return { joueur, ennemi, niveau, ensemble, nonCompris, donnes, desactives, constantes: base };
+  return { joueur, ennemi, niveau, ensemble, nonCompris, donnes, cles, desactives, constantes: base };
 }
 
 /** « Reflète la Bague opposée » (Toucher de Kalandra) : la Bague prend les effets de celle de l'autre main. */

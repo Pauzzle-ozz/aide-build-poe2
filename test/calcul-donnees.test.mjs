@@ -42,6 +42,21 @@ test('chaque modificateur de la table est bien formé', () => {
   for (const [g, e] of Object.entries(lignes)) for (const l of Array.isArray(e) ? [e] : Object.values(e.c)) for (const m of l) verifier(m, g);
 });
 
+test('catalogue des aptitudes : même version de Path of Building, et presque toutes les gemmes de l’outil y sont', () => {
+  const { provenance: p, gemmes, effets, types } = lire('calc/aptitudes');
+  assert.equal(p.commit, lire('meta').pob.commit, 'Path of Building a changé : lancer « npm run donnees -- calcul »');
+  // Path of Building n'a pas encore quelques gemmes du jeu : creerAptitudes() les annonce (env.gemmesInconnues)
+  const obtenables = lire('gems').filter((g) => g.obtention !== 'indisponible');
+  const inconnues = obtenables.filter((g) => !effets[gemmes[g.id]?.principal]);
+  assert.ok(inconnues.length < obtenables.length * 0.03, inconnues.map((g) => g.name).join(', '));
+  assert.ok(inconnues.filter((g) => g.obtention === 'taillable').length <= 3);
+  for (const [id, g] of Object.entries(gemmes)) for (const e of g.effets) assert.ok(effets[e], `${id} : ${e}`);
+  for (const [id, e] of Object.entries(effets)) {
+    assert.ok(Array.isArray(e.jeux), id);
+    for (const t of e.types || []) assert.ok(Object.values(types).includes(t), `${id} : type ${t}`);
+  }
+});
+
 test('valeurs de départ du personnage', () => {
   const total = (n) => base.joueur.filter((m) => m.n === n && m.t === 'BASE' && !m.g).reduce((s, m) => s + m.v, 0);
   assert.equal(total('Evasion'), 7);

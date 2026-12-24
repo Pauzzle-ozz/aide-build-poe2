@@ -9,7 +9,7 @@ export const useCalcul = () => useContext(CalculCtx);
 
 /**
  * @param raw données du jeu d'origine (jamais la vue anglaise : le moteur lit les deux langues)
- * @param table { lignes, base } (data/calc/*.json)
+ * @param table { lignes, base, aptitudes } (data/calc/*.json)
  * @param zone niveau de zone choisi, ou null : celui du personnage
  */
 export function creerCalcul(raw, table, zone) {

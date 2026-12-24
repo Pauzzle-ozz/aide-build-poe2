@@ -131,7 +131,7 @@ function Provenance({ env, ligne, raw, build, lang, montrer, voirObjet }) {
 }
 
 function PasCompte({ env, raw, build, lang, montrer, voirObjet }) {
-  const { lignes, manques } = useMemo(() => nonComptes(env, { graph: raw.graph, objets: raw.objets, build, lang }), [env, raw, build, lang]);
+  const { lignes, manques } = useMemo(() => nonComptes(env, { graph: raw.graph, objets: raw.objets, gemmes: raw.gemsById, build, lang }), [env, raw, build, lang]);
   if (!lignes.length && !manques.length) return null;
   return (
     <section className="perso-manques">

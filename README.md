@@ -158,7 +158,8 @@ scripts/            génération des données (fichiers du jeu + PoB) et des ima
   donnees.mjs         npm run donnees [-- arbre|gemmes|objets|glossaire] : data/ 1.0 depuis l'export du jeu + PoB
                       (data/tree.mjs, gems.mjs, items.mjs + uniques.mjs, glossary.mjs)
   calc/               npm run donnees -- calcul : fait lire tous les textes du jeu par PoB (data/calc/), refait les
-                      résultats de référence (test/fixtures/calc/) ; comparer.mjs affiche les écarts avec PoB
+                      résultats de référence (test/fixtures/calc/) ; comparer.mjs (stats) et banc-degats.mjs (dégâts)
+                      affichent les écarts avec PoB
   setup.mjs           npm run setup : télécharge PoB, refait les images, les données (si export du jeu) et l'interface
   data/jeu/           lecture du jeu (index Steam, tables, descriptions de stats .csd, filtres) et de son export
 src/core/           logique partagée navigateur / serveur : arbre, stats, modèle de build, opérations,

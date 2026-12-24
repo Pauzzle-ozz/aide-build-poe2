@@ -274,7 +274,7 @@ export function buildToPobXml(build, data, { ensemble = 1 } = {}) {
     for (const g of s.gems) {
       const gd = data.gemsById.get(g.gemId);
       if (!gd) continue;
-      out.push(`        <Gem nameSpec="${esc(gd.nameEn)}" skillId="${esc(gd.skillId)}" gemId="${esc(gd.itemId || gd.id)}" variantId="${esc(gd.id.replace(PREFIXE_GEMME, ''))}" level="${g.level ?? 20}" quality="${g.quality ?? 0}" enabled="${g.enabled !== false}" count="1"/>`);
+      out.push(`        <Gem nameSpec="${esc(gd.nameEn)}" skillId="${esc(gd.skillId)}" gemId="${esc(gd.itemId || gd.id)}" variantId="${esc(gd.id.replace(PREFIXE_GEMME, ''))}" level="${g.level ?? 20}" quality="${g.quality ?? 0}" enabled="${g.enabled !== false}" enableGlobal1="true" enableGlobal2="true" count="1"/>`);
     }
     out.push('      </Skill>');
   }

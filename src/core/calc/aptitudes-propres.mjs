@@ -1,0 +1,67 @@
+// Règles propres à certaines aptitudes, à appliquer juste avant de calculer leurs dégâts (« preDamageFunc » des données
+// d'aptitudes de Path of Building). L'export en donne la liste (champ « propre » de data/calc/aptitudes.json) :
+// test/calcul-aptitudes.test.mjs vérifie qu'il n'en manque pas.
+//
+// m : modificateurs de l'aptitude ; don : ses valeurs (temps, dégâts…) ; s : ses résultats déjà connus (Durée, Projectiles).
+import { ModFlag } from './drapeaux.mjs';
+
+/** Phases accumulées en canalisant : le coup part après n temps d'utilisation. */
+const phases = (nom, { coup = true } = {}) => (m, cfg, don) => {
+  const n = m.somme('BASE', cfg, `Multiplier:${nom}`);
+  don.channelTimeMultiplier = n;
+  if (coup) don.hitTimeMultiplier = n;
+};
+const partDuTemps = (m, cfg, don) => { don.hitTimeMultiplier = don.channelTimeMultiplier = don.channelPercentOfAttackTime; };
+
+const cyclone = (m, cfg, don, s) => {
+  if (don.sandDiskSpawnInterval && don.sandDiskHitInterval && s.Duration > 0) don.hitTimeOverride = (don.sandDiskSpawnInterval * don.sandDiskHitInterval) / s.Duration;
+};
+
+/** Coups en plus, donnés plus vite que le premier : la vitesse moyenne de la série. */
+function rafale(m, source, coups, plusVite) {
+  const temps = 1 + (coups - 1) / (1 + (plusVite || 0) / 100);
+  m.nouveau('Speed', 'MORE', (coups / temps - 1) * 100, source, ModFlag.Attack);
+}
+
+export const AVANT_DEGATS = {
+  DetonatingArrowPlayer: phases('DetonatingArrowStage'),
+  SuperchargedSlamPlayer: phases('SuperchargedSlamStage'),
+  FlameblastPlayer: phases('FlameblastStage'),
+  IncineratePlayer: phases('IncinerateStage', { coup: false }),
+  TemperWeaponPlayer: phases('TemperWeaponStage', { coup: false }),
+  SnipePlayer: partDuTemps,
+  GatheringStormPlayer: partDuTemps,
+  PerfectStrikePlayer: partDuTemps,
+  PlasmaBlastPlayer: (m, cfg, don) => { don.channelTimeMultiplier = 1; },
+  ShieldChargePlayer: (m, cfg, don) => { don.hitTimeMultiplier = don.channelTimeMultiplier = 1; },
+  CyclonePlayer: cyclone,
+  ArcticCyclonePlayer: cyclone,
+  BonestormPlayer(m, cfg, don, s) {
+    const n = m.somme('BASE', cfg, 'Multiplier:BonestormStage');
+    don.hitTimeMultiplier = don.channelTimeMultiplier = Math.ceil(n / s.ProjectileCount);
+    don.dpsMultiplier = n;
+  },
+  FlickerStrikePlayer(m, cfg, don) {
+    const n = m.somme('BASE', cfg, 'AdditionalFlickersPerPowerCharge');
+    don.averageBurstHits = 1 + n;
+    if (n > 0) m.nouveau('Speed', 'MORE', ((1 + n) / (1 + n / (1 + don.flickerMoreSpeed / 100)) - 1) * 100, 'Skill:FlickerStrikePlayer', ModFlag.Attack);
+  },
+  EvisceratePlayer(m, cfg, don) {
+    const n = m.somme('BASE', cfg, 'EviscerateStrikes');
+    if (n <= 0) return;
+    don.averageBurstHits = n;
+    m.nouveau('Speed', 'MORE', (n / (1 + n / (1 + don.flickersMoreSpeed / 100)) - 1) * 100, 'Skill:EvisceratePlayer', ModFlag.Attack);
+    m.nouveau('Damage', 'MORE', ((n - 1) * don.damagePerFlicker) / 2, 'Skill:EvisceratePlayer', ModFlag.Attack);
+  },
+  InfernalStepPlayer(m, cfg, don) {
+    const n = (don.baseFlickers || 0) + m.somme('BASE', cfg, 'AdditionalFlickersPerSacrificialFlame');
+    don.averageBurstHits = n;
+    if (n > 1) rafale(m, 'Skill:InfernalStepPlayer', n, don.flickerMoreSpeed);
+  },
+  PerforatePlayer(m, cfg, don) {
+    if (don.perforateDrill && don.hitTimeOverride > 0) don.averageBurstHits = Math.floor(0.8 / don.hitTimeOverride) + 1;
+  },
+  ChaosFrogExplosionPlayer(m, cfg) {
+    if (m.somme('BASE', cfg, 'ToadSpawnInterval') === 0) m.nouveau('DealNoDamage', 'FLAG', true, 'Skill:ChaosFrogExplosionPlayer');
+  },
+};

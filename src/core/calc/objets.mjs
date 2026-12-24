@@ -148,6 +148,8 @@ export function lireObjetCalcul(data, table, item, slot, niveau) {
     mods.push(...(effetRunes && r.origine === 'rune' ? r.mods.map((m) => mettreAEchelle(m, 1 + effetRunes / 100)) : r.mods));
     inconnues.push(...r.inconnues);
   }
+  // éléments de Résistance écrits sur l'objet lui-même, sans ses Runes (« par objet équipé avec un mod de Résistance au froid »)
+  const resistances = ['Fire', 'Cold', 'Lightning', 'Chaos'].filter((e) => groupes.some((r) => r.origine !== 'rune' && !r.passifs && r.mods.some((m) => m.t === 'BASE' && (m.n === `${e}Resist` || (e !== 'Chaos' && m.n === 'ElementalResist')))));
   // effets propres à une main ou à un emplacement, et noms à compléter (« {Hand} », « {SlotName} »)
   const emplacement = slot.replace(/ (Swap|Set 3)$/, '');
   const remplacer = (x) => x.replace('{SlotName}', emplacement).replace('{Hand}', main === 1 ? 'MainHand' : 'OffHand').replace('{OtherSlotNum}', main === 1 ? '2' : '1');
@@ -162,7 +164,7 @@ export function lireObjetCalcul(data, table, item, slot, niveau) {
   const qualite = (item.qualite ?? item.quality ?? 0) + retirerLocal(mods, 'Quality', 'BASE');
   const lu = {
     slot, type: typeObjet(base?.classe || item.itemClass), classe: base?.classe || null, base, nom: item.name || base?.nom.fr || slot, rarete: item.rarity,
-    corrompu: !!(item.corrompu || item.corrupted), qualite, lignes: toutes, inconnues, mods, etiquettes: etiquettesObjet(o, item),
+    corrompu: !!(item.corrompu || item.corrupted), qualite, lignes: toutes, inconnues, mods, resistances, etiquettes: etiquettesObjet(o, item),
     ...(Object.keys(rayon).length ? { rayon } : {}),
   };
   if (qualite) mods.push(creerMod(`Multiplier:QualityOn${emplacement}`, 'BASE', qualite, 'Quality'));
@@ -182,7 +184,8 @@ export function lireObjetCalcul(data, table, item, slot, niveau) {
     lu.esprit = sans ? 0 : arrondir((base.esprit + plat) * (1 + inc / 100));
   }
   if (base.arme) {
-    lu.arme = armeLocale(base, mods, qualite);
+    lu.arme = armeLocale(o, base, mods, qualite);
+    lu.arme.precision = mods.reduce((s, m) => s + (m.n === 'Accuracy' && m.t === 'BASE' && !m.g?.length ? m.v : 0), 0);
     // Précision, Touches critiques… écrites sur une arme : elles ne valent que pour les attaques de cette main
     const main1 = { type: 'Condition', var: main === 1 ? 'MainHandAttack' : 'OffHandAttack' };
     for (const m of mods) if (propreALArme(m)) m.g = [...(m.g || []), main1];
@@ -216,19 +219,44 @@ export function lireObjetCalcul(data, table, item, slot, niveau) {
 
 const TYPES_DEGATS = ['Physical', 'Lightning', 'Cold', 'Fire', 'Chaos'];
 
-/** Dégâts, critique et vitesse propres à l'arme (affixes locaux et qualité compris) ; sert aux dégâts à partir de S18. */
-function armeLocale(base, mods, qualite) {
+/**
+ * Dégâts de base d'une arme, par type : certaines naissent élémentaires (propriété implicite sans texte « x % des dégâts de
+ * base sont de feu », ou dégâts de Chaos en plus de l'Arc de fanatique).
+ */
+function degatsDeBase(o, base) {
+  const { min, max } = base.arme;
+  const parts = {};
+  const plats = {};
+  for (const [stat, v] of (base.implicites || []).flatMap((id) => o.mods.get(id)?.stats || [])) {
+    const m = /^local_weapon_implicit_hidden_(?:%_base_damage_is_|added_(minimum|maximum)_)(\w+?)(?:_damage)?$/.exec(stat);
+    if (!m) continue;
+    const t = m[2][0].toUpperCase() + m[2].slice(1);
+    if (m[1]) (plats[t] ||= [0, 0])[m[1] === 'minimum' ? 0 : 1] += v;
+    else parts[t] = (parts[t] || 0) + v;
+  }
+  const total = Object.values(parts).reduce((x, y) => x + y, 0);
+  parts.Physical = Math.max(100 - total, 0);
+  const facteur = total > 100 ? 100 / total : 1;
+  return Object.fromEntries(TYPES_DEGATS.map((t) => {
+    const part = ((parts[t] || 0) * (t === 'Physical' ? 1 : facteur)) / 100;
+    return [t, [min, max].map((x, i) => Math.floor(x * part) + (plats[t]?.[i] || 0))];
+  }));
+}
+
+/** Dégâts, critique et vitesse propres à l'arme (affixes locaux et qualité compris). */
+function armeLocale(o, base, mods, qualite) {
   const a = base.arme;
   const L = (n, t, f) => retirerLocal(mods, n, t, f);
   const vitesse = L('Speed', 'INC', 1);
   const out = { type: typeObjet(base.classe), attaquesParSeconde: arrondir(a.attaquesParSeconde * (1 + vitesse / 100), 2), degats: {} };
   if (a.rechargement) out.rechargement = arrondir(a.rechargement / (1 + (L('ReloadSpeed', 'INC', 1) + vitesse) / 100), 2);
   const elem = L('LocalElementalDamage', 'INC');
+  const deBase = degatsDeBase(o, base);
   for (const t of TYPES_DEGATS) {
     const phys = t === 'Physical';
     const inc = phys ? L('PhysicalDamage', 'INC') : t === 'Chaos' ? 0 : L(`Local${t}Damage`, 'INC') + elem;
     const q = phys ? 1 + qualite / 100 : 1;
-    const [min, max] = ['Min', 'Max'].map((b) => arrondir(((phys ? a[b.toLowerCase()] : 0) + L(t + b, 'BASE')) * (1 + inc / 100) * q));
+    const [min, max] = ['Min', 'Max'].map((b, i) => arrondir((deBase[t][i] + L(t + b, 'BASE')) * (1 + inc / 100) * q));
     if (min > 0 && max > 0) out.degats[t] = [min, max];
   }
   out.critique = arrondir((a.critique + L('CritChance', 'BASE')) * (1 + L('CritChance', 'INC') / 100), 2);

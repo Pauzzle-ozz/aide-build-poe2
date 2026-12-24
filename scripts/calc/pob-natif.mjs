@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { Worker } from 'node:worker_threads';
 import { POB_DIR } from '../lib/paths.mjs';
 
 const ICI = path.dirname(fileURLToPath(import.meta.url));
@@ -36,4 +37,14 @@ export function lancerPob(script, entree) {
   } finally {
     fs.rmSync(dossier, { recursive: true, force: true });
   }
+}
+
+/** Comme lancerPob, pour une longue liste `entree.builds` : plusieurs PoB en même temps, un par part (id → résultat). */
+export async function lancerPobEnParts(script, entree, { parts = Math.max(1, Math.min(8, Math.floor(os.cpus().length / 2))) } = {}) {
+  const n = Math.min(parts, Math.ceil(entree.builds.length / 8)) || 1;
+  const resultats = await Promise.all(Array.from({ length: n }, (_, i) => new Promise((ok, echec) => {
+    const part = { ...entree, builds: entree.builds.filter((_b, k) => k % n === i) };
+    new Worker(new URL('./ouvrier-pob.mjs', import.meta.url), { workerData: { script, entree: part } }).on('message', ok).on('error', echec);
+  })));
+  return Object.assign({}, ...resultats);
 }

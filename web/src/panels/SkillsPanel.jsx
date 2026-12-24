@@ -6,6 +6,7 @@ import Icone from '../components/Icone.jsx';
 import ChampNombre from '../components/ChampNombre.jsx';
 import { GemTooltip } from '../components/Tooltips.jsx';
 import { useHoverCard } from '../components/HoverCard.jsx';
+import { EffetGemme } from '../components/Ecarts.jsx';
 import { img } from '../api.js';
 import { armesParEnsemble, canSupportInGroup, checkSkills, ensemblesAptitude, supportRequirements } from '@core/gems-logic.mjs';
 import { classFilters, gemMatchesClass, classRank, obtainable, allFamilies } from '../gem-classes.js';
@@ -110,6 +111,8 @@ export default function SkillsPanel({ data, build, doOps, showToast }) {
     onMouseMove: (e) => hc.follow(key, bord(e, cote), e.clientY),
     onMouseLeave: hc.hide,
   });
+  // clés des cartes : « d<aptitude> » pour l'aptitude choisie, « s<aptitude>:<rang> » pour un de ses soutiens, sinon la gemme à ajouter
+  const rangDe = (key) => (key === `d${choisie.id}` ? 0 : key.startsWith(`s${choisie.id}:`) ? Number(key.split(':').pop()) : undefined);
   const voirCarte = (key, gem, level) => (e) => {
     e.stopPropagation();
     hc.open(key, { gem, level });
@@ -272,7 +275,12 @@ export default function SkillsPanel({ data, build, doOps, showToast }) {
         {!vide && liste}
         {contenu}
       </div>
-      {hc.card?.payload?.gem && <GemTooltip key={hc.card.key} gem={gemsById.get(hc.card.payload.gem.id) || hc.card.payload.gem} level={hc.card.payload.level} x={hc.card.x} y={hc.card.y} card={hc.cardProps} />}
+      {hc.card?.payload?.gem && (
+        <GemTooltip
+          key={hc.card.key} gem={gemsById.get(hc.card.payload.gem.id) || hc.card.payload.gem} level={hc.card.payload.level} x={hc.card.x} y={hc.card.y} card={hc.cardProps}
+          effet={<EffetGemme build={build} gemme={hc.card.payload.gem} niveau={hc.card.payload.level} aptitude={nouvelle ? undefined : choisie} rang={nouvelle ? undefined : rangDe(hc.card.key)} />}
+        />
+      )}
     </Page>
   );
 }

@@ -1,11 +1,12 @@
 // Compare notre moteur aux résultats de Path of Building figés dans test/fixtures/calc/ (builds de référence).
-// Utilisé par test/calc-reference.test.mjs ; `node scripts/calc/comparer.mjs [nombre de lignes]` affiche les écarts.
+// Utilisé par test/calcul-reference.test.mjs ; `node scripts/calc/comparer.mjs [nombre de lignes]` affiche les écarts.
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ROOT } from '../lib/paths.mjs';
 import { finaliserObjet } from '../../src/core/items-model.mjs';
 import { rassembler } from '../../src/core/calc/personnage.mjs';
+import { creerAptitudes } from '../../src/core/calc/aptitudes.mjs';
 import { calculer } from '../../src/core/calc/stats.mjs';
 import { LIGNES_MAISON } from './lignes-maison.mjs';
 
@@ -17,19 +18,22 @@ export function chargerReference(data) {
   for (const b of builds) for (const it of Object.values(b.items)) finaliserObjet(data.objets, it);
   const { lignes } = lire('data', 'calc', 'lignes.json');
   const base = lire('data', 'calc', 'base.json');
+  const catalogue = lire('data', 'calc', 'aptitudes.json');
   return {
-    calcul: { lignes, base },
+    calcul: { lignes, base, aptitudes: catalogue },
     // sans les lignes traduites par le projet, que PoB ne compte pas : la comparaison se fait à égalité
     commePob: { lignes: Object.fromEntries(Object.entries(lignes).filter(([g]) => !LIGNES_MAISON[g])), base },
     builds,
     pob: lire('test', 'fixtures', 'calc', 'pob.json'),
+    catalogue,
+    degats: lire('test', 'fixtures', 'calc', 'degats.json'),
   };
 }
 
 /** Modificateurs que PoB range autrement que nous, sans effet sur le résultat (ou effet pas encore compté, et nommé). */
 const RANGES_AUTREMENT = {
   CharmLimit: 'emplacements de Charme de la ceinture : pas encore comptés',
-  ExtraSkill: 'aptitudes conférées par un objet : session S18',
+  ExtraSkill: 'aptitudes conférées : comparées une fois créées (banc-degats.mjs)',
   RageRegen: 'PoB recopie l’Augmentation de régénération de Mana (ManaRegenAppliesToRageRegen)',
   JewelFunc: 'rayon d’un joyau : appliqué par joyauxCalcul, les stats des passifs renforcés sont comparées',
   JewelData: 'Les Chatoyants : effet appliqué par joyauxCalcul',
@@ -84,36 +88,25 @@ export function comparerObjets(env, ref) {
 const DE_L_APTITUDE = /Recently$|^Channelling$|^Unarmed$/;
 
 /** Calcule un build dans les mêmes conditions que PoB : ennemi ordinaire de son niveau, pénalité de Résistances de sa zone. */
-export function calculerCommePob(b, data, commePob, ref) {
+export function calculerCommePob(b, data, commePob, ref, catalogue) {
   const conditions = Object.fromEntries(ref.conditions.filter((c) => DE_L_APTITUDE.test(c)).map((c) => [c, true]));
   const env = rassembler(b, data, commePob, { ensemble: b.ensemble, niveauZone: b.level, niveauEnnemi: ref.ennemi, conditions });
+  if (catalogue) creerAptitudes(env, b, { data, catalogue });
   calculer(env);
   return env;
 }
 
-/**
- * Builds dont une ascendance ou un objet confère une aptitude toujours active, que PoB compte et pas encore nous (S18) :
- * les stats qu'elle change sont écartées de la comparaison, les autres sont vérifiées comme partout.
- */
-export const APTITUDES_CONFEREES = {
-  'ref-22': {
-    cause: 'Barrière vertueuse (ascendance Gemling Legionnaire) : Vie, défenses et régénération',
-    stats: /^(Life|LifeUnreserved|Armour|Evasion|EnergyShield|EnergyShieldRecharge|DeflectionRating|AilmentThreshold|StunThreshold|PhysicalDamageReduction|.*EvadeChance|(Life|Mana)Regen(Percent|Recovery)?)$/,
-  },
-};
-
 /** Écart toléré : 1 %, ou une unité d'arrondi pour les petits nombres. */
 const proche = (a, b) => Math.abs(a - b) <= Math.max(0.011, Math.abs(b) * 0.01);
 
-/** Stats calculées : { identiques, ecarts: [{ cle, nous, pob }] }. id : build de référence, pour APTITUDES_CONFEREES. */
-export function comparerStats(env, ref, id) {
+/** Stats calculées : { identiques, ecarts: [{ cle, nous, pob }] }. */
+export function comparerStats(env, ref) {
   const ecarts = [];
   let identiques = 0;
   for (const [n, v] of Object.entries(ref.stats)) {
     const nous = env.joueur.stats[n];
     if (typeof v === 'number' && typeof nous === 'number' && proche(nous, v)) identiques++;
     else if (nous === v) identiques++;
-    else if (APTITUDES_CONFEREES[id]?.stats.test(n)) continue;
     else ecarts.push({ cle: n, nous, pob: v });
   }
   return { identiques, ecarts };
@@ -122,7 +115,7 @@ export function comparerStats(env, ref, id) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { loadData } = await import('../../src/server/data.mjs');
   const data = loadData();
-  const { commePob, builds, pob } = chargerReference(data);
+  const { commePob, builds, pob, catalogue } = chargerReference(data);
   const max = Number(process.argv[2] || 40);
   const ecarts = [];
   let identiques = 0;
@@ -132,7 +125,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const m = comparerModificateurs(env, pob[b.id]);
     identiques += m.identiques;
     for (const e of [...m.ecarts, ...comparerObjets(env, pob[b.id])]) ecarts.push({ id: b.id, ...e });
-    const s = comparerStats(calculerCommePob(b, data, commePob, pob[b.id]), pob[b.id], b.id);
+    const s = comparerStats(calculerCommePob(b, data, commePob, pob[b.id], catalogue), pob[b.id]);
     stats += s.identiques;
     for (const e of s.ecarts) ecarts.push({ id: b.id, ...e });
   }

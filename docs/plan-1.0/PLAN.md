@@ -1,6 +1,6 @@
 # Plan « Aide Build PoE2 » — passage à la 1.0
 
-> **Prochaine étape : S18** (dégâts au Toucher)
+> **Prochaine étape : S19** (page Dégâts)
 > **[plan de sessions](SESSIONS.md)**, qui dit quoi faire à chaque session. Acte 1 terminé le 21/12/2026
 > ([synthèse](recherche/09-synthese.md)) ; décisions D1, D2, D3 prises ; S1 à S7 (pipeline du jeu, arbre, gemmes,
 > objets, glossaire, outils MCP, Path of Building) faites le 21/12, S8 (skill expert en 1.0), S9 (migration des
@@ -208,3 +208,4 @@ Moteur et interface avancent ensemble. Choix d'interface : [refonte-interface.md
 | 22/12/2026 | S. S16 (suite) | **Joyaux** : Châsses de l'arbre, des Voix, du Phylactère cristallin et des objets (Tabula Rasa…), même éditeur que les objets, rayon et effet sur les passifs, joyaux dessinés dans l'arbre, import et export Path of Building, joyau copié en jeu. Banc de référence porté à 35 builds, aucun écart. 331 tests. A3 terminé ; Joyaux intemporels non calculés |
 | 22/12/2026 | S. S17 | **Ensembles d'armes** : l'ensemble tenu se choisit dans le bandeau et vaut sur toutes les pages (valeurs, écarts, équipement, arbre) ; comparaison des ensembles dans Personnage ; arme verrouillée à tous les ensembles ; aptitudes réservées à certains ; import et export Path of Building. Banc de référence porté à 42 builds, aucun écart. 358 tests. A4 terminé |
 | 22/12/2026 | S. E2 | **Personnage lu directement dans la réponse de Path of Exile**, à la demande de l'utilisateur : conversion reprise de Path of Building (licence MIT), personnage importé dès que PoB l'a reçu, sans l'enregistrer ; connexion directe au compte écrite et essayée contre un faux serveur, inactive tant que l'outil n'a pas son propre identifiant. 378 tests. Reste à voir avec un vrai personnage |
+| 24/12/2026 | S. S18 | **Dégâts au Toucher** (`src/core/calc/degats.mjs`) : chaque aptitude, ses soutiens, ses coûts et chaque étape du calcul ; 815 cas à moins de 1 % de Path of Building, écarts voulus nommés avec leur cause. Aptitudes conférées, réservations et bonus permanents comptés dans Personnage ; Esprit Non Réservé ; effet d'une gemme sur sa carte. Les dégâts ne sont pas encore à l'écran (S19). 399 tests. Le jeu a été mis à jour par Steam (`buildid` 27643583, notre export est du 27491293) : session faite avec l'export existant, relecture à décider par l'utilisateur |

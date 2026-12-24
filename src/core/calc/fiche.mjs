@@ -4,6 +4,7 @@
 //   - ecarts() : ce qui change entre deux builds (« +12 Vie ») ;
 //   - origines() : d'où vient une valeur (« D'où ça vient »).
 // Sans module Node : utilisé par le navigateur, et prêt pour les outils MCP.
+import { creerAptitudes, RAISONS } from './aptitudes.mjs';
 import { rassembler, penaliteResistances } from './personnage.mjs';
 import { calculer } from './stats.mjs';
 import { armesEnsemble, ensembleDuSlot, nombreEnsembles, SLOT_LABEL, slotEnsemble, nomEmplacement } from '../build-model.mjs';
@@ -34,6 +35,11 @@ const ELEMENTS = [
 ];
 const contreMonstre = (s, env) => `un monstre ordinaire de niveau ${env.ennemi.niveau}`;
 const present = (cle) => (s) => s[cle] > 0;
+/** Ce qui reste d'une réserve une fois les aptitudes persistantes actives ; l'écart n'est dit que s'il ne suit pas le maximum. */
+const nonReserve = (cle, libelle) => ({
+  id: `${cle}Unreserved`, libelle, reserve: cle, montre: (s) => s[`${cle}Unreserved`] < s[cle],
+  ecart: (a, b) => (b[cle] - a[cle] !== b[`${cle}Unreserved`] - a[`${cle}Unreserved`] ? libelle : null),
+});
 
 /**
  * Une ligne de la fiche : { id, libelle, stat, unite, decimales, ton, montre(s), noms (modificateurs qui la composent),
@@ -55,7 +61,7 @@ export const RUBRIQUES = [
     titre: 'Vie',
     lignes: [
       { id: 'Life', libelle: 'Vie maximale', ecart: 'Vie', noms: ['Life'], phrase: (s) => (s.ChaosInoculation ? 'Inoculation du Chaos fixe la Vie maximale à 1.' : null) },
-      { id: 'LifeUnreserved', libelle: 'Vie maximale Non Réservée', ecart: null, montre: (s) => s.LifeUnreserved < s.Life },
+      nonReserve('Life', 'Vie maximale Non Réservée'),
       { id: 'LifeRegenRecovery', libelle: 'Récupération de Vie par seconde totale', ecart: 'Récupération de Vie par seconde', decimales: 1, noms: ['LifeRegen', 'LifeRecoveryRate'], base: ['LifeRegen', 'LifeRecovery'], part: { nom: 'LifeRegenPercent', de: 'Life', texte: 'de la Vie maximale' }, phrase: () => 'Régénération seule : les Flacons et le Drain ne sont pas comptés.' },
       { id: 'LifeRecoup', libelle: 'Dégâts subis Recouverts sous forme de Vie', unite: '%', noms: ['LifeRecoup'], montre: present('LifeRecoup') },
     ],
@@ -65,9 +71,11 @@ export const RUBRIQUES = [
     titre: 'Mana et Esprit',
     lignes: [
       { id: 'Mana', libelle: 'Mana', noms: ['Mana'] },
+      nonReserve('Mana', 'Mana Non Réservé'),
       { id: 'ManaRegenRecovery', libelle: 'Récupération de Mana par seconde totale', ecart: 'Récupération de Mana par seconde', decimales: 1, noms: ['ManaRegen', 'ManaRecoveryRate'], base: ['ManaRegen', 'ManaRecovery'], part: { nom: 'ManaRegenPercent', de: 'Mana', texte: 'du Mana' }, phrase: () => 'Régénération seule : les Flacons et le Drain ne sont pas comptés.' },
       { id: 'ManaRecoup', libelle: 'Dégâts subis Recouverts sous forme de Mana', unite: '%', noms: ['ManaRecoup'], montre: present('ManaRecoup') },
-      { id: 'Spirit', libelle: 'Esprit', noms: ['Spirit'], phrase: () => "C'est le total : l'Esprit réservé par vos aptitudes n'est pas encore retiré." },
+      { id: 'Spirit', libelle: 'Esprit', noms: ['Spirit'], phrase: (s) => (s.SpiritUnreserved < s.Spirit ? "C'est le total. Vos aptitudes persistantes en réservent une partie." : null) },
+      { ...nonReserve('Spirit', 'Esprit Non Réservé'), phrase: (s) => (s.SpiritUnreserved < 0 ? `Il manque ${nombre(-s.SpiritUnreserved)} Esprit pour garder toutes ces aptitudes actives.` : null) },
     ],
   },
   {
@@ -146,7 +154,7 @@ for (const r of RUBRIQUES) for (const l of r.lignes) {
 }
 export const LIGNES = RUBRIQUES.flatMap((r) => r.lignes);
 // ce qu'on regarde d'abord dans un écart ; le reste en découle (seuils, régénération) ou sert moins souvent
-const PRINCIPALES = new Set(['Str', 'Dex', 'Int', 'Life', 'Mana', 'Spirit', 'EnergyShield', 'Ward', 'Armour', 'Evasion', 'DeflectionRating', 'BlockChance', 'BlockChanceMax', 'EffectiveMovementSpeedMod', 'PowerChargesMax', 'FrenzyChargesMax', 'EnduranceChargesMax']);
+const PRINCIPALES = new Set(['Str', 'Dex', 'Int', 'Life', 'Mana', 'Spirit', 'LifeUnreserved', 'ManaUnreserved', 'SpiritUnreserved', 'EnergyShield', 'Ward', 'Armour', 'Evasion', 'DeflectionRating', 'BlockChance', 'BlockChanceMax', 'EffectiveMovementSpeedMod', 'PowerChargesMax', 'FrenzyChargesMax', 'EnduranceChargesMax']);
 for (const l of LIGNES) l.principale = PRINCIPALES.has(l.id) || !!l.element;
 export const LIGNE_PAR_ID = new Map(LIGNES.map((l) => [l.id, l]));
 export const RESISTANCES_FICHE = RUBRIQUES.find((r) => r.id === 'resistances').lignes;
@@ -193,11 +201,14 @@ export function palierZone(build, zone = null) {
 }
 
 /**
- * Stats d'un build. options : { ensemble: 1 à 3, zone: niveau de zone (absent : celui du personnage) }.
+ * Stats d'un build, avec ce que ses aptitudes persistantes donnent et réservent (calcul.aptitudes : data/calc/aptitudes.json).
+ * options : { ensemble: 1 à 3, zone: niveau de zone (absent : celui du personnage) }.
  * @returns env (moteur) : env.joueur.stats, env.nonCompris…
  */
 export function calculerFiche(build, data, calcul, { ensemble = 1, zone = null } = {}) {
   const env = rassembler(build, data, calcul, { ensemble, niveauZone: palierZone(build, zone).zone });
+  if (calcul.aptitudes) creerAptitudes(env, build, { data, catalogue: calcul.aptitudes });
+  env.permanentsSeulement = true;
   calculer(env);
   return env;
 }
@@ -300,6 +311,17 @@ export function ecarts(avant, apres) {
 const EFFET_FR = { Onslaught: 'Assaut', ArcaneSurge: 'Éruption arcanique', Blind: 'Aveuglement', ConsecratedGround: 'Sol consacré' };
 const RESERVE_FR = { Life: 'Vie', Mana: 'Mana', EnergyShield: "Bouclier d'énergie", Rage: 'Rage', Fire: 'Résistance au feu', Cold: 'Résistance au froid', Lightning: 'Résistance à la foudre', Chaos: 'Résistance au chaos' };
 
+/** Gemme qui porte cet effet dans le build : l'aptitude elle-même, ou un de ses soutiens. */
+function gemmeDeLEffet(env, id) {
+  for (const a of env.aptitudes || []) {
+    if (a.id === id && a.gemme?.gem) return a.gemme.gem;
+    const s = a.soutiens.find((x) => x.effet.id === id && x.instance?.gem);
+    if (s) return s.instance.gem;
+  }
+  return null;
+}
+const nomGemme = (gem, lang) => (lang === 'en' ? gem.nameEn : gem.name);
+
 /** Source d'un modificateur, en mots : { cle (pour regrouper), nom, ids (passifs) ou slot (objet) }. */
 function lireSource(source, { graph, build, lang = 'fr', env, ligne }) {
   const [genre, reste] = String(source || 'Base').split(/:(.*)/s);
@@ -313,6 +335,10 @@ function lireSource(source, { graph, build, lang = 'fr', env, ligne }) {
     if (estSlotJoyau(reste)) return { cle: `o:${reste}`, nom: env.joueur.joyaux?.[reste]?.nom || 'Joyau', precision: nomEmplacement(reste, { graph, build, lang }), slot: reste };
     const objet = env.joueur.objets[reste];
     return { cle: `o:${reste}`, nom: objet?.nom || SLOT_LABEL[slot] || reste, precision: objet?.nom ? SLOT_LABEL[slot] : null, slot };
+  }
+  if (genre === 'Skill') {
+    const gem = gemmeDeLEffet(env, reste);
+    return gem ? { cle: `g:${gem.id}`, nom: nomGemme(gem, lang) } : { cle: 'aptitude', nom: 'Aptitude' };
   }
   if (genre === 'Attribut') return { cle: source, nom: ATTRIBUT_FR[reste] || reste };
   if (genre === 'Effet') return { cle: source, nom: EFFET_FR[reste] || reste };
@@ -351,6 +377,11 @@ export function origines(env, ligne, ctx) {
   const plat = (v) => signe(v, 2) + UNITES[u];
   const pct = (v) => signe(v, 2) + UNITES['%'];
 
+  if (ligne.reserve) {
+    const max = s[ligne.reserve];
+    const liste = (env.reservations || []).filter((r) => r.reserve === ligne.reserve).map((r) => ({ source: `Skill:${r.aptitude}`, valeur: r.fixe + Math.ceil((max * r.pourcent) / 100) }));
+    grouper('reserves', 'Réservé par vos aptitudes', liste, (v) => nombre(v), nombre(liste.reduce((t, x) => t + x.valeur, 0)));
+  }
   const ajouts = detail('BASE', ligne.base || ligne.noms);
   if (ligne.modificateur) for (const a of ajouts) a.valeur *= 100;
   const pieces = ligne.piece ? Object.entries(portes).filter(([, o]) => o.defenses?.[ligne.piece]).map(([place, o]) => ({ source: `Item:${place}`, valeur: o.defenses[ligne.piece] })) : [];
@@ -403,7 +434,7 @@ function traductionObjet(objets, item, lang) {
  * Ce que la fiche ne compte pas, pour ce build : { lignes: [{ nom, ids | slot, textes }], manques: [phrases] }.
  * Les textes sont ceux du jeu dans la langue voulue quand on peut les retrouver, sinon en anglais.
  */
-export function nonComptes(env, { graph, objets, build, lang = 'fr' }) {
+export function nonComptes(env, { graph, objets, gemmes, build, lang = 'fr' }) {
   // passif d'attribut dont l'attribut n'est pas choisi : ce n'est pas une ligne inconnue, la page le dit à part
   const sansChoix = (source) => /^Tree:/.test(source) && graph.node(Number(source.slice(5)))?.isAttribute;
   const lignes = env.nonCompris.filter((x) => !sansChoix(x.source)).map(({ source, nom, lignes: textes }) => {
@@ -424,6 +455,17 @@ export function nonComptes(env, { graph, objets, build, lang = 'fr' }) {
   if (objets) for (const c of chassesJoyaux(build, { graph, objets })) {
     if (c.actif && genreJoyau(objets.bases.get(c.item.baseId)) === 'intemporel') manques.push(`« ${lang === 'en' ? c.item.nameEn : c.item.name} » : ce qu'un Joyau intemporel change aux passifs autour de lui.`);
   }
-  if (build.skills?.length) manques.push("Vos aptitudes : leurs bonus permanents, l'Esprit qu'elles réservent, et leurs dégâts.");
+  if (build.skills?.length) manques.push(env.aptitudes ? 'Les effets temporaires de vos aptitudes, et leurs dégâts.' : "Vos aptitudes : leurs bonus permanents, l'Esprit qu'elles réservent, et leurs dégâts.");
+  for (const { gemme } of env.gemmesInconnues || []) {
+    const gem = gemmes?.get(gemme);
+    if (gem) manques.push(`« ${nomGemme(gem, lang)} » : cette gemme n'est pas encore dans le calcul.`);
+  }
+  const persistante = env.catalogue?.types.Persistent;
+  const vues = new Set();
+  for (const a of env.aptitudes || []) {
+    if (!a.impossible || !a.gemme?.gem || !a.types.has(persistante) || vues.has(a.gemme)) continue;
+    vues.add(a.gemme);
+    manques.push(`« ${nomGemme(a.gemme.gem, lang)} », qui ne peut pas s'activer. ${RAISONS[a.impossible]}`);
+  }
   return { lignes, manques };
 }

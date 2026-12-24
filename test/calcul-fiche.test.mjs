@@ -149,3 +149,46 @@ test('Ensemble d’armes d’un emplacement', () => {
   assert.deepEqual(['Helmet', 'Weapon 1', 'Weapon 2', 'Weapon 1 Swap', 'Weapon 2 Set 3'].map((x) => ensembleDe(x)), [1, 1, 1, 2, 3]);
   assert.deepEqual(['Helmet', 'Weapon 1', 'Weapon 1 Swap'].map((x) => ensembleDe(x, 2)), [2, 1, 2], 'ce qui n’est pas une arme se voit avec l’ensemble tenu');
 });
+
+test('aptitudes persistantes : bonus permanents, Esprit réservé, et d’où ils viennent', () => {
+  const b = createBuild({ class: 'Sorceress', level: 60 });
+  const esprit = Object.values(data.tree.nodes).filter((n) => n.isQuestReward && n.statsEn?.some((t) => /to Spirit/.test(t))).map((n) => n.id);
+  b.tree.nodes = esprit;
+  const sans = stats(b);
+  assert.ok(sans.Spirit >= 40);
+  applyOp(data, b, { op: 'addSkill', gems: ['Time of Need', 'Clarity I'] });
+  const env = calculerFiche(b, data, calcul);
+  const s = env.joueur.stats;
+  assert.equal(s.SpiritUnreserved, s.Spirit - 40, '30 pour l’aptitude, 10 pour son soutien');
+  const e = ecarts(sans, s);
+  assert.deepEqual(e.filter((x) => /Esprit/.test(x.libelle)).map(dire), ['−40 Esprit Non Réservé'], 'le total ne bouge pas : une seule ligne');
+  assert.ok(e.find((x) => x.id === 'ManaRegenRecovery').delta > 0);
+  const ctx = { graph, build: b };
+  const reserve = origines(env, LIGNE_PAR_ID.get('SpiritUnreserved'), ctx).groupes[0];
+  assert.deepEqual([reserve.titre, reserve.sources.map((x) => [x.nom, x.texte])], ['Réservé par vos aptitudes', [['Moment de détresse', '40']]]);
+  assert.ok(origines(env, LIGNE_PAR_ID.get('ManaRegenRecovery'), ctx).groupes.some((g) => g.sources.some((x) => x.nom === 'Clarté I')));
+  assert.ok(nonComptes(env, { graph, objets: data.objets, gemmes: data.gemsById, build: b }).manques.some((m) => /effets temporaires/.test(m)));
+  // un objet qui donne de l'Esprit n'est annoncé qu'une fois
+  const plus = structuredClone(b);
+  plus.tree.nodes = esprit.slice(1);
+  assert.deepEqual(ecarts(s, stats(plus)).filter((x) => /Esprit/.test(x.libelle)).map((x) => x.id), ['Spirit']);
+});
+
+test('une aptitude temporaire ne change pas la page Personnage ; une aptitude inutilisable est dite', () => {
+  const b = guerrier(40);
+  const avant = stats(b);
+  applyOp(data, b, { op: 'addSkill', gems: ['Fireball'] });
+  assert.deepEqual(ecarts(avant, stats(b)), []);
+  applyOp(data, b, { op: 'addSkill', gems: ['Herald of Ash'] });
+  const env = calculerFiche(b, data, calcul);
+  assert.equal(env.joueur.stats.SpiritUnreserved, env.joueur.stats.Spirit, 'inutilisable sans arme : elle ne réserve rien');
+  assert.ok(nonComptes(env, { graph, objets: data.objets, gemmes: data.gemsById, build: b }).manques.some((m) => /Héraut de la cendre.*ne peut pas s'activer/.test(m)));
+});
+
+test('plus d’Esprit réservé que le personnage n’en a : il est dit combien il en manque', () => {
+  const b = createBuild({ class: 'Sorceress', level: 60 });
+  applyOp(data, b, { op: 'addSkill', gems: ['Time of Need'] });
+  const env = calculerFiche(b, data, calcul);
+  const o = origines(env, LIGNE_PAR_ID.get('SpiritUnreserved'), { graph, build: b });
+  assert.match(o.phrase, /Il manque 30 Esprit/);
+});

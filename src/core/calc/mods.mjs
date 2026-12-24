@@ -85,8 +85,13 @@ export function creerMod(n, t, v, source = 'Base', ...reste) {
 }
 
 export class BaseMods {
-  /** acteur = { stats: {…}, ennemi, joueur, objets… } : ce que lisent les conditions « par X de Force », « ennemi… » */
-  constructor(acteur = { stats: {} }) {
+  /**
+   * acteur = { stats: {…}, ennemi, joueur, objets… } : ce que lisent les conditions « par X de Force », « ennemi… »
+   * parent : autre base dont tout compte aussi ici. Les modificateurs d'une aptitude s'ajoutent ainsi à ceux du personnage
+   * sans les toucher ; ceux du parent sont évalués avec les conditions et multiplicateurs de l'enfant.
+   */
+  constructor(acteur = { stats: {} }, parent = null) {
+    this.parent = parent;
     this.mods = new Map();
     this.conditions = {};
     this.multiplicateurs = {};
@@ -102,6 +107,15 @@ export class BaseMods {
 
   ajouterListe(mods, echelle = 1) {
     for (const m of mods) this.ajouter(echelle === 1 ? m : mettreAEchelle(m, echelle));
+  }
+
+  /** Remplace le modificateur de même nom, type, drapeaux et source, ou l'ajoute. */
+  remplacer(n, t, v, source, ...reste) {
+    const mod = creerMod(n, t, v, source, ...reste);
+    const liste = this.mods.get(n) || [];
+    const i = liste.findIndex((m) => m.t === t && m.source === source && (m.f || 0) === (mod.f || 0) && (m.k || 0) === (mod.k || 0));
+    if (i >= 0) liste[i] = mod;
+    else this.ajouter(mod);
   }
 
   /** nouveau('Life', 'BASE', 12, 'Base', drapeaux?, motsClés?, ...conditions) */
@@ -128,26 +142,32 @@ export class BaseMods {
   /** Somme des modificateurs d'un type (BASE, INC). */
   somme(type, cfg, ...noms) {
     let total = 0;
-    const limites = {};
-    for (const m of this.#trouver(type, cfg, noms)) total += m.g ? this.evaluer(m, cfg, limites) || 0 : m.v;
+    for (let b = this; b; b = b.parent) {
+      const limites = {};
+      for (const m of b.#trouver(type, cfg, noms)) total += m.g ? this.evaluer(m, cfg, limites) || 0 : m.v;
+    }
     return total;
   }
 
   /** Produit des « davantage » : par nom, arrondi à deux décimales comme dans PoB. */
   plus(cfg, ...noms) {
-    let total = 1;
-    let precision = null;
-    const limites = {};
-    for (const nom of noms) {
-      let r = 1;
-      for (const m of this.#trouver('MORE', cfg, [nom])) {
-        r *= 1 + ((m.g ? this.evaluer(m, cfg, limites) : m.v) || 0) / 100;
-        precision = Math.max(precision ?? 0, PRECISION[m.n]?.[m.t] ?? precision ?? 0) || null;
+    let produit = 1;
+    for (let b = this; b; b = b.parent) {
+      let total = 1;
+      let precision = null;
+      const limites = {};
+      for (const nom of noms) {
+        let r = 1;
+        for (const m of b.#trouver('MORE', cfg, [nom])) {
+          r *= 1 + ((m.g ? this.evaluer(m, cfg, limites) : m.v) || 0) / 100;
+          precision = Math.max(precision ?? 0, PRECISION[m.n]?.[m.t] ?? precision ?? 0) || null;
+        }
+        if (precision) total = Math.floor(total * r * 10 ** precision) / 10 ** precision;
+        else total *= arrondir(r, 2);
       }
-      if (precision) total = Math.floor(total * r * 10 ** precision) / 10 ** precision;
-      else total *= arrondir(r, 2);
+      produit *= total;
     }
-    return total;
+    return produit;
   }
 
   /** Multiplicateur complet : (1 + augmentations) × davantage. */
@@ -157,24 +177,28 @@ export class BaseMods {
 
   drapeau(cfg, ...noms) {
     const c = cfg?.ignorerSource ? { ...cfg, source: null } : cfg;
-    for (const m of this.#trouver('FLAG', c, noms)) if (m.g ? this.evaluer(m, cfg) : m.v) return true;
+    for (let b = this; b; b = b.parent) for (const m of b.#trouver('FLAG', c, noms)) if (m.g ? this.evaluer(m, cfg) : m.v) return true;
     return false;
   }
 
   /** Valeur imposée, ou undefined. */
   impose(cfg, ...noms) {
-    for (const m of this.#trouver('OVERRIDE', cfg, noms)) {
-      const v = m.g ? this.evaluer(m, cfg) : m.v;
-      if (v !== undefined && v !== false) return v;
+    for (let b = this; b; b = b.parent) {
+      for (const m of b.#trouver('OVERRIDE', cfg, noms)) {
+        const v = m.g ? this.evaluer(m, cfg) : m.v;
+        if (v !== undefined && v !== false) return v;
+      }
     }
     return undefined;
   }
 
   liste(cfg, ...noms) {
     const out = [];
-    for (const m of this.#trouver('LIST', cfg, noms)) {
-      const v = m.g ? this.evaluer(m, cfg) : m.v;
-      if (v !== undefined && v !== false) out.push(v);
+    for (let b = this; b; b = b.parent) {
+      for (const m of b.#trouver('LIST', cfg, noms)) {
+        const v = m.g ? this.evaluer(m, cfg) : m.v;
+        if (v !== undefined && v !== false) out.push(v);
+      }
     }
     return out;
   }
@@ -189,28 +213,33 @@ export class BaseMods {
   /** Les modificateurs qui comptent, avec leur valeur : pour expliquer un total. [{ valeur, mod }] */
   detail(type, cfg, ...noms) {
     const out = [];
-    const limites = {};
-    for (const m of this.#trouver(type, cfg, noms)) {
-      const valeur = m.g ? this.evaluer(m, cfg, limites) : m.v;
-      if (valeur !== undefined && valeur !== 0 && valeur !== false) out.push({ valeur, mod: m });
+    for (let b = this; b; b = b.parent) {
+      const limites = {};
+      for (const m of b.#trouver(type, cfg, noms)) {
+        const valeur = m.g ? this.evaluer(m, cfg, limites) : m.v;
+        if (valeur !== undefined && valeur !== 0 && valeur !== false) out.push({ valeur, mod: m });
+      }
     }
     return out;
   }
 
   existe(type, cfg, ...noms) {
-    for (const _ of this.#trouver(type, cfg, noms)) return true;
+    for (let b = this; b; b = b.parent) for (const _ of b.#trouver(type, cfg, noms)) return true;
     return false;
   }
 
   condition(nom, cfg) {
     if (cfg?.overrideCond && cfg.overrideCond[nom] !== undefined) return cfg.overrideCond[nom];
-    return !!this.conditions[nom] || this.drapeau(cfg, `Condition:${nom}`);
+    for (let b = this; b; b = b.parent) if (b.conditions[nom]) return true;
+    return this.drapeau(cfg, `Condition:${nom}`);
   }
 
   multiplicateur(nom, cfg) {
     const impose = this.impose(cfg, `Multiplier:${nom}`);
     if (impose !== undefined) return impose;
-    return (this.multiplicateurs[nom] || 0) + this.somme('BASE', cfg, `Multiplier:${nom}`);
+    let n = 0;
+    for (let b = this; b; b = b.parent) n += b.multiplicateurs[nom] || 0;
+    return n + this.somme('BASE', cfg, `Multiplier:${nom}`);
   }
 
   /** Stat déjà calculée du personnage (0 si elle ne l'est pas encore). */

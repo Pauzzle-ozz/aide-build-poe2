@@ -6,6 +6,7 @@
 // Chaque étape range ses résultats dans joueur.stats, sous le nom anglais de PoB, et peut ajouter des modificateurs
 // (la Force donne de la Vie) avec leur origine.
 import { arrondir } from './mods.mjs';
+import { appliquerEffets, conditionsPrincipale, decomposition, exposition, reservationsAptitudes } from './aptitudes-effets.mjs';
 
 const ELEMENTS = ['Fire', 'Cold', 'Lightning'];
 export const RESISTANCES = [...ELEMENTS, 'Chaos'];
@@ -47,6 +48,7 @@ function pieces({ joueur: { mods: m, stats: s, objets } }) {
     s[`${nom}On${p}`] = v;
     s[`${nom}OnAllArmourItems`] = (s[`${nom}OnAllArmourItems`] || 0) + v;
   }
+  for (const p of ['Weapon 1', 'Weapon 2']) if (objets[p]?.arme) s[`AccuracyOn${p}`] = objets[p].arme.precision;
   for (const p of PIECES) s[`LowestOfArmourAndEvasionOn${p}`] = Math.min(s[`ArmourOn${p}`] || 0, s[`EvasionOn${p}`] || 0);
   const tous = ['GlobalAttributeRequirements', 'GlobalItemAttributeRequirements'];
   for (const [p, o] of Object.entries(objets)) {
@@ -152,6 +154,9 @@ function effets({ joueur, ennemi }) {
     m.nouveau('Multiplier:RageEffect', 'BASE', s.RageEffect, 'Base');
     if (s.Rage === s.MaximumRage) m.conditions.HaveMaximumRage = true;
   }
+  // Vol qui continue une fois la réserve pleine : le personnage est toujours en train de voler
+  if (m.drapeau(null, 'CanLeechLifeOnFullLife') && !m.drapeau(null, 'GhostReaver')) m.conditions.Leeching = m.conditions.LeechingLife = true;
+  if (m.drapeau(null, 'CanLeechEnergyShieldOnFullEnergyShield')) m.conditions.Leeching = m.conditions.LeechingEnergyShield = true;
   if (m.drapeau(null, 'Condition:OnConsecratedGround')) m.nouveau('LifeRegenPercent', 'BASE', 5 * (1 + m.somme('INC', null, 'ConsecratedGroundEffect') / 100), 'Effet:ConsecratedGround');
 }
 
@@ -174,10 +179,13 @@ function reserves({ joueur: { mods: m, stats: s } }) {
 }
 
 /**
- * Part réservée de chaque réserve. Les réservations des aptitudes arrivent avec elles (S18) :
- * env.reservations = [{ reserve: 'Spirit', fixe: 30, pourcent: 0 }].
+ * Part réservée de chaque réserve, par les aptitudes persistantes (env.reservations, si elles ont été créées) et certains
+ * effets.
  */
-function reservations({ joueur: { mods: m, stats: s }, constantes, reservations: liste = [] }) {
+function reservations(env) {
+  const { joueur: { mods: m, stats: s }, constantes } = env;
+  if (env.aptitudes) env.reservations = reservationsAptitudes(env);
+  const liste = env.reservations || [];
   for (const r of ['Life', 'Mana', 'Spirit']) {
     const max = s[r];
     let fixe = 0;
@@ -519,12 +527,19 @@ function reductions({ joueur: { mods: m, stats: s }, ennemi, constantes: { misc,
  */
 export function calculer(env) {
   const { ennemi, constantes } = env;
-  ennemi.mods.nouveau('Accuracy', 'BASE', constantes.monstres.precision[ennemi.niveau - 1], 'Base');
+  for (const [n, table] of [['Accuracy', 'precision'], ['Evasion', 'evasion'], ['Armour', 'armure']]) ennemi.mods.nouveau(n, 'BASE', constantes.monstres[table][ennemi.niveau - 1], 'Config');
   modificateursEnnemi(env);
   pieces(env);
+  conditionsPrincipale(env);
   attributs(env);
   presence(env);
   charges(env);
+  appliquerEffets(env);
+  if (env.aptitudes) {
+    // une aptitude peut donner des Charges, de la Présence…
+    presence(env);
+    charges(env);
+  }
   effets(env);
   reserves(env);
   resistances(env);
@@ -541,5 +556,7 @@ export function calculer(env) {
   rechargeEtRecuperation(env);
   divers(env);
   reductions(env);
+  exposition(env);
+  decomposition(env);
   return env.joueur.stats;
 }

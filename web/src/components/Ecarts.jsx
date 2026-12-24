@@ -70,6 +70,37 @@ export function EffetPassif({ node, build, graph, mode }) {
   );
 }
 
+/**
+ * Effet permanent d'une gemme sur la page Personnage : bonus d'une aptitude persistante, Esprit réservé. Rien à montrer pour
+ * les autres : leurs effets temporaires et leurs dégâts ne se voient pas sur cette page.
+ * aptitude : celle du build qui reçoit ou contient la gemme (absente : la gemme en ouvrirait une) ; rang : sa place dans
+ * l'aptitude si elle y est déjà (0 : l'aptitude entière).
+ */
+export function EffetGemme({ build, gemme, niveau, aptitude, rang }) {
+  const calcul = useCalcul();
+  const { ensemble } = useEnsemble();
+  const dedans = rang !== undefined;
+  const liste = useMemo(() => {
+    const ici = calcul?.stats(build, ensemble);
+    if (!ici) return [];
+    const neuve = { gemId: gemme.id, level: niveau ?? gemme.maxLevel ?? 1, quality: 0, enabled: true };
+    const changer = (gems) => build.skills.map((s) => (s === aptitude ? { ...s, gems } : s));
+    let skills;
+    if (!dedans) skills = aptitude ? changer([...aptitude.gems, neuve]) : [...build.skills, { enabled: true, gems: [neuve] }];
+    else skills = rang ? changer(aptitude.gems.filter((_, i) => i !== rang)) : build.skills.filter((s) => s !== aptitude);
+    const la = calcul.stats({ ...build, skills }, ensemble);
+    return la ? (dedans ? ecarts(la, ici) : ecarts(ici, la)) : [];
+  }, [calcul, build, gemme, niveau, aptitude, rang, dedans, ensemble]);
+  useMontrerApercu(`gemme:${aptitude?.id || ''}:${gemme.id}`, dedans ? null : liste);
+  if (!liste.length) return null;
+  return (
+    <div className="tt-effet">
+      <div className="tt-effet-titre">{dedans ? (rang ? 'Ce que ce soutien apporte' : 'Ce que cette aptitude apporte') : aptitude ? 'Avec ce soutien' : 'Avec cette aptitude'}</div>
+      <ListeEcarts liste={liste} max={9} />
+    </div>
+  );
+}
+
 /** Ce que les réglages d'un objet ont changé, depuis son état de départ. */
 export function EcartsDepuis({ build, slot, depart, children }) {
   const calcul = useCalcul();

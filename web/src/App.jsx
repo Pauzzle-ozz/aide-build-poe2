@@ -170,8 +170,8 @@ export default function App() {
 
   useEffect(() => {
     if (!raw) return;
-    Promise.all([get('/data/calc/lignes.json'), get('/data/calc/base.json')]).then(
-      ([lignes, base]) => setTableCalcul({ lignes: lignes.lignes, base }),
+    Promise.all([get('/data/calc/lignes.json'), get('/data/calc/base.json'), get('/data/calc/aptitudes.json')]).then(
+      ([lignes, base, aptitudes]) => setTableCalcul({ lignes: lignes.lignes, base, aptitudes }),
       (e) => {
         console.error('Données de calcul introuvables', e);
         setTableCalcul(false);

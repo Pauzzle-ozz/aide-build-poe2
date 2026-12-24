@@ -1,6 +1,6 @@
 # Sessions de travail — passage à la 1.0
 
-> ▶ **Prochaine session : S18 — Moteur v2 : dégâts au Toucher** (Acte 3, A1)
+> ▶ **Prochaine session : S19 — Page Dégâts** (Acte 3, A5 et A6)
 >
 > ⚠ Le travail continue sur la branche **`passage-1.0`**, et ce fichier n'est à jour que là : `main` (= le site en
 > ligne, en 1.0 depuis le 22/12/2026) n'avance qu'aux mises en ligne, avec l'accord de l'utilisateur. Toujours changer
@@ -799,10 +799,31 @@ vérifiée contre PoB sur des builds de référence.
   - Le nom affiché est partout celui du jeu : « Ensemble d'armes n°2 » (et non « II », encore accepté en saisie).
 - **Pour S18** : l'aptitude principale dira quel ensemble tenir (`ensemblesAptitude` donne ceux qui lui conviennent).
 
-### S18 — Moteur v2 : dégâts au Toucher (A1)
+### S18 — ✅ Moteur v2 : dégâts au Toucher (A1)
 - **À faire** : dégâts de l'aptitude principale : base de l'arme ou de l'aptitude, ajouts, conversion et gain,
   augmenté et davantage, Touches critiques, vitesse, Précision, résistances, pénétration, Exposition. Le résultat garde
   **chaque étape** du calcul, pas seulement le total. Écart avec PoB < 1 %.
+- **Fait (24/12/2026)**
+  - [x] **Catalogue des aptitudes** : `data/calc/aptitudes.json` (1,4 Mo), fait par `npm run donnees -- calcul`. Path of Building
+    n'a pas encore 33 gemmes du jeu qu'on peut obtenir (3 taillables) : `env.gemmesInconnues`, nommées dans Personnage.
+  - [x] **Moteur** : `aptitudes.mjs` (gemmes, soutiens, niveaux, aptitudes conférées par un passif, un objet ou l'arme),
+    `aptitudes-effets.mjs` (bienfaits, Auras, Malédictions, réservations, Exposition), `aptitudes-propres.mjs` (18 règles
+    propres), `couts.mjs`, `degats.mjs`. Usage : `rassembler` → `creerAptitudes` → `env.principale = apt` → `calculer(env)` →
+    `calculerDegats(env, apt)` → `{ aptitude, impossible, stats, mains: [{ main, stats, etapes }], cadence, couts, nonComptes }`.
+  - [x] **Banc** : 815 cas (566 aptitudes, chacune de leurs parties, cinq soutiens tirés au sort) comparés à Path of Building
+    à moins de 1 % (`node scripts/calc/banc-degats.mjs [filtre]`). Les écarts voulus sont nommés avec leur cause dans
+    `ECARTS_VOULUS`, et un test signale ceux qui ne servent plus. Les 42 builds de référence n'ont plus aucune exception.
+  - [x] **À l'écran** : Personnage compte les bonus permanents des aptitudes persistantes et montre l'Esprit, la Vie et le Mana
+    Non Réservés, avec ce qui les réserve ; la carte d'une gemme dit ce qu'elle y change (écarts promis en S14).
+- **Pour S19**
+  - `calculerFiche` ne compte que les effets permanents (`env.permanentsSeulement`) et n'a pas d'aptitude principale. La page
+    Dégâts doit faire son propre `env` par aptitude : effets temporaires compris, comme Path of Building, et à dire.
+  - À montrer comme hypothèses : `env.hypotheses` (Compagnon présent, 10 flammes ramassées), phases, ennemi, Charges.
+  - `RAISONS[r.impossible]` et `NON_COMPTES[clé]` donnent les phrases ; les noms de `catalogue.effets` sont en anglais, ceux des
+    gemmes (`apt.gemme.gem`) dans les deux langues. L'ensemble tenu : `ensemblesAptitude`.
+  - Calculer un build avec 8 aptitudes prend environ 2 ms : comparer tous les soutiens possibles se fait à la volée.
+- **Pour S20** : vitesse des aptitudes déclenchées, vitesse de pose des Totems et des Pièges, Attaques renforcées par un Cri de
+  guerre, Créatures ; `calculerDegats` les annonce déjà dans `nonComptes`.
 
 ### S19 — Page Dégâts (A5, A6)
 - **À lire** : [refonte-interface.md, La page Dégâts](refonte-interface.md#la-page-dégâts).

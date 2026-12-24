@@ -26,6 +26,12 @@ export function et(a, b) {
   return ((Math.floor(a / MOITIE) & Math.floor(b / MOITIE)) >>> 0) * MOITIE + ((a & b) >>> 0);
 }
 
+/** OU binaire sur des drapeaux de plus de 32 bits. */
+export const ou = (...liste) => liste.reduce((a, b) => ((Math.floor((a || 0) / MOITIE) | Math.floor((b || 0) / MOITIE)) >>> 0) * MOITIE + (((a || 0) | (b || 0)) >>> 0), 0);
+
+/** Les drapeaux de a, sans ceux de b. */
+export const sans = (a, b) => (a || 0) - et(a, b);
+
 /** Tous les drapeaux du modificateur sont-ils présents dans la demande ? (un modificateur sans drapeau vaut partout) */
 export const contient = (demande, drapeauxMod) => !drapeauxMod || et(demande, drapeauxMod) === drapeauxMod;
 

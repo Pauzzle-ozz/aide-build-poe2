@@ -443,7 +443,7 @@ function GemTooltipBody({ t, gem, lang }) {
   );
 }
 
-export function GemTooltip({ gem, x, y, floating = true, level, card }) {
+export function GemTooltip({ gem, x, y, floating = true, level, card, effet }) {
   const [ref, pos] = useFloating(x || 0, y || 0, card);
   const { L, lang } = useLang();
   if (!gem) return null;
@@ -463,6 +463,7 @@ export function GemTooltip({ gem, x, y, floating = true, level, card }) {
             {gem.description && <div className="desc" style={{ color: 'var(--gem)', marginTop: 6 }}><Lk>{gem.description}</Lk></div>}
           </>
         )}
+        {effet}
         {gem.nameEn && gem.nameEn !== gem.name && <div className="en" style={{ marginTop: 6 }}>{L.otherName} : {gem.nameEn}</div>}
         <NonOfficiel maison={gem.maison} anglais={gem.frManquant} />
       </div>
