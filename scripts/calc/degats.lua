@@ -1,5 +1,6 @@
 -- Dégâts d'une aptitude dans Path of Building : résultats de référence de test/calcul-degats.test.mjs.
--- Entrée (arg[1]) : { stats = [noms], detail = bool, builds = [{ id, xml, penalite, ensemble, groupe, effet, jeu }] }
+-- Entrée (arg[1]) : { stats = [noms], detail = bool, builds = [{ id, xml, penalite, ensemble, groupe, effet, jeu, config }] }
+--   config : réglages de l'onglet Configuration { nom = valeur } (l'ennemi et l'état du combat)
 --   groupe : numéro du groupe de gemmes ; effet : id de l'aptitude à calculer ; jeu : numéro de sa partie (1 par défaut)
 -- Sortie (arg[2]) : { [id] = { aptitude, partie, drapeaux, stats, principale = stats, secondaire = stats, mods? } } ou { absente = raison }
 local ENTREE, SORTIE = arg[1], arg[2]
@@ -28,6 +29,7 @@ for _, b in ipairs(entree.builds) do
 	runCallback("OnFrame")
 	build.configTab.input.enemyIsBoss = "None"
 	build.configTab.input.resistancePenalty = b.penalite
+	for k, v in pairs(b.config or {}) do build.configTab.input[k] = v end
 	build.configTab:BuildModList()
 	local groupes = build.skillsTab.socketGroupList
 	build.mainSocketGroup = b.groupe

@@ -1,0 +1,115 @@
+/* Page Dégâts, et les gains de dégâts de la page Gemmes */
+
+:root { --barre: #7d8698; } /* longueur d'une valeur : une seule teinte, neutre (l'or reste à ce qui est choisi) */
+
+.degats h2 { margin: 0 0 6px; font-size: 20px; font-weight: 700; line-height: 1.25; color: var(--white); }
+.degats h3 { margin: 20px 0 2px; font-size: var(--t-grand); color: var(--white); }
+.degats section { margin-top: 36px; }
+.degats section > .muted, .degats-hypotheses .muted { max-width: 70ch; margin: 0 0 8px; }
+.degats-colonnes { display: grid; grid-template-columns: 250px minmax(0, 1fr) minmax(300px, 360px); gap: 36px; align-items: start; max-width: 1560px; }
+
+/* ---------- les aptitudes du build */
+.degats-aptitudes { display: flex; flex-direction: column; gap: 2px; }
+.degats-aptitudes .ligne-aptitude { width: 100%; border: 0; background: none; color: var(--text); font: inherit; text-align: left; }
+.degats-aptitudes .ligne-aptitude:hover { background: var(--panel-2); }
+.degats-aptitudes .ligne-aptitude.on { background: var(--or-voile); }
+.degats-aptitudes .ligne-aptitude-texte > span { display: block; }
+.degats-suite { width: 38px; flex: none; }
+.degats-liste-chiffre { color: var(--white); font-variant-numeric: lining-nums tabular-nums; }
+.ligne-aptitude.off .degats-liste-chiffre { color: var(--text-dim); }
+
+/* ---------- le chiffre */
+.degats-chiffre { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; margin: 6px 0 0; line-height: 1.1; }
+.degats-chiffre b { font-size: 44px; font-weight: 700; color: var(--white); font-variant-numeric: lining-nums tabular-nums; }
+.degats-chiffre span { font-size: var(--t-grand); }
+.degats-chiffre em { color: var(--alerte); font-style: normal; }
+.degats-tete > .muted { margin: 4px 0 0; }
+.degats-tete > .btn { margin-top: 18px; }
+.degats-faits { display: flex; flex-wrap: wrap; gap: 14px 32px; margin: 18px 0 0; }
+.degats-faits dt { color: var(--text-dim); font-size: 15px; }
+.degats-faits dd { margin: 0; color: var(--white); font-size: var(--t-grand); font-variant-numeric: lining-nums tabular-nums; }
+.ton-phys { color: #b9b2a6; }
+.degats-types { margin-top: 18px; max-width: 560px; }
+.degats-types-barre { display: flex; gap: 2px; height: 8px; }
+.degats-types-barre i { flex-basis: 0; min-width: 3px; background: currentColor; }
+.degats-types-barre i:first-child { border-radius: 4px 0 0 4px; } .degats-types-barre i:last-child { border-radius: 0 4px 4px 0; } .degats-types-barre i:only-child { border-radius: 4px; }
+.degats-types ul { display: flex; flex-wrap: wrap; gap: 2px 20px; margin: 6px 0 0; padding: 0; list-style: none; }
+.degats-types li i { display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%; background: currentColor; }
+
+/* ---------- étapes, et bonus à chercher */
+.degats-barre { display: block; height: 6px; }
+.degats-barre i { display: block; height: 100%; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--barre); transition: width .25s ease-out; }
+.degats-etapes, .degats-aide { margin: 0; padding: 0; list-style: none; }
+.degats-etape { display: grid; grid-template-columns: minmax(0, 1fr) 84px 108px; align-items: baseline; gap: 4px 12px; width: calc(100% + 24px); margin: 0 -12px; padding: 9px 12px 11px; border: 0; border-radius: var(--rayon); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.degats-etape:hover { background: var(--panel-2); }
+.degats-etapes li.on .degats-etape { background: var(--or-voile); }
+.degats-etape-titre { color: var(--white); }
+.degats-etape-titre .muted { display: block; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.degats-etape-facteur, .degats-etape-valeur { text-align: right; font-variant-numeric: lining-nums tabular-nums; }
+.degats-etape-valeur { color: var(--white); font-size: 17px; }
+.degats-etape .degats-barre { grid-column: 1 / -1; }
+.degats-etape-detail { margin: 2px 0 14px; padding: 12px 18px 16px; background: var(--panel); border-radius: 6px; }
+.degats-etape-detail > p:first-child, .degats-etape-detail > .provenance-groupe:first-child { margin-top: 0; }
+.degats-aide li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 3px 12px; padding: 7px 0; }
+.degats-aide .degats-barre { grid-column: 1 / -1; }
+.degats-aide + .btn { margin-top: 12px; }
+.degats-gain { flex: none; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+.degats-gain:not(.gain, .perte) { color: var(--text-dim); font-weight: 400; }
+.degats-manques { margin: 4px 0 0; padding-left: 20px; max-width: 70ch; }
+
+/* ---------- repère */
+.degats .degats-comparaison { margin-top: 22px; padding: 16px 18px; background: var(--panel); border-radius: 6px; }
+.degats-comparaison p { margin: 0 0 8px; }
+.degats-comparaison-total { font-size: 22px; font-variant-numeric: lining-nums tabular-nums; }
+.degats-comparaison-total > b:first-of-type { color: var(--white); }
+.degats-comparaison ul { margin: 0 0 10px; padding: 0; list-style: none; }
+.degats-comparaison li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 3px 0; font-variant-numeric: lining-nums tabular-nums; }
+
+/* ---------- ce que le calcul suppose */
+.degats-hypotheses { position: sticky; top: 0; max-height: calc(100dvh - 170px); overflow-y: auto; padding: 18px 20px; background: var(--panel); border-radius: 6px; }
+.degats-ennemi { display: flex; flex-wrap: wrap; gap: 8px 12px; }
+.degats-ennemi label { display: inline-flex; align-items: center; gap: 8px; }
+.degats-reglage { display: flex; align-items: flex-start; gap: 10px; margin: 0 -8px; padding: 6px 8px; border-radius: var(--rayon); line-height: 1.3; cursor: pointer; }
+.degats-reglage:hover { background: var(--panel-2); }
+.degats-reglage > span:not(.degats-curseur, .degats-gain) { flex: 1; min-width: 0; }
+.degats-reglage input[type='checkbox'] { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--gold); }
+.degats-reglage.compteur { flex-wrap: wrap; }
+.degats-curseur { display: flex; align-items: center; gap: 12px; width: 100%; }
+.degats-curseur input { flex: 1; min-width: 0; accent-color: var(--gold); }
+.degats-curseur output { min-width: 74px; text-align: right; color: var(--white); font-variant-numeric: lining-nums tabular-nums; }
+.degats-hypotheses details { margin-top: 16px; }
+.degats-hypotheses summary { padding: 8px 0; color: var(--gold-2); cursor: pointer; }
+.degats-hypotheses > .btn, .degats-conditions > .btn { margin-top: 16px; }
+
+/* ---------- page Gemmes */
+.aptitude-degats { margin: 14px 0 0; }
+.aptitude-degats b { font-size: 20px; font-variant-numeric: lining-nums tabular-nums; }
+.gain-soutien { font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+.gain-soutien.gain { color: var(--gain); } .gain-soutien.perte { color: var(--perte); }
+.gemme-possible-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.remplacer p { margin: 8px 0; }
+.gem-picker-tri { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+
+
+@media (max-width: 1340px) {
+  .degats-colonnes { grid-template-columns: minmax(0, 1fr) 310px; gap: 20px 28px; }
+  .degats-choix { grid-column: 1 / -1; justify-self: start; max-width: 100%; }
+}
+@media (max-width: 820px), (pointer: coarse) and (max-height: 520px) {
+  .degats-colonnes { display: flex; flex-direction: column; align-items: stretch; gap: 16px; }
+  .degats-principal { display: contents; }
+  .degats-choix { align-self: stretch; }
+  .degats section { margin-top: 12px; }
+  /* le chiffre, ce qu'il suppose, puis le reste */
+  .degats-tete { order: 1; } .degats .degats-comparaison { order: 2; margin-top: 0; } .degats-hypotheses { order: 3; } .degats-principal > section { order: 4; } .degats-principal > p { order: 1; }
+  .degats-hypotheses { position: static; max-height: none; padding: 14px; }
+  .degats-conditions { margin-top: 6px; }
+  .degats-hypotheses summary { padding: 12px 0; }
+  .degats-chiffre b { font-size: 36px; }
+  .degats-faits { gap: 12px 24px; }
+  .degats-etape { grid-template-columns: minmax(0, 1fr) 66px 84px; padding-block: 11px; }
+  .degats-etape-detail { padding: 12px 14px; }
+  .degats-reglage { padding-block: 10px; }
+  .degats-reglage input[type='checkbox'] { width: 24px; height: 24px; }
+  .degats-curseur input { height: 32px; }
+}

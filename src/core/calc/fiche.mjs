@@ -20,7 +20,7 @@ export function nombre(v, decimales = 0) {
   const r = Math.round((v + Number.EPSILON) * p) / p;
   return (Object.is(r, -0) ? 0 : r).toLocaleString('fr-FR', { maximumFractionDigits: decimales }).replace('-', '−');
 }
-const signe = (v, d) => `${v > 0 ? '+' : ''}${nombre(v, d)}`;
+export const signe = (v, d) => `${v > 0 ? '+' : ''}${nombre(v, d)}`;
 const UNITES = { '%': `${INSECABLE}%`, s: `${INSECABLE}s`, '': '' };
 
 const ATTRIBUT_FR = { Str: 'Force', Dex: 'Dextérité', Int: 'Intelligence' };
@@ -326,10 +326,10 @@ function gemmeDeLEffet(env, id) {
   }
   return null;
 }
-const nomGemme = (gem, lang) => (lang === 'en' ? gem.nameEn : gem.name);
+export const nomGemme = (gem, lang) => (lang === 'en' ? gem.nameEn : gem.name);
 
 /** Source d'un modificateur, en mots : { cle (pour regrouper), nom, ids (passifs) ou slot (objet) }. */
-function lireSource(source, { graph, build, lang = 'fr', env, ligne }) {
+export function lireSource(source, { graph, build, lang = 'fr', env, ligne = {} }) {
   const [genre, reste] = String(source || 'Base').split(/:(.*)/s);
   if (genre === 'Tree') {
     const n = graph.node(Number(reste));
@@ -344,7 +344,7 @@ function lireSource(source, { graph, build, lang = 'fr', env, ligne }) {
   }
   if (genre === 'Skill') {
     const gem = gemmeDeLEffet(env, reste);
-    return gem ? { cle: `g:${gem.id}`, nom: nomGemme(gem, lang) } : { cle: 'aptitude', nom: 'Aptitude' };
+    return gem ? { cle: `g:${gem.id}`, nom: nomGemme(gem, lang), gemme: gem.id } : { cle: 'aptitude', nom: 'Aptitude' };
   }
   if (genre === 'Attribut') return { cle: source, nom: ATTRIBUT_FR[reste] || reste };
   if (genre === 'Effet') return { cle: source, nom: EFFET_FR[reste] || reste };
@@ -469,7 +469,7 @@ export function nonComptes(env, { graph, objets, gemmes, build, lang = 'fr' }) {
   if (objets) for (const c of chassesJoyaux(build, { graph, objets })) {
     if (c.actif && genreJoyau(objets.bases.get(c.item.baseId)) === 'intemporel') manques.push(`« ${lang === 'en' ? c.item.nameEn : c.item.name} » : ce qu'un Joyau intemporel change aux passifs autour de lui.`);
   }
-  if (build.skills?.length) manques.push(env.aptitudes ? 'Les effets temporaires de vos aptitudes, et leurs dégâts.' : "Vos aptitudes : leurs bonus permanents, l'Esprit qu'elles réservent, et leurs dégâts.");
+  if (build.skills?.length) manques.push(env.aptitudes ? 'Les effets temporaires de vos aptitudes. Leurs dégâts sont sur la page Dégâts.' : "Vos aptitudes : leurs bonus permanents, l'Esprit qu'elles réservent, et leurs dégâts.");
   for (const { gemme } of env.gemmesInconnues || []) {
     const gem = gemmes?.get(gemme);
     if (gem) manques.push(`« ${nomGemme(gem, lang)} » : cette gemme n'est pas encore dans le calcul.`);

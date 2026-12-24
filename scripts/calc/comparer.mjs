@@ -27,6 +27,7 @@ export function chargerReference(data) {
     pob: lire('test', 'fixtures', 'calc', 'pob.json'),
     catalogue,
     degats: lire('test', 'fixtures', 'calc', 'degats.json'),
+    reglages: lire('test', 'fixtures', 'calc', 'reglages.json'),
   };
 }
 

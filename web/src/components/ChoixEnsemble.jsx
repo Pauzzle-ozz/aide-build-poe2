@@ -1,19 +1,15 @@
 // Choix de l'Ensemble d'armes tenu, le même dans le bandeau et sur les pages. En pointer un autre montre dans le bandeau
 // ce qu'il changerait ; le choisir change toutes les valeurs.
 import { useMemo, useState } from 'react';
-import { ecarts } from '@core/calc/fiche.mjs';
-import { useCalcul, useMontrerApercu } from '../calcul.js';
+import { useMontrerApercu } from '../calcul.js';
 import { useEnsemble } from '../ensemble.js';
+import { useComparer } from './Ecarts.jsx';
 import { WEAPON_SET_COLOR, weaponSetLabel } from '../tree-style.js';
 
 function Apercu({ build, n }) {
-  const calcul = useCalcul();
+  const comparer = useComparer();
   const { ensemble } = useEnsemble();
-  const liste = useMemo(() => {
-    const ici = calcul?.stats(build, ensemble);
-    const la = ici && calcul.stats(build, n);
-    return la ? ecarts(ici, la) : null;
-  }, [calcul, build, ensemble, n]);
+  const liste = useMemo(() => comparer?.(build, build, ensemble, n), [comparer, build, ensemble, n]);
   useMontrerApercu(`ensemble:${n}`, liste);
   return null;
 }

@@ -4,6 +4,7 @@ import { BaseMods, creerMod, mettreAEchelle } from './mods.mjs';
 import { traduireLignes } from './lignes.mjs';
 import { INFO_ARMES, lireObjetCalcul } from './objets.mjs';
 import { joyauxCalcul } from './joyaux.mjs';
+import { modsDeLEnnemi } from './hypotheses.mjs';
 import { armesEnsemble, ensembleDuSlot, SLOT_IDS, slotEnsemble } from '../build-model.mjs';
 
 const ATTRIBUTS = { str: 'Str', dex: 'Dex', int: 'Int' };
@@ -27,7 +28,9 @@ function modsPassif(noeud, build, graph, table) {
  * Prépare le calcul d'un build.
  * @param data index des données (data-index.mjs)
  * @param calcul { lignes, base } : data/calc/lignes.json et data/calc/base.json
- * @param options { ensemble: 1 à 3, niveauZone, conditions: { nom: vrai }, multiplicateurs: { nom: n } }
+ * @param options { ensemble: 1 à 3, niveauZone, niveauEnnemi, ennemi: 'ordinaire' | 'boss' | 'final' (hypotheses.mjs),
+ *   conditions: { nom: vrai }, multiplicateurs: { nom: n }, conditionsEnnemi, multiplicateursEnnemi : états du personnage et de l'ennemi,
+ *   mods, modsEnnemi : modificateurs en plus (réglages, essais) }
  * @returns { joueur, ennemi, niveau, ensemble, constantes, nonCompris: [{ source, nom, lignes }], donnes: [passifs donnés par un
  *   objet], cles: noms anglais des Clés de voûte, desactives: { emplacement: celui qui l'interdit } } ; joueur = { mods, stats, objets, niveau }
  * Joyaux : joueur.joyaux = { emplacement: { nom, … } } de ceux qui comptent (joyaux.mjs).
@@ -41,7 +44,7 @@ export function rassembler(build, data, calcul, options = {}) {
   const nonCompris = [];
   const joueur = { stats: {}, objets: {}, niveau };
   const mods = (joueur.mods = new BaseMods(joueur));
-  const ennemi = { stats: {}, niveau: Math.min(base.misc.MaxEnemyLevel, options.niveauEnnemi || niveau), joueur };
+  const ennemi = { stats: {}, niveau: Math.min(base.misc.MaxEnemyLevel, options.niveauEnnemi || niveau), joueur, estEnnemi: true };
   ennemi.mods = new BaseMods(ennemi);
   joueur.ennemi = ennemi;
   joueur.joueur = joueur;
@@ -51,7 +54,9 @@ export function rassembler(build, data, calcul, options = {}) {
   mods.multiplicateurs.Level = niveau;
   Object.assign(mods.conditions, base.conditions);
   Object.assign(ennemi.mods.conditions, base.conditions);
-  mods.ajouterListe(base.joueur);
+  // supposées vraies au départ (« en Forme démoniaque »), sauf si le joueur dit le contraire
+  const refusees = new Set(Object.entries(options.conditions || {}).filter(([, v]) => v === false).map(([k]) => `Condition:${k}`));
+  mods.ajouterListe(refusees.size ? base.joueur.filter((m) => !refusees.has(m.n)) : base.joueur);
   ennemi.mods.ajouterListe(base.ennemi);
   const classe = graph.classById[build.class];
   for (const [k, nom] of Object.entries(ATTRIBUTS)) mods.nouveau(nom, 'BASE', classe?.base?.[k] ?? 7, 'Base');
@@ -59,8 +64,16 @@ export function rassembler(build, data, calcul, options = {}) {
   mods.nouveau(`Condition:WeaponSet${ensemble}`, 'FLAG', true, 'Base');
   // départ de classe (« si relié au départ de… ») : le sien, et ceux que donnent certains passifs
   for (const id of graph.startNodes(build)) for (const c of graph.node(id)?.classesStart || []) mods.conditions[`ConnectedTo${graph.classById[c]?.nameEn || c}Start`] = true;
+  // --- l'ennemi choisi et l'état du combat
+  const vise = modsDeLEnnemi(options.ennemi);
+  ennemi.final = vise.final;
+  ennemi.mods.ajouterListe(vise.ennemi);
+  ennemi.mods.ajouterListe(options.modsEnnemi || []);
+  Object.assign(ennemi.mods.conditions, vise.conditions, options.conditionsEnnemi);
+  Object.assign(ennemi.mods.multiplicateurs, options.multiplicateursEnnemi);
   Object.assign(mods.conditions, options.conditions);
-  Object.assign(mods.multiplicateurs, options.multiplicateurs);
+  Object.assign(mods.multiplicateurs, vise.joueur, options.multiplicateurs);
+  mods.ajouterListe(options.mods || []);
 
   // --- passifs actifs : communs, et ceux de l'Ensemble d'armes tenu
   const modes = graph.modes(build);

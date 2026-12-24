@@ -1,5 +1,5 @@
-// Page « Gemmes » : les compétences du build, celle qu'on a choisie avec ses soutiens, et les soutiens possibles,
-// côte à côte. Sur téléphone, les trois s'affichent l'un après l'autre.
+// Page « Gemmes » : les compétences du build, celle qu'on a choisie avec ses soutiens, et les soutiens possibles avec ce qu'ils
+// apporteraient aux dégâts, côte à côte. Sur téléphone, les trois s'affichent l'un après l'autre.
 import { useEffect, useMemo, useState } from 'react';
 import Page from '../components/Page.jsx';
 import Icone from '../components/Icone.jsx';
@@ -11,6 +11,10 @@ import { img } from '../api.js';
 import { armesParEnsemble, canSupportInGroup, checkSkills, ensemblesAptitude, supportRequirements } from '@core/gems-logic.mjs';
 import { classFilters, gemMatchesClass, classRank, obtainable, allFamilies } from '../gem-classes.js';
 import { isTouchInput, useIsMobile } from '../mobile.js';
+import { avecSoutien, gain, sansGemme, texteGain } from '@core/calc/fiche-degats.mjs';
+import { nombre } from '@core/calc/fiche.mjs';
+import { useCalcul } from '../calcul.js';
+import { useDegats, useParTranches } from '../degats.js';
 import { useEnsemble } from '../ensemble.js';
 import { NumeroEnsemble } from '../components/ChoixEnsemble.jsx';
 import { weaponSetLabel } from '../tree-style.js';
@@ -38,6 +42,56 @@ function gemSub(g) {
   }
   return parts.filter(Boolean).join(', ');
 }
+
+const PETIT = 0.05; // en % : en dessous, le soutien ne change pas les dégâts
+/** « +12 % de dégâts » : ce qu'un soutien apporte, ou apporterait, à l'aptitude. */
+function GainSoutien({ g, mot = '' }) {
+  if (g === undefined) return null;
+  if (g === null) return <span className="gain-soutien muted" title="Cette gemme n'est pas encore dans le calcul">pas calculé</span>;
+  if (Math.abs(g) < PETIT) return mot ? null : <span className="gain-soutien muted" title="Ne change pas les dégâts calculés">0 %</span>;
+  return <b className={`gain-soutien ${g > 0 ? 'gain' : 'perte'}`}>{texteGain(g)}{mot}</b>;
+}
+
+/**
+ * Ce que chaque soutien change aux dégâts, en %. L'aptitude qui n'inflige rien elle-même (une aura…) est jugée sur ce qu'elle
+ * apporte à l'aptitude suivie. gemmes : soutiens à essayer (null : aucun), à la place du soutien n° `place` s'il est donné ; ses
+ * soutiens actuels sont toujours mesurés.
+ */
+function useGains(build, index, gemmes, place) {
+  const calcul = useCalcul();
+  const degats = useDegats();
+  const groupe = build.skills[index];
+  const cible = (groupe && groupe.enabled !== false && degats?.duGroupe(groupe.id)) || degats?.suivie || null;
+  const actuel = cible && degats.de(build, cible.cle);
+  const options = degats?.options;
+  const mesurer = (nom, b) => calcul.essai(build, `${nom}|${cible.cle}`, options, () => calcul.degats(b, cible.cle, options));
+  const utile = !!groupe && groupe.enabled !== false && !!actuel?.valeur;
+  const places = useMemo(() => {
+    if (!utile) return null;
+    return groupe.gems.slice(1).map((g, k) => ({ k: k + 1, g })).filter(({ g }) => g.enabled !== false).map(({ k, g }) => ({ cle: k, faire: () => (actuel.inconnues.includes(g.gemId) ? null : gain(mesurer(`sans:${index}:${k}`, sansGemme(build, index, k))?.valeur || 0, actuel.valeur)) }));
+  }, [calcul, build, index, cible?.cle, options, utile]);
+  const possibles = useMemo(() => {
+    if (!utile || !gemmes) return null;
+    return gemmes.map((g) => ({
+      cle: g.id,
+      faire: () => {
+        const r = mesurer(`avec:${index}:${place}:${g.id}`, avecSoutien(build, index, g.id, place));
+        return !r || r.inconnues.includes(g.id) ? null : gain(actuel.valeur, r.valeur);
+      },
+    }));
+  }, [calcul, build, index, cible?.cle, options, utile, gemmes, place]);
+  const sujet = `${build.id} ${groupe?.id} ${cible?.cle}`;
+  return { cible, actuel, places: useParTranches(places, sujet).mesures, possibles: useParTranches(possibles, `${sujet} ${place}`), utile };
+}
+
+const CLE_TRI = 'aide-poe2-tri-soutiens';
+const lireTri = () => {
+  try {
+    return localStorage.getItem(CLE_TRI) === 'degats' ? 'degats' : 'palier';
+  } catch {
+    return 'palier';
+  }
+};
 
 export function GemIcon({ gem, support }) {
   return <span className={`gem-icon ${support ? 'support' : ''}`} style={{ backgroundImage: gem?.iconUrl ? `url(${img(gem.iconUrl)})` : undefined }} />;
@@ -84,12 +138,13 @@ function EnsemblesAptitude({ aptitude, gemme, armes, doOps }) {
   );
 }
 
-export default function SkillsPanel({ data, build, doOps, showToast }) {
+export default function SkillsPanel({ data, build, doOps, showToast, aller, demande }) {
   const hc = useHoverCard();
   const mobile = useIsMobile();
   const [choisieId, setChoisie] = useState(null);
   const [ajout, setAjout] = useState(false); // on choisit une nouvelle aptitude
   const [etape, setEtape] = useState('liste'); // téléphone : liste | detail | choix
+  const [aRemplacer, setARemplacer] = useState(null); // aptitude pleine : { aptitude, rang } du soutien à remplacer
   const { gemsById } = data;
   // téléphone : chaque étape commence en haut
   useEffect(() => {
@@ -99,6 +154,29 @@ export default function SkillsPanel({ data, build, doOps, showToast }) {
   const choisie = build.skills[index] || null;
   const vide = !build.skills.length;
   const nouvelle = ajout || vide;
+
+  // aptitude demandée depuis une autre page
+  useEffect(() => {
+    if (!demande) return;
+    setAjout(false);
+    setChoisie(demande.id);
+    setEtape('detail');
+  }, [demande]);
+
+  const active = nouvelle ? null : gemsById.get(choisie.gems[0]?.gemId);
+  const plein = !nouvelle && choisie.gems.length > NB_SOUTIENS;
+  const place = plein && aRemplacer?.aptitude === choisie.id ? aRemplacer.rang : null;
+  // soutiens que le jeu accepte sur cette aptitude, à côté de ceux qu'elle a déjà
+  const compatibles = useMemo(() => {
+    if (nouvelle || (plein && !place)) return null;
+    const others = choisie.gems.filter((g, i) => i && i !== place && g.enabled !== false).map((g) => gemsById.get(g.gemId)).filter(Boolean);
+    const dedans = new Set(choisie.gems.map((g) => g.gemId));
+    const prises = new Set(others.flatMap((g) => (g.supportCategories || []).map((c) => c.id)));
+    return data.gems.filter((g) => estSoutien(g) && obtainable(g) && !dedans.has(g.id) && (!active || canSupportInGroup(g, active, others))).map((g) => ({ gem: g, prise: (g.supportCategories || []).some((c) => prises.has(c.id)) }));
+  }, [data, build, choisie, nouvelle, plein, place]);
+  const aEssayer = useMemo(() => (compatibles && (!mobile || etape === 'choix') ? compatibles.filter((x) => !x.prise).map((x) => x.gem) : null), [compatibles, mobile, etape === 'choix']);
+  const gains = useGains(build, nouvelle ? -1 : index, aEssayer, place);
+  const degats = useDegats();
 
   const { plusieurs } = useEnsemble();
   const armes = armesParEnsemble(build, data.basesByName);
@@ -174,7 +252,8 @@ export default function SkillsPanel({ data, build, doOps, showToast }) {
     const main = choisie.gems[0];
     const gd = gemsById.get(main?.gemId);
     const soutiens = choisie.gems.slice(1);
-    const plein = soutiens.length >= NB_SOUTIENS;
+    const { cible, actuel } = gains;
+    const sienne = cible?.groupe === choisie.id;
     const alertes = warnings.filter((w) => w.skill === index);
     const modifier = (gi, champs) => changerGemmes(choisie, choisie.gems.map((x, i) => (i === gi ? { ...x, ...champs } : x)));
     contenu = (
@@ -197,6 +276,12 @@ export default function SkillsPanel({ data, build, doOps, showToast }) {
               <input className="input" key={choisie.label} placeholder="facultatif : dégâts sur les boss…" defaultValue={choisie.label} onBlur={(e) => e.target.value !== (choisie.label || '') && doOps({ op: 'updateSkill', skillId: choisie.id, label: e.target.value })} />
             </label>
           </div>
+          {gains.utile && sienne && (
+            <p className="aptitude-degats">
+              <button className="lien" onClick={() => { degats.choisir(cible.cle); aller('degats'); }} title="Voir d'où ça vient"><b>{nombre(actuel.valeur)}</b> Dégâts par {actuel.parSeconde ? 'seconde' : 'utilisation'}</button>
+              <span className="muted">, valeur théorique</span>
+            </p>
+          )}
           {(plusieurs || choisie.ensembles) && gd && <EnsemblesAptitude aptitude={choisie} gemme={gd} armes={armes} doOps={doOps} />}
           {alertes.length > 0 && (
             <ul className="aptitude-alertes">
@@ -215,7 +300,7 @@ export default function SkillsPanel({ data, build, doOps, showToast }) {
                   <GemIcon gem={s} support />
                   <div className="soutien-texte">
                     <div className={`gem-${s?.color || 'none'}`}>{s?.name || g.gemId} {souci && <span className="warn-badge"><Icone nom="alerte" taille={16} /></span>}</div>
-                    <div className="muted">{s ? gemSub(s) : ''}</div>
+                    <div className="muted">{gains.places.has(gi) && Math.abs(gains.places.get(gi) ?? 0) >= PETIT && <><GainSoutien g={gains.places.get(gi)} mot=" de dégâts" />{s && gemSub(s) && ', '}</>}{s ? gemSub(s) : ''}</div>
                   </div>
                   {s?.maxLevel > 1 && <ChampNombre value={g.level} min={1} max={s.maxLevel} aria-label={`Niveau de ${s.name}`} onChange={(level) => modifier(gi, { level })} />}
                   <button className="btn ghost small" onClick={() => modifier(gi, { enabled: g.enabled === false })}>{g.enabled === false ? 'Activer' : 'Couper'}</button>
@@ -229,6 +314,7 @@ export default function SkillsPanel({ data, build, doOps, showToast }) {
                 <span>{soutiens.length ? 'Ajouter un soutien' : 'Ajouter un premier soutien'}</span>
               </button>
             )}
+            {plein && mobile && <button className="soutien libre" onClick={() => setEtape('choix')}><span>Remplacer un soutien</span></button>}
           </div>
 
           <div className="aptitude-actions">
@@ -241,20 +327,29 @@ export default function SkillsPanel({ data, build, doOps, showToast }) {
         <div className="gemmes-choix" data-bord="">
           {retour('detail', gd?.name || "L'aptitude")}
           <h2>Soutiens possibles</h2>
-          {plein ? (
-            <p>Les {NB_SOUTIENS} emplacements sont pris. Retirez un soutien pour en essayer un autre.</p>
-          ) : (
+          {plein && (
+            <div className="remplacer">
+              <p id="a-remplacer">Les {NB_SOUTIENS} emplacements sont pris. Lequel voulez-vous remplacer ?</p>
+              <div className="segments" role="radiogroup" aria-labelledby="a-remplacer">
+                {soutiens.map((g, i) => <button key={i} role="radio" aria-checked={place === i + 1} onClick={() => setARemplacer(place === i + 1 ? null : { aptitude: choisie.id, rang: i + 1 })}>{gemsById.get(g.gemId)?.name || g.gemId}</button>)}
+              </div>
+            </div>
+          )}
+          {(!plein || place) && (
             <GemPicker
-              key={choisie.id}
+              key={`${choisie.id} ${place}`}
               data={data}
               buildClass={build.class}
               kind="support"
               active={gd}
-              others={soutiens.filter((g) => g.enabled !== false).map((g) => gemsById.get(g.gemId)).filter(Boolean)}
-              exclude={choisie.gems.map((g) => g.gemId)}
+              compatibles={compatibles}
+              gains={{ ...gains, remplace: place && gemsById.get(choisie.gems[place].gemId)?.name }}
+              aller={aller}
               onPick={(s) => {
                 hc.close();
-                changerGemmes(choisie, [...choisie.gems, { gemId: s.id, level: s.maxLevel || 1, quality: 0, enabled: true }]);
+                const neuve = { gemId: s.id, level: s.maxLevel || 1, quality: 0, enabled: true };
+                changerGemmes(choisie, place ? choisie.gems.map((g, i) => (i === place ? neuve : g)) : [...choisie.gems, neuve]);
+                setARemplacer(null);
                 if (mobile) {
                   setEtape('detail');
                   showToast(`${s.name} ajouté.`);
@@ -278,15 +373,16 @@ export default function SkillsPanel({ data, build, doOps, showToast }) {
       {hc.card?.payload?.gem && (
         <GemTooltip
           key={hc.card.key} gem={gemsById.get(hc.card.payload.gem.id) || hc.card.payload.gem} level={hc.card.payload.level} x={hc.card.x} y={hc.card.y} card={hc.cardProps}
-          effet={<EffetGemme build={build} gemme={hc.card.payload.gem} niveau={hc.card.payload.level} aptitude={nouvelle ? undefined : choisie} rang={nouvelle ? undefined : rangDe(hc.card.key)} />}
+          effet={<EffetGemme build={build} gemme={hc.card.payload.gem} niveau={hc.card.payload.level} aptitude={nouvelle ? undefined : choisie} rang={nouvelle ? undefined : rangDe(hc.card.key)} place={place} />}
         />
       )}
     </Page>
   );
 }
 
-/** Liste de gemmes à choisir, avec recherche et filtres. kind : 'skill' ou 'support' (compatibles avec `active`). */
-function GemPicker({ data, kind, active, others = [], exclude = [], onPick, buildClass, hc, cote }) {
+const VIDES = [];
+/** Liste de gemmes à choisir, avec recherche et filtres. kind : 'skill', ou 'support' : les `compatibles` avec `active`, et leurs `gains`. */
+function GemPicker({ data, kind, active, compatibles = VIDES, gains, onPick, buildClass, hc, cote, aller }) {
   const soutien = kind === 'support';
   const [q, setQ] = useState('');
   const [genre, setGenre] = useState('toutes');
@@ -294,22 +390,31 @@ function GemPicker({ data, kind, active, others = [], exclude = [], onPick, buil
   const [color, setColor] = useState('all');
   const [fam, setFam] = useState('all');
   const [nb, setNb] = useState(60);
+  const [tri, setTri] = useState(lireTri);
+  const trier = (t) => {
+    setTri(t);
+    try {
+      localStorage.setItem(CLE_TRI, t);
+    } catch {}
+  };
+  const degats = useDegats();
+  const mesures = gains?.possibles.mesures;
+  const parDegats = soutien && tri === 'degats' && mesures?.size > 0;
   const mobile = useIsMobile();
   const families = useMemo(() => allFamilies(data.gems.filter((g) => g.kind === 'support')), [data]);
   // Catégories déjà prises : une seule gemme par Catégorie de soutien et par aptitude
-  const prises = useMemo(() => new Set(others.flatMap((g) => (g.supportCategories || []).map((c) => c.id))), [others]);
+  const prises = useMemo(() => new Set(compatibles.filter((x) => x.prise).map((x) => x.gem.id)), [compatibles]);
   const list = useMemo(() => {
     const n = q.trim().toLowerCase();
     const dedans = (t) => (t || '').toLowerCase().includes(n);
-    return data.gems
-      .filter((g) => estSoutien(g) === soutien && obtainable(g) && !exclude.includes(g.id))
-      .filter((g) => (soutien ? !active || canSupportInGroup(g, active, others) : gemMatchesClass(g, cls) && (genre === 'toutes' || g.kind === genre)))
+    const note = (g) => (prises.has(g.id) ? -1e9 : mesures.get(g.id) ?? -1e8);
+    return (soutien ? compatibles.map((x) => x.gem) : data.gems.filter((g) => !estSoutien(g) && obtainable(g) && gemMatchesClass(g, cls) && (genre === 'toutes' || g.kind === genre)))
       .filter((g) => !soutien || ((color === 'all' || g.color === color) && (fam === 'all' || (g.families || []).some((f) => f.name === fam))))
       .filter((g) => !n || dedans(g.name) || dedans(g.nameEn) || g.tags.some(dedans) || dedans(g.description))
       .sort((a, b) => // d'abord ce qu'on trouve en jouant : par palier, puis les gemmes données par une ascendance ou un objet, puis les Lignages
-      (soutien ? 0 : classRank(a, buildClass) - classRank(b, buildClass)) || (a.kind === 'lineage') - (b.kind === 'lineage') || (a.tier || 99) - (b.tier || 99) || a.name.localeCompare(b.name, 'fr'));
-  }, [q, genre, data, exclude.join(), active, others.map((g) => g.id).join(), cls, color, fam, buildClass]);
-  useEffect(() => setNb(60), [q, genre, cls, color, fam]);
+      (parDegats ? note(b) - note(a) : 0) || (soutien ? 0 : classRank(a, buildClass) - classRank(b, buildClass)) || (a.kind === 'lineage') - (b.kind === 'lineage') || (a.tier || 99) - (b.tier || 99) || a.name.localeCompare(b.name, 'fr'));
+  }, [q, genre, data, compatibles, prises, parDegats && mesures, cls, color, fam, buildClass]);
+  useEffect(() => setNb(60), [q, genre, cls, color, fam, tri]);
   return (
     <div className="gem-picker">
       <input className="input" type="search" aria-label={soutien ? 'Rechercher un soutien' : 'Rechercher une gemme'} placeholder="Rechercher : nom, mot-clé, effet…" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -344,9 +449,26 @@ function GemPicker({ data, kind, active, others = [], exclude = [], onPick, buil
         )}
       </div>
       {soutien && active && <p className="muted gem-picker-note">Seuls les soutiens qui peuvent modifier « {active.name} » sont montrés. Un seul par Catégorie de soutien.</p>}
+      {soutien && gains?.utile && (
+        <>
+          <div className="gem-picker-tri">
+            <span id="tri-soutiens">Trier par</span>
+            <div className="segments" role="radiogroup" aria-labelledby="tri-soutiens">
+              {[['palier', 'Palier'], ['degats', 'Gain de dégâts']].map(([t, mot]) => <button key={t} role="radio" aria-checked={tri === t} onClick={() => trier(t)}>{mot}</button>)}
+            </div>
+          </div>
+          <p className="muted gem-picker-note">
+            {mesures.size ? (
+              <>Gain théorique de « {degats.nomDe(gains.cible)} » au Toucher{gains.remplace ? `, à la place de « ${gains.remplace} »` : ''}, avec les <button className="lien" onClick={() => aller('degats')}>conditions de la page Dégâts</button>. Les altérations ne sont pas encore comptées.</>
+            ) : (
+              <span role="status">Calcul de ce que chaque soutien apporterait…</span>
+            )}
+          </p>
+        </>
+      )}
       <div className="result-list">
         {list.slice(0, nb).map((g) => {
-          const prise = (g.supportCategories || []).some((c) => prises.has(c.id));
+          const prise = prises.has(g.id);
           return (
             <div
               key={g.id}
@@ -358,7 +480,7 @@ function GemPicker({ data, kind, active, others = [], exclude = [], onPick, buil
             >
               <GemIcon gem={g} support={soutien} />
               <div className="grow" style={{ minWidth: 0 }}>
-                <div className={`gem-${g.color}`}>{g.name}</div>
+                <div className="gemme-possible-tete"><span className={`gem-${g.color}`}>{g.name}</span>{!prise && mesures?.has(g.id) && <GainSoutien g={mesures.get(g.id)} />}</div>
                 <div className="sub">{prise ? <span className="warn-badge">Catégorie déjà prise : {gemSub(g)}</span> : gemSub(g)}</div>
                 {g.description && <div className="gemme-effet">{g.description}</div>}
               </div>

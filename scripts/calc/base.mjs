@@ -19,6 +19,7 @@ export function construireBase() {
     misc: r.misc,
     personnage: r.personnage,
     critiqueMonstre: r.critiqueMonstre,
+    bossFinal: r.bossFinal,
     monstres: r.monstres,
   };
 }

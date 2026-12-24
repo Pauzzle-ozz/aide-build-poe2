@@ -574,7 +574,7 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
     title: "Naviguer dans l'interface",
     description: "Pilote l'interface graphique : ouvrir une page, centrer l'arbre sur un passif, surligner des nœuds, ouvrir une fiche de gemme/objet.",
     inputSchema: {
-      panneau: z.enum(['arbre', 'equipement', 'gemmes', 'stats', 'notes', 'bibliotheque', 'mes_builds']).optional().describe("Page à ouvrir (« stats » = page Personnage). Si l'utilisateur est en train d'écrire, il reçoit un message avec un bouton « Voir » à la place"),
+      panneau: z.enum(['arbre', 'equipement', 'gemmes', 'stats', 'degats', 'notes', 'bibliotheque', 'mes_builds']).optional().describe("Page à ouvrir (« stats » = page Personnage, « degats » = dégâts théoriques des aptitudes). Si l'utilisateur est en train d'écrire, il reçoit un message avec un bouton « Voir » à la place"),
       centrer_sur: z.union([z.string(), z.number()]).optional().describe('Id ou nom de passif à centrer'),
       surligner: z.array(z.union([z.string(), z.number()])).optional().describe('Passifs à surligner (ids ou noms)'),
       zoom: z.number().min(0.05).max(2).optional(),
@@ -582,7 +582,7 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
       ensemble: z.number().int().min(1).max(3).optional().describe("Ensemble d'armes à montrer : toutes les valeurs affichées deviennent celles de cet ensemble"),
     },
   }, tool(async ({ panneau, centrer_sur, surligner, zoom, recherche_bibliotheque, ensemble }) => {
-    const panelMap = { arbre: 'tree', equipement: 'items', gemmes: 'skills', stats: 'stats', notes: 'notes', bibliotheque: 'library', mes_builds: 'builds' };
+    const panelMap = { arbre: 'tree', equipement: 'items', gemmes: 'skills', stats: 'stats', degats: 'degats', notes: 'notes', bibliotheque: 'library', mes_builds: 'builds' };
     const resolveId = async (ref) => (/^\d+$/.test(String(ref)) ? Number(ref) : (await api('GET', `/api/passives/${encodeURIComponent(ref)}`)).id);
     const node = centrer_sur !== undefined ? await resolveId(centrer_sur) : undefined;
     const highlight = surligner ? await Promise.all(surligner.map(resolveId)) : undefined;

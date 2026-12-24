@@ -345,7 +345,7 @@ function effetEnnemi(env, m, cfg, d, type, moyenne) {
   if (type === 'Physical') {
     const plancher = joueur.mods.condition('CanArmourBreakBelowZero', cfg) ? -E.somme('BASE', { source: 'Config' }, 'Armour') : 0;
     const base = E.somme('BASE', null, 'Armour');
-    let armure = E.impose(null, 'Armour') ?? Math.max(base ? base * E.multiplicateurDe(null, 'Armour') : 0, plancher);
+    let armure = E.impose(null, 'Armour') ?? (plancher && E.condition('ArmourBrokenBelowZeroMax') ? plancher : Math.max(base ? base * E.multiplicateurDe(null, 'Armour') : 0, plancher));
     const ignore = m.drapeau(cfg, 'IgnoreEnemyArmour') ? armure : E.somme('BASE', null, 'IgnoreArmour') * E.multiplicateurDe(null, 'IgnoreArmour');
     if (ignore && armure > 0) armure = Math.max(armure - ignore, 0);
     out.armure = armure;
@@ -878,7 +878,7 @@ export function calculerDegats(env, apt) {
     ...entete,
     stats: { ...sortie },
     mains: mains.map(({ main, stats, etapes }) => ({ main, stats, etapes })),
-    cadence: { parSeconde: sortie.HitSpeed || sortie.Speed || 0, multiplicateur: mains[0].stats.DpsMultiplier, quantite, detail: provenance(m, cfg, 'DPS') },
+    cadence: { parSeconde: sortie.HitSpeed || sortie.Speed || 0, multiplicateur: mains[0].stats.DpsMultiplier, quantite, deuxMainsEnsemble: !!don.combinesHitsWhenDualWielding, detail: provenance(m, cfg, 'DPS') },
   };
 }
 

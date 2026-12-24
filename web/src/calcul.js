@@ -1,7 +1,9 @@
 // Le moteur de calcul dans l'interface : stats d'un build (gardées en mémoire), zone supposée, et aperçu en cours (ce que
 // donnerait le passif ou l'objet pointé), que le bandeau affiche à côté des chiffres.
 import { createContext, useContext, useEffect, useSyncExternalStore } from 'react';
+import { nombreEnsembles } from '@core/build-model.mjs';
 import { calculerFiche } from '@core/calc/fiche.mjs';
+import { calculerCle, candidats, chiffre, ficheDegats } from '@core/calc/fiche-degats.mjs';
 
 /** Moteur prêt à servir (creerCalcul), ou null pendant le chargement de ses données. */
 export const CalculCtx = createContext(null);
@@ -27,7 +29,58 @@ export function creerCalcul(raw, table, zone) {
     }
     return r[ensemble];
   };
-  return { raw, zone, env, stats: (build, ensemble) => env(build, ensemble)?.joueur.stats || null };
+  return { raw, table, zone, env, stats: (build, ensemble) => env(build, ensemble)?.joueur.stats || null, ...creerDegats(raw, table) };
+}
+
+/** Dégâts des aptitudes, gardés en mémoire comme les valeurs du personnage. options : { ensemble, reglages, lang, mods }. */
+function creerDegats(raw, table) {
+  const memoire = new WeakMap(); // build → Map(ce qu'on demande → réponse)
+  const textes = new WeakMap(); // réglages → leur texte, qui les reconnaît
+  const texte = (o) => {
+    if (!o) return '';
+    let t = textes.get(o);
+    if (!t) textes.set(o, (t = JSON.stringify(o)));
+    return t;
+  };
+  const essayer = (repli, faire) => {
+    try {
+      return faire();
+    } catch (e) {
+      console.error('Calcul des dégâts impossible', e);
+      return repli;
+    }
+  };
+  const garder = (build, demande, repli, faire) => {
+    let m = memoire.get(build);
+    if (!m) memoire.set(build, (m = new Map()));
+    if (!m.has(demande)) m.set(demande, essayer(repli, faire));
+    return m.get(demande);
+  };
+  const cleDe = (quoi, { ensemble = 1, reglages, lang = '', mods }) => `${quoi}|${ensemble}|${lang}|${texte(reglages)}|${texte(mods)}`;
+
+  /** Les aptitudes du build qui infligent des dégâts (voir candidats). */
+  const aptitudes = (build, options = {}) => garder(build, cleDe('aptitudes', options), [], () => candidats(build, raw, table, options));
+  /**
+   * Dégâts d'une aptitude : { valeur, parSeconde, ensemble, impossible, inconnues }, ou null si le build ne l'a pas. Comme en
+   * jeu, une aptitude que l'Ensemble d'armes tenu ne permet pas est utilisée avec un autre.
+   */
+  const degats = (build, cle, options = {}) => garder(build, cleDe(cle, options), null, () => {
+    const { ensemble = 1 } = options;
+    let refus = null;
+    for (const n of [ensemble, ...[1, 2, 3].slice(0, nombreEnsembles(build, raw.graph)).filter((x) => x !== ensemble)]) {
+      const c = calculerCle(build, raw, table, cle, { ...options, ensemble: n });
+      if (!c) continue;
+      const r = { ...chiffre(c.r), ensemble: n, impossible: !!c.r.impossible, inconnues: (c.env.gemmesInconnues || []).map((x) => x.gemme) };
+      if (!r.impossible) return r;
+      refus ||= r;
+    }
+    return refus;
+  });
+  /** Tout ce que montre la page Dégâts pour une aptitude (voir ficheDegats). Pas gardé : une fiche est lourde. */
+  const fiche = (build, cle, options) => essayer(null, () => ficheDegats(build, raw, table, cle, options));
+  /** Une réponse gardée avec le build : un essai sur une copie de ce build n'est refait que si le build change. */
+  const essai = (build, nom, options, faire) => garder(build, cleDe(`essai|${nom}`, options), null, faire);
+  return { aptitudes, degats, fiche, essai };
 }
 
 const CLE_ZONE = 'aide-poe2-zone';

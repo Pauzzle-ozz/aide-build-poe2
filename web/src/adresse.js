@@ -1,5 +1,5 @@
 // Pages de l'application et leur adresse (partie « # » de l'URL) :
-//   #/build/<id>/<page>   pages d'un build (arbre, équipement, gemmes, personnage, notes)
+//   #/build/<id>/<page>   pages d'un build (arbre, équipement, gemmes, personnage, dégâts, notes)
 //   #/<page>              pages sans build (mes builds, bibliothèque, aide)
 // Les builds sont enregistrés dans ce navigateur (ou ce serveur local) : une adresse ne partage pas un build.
 // `sous` : page ouverte depuis une autre, absente des menus (c'est l'autre qui y reste allumée).
@@ -10,6 +10,7 @@ export const PAGES = [
   { id: 'items', mot: 'equipement', label: 'Équipement', icone: 'armour', touche: 'I' },
   { id: 'skills', mot: 'gemmes', label: 'Gemmes', icone: 'gem', touche: 'G' },
   { id: 'stats', mot: 'personnage', label: 'Personnage', icone: 'char', touche: 'C' },
+  { id: 'degats', mot: 'degats', label: 'Dégâts', icone: 'degats', touche: 'D' },
   { id: 'notes', mot: 'notes', label: 'Notes', icone: 'notes', touche: 'N' },
   { id: 'library', mot: 'bibliotheque', label: 'Bibliothèque', icone: 'book', touche: 'B', libre: true },
   { id: 'help', mot: 'aide', label: 'Aide', icone: 'help', touche: 'H', libre: true },

@@ -9,6 +9,7 @@ import { get, post, connectWs, WEB } from './api.js';
 import { PAGES, pageParId, adresseDe, lireAdresse } from './adresse.js';
 import { CalculCtx, creerCalcul, garderZone, lireZone } from './calcul.js';
 import { EnsembleCtx, useChoixEnsemble } from './ensemble.js';
+import { DegatsCtx, useChoixDegats } from './degats.js';
 import TreeView from './components/TreeView.jsx';
 import Scene from './components/Scene.jsx';
 import Menu from './components/Menu.jsx';
@@ -18,6 +19,7 @@ import Markdown from './components/Markdown.jsx';
 import ItemsPanel from './panels/ItemsPanel.jsx';
 import SkillsPanel from './panels/SkillsPanel.jsx';
 import StatsPanel from './panels/StatsPanel.jsx';
+import DegatsPanel from './panels/DegatsPanel.jsx';
 import NotesPanel from './panels/NotesPanel.jsx';
 import LibraryPanel from './panels/LibraryPanel.jsx';
 import HelpPanel from './panels/HelpPanel.jsx';
@@ -83,6 +85,7 @@ export default function App() {
   const tenu = useChoixEnsemble(build, raw?.graph); // Ensemble d'armes tenu, valable sur toutes les pages
   const tenuRef = useRef(tenu);
   tenuRef.current = tenu;
+  const degats = useChoixDegats(build, calcul, tenu.ensemble, lang); // aptitude dont on suit les dégâts, et ce que le calcul suppose
   const [builds, setBuilds] = useState([]);
   const [connected, setConnected] = useState(false);
   const [page, setPage] = useState(null); // page affichée (voir adresse.js) ; null pendant le chargement
@@ -94,6 +97,7 @@ export default function App() {
   const [libraryQuery, setLibraryQuery] = useState(null);
   const [itemsSlot, setItemsSlot] = useState(null);
   const [valeur, setValeur] = useState(null); // valeur du personnage dont on montre la provenance
+  const [aptitudeVue, setAptitudeVue] = useState(null); // aptitude à ouvrir dans la page Gemmes
   // rapport de migration 0.5 → 1.0 : build dont on montre le rapport (à l'ouverture d'un ancien build, ou à la demande)
   const [rapport, setRapport] = useState(null);
   const rapportsVus = useRef(new Set());
@@ -220,10 +224,15 @@ export default function App() {
     setFocusCmd({ node: ids[0], highlight: ids, zoom, t: Date.now() });
   }, []);
 
-  /** Montre d'où vient une valeur du personnage, ou un objet équipé. */
+  /** Montre d'où vient une valeur du personnage (ou ses dégâts), une aptitude, ou un objet équipé. */
   const expliquer = useCallback((id) => {
+    if (id === 'degats') return setPage('degats');
     setValeur({ id, t: Date.now() });
     setPage('stats');
+  }, []);
+  const voirAptitude = useCallback((id) => {
+    setAptitudeVue({ id, t: Date.now() });
+    setPage('skills');
   }, []);
   // ouvrir la case d'une arme fait tenir son Ensemble d'armes
   const ouvrirCase = useCallback((slot) => {
@@ -352,12 +361,13 @@ export default function App() {
 
   visitees.current.add(page);
   const duBuild = PAGE_DU_BUILD.has(page);
-  const ctx = { data, build, doOps, showToast, aller, montrer, switchBuild, builds, refreshList, setBuild, showReport: setRapport, prevenir, expliquer };
+  const ctx = { data, build, doOps, showToast, aller, montrer, switchBuild, builds, refreshList, setBuild, showReport: setRapport, prevenir, expliquer, voirAptitude };
   const contenu = {
     builds: () => <BuildsPanel {...ctx} premiereVisite={premiereVisite} />,
     items: () => <ItemsPanel {...ctx} selectedSlot={itemsSlot} setSelectedSlot={ouvrirCase} />,
-    skills: () => <SkillsPanel {...ctx} />,
+    skills: () => <SkillsPanel {...ctx} demande={aptitudeVue} />,
     stats: () => <StatsPanel {...ctx} valeur={valeur} zone={zone} setZone={setZone} voirObjet={voirObjet} calculAbsent={tableCalcul === false} />,
+    degats: () => <DegatsPanel {...ctx} voirObjet={voirObjet} calculAbsent={tableCalcul === false} />,
     notes: () => <NotesPanel key={build.id} {...ctx} />,
     import: () => <ImportPanel {...ctx} />,
     library: () => <LibraryPanel {...ctx} query={libraryQuery} />,
@@ -390,6 +400,7 @@ export default function App() {
     <LangCtx.Provider value={langValue}>
     <CalculCtx.Provider value={calcul}>
     <EnsembleCtx.Provider value={tenu}>
+    <DegatsCtx.Provider value={degats}>
     <TermsProvider data={data} page={page} onLibrary={termLibrary} onNode={termNode}>
     <div className="app">
       {!mobile && <Menu page={page} aller={aller} data={data} build={build} connected={connected} showToast={showToast} />}
@@ -461,6 +472,7 @@ export default function App() {
       {mobile && <MobileNav page={page} aller={aller} showToast={showToast} />}
     </div>
     </TermsProvider>
+    </DegatsCtx.Provider>
     </EnsembleCtx.Provider>
     </CalculCtx.Provider>
     </LangCtx.Provider>

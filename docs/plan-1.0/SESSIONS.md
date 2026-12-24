@@ -1,6 +1,6 @@
 # Sessions de travail — passage à la 1.0
 
-> ▶ **Prochaine session : S19 — Page Dégâts** (Acte 3, A5 et A6)
+> ▶ **Prochaine session : S20 — Moteur v3 : Altérations et le reste** (Acte 3, A1)
 >
 > ⚠ Le travail continue sur la branche **`passage-1.0`**, et ce fichier n'est à jour que là : `main` (= le site en
 > ligne, en 1.0 depuis le 22/12/2026) n'avance qu'aux mises en ligne, avec l'accord de l'utilisateur. Toujours changer
@@ -825,15 +825,27 @@ vérifiée contre PoB sur des builds de référence.
 - **Pour S20** : vitesse des aptitudes déclenchées, vitesse de pose des Totems et des Pièges, Attaques renforcées par un Cri de
   guerre, Créatures ; `calculerDegats` les annonce déjà dans `nonComptes`.
 
-### S19 — Page Dégâts (A5, A6)
+### S19 — ✅ Page Dégâts (A5, A6)
 - **À lire** : [refonte-interface.md, La page Dégâts](refonte-interface.md#la-page-dégâts).
-- **À faire**
-  - [ ] Dégâts de chaque aptitude du build, avec le mot « théorique » à côté du chiffre ; dégâts dans le bandeau.
-  - [ ] « D'où ça vient » : les étapes du calcul, puis les passifs, objets et gemmes de chaque étape.
-  - [ ] Hypothèses visibles et modifiables : ennemi, charges, conditions « si… » ; ce qui n'est pas compté est nommé.
-  - [ ] Comparer deux états ; « Ce qui aiderait le plus » (le moteur est relancé avec un petit bonus de chaque sorte).
-  - [ ] Page Gemmes : ce que chaque soutien possible apporte en dégâts.
+- **Fait (24/12/2026)**
+  - [x] Dégâts de chaque aptitude du build, avec le mot « théorique » à côté du chiffre ; dégâts dans le bandeau.
+  - [x] « D'où ça vient » : les étapes du calcul, puis les passifs, objets et gemmes de chaque étape.
+  - [x] Hypothèses visibles et modifiables : ennemi, charges, conditions « si… » ; ce qui n'est pas compté est nommé.
+  - [x] Comparer deux états ; « Ce qui aiderait le plus » (le moteur est relancé avec un petit bonus de chaque sorte).
+  - [x] Page Gemmes : ce que chaque soutien possible apporte en dégâts. Aptitude pleine : on choisit le soutien à remplacer.
+- **Comment c'est fait**
+  - `src/core/calc/hypotheses.mjs` : ennemis, conditions et compteurs que le joueur peut régler, et leur réglage du même nom dans
+    Path of Building (`pob`), comparés un à un (`test/fixtures/calc/reglages.json`, 295 cas). `optionsCalcul(reglages)` en fait les
+    options de `rassembler`. Au départ : un Boss du niveau du personnage, aucune condition remplie.
+  - `src/core/calc/fiche-degats.mjs` : `candidats` (aptitudes et parties qui infligent des dégâts), `ficheDegats` (chiffre, faits,
+    étapes, sources), `hypotheses`, `essaisAide`, `comparerFiches`, `ecartDegats`. Une clé d'aptitude : `groupe|effet|partie`.
+  - `suivreLectures` (mods.mjs) note les conditions que le calcul a lues : la page ne propose que celles qui changent le chiffre.
+  - `web/src/degats.js` : l'aptitude suivie, les réglages et le repère de chaque build (gardés dans le navigateur) ;
+    `useParTranches` enchaîne les essais par tranches de 12 ms. Un calcul prend 5 à 8 ms, tous les soutiens environ une demi-seconde.
+  - Toute comparaison de deux états passe par `useComparer` (Ecarts.jsx) : les dégâts viennent en tête.
 - **Ce que tu vérifies** : comparer deux soutiens sur une aptitude ; me dire si on comprend d'où vient le chiffre.
+- **Pour S20** : les nouveaux dégâts s'ajoutent à `chiffre()` et aux étapes ; retirer alors les phrases de `NON_COMPTES`, la note de
+  la page Gemmes (« Les altérations ne sont pas encore comptées ») et la ligne « Pas encore comptés » de la page Aide.
 
 ### S20 — Moteur v3 : Altérations et le reste (A1)
 - **À faire** : Altérations (Embrasement, Saignement, Poison…), Étourdissement, points de vie effectifs et coup

@@ -44,6 +44,8 @@ commun.ecrire(SORTIE, {
 	-- Touche critique d'un monstre ordinaire (Data/Misc.lua, ConfigOptions.lua)
 	critiqueMonstre = { chance = 5, degats = data.monsterConstants["base_critical_hit_damage_bonus"] },
 	jeu = nombres(data.gameConstants),
+	-- défenses d'un Boss final, en % de celles d'un monstre de son niveau (moyenne des Boss de Data/Bosses.lua)
+	bossFinal = { armure = data.bossStats.PinnacleArmourMean, evasion = data.bossStats.PinnacleEvasionMean },
 	monstres = {
 		precision = niveaux(data.monsterAccuracyTable),
 		evasion = niveaux(data.monsterEvasionTable),

@@ -1,6 +1,6 @@
 # Plan « Aide Build PoE2 » — passage à la 1.0
 
-> **Prochaine étape : S19** (page Dégâts)
+> **Prochaine étape : S20** (moteur : Altérations et le reste)
 > **[plan de sessions](SESSIONS.md)**, qui dit quoi faire à chaque session. Acte 1 terminé le 21/12/2026
 > ([synthèse](recherche/09-synthese.md)) ; décisions D1, D2, D3 prises ; S1 à S7 (pipeline du jeu, arbre, gemmes,
 > objets, glossaire, outils MCP, Path of Building) faites le 21/12, S8 (skill expert en 1.0), S9 (migration des
@@ -144,7 +144,7 @@ Moteur et interface avancent ensemble. Choix d'interface : [refonte-interface.md
       sur cette base (préfixes/suffixes max, paliers selon le niveau d'objet), qualité, runes, corruption ; l'import
       d'un objet copié en jeu est conservé.
 - [x] **A4 Ensembles d'armes** n°1 / n°2 (et **n°3** pour le Maître d'armes) et leurs points de passif.
-- [ ] **A5 Page Dégâts** : dégâts théoriques par aptitude, d'où vient chaque chiffre, hypothèses visibles (ennemi, charges,
+- [x] **A5 Page Dégâts** : dégâts théoriques par aptitude, d'où vient chaque chiffre, hypothèses visibles (ennemi, charges,
       conditions), comparaison.
 - [ ] **A6 Refonte de l'interface** : des pages entières à la place des panneaux, nouveau menu, bandeau du personnage,
       arbre qui se range en miniature. Structure en U1 et U2, puis chaque page avec sa fonction (S14, S15, S19),
@@ -210,3 +210,4 @@ Moteur et interface avancent ensemble. Choix d'interface : [refonte-interface.md
 | 22/12/2026 | S. E2 | **Personnage lu directement dans la réponse de Path of Exile**, à la demande de l'utilisateur : conversion reprise de Path of Building (licence MIT), personnage importé dès que PoB l'a reçu, sans l'enregistrer ; connexion directe au compte écrite et essayée contre un faux serveur, inactive tant que l'outil n'a pas son propre identifiant. 378 tests. Reste à voir avec un vrai personnage |
 | 24/12/2026 | S. S18 | **Dégâts au Toucher** (`src/core/calc/degats.mjs`) : chaque aptitude, ses soutiens, ses coûts et chaque étape du calcul ; 815 cas à moins de 1 % de Path of Building, écarts voulus nommés avec leur cause. Aptitudes conférées, réservations et bonus permanents comptés dans Personnage ; Esprit Non Réservé ; effet d'une gemme sur sa carte. Les dégâts ne sont pas encore à l'écran (S19). 399 tests. Le jeu a été mis à jour par Steam (`buildid` 27643583, notre export est du 27491293) : session faite avec l'export existant, relecture à décider par l'utilisateur |
 | 24/12/2026 | Données 1.0.1 | **Jeu relu en 1.0.1** (build 27643583, avec l'accord de l'utilisateur) et Path of Building 0.28.0 : 17 passifs en plus, 41 modifiés, 2 gemmes de soutien, 8 armes runeforgées, 49 textes traduits par le projet, 275 traductions retirées car le jeu les a maintenant. Moteur accordé : types d'armes et de boucliers renommés par PoB, Héritages de mage, niveau donné par un soutien à toute la gemme, Seuils d'Altération et d'Étourdissement ; bases de même nom départagées par leurs défenses. 42 builds et 817 aptitudes sans écart. 403 tests |
+| 24/12/2026 | S. S19 | **Page Dégâts** : dégâts théoriques de chaque aptitude, étapes ouvertes sur leurs passifs, objets et gemmes, ennemi et conditions modifiables, « Ce qui aiderait le plus », repère pour comparer deux états ; dégâts dans le bandeau et dans les cartes ; gain de chaque soutien dans Gemmes, remplacement compris. Conditions et compteurs comparés à Path of Building (295 cas, `reglages.json`). 418 tests. A5 terminé pour les Touches |

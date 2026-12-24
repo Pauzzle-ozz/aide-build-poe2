@@ -111,7 +111,7 @@ function charges({ joueur: { mods: m, stats: s } }) {
   for (const n of ['Power', 'Frenzy', 'Endurance']) {
     const plafond = s[`${n}ChargesMax`];
     const min = m.drapeau(null, `Minimum${n}ChargesIsMaximum${n}Charges`) ? plafond : Math.max(m.somme('BASE', null, `${n}ChargesMin`), 0);
-    let ici = m.drapeau(null, `Condition:Use${n}Charges`) ? m.impose(null, `${n}Charges`) ?? plafond : 0;
+    let ici = m.condition(`Use${n}Charges`) ? m.impose(null, `${n}Charges`) ?? plafond : 0;
     ici = Math.max(ici, Math.min(plafond, min));
     if (m.drapeau(null, `HaveMaximum${n}Charges`)) ici = plafond;
     s[`${n}Charges`] = ici;
@@ -186,6 +186,34 @@ function effets({ joueur, ennemi }) {
   if (m.drapeau(null, 'CanLeechLifeOnFullLife') && !m.drapeau(null, 'GhostReaver')) m.conditions.Leeching = m.conditions.LeechingLife = true;
   if (m.drapeau(null, 'CanLeechEnergyShieldOnFullEnergyShield')) m.conditions.Leeching = m.conditions.LeechingEnergyShield = true;
   if (m.drapeau(null, 'Condition:OnConsecratedGround')) m.nouveau('LifeRegenPercent', 'BASE', 5 * (1 + m.somme('INC', null, 'ConsecratedGroundEffect') / 100), 'Effet:ConsecratedGround');
+}
+
+/** Ce que l'Électrocution, la Frigorification et l'Armure Brisée de l'ennemi changent aux dégâts qu'il subit. */
+function etatsEnnemi(env) {
+  const { joueur: { mods: J }, ennemi: { mods: E } } = env;
+  const apt = env.principale && !env.principale.impossible ? env.principale : null;
+  const [m, cfg] = apt ? [apt.mods, apt.cfg] : [J, null];
+  for (const [nom, etat, max] of [['Chill', 'Chilled', 50], ['Shock', 'Shocked', 100]]) {
+    const noms = [`${nom}Base`, `${nom}Override`, `${nom}Minimum`];
+    const sources = J.detail('BASE', null, ...noms);
+    if (!sources.length || !E.condition(etat)) continue;
+    let [force, minimum] = [0, 0];
+    for (const { valeur, mod } of sources) {
+      const fixe = mod.n === `${nom}Override`;
+      const v = fixe ? valeur : valeur * m.multiplicateurDe(cfg, `Enemy${nom}Magnitude`, 'AilmentMagnitude') * E.multiplicateurDe(null, `Self${nom}Magnitude`, 'AilmentMagnitude');
+      if (mod.n === `${nom}Minimum`) minimum += v;
+      force = Math.max(force, v, minimum);
+    }
+    const plafond = J.impose(null, `${nom}Max`) ?? Math.max(max, ...(env.aptitudes || []).filter((a) => a.mods).map((a) => max + a.mods.somme('BASE', null, `${nom}Max`)));
+    force = Math.floor(Math.min(Math.max(force, E.somme('BASE', null, `${nom}Val`)), plafond));
+    if (nom === 'Shock' || J.drapeau(null, 'ChillEffectIncDamageTaken')) E.nouveau('DamageTaken', 'INC', force, `Effet:${nom}`);
+    E.nouveau(`Multiplier:${nom}Effect`, 'BASE', force, `Effet:${nom}`);
+  }
+  if (E.condition('ArmourFullyBroken')) {
+    const v = 25 * (1 + J.somme('INC', null, 'FullyBrokenArmourEffect') / 100);
+    const types = J.drapeau(null, 'FullyBrokenArmourIncreasesAllDamageFromHits') ? [''] : ['Physical', ...['Cold', 'Fire', 'Lightning'].filter((t) => J.drapeau(null, `ArmourBreak${t}DamageTaken`))];
+    for (const t of types) E.nouveau(`${t}DamageTaken`, 'INC', v, 'Effet:ArmourBreak', 0x4);
+  }
 }
 
 /** Vie, Mana et Esprit maximum. */
@@ -490,6 +518,13 @@ function rechargeEtRecuperation({ joueur: { mods: m, stats: s }, constantes: { m
 
 /** Vitesse d'action et de déplacement, seuils d'Étourdissement et d'Altération. */
 function divers({ joueur: { mods: m, stats: s }, constantes: { misc } }) {
+  // Frigorifié (30 %) ou Gelé (70 %) : il agit plus lentement
+  if (m.drapeau(null, 'Chill')) {
+    const enPlus = m.drapeau(null, 'Condition:ChilledSelf') ? m.somme('INC', null, 'EnemyChillMagnitude') / 100 : 0;
+    const force = Math.min(Math.max(Math.floor((m.impose(null, 'ChillVal') ?? 30) * (m.multiplicateurDe(null, 'SelfChillEffect') + enPlus)), 0), m.impose(null, 'ChillMax') ?? 50);
+    m.nouveau('ActionSpeed', 'INC', m.drapeau(null, 'SelfChillEffectIsReversed') ? force : -force * m.multiplicateurDe(null, 'SlowEffectOnSelf'), 'Effet:Chill');
+  }
+  if (m.drapeau(null, 'Freeze')) m.nouveau('ActionSpeed', 'INC', -Math.max(Math.floor(70 * m.multiplicateurDe(null, 'SelfChillEffect')), 0), 'Effet:Freeze');
   const ralenti = !m.drapeau(null, 'UnaffectedBySlows');
   const somme = (n) => m.detail('INC', null, n).reduce((t, d) => t + (ralenti || d.valeur > 0 ? d.valeur : 0), 0);
   let action = Math.max((m.maximum(null, 'MinimumActionSpeed') || 0) / 100, 1 + (Math.max(-misc.TemporalChainsEffectCap, somme('TemporalChainsActionSpeed')) + somme('ActionSpeed')) / 100);
@@ -559,7 +594,10 @@ function reductions({ joueur: { mods: m, stats: s }, ennemi, constantes: { misc,
  */
 export function calculer(env) {
   const { ennemi, constantes } = env;
-  for (const [n, table] of [['Accuracy', 'precision'], ['Evasion', 'evasion'], ['Armour', 'armure']]) ennemi.mods.nouveau(n, 'BASE', constantes.monstres[table][ennemi.niveau - 1], 'Config');
+  for (const [n, table] of [['Accuracy', 'precision'], ['Evasion', 'evasion'], ['Armour', 'armure']]) {
+    const facteur = (ennemi.final && constantes.bossFinal?.[table]) || 100; // un Boss final est mieux protégé que les monstres de son niveau
+    ennemi.mods.nouveau(n, 'BASE', arrondir((constantes.monstres[table][ennemi.niveau - 1] * facteur) / 100), 'Config');
+  }
   modificateursEnnemi(env);
   pieces(env);
   conditionsPrincipale(env);
@@ -573,6 +611,7 @@ export function calculer(env) {
     charges(env);
   }
   effets(env);
+  etatsEnnemi(env);
   reserves(env);
   resistances(env);
   reserves(env);

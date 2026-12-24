@@ -84,6 +84,29 @@ export function creerMod(n, t, v, source = 'Base', ...reste) {
   return m;
 }
 
+// --- lectures : quelles conditions et quels compteurs les effets du build regardent (« si vous avez Tué Récemment »…)
+let suivi = null;
+const DU_BUILD = /^(Tree|Item|Skill|Gem):/;
+/**
+ * Exécute f() en notant ce que ses modificateurs lisent : { conditions: Map(nom → lu par un effet du build), compteurs: idem }.
+ * Un état de l'ennemi est noté « ennemi:<nom> ».
+ */
+export function suivreLectures(f) {
+  const avant = suivi;
+  suivi = { conditions: new Map(), compteurs: new Map() };
+  try {
+    return { resultat: f(), ...suivi };
+  } finally {
+    suivi = avant;
+  }
+}
+function noter(genre, base, noms, mod) {
+  for (const nom of noms) {
+    const cle = base.acteur.estEnnemi ? `ennemi:${nom}` : nom;
+    if (!suivi[genre].get(cle)) suivi[genre].set(cle, DU_BUILD.test(mod.source));
+  }
+}
+
 export class BaseMods {
   /**
    * acteur = { stats: {…}, ennemi, joueur, objets… } : ce que lisent les conditions « par X de Force », « ennemi… »
@@ -280,6 +303,7 @@ export class BaseMods {
             cible = this.#acteur(t.actor)?.mods;
             if (!cible) return undefined;
           }
+          if (suivi) noter('compteurs', cible, t.varList || [t.var], mod);
           const base = t.varList ? t.varList.reduce((s, x) => s + cible.multiplicateur(x, cfg), 0) : cible.multiplicateur(t.var, cfg);
           const div = t.divVar ? this.multiplicateur(t.divVar, cfg) : t.div || 1;
           let mult = Math.floor(base / div + 0.0001);
@@ -308,6 +332,7 @@ export class BaseMods {
             cible = this.#acteur(t.actor)?.mods;
             if (!cible) return undefined;
           }
+          if (suivi) noter('compteurs', cible, t.varList || [t.var], mod);
           const mult = t.varList ? t.varList.reduce((s, x) => s + cible.multiplicateur(x, cfg), 0) : cible.multiplicateur(t.var, cfg);
           const seuil = t.threshold ?? (t.thresholdActor ? cibleSeuil : cible).multiplicateur(t.thresholdVar, cfg);
           if ((t.upper && mult > seuil) || (t.equals && mult !== seuil) || (!t.upper && mult < seuil)) return undefined;
@@ -359,12 +384,14 @@ export class BaseMods {
           break;
         }
         case 'Condition': {
+          if (suivi) noter('conditions', this, t.varList || [t.var], mod);
           const vrai = (x) => this.condition(x, cfg) || !!cfg?.skillCond?.[x];
           if ((t.varList || [t.var]).some(vrai) === !!t.neg) return undefined;
           break;
         }
         case 'ActorCondition': {
           const cible = t.actor ? this.#acteur(t.actor)?.mods : this;
+          if (suivi && cible && (t.var || t.varList)) noter('conditions', cible, t.varList || [t.var], mod);
           let ok = false;
           if (cible && (t.var || t.varList)) ok = (t.varList || [t.var]).some((x) => cible.condition(x, cfg));
           else if (t.actor && cfg?.actor === t.actor) ok = true;

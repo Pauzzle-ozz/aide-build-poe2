@@ -28,10 +28,20 @@ export default function HelpPanel({ connected, aller }) {
 
         <h2>Les valeurs du personnage</h2>
         <ul>
-          <li>Vie, Mana et Résistances restent en haut de l'écran. Pointez un passif ou un objet : ce qu'il changerait s'affiche sous le chiffre et dans sa carte.</li>
+          <li>Dégâts, Vie, Mana et Résistances restent en haut de l'écran. Pointez un passif ou un objet : ce qu'il changerait s'affiche sous le chiffre et dans sa carte.</li>
           <li>Dans <button className="lien" onClick={() => aller('stats')}>Personnage</button>, cliquez sur une valeur pour voir d'où elle vient.</li>
           <li><b>Ensembles d'armes</b> : dès que votre build se sert du deuxième, choisissez en haut de l'écran celui que vous tenez. Toutes les valeurs, sur toutes les pages, sont alors les siennes. Pour garder la même arme partout, cochez « Verrouiller à tous les Ensembles d'armes » dans l'équipement.</li>
-          <li>Pas encore comptés : les Joyaux intemporels, les Flacons, les Charmes, les effets des aptitudes et les dégâts.</li>
+          <li>Pas encore comptés : les Joyaux intemporels, les Flacons, les Charmes et les effets temporaires des aptitudes.</li>
+        </ul>
+
+        <h2>Les dégâts</h2>
+        <ul>
+          <li><button className="lien" onClick={() => aller('degats')}>Dégâts</button> calcule chaque aptitude de votre build. L'aptitude choisie est celle dont le chiffre reste en haut de l'écran, et dont l'écart s'affiche quand vous pointez un passif, un objet ou une gemme.</li>
+          <li>Le chiffre est <b>théorique</b> : il suppose un ennemi et une situation de combat. Les deux sont affichés à côté, et vous pouvez les changer. Il sert surtout à comparer deux choix.</li>
+          <li>Cliquez sur une étape de « D'où ça vient » pour voir les passifs, les objets et les gemmes qui y participent.</li>
+          <li>« Garder comme repère » retient l'état actuel : changez ensuite ce que vous voulez, la page dit ce que vous y gagnez.</li>
+          <li>Dans <button className="lien" onClick={() => aller('skills')}>Gemmes</button>, chaque soutien possible montre ce qu'il ajouterait aux dégâts de l'aptitude.</li>
+          <li>Pas encore comptés : les dégâts des altérations (Embrasement, Poison, Saignement…), des Créatures et des Compagnons.</li>
         </ul>
 
         <h2>Cartes et mots soulignés</h2>

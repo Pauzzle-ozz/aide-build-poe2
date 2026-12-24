@@ -4,20 +4,24 @@ import { useEffect, useState } from 'react';
 // Même requête que dans styles/*.css (@media) : écran étroit, ou téléphone tenu à l'horizontale
 export const MOBILE_MQ = '(max-width: 820px), (pointer: coarse) and (max-height: 520px)';
 
-const mq = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(MOBILE_MQ) : null;
+const lire = (requete) => (typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(requete) : null);
 
-/** true quand l'interface passe en mise en page mobile (barre d'onglets en bas) */
-export function useIsMobile() {
-  const [mobile, setMobile] = useState(() => !!mq?.matches);
+/** true tant que l'écran répond à cette requête CSS */
+export function useEcran(requete) {
+  const [oui, setOui] = useState(() => !!lire(requete)?.matches);
   useEffect(() => {
+    const mq = lire(requete);
     if (!mq) return;
-    const on = () => setMobile(mq.matches);
+    const on = () => setOui(mq.matches);
     on();
     mq.addEventListener('change', on);
     return () => mq.removeEventListener('change', on);
-  }, []);
-  return mobile;
+  }, [requete]);
+  return oui;
 }
+
+/** true quand l'interface passe en mise en page mobile (barre d'onglets en bas) */
+export const useIsMobile = () => useEcran(MOBILE_MQ);
 
 // Dernier pointeur utilisé : après un toucher, le navigateur simule des évènements souris
 // (survol, clic) qu'il faut ignorer pour les infobulles prévues pour la souris.

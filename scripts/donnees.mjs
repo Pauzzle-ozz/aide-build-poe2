@@ -148,7 +148,8 @@ async function main() {
     const { construireBase } = await import('./calc/base.mjs');
     const { construireAptitudes } = await import('./calc/aptitudes.mjs');
     const { construireReference } = await import('./calc/reference.mjs');
-    const { construireDegats } = await import('./calc/banc-degats.mjs');
+    const { construireDegats, fabriquerCasReglages } = await import('./calc/banc-degats.mjs');
+    const { chargerReference } = await import('./calc/comparer.mjs');
     const { loadData } = await import('../src/server/data.mjs');
     const { finaliserObjet } = await import('../src/core/items-model.mjs');
     const lire = (n) => JSON.parse(fs.readFileSync(path.join(DATA_DIR, `${n}.json`), 'utf8'));
@@ -174,7 +175,11 @@ async function main() {
     fs.writeFileSync(path.join(dossier, 'builds.json'), `[\n${ref.builds.map((b) => JSON.stringify(b)).join(',\n')}\n]\n`);
     fs.writeFileSync(path.join(dossier, 'pob.json'), `{\n${Object.entries(ref.pob).map(([k, x]) => `${JSON.stringify(k)}:${JSON.stringify(x)}`).join(',\n')}\n}\n`);
     fs.writeFileSync(path.join(dossier, 'degats.json'), `[\n${degats.map((c) => JSON.stringify(c)).join(',\n')}\n]\n`);
-    console.log(`  -> test/fixtures/calc (${ref.builds.length} builds de référence, ${degats.length} aptitudes)`);
+    // les réglages de la page Dégâts, sur des aptitudes choisies parmi celles qu'on vient de calculer
+    const { cas, sansEffet } = fabriquerCasReglages(degats, { data: donnees, ...chargerReference(donnees) });
+    const reglages = await construireDegats(donnees, catalogue, complets, cas);
+    fs.writeFileSync(path.join(dossier, 'reglages.json'), `[\n${reglages.map((c) => JSON.stringify(c)).join(',\n')}\n]\n`);
+    console.log(`  -> test/fixtures/calc (${ref.builds.length} builds de référence, ${degats.length} aptitudes, ${reglages.length} réglages, dont ${sansEffet.length} sans effet sur ces aptitudes)`);
     if (demandes.every((d) => A_PART.includes(d) && d !== 'migration')) return console.log('Terminé (data/meta.json inchangé).');
   }
 

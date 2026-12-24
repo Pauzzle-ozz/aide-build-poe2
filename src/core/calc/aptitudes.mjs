@@ -626,8 +626,9 @@ const utilisable = (groupe, ensemble) => !groupe.ensembles?.length || groupe.ens
  * Aptitudes du build, prêtes à calculer (env.aptitudes).
  * @param options { data, catalogue: data/calc/aptitudes.json, jeux: { '<groupe>:<effet>': partie }, phases: { effet: n } }
  */
-export function creerAptitudes(env, build, { data, catalogue, jeux, phases }) {
+export function creerAptitudes(env, build, { data, catalogue, jeux, phases, sansEffets }) {
   const { joueur } = env;
+  if (sansEffets?.length) env.sansEffets = new Set(sansEffets);
   // le fichier range les effets par id, sans le répéter dans chacun
   if (!catalogue.effets.MeleeUnarmedPlayer.id) for (const [id, e] of Object.entries(catalogue.effets)) e.id = id;
   env.phases = phases;
@@ -660,6 +661,7 @@ export function creerAptitudes(env, build, { data, catalogue, jeux, phases }) {
   groupes.forEach(([groupe, i]) => {
     if (groupe.enabled === false || !utilisable(groupe, env.ensemble)) return;
     const l = aptitudesDuGroupe(env, groupe, i, { data, catalogue, jeux });
+    for (const a of l) a.cleGroupe = groupe.id ?? String(i); // ne change pas quand le joueur range ses groupes
     toutes.push(...l);
     for (const inst of new Set(l.map((a) => a.gemme))) {
       if (inst.conferee) continue;

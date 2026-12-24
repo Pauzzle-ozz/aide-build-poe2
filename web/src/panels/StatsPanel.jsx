@@ -5,9 +5,11 @@ import Page from '../components/Page.jsx';
 import { slotEnsemble, summarizeBuild } from '@core/build-model.mjs';
 import { autresEnsembles, ficheDe, LIGNE_PAR_ID, nombre, nonComptes, origines, PALIERS_ZONE, palierZone, texteValeur } from '@core/calc/fiche.mjs';
 import { useCalcul } from '../calcul.js';
+import { useDegats } from '../degats.js';
 import { useEnsemble } from '../ensemble.js';
 import ChoixEnsemble from '../components/ChoixEnsemble.jsx';
 import { Ecart } from '../components/Ecarts.jsx';
+import GroupeSources from '../components/Sources.jsx';
 import { weaponSetLabel } from '../tree-style.js';
 import { useLang } from '../lang.jsx';
 import { useTerms } from '../components/Terms.jsx';
@@ -36,8 +38,12 @@ const ECARTS_VUS = { ordinateur: 12, telephone: 5 };
 /** Ce que le personnage gagne et perd en passant à chacun de ses autres Ensembles d'armes. */
 function AutresEnsembles({ build, graph, mobile, voirObjet }) {
   const calcul = useCalcul();
+  const degats = useDegats();
   const { ensemble, plusieurs, choisir } = useEnsemble();
-  const autres = useMemo(() => (plusieurs && calcul ? autresEnsembles(build, graph, ensemble, (n) => calcul.stats(build, n)) : []), [calcul, build, graph, ensemble, plusieurs]);
+  const autres = useMemo(() => {
+    if (!plusieurs || !calcul) return [];
+    return autresEnsembles(build, graph, ensemble, (n) => calcul.stats(build, n)).map((x) => ({ ...x, liste: [degats?.ecart(build, build, { ensemble, vers: x.n }), ...x.liste].filter(Boolean) }));
+  }, [calcul, degats, build, graph, ensemble, plusieurs]);
   if (!autres.length) return null;
   const max = mobile ? ECARTS_VUS.telephone : ECARTS_VUS.ordinateur;
   return (
@@ -91,38 +97,14 @@ function Rubrique({ r, stats, choisie, choisir, detail, reglage }) {
 }
 
 /** « D'où ça vient » : les parts d'une valeur, de la plus grosse à la plus petite. */
-function Provenance({ env, ligne, raw, build, lang, montrer, voirObjet }) {
+function Provenance({ env, ligne, raw, build, lang, ...voir }) {
   const o = useMemo(() => origines(env, ligne, { graph: raw.graph, build, lang }), [env, ligne, raw, build, lang]);
   return (
     <div className="provenance">
       <h2>{ligne.libelle}</h2>
       <div className={`provenance-valeur ${ligne.ton ? `ton-${ligne.ton}` : ''}`}>{texteValeur(ligne, env.joueur.stats)}</div>
       {o.phrase && <p>{o.phrase}</p>}
-      {o.groupes.map((g) => (
-        <div key={g.id} className="provenance-groupe">
-          <h3><span>{g.titre}</span> <b>{g.total}</b></h3>
-          <ul>
-            {g.sources.map((s) => {
-              const voir = s.ids ? () => montrer(s.ids, s.ids.length > 1 ? { zoom: 0.06 } : undefined) : s.slot ? () => voirObjet(s.slot) : null;
-              const contenu = (
-                <>
-                  <span className="provenance-nom">
-                    {s.nom}
-                    {s.nb > 1 && <span className="muted"> ×{s.nb}</span>}
-                    {s.precision && <span className="muted"> {s.precision}</span>}
-                  </span>
-                  <span className="provenance-part">{s.texte}</span>
-                </>
-              );
-              return (
-                <li key={s.cle}>
-                  {voir ? <button onClick={voir} title={s.ids ? "Voir dans l'arbre" : "Voir l'objet"}>{contenu}</button> : <div>{contenu}</div>}
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ))}
+      {o.groupes.map((g) => <GroupeSources key={g.id} groupe={g} build={build} {...voir} />)}
       {o.formule && <p className="provenance-calcul"><span className="muted">Calcul :</span> {o.formule}</p>}
       {o.autre && <p className="muted">D'autres règles jouent aussi (conversion, plafond, effet propre à une pièce) : ces parts ne suffisent pas à refaire le total.</p>}
       {!o.groupes.length && !o.phrase && <p className="muted">Rien dans votre build ne change cette valeur pour l'instant.</p>}
@@ -155,7 +137,7 @@ function PasCompte({ env, raw, build, lang, montrer, voirObjet }) {
   );
 }
 
-export default function StatsPanel({ data, build, montrer, voirObjet, valeur, zone, setZone, calculAbsent }) {
+export default function StatsPanel({ data, build, montrer, voirObjet, voirAptitude, valeur, zone, setZone, calculAbsent }) {
   const { lang, raw } = useLang();
   const terms = useTerms();
   const link = (t, k) => (terms ? terms.linkify(t, k) : t);
@@ -180,7 +162,7 @@ export default function StatsPanel({ data, build, montrer, voirObjet, valeur, zo
   // ordinateur : une provenance est toujours affichée à droite ; téléphone : sous la ligne touchée, et une seconde touche la referme
   const ouverte = montree(choisie) ? choisie : mobile || !stats ? null : 'Life';
   const choisir = (id) => setChoisie(mobile && ouverte === id ? null : id);
-  const voir = { env, raw: calcul?.raw, build, lang, montrer, voirObjet };
+  const voir = { env, raw: calcul?.raw, build, lang, montrer, voirObjet, voirAptitude };
   const provenance = ouverte && <Provenance {...voir} ligne={LIGNE_PAR_ID.get(ouverte)} />;
 
   return (

@@ -5,6 +5,8 @@ import { statsEffet } from './aptitudes.mjs';
 import { arrondir, mettreAEchelle } from './mods.mjs';
 
 const colle = (nom) => nom.replace(/ /g, '');
+/** Ce qui désigne les effets d'une aptitude dans les réglages (« ne pas compter cette Malédiction »). */
+export const cleEffets = (apt) => `${apt.cleGroupe}:${apt.id}`;
 const memes = (a, b) => a.n === b.n && a.t === b.t && (a.f || 0) === (b.f || 0) && (a.k || 0) === (b.k || 0) && JSON.stringify(a.g || []) === JSON.stringify(b.g || []);
 
 /** Deux aptitudes qui donnent le même effet ne s'additionnent pas : la plus forte l'emporte, effet par effet. */
@@ -70,12 +72,13 @@ export function appliquerEffets(env) {
   for (const apt of env.aptitudes) {
     const { mods: m, cfg, drapeaux: d, donnees: don } = apt;
     if (env.permanentsSeulement && !apt.types.has(T.Persistent)) continue;
+    if (env.sansEffets?.has(cleEffets(apt)) && apt !== env.principale) continue; // le joueur ne la compte pas (page Dégâts)
     for (const e of apt.impossible ? [] : apt.effets) {
       if (e.condition && !m.condition(e.condition, cfg)) continue;
       if (e.conditionEnnemi && !E.condition(e.conditionEnnemi)) continue;
       const nom = colle(e.nom);
       const ampleur = m.multiplicateurDe(cfg, 'Magnitude');
-      const garder = (cible, mult) => env.effetsAptitudes.push({ nom: e.nom, type: e.type, aptitude: apt.id, groupe: apt.groupe, cible, mult });
+      const garder = (cible, mult) => env.effetsAptitudes.push({ nom: e.nom, type: e.type, aptitude: apt.id, groupe: apt.groupe, cle: cleEffets(apt), cible, mult });
       if (e.type === 'Buff' || e.type === 'Guard') {
         if ((d.totem && !e.pourTotem) || e.pasPourJoueur || e.allies) continue;
         const [qui, c] = e.deLAptitude ? [m, cfg] : [J, null];
@@ -130,7 +133,7 @@ export function appliquerEffets(env) {
     if (flammes) {
       J.conditions[`AffectedBy${colle(apt.effet.nom)}`] = true;
       fondre(bienfaits, apt.effet.nom, [{ n: 'DamageGainAsChaos', t: 'BASE', v: flammes, source: `Skill:${apt.id}` }]);
-      env.effetsAptitudes.push({ nom: apt.effet.nom, type: 'Buff', aptitude: apt.id, groupe: apt.groupe, cible: 'joueur', mult: 1 });
+      env.effetsAptitudes.push({ nom: apt.effet.nom, type: 'Buff', aptitude: apt.id, groupe: apt.groupe, cle: cleEffets(apt), cible: 'joueur', mult: 1 });
     }
     if (!apt.impossible && m.drapeau(null, 'Condition:CanWither')) J.nouveau('WitherEffectStack', 'MAX', Math.floor(5 * (1 + J.somme('INC', null, 'WitherEffect') / 100)), `Skill:${apt.id}`);
     if (!apt.impossible && m.drapeau(null, 'ApplyCriticalWeakness')) J.nouveau('ApplyCriticalWeakness', 'FLAG', true, `Skill:${apt.id}`);

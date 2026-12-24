@@ -1,14 +1,30 @@
 // Ce qu'un passif ou un objet change : « +12 Vie, −3 % Résistance au feu ». Le signe et le mot disent tout, la couleur
 // ne fait que le rappeler (vert : mieux, rouge : moins bien).
 import { useMemo } from 'react';
-import { ecarts, ensembleDe, essaisPassif } from '@core/calc/fiche.mjs';
+import { ecarts, ensembleDe, essaisPassif, nombre } from '@core/calc/fiche.mjs';
+import { parDefaut } from '@core/calc/fiche-degats.mjs';
 import { creerObjet } from '@core/items-model.mjs';
 import { estSlotJoyau } from '@core/joyaux.mjs';
 import { useCalcul, useMontrerApercu } from '../calcul.js';
+import { useDegats } from '../degats.js';
 import { useEnsemble } from '../ensemble.js';
 import { weaponSetLabel } from '../tree-style.js';
 
 const TON = { 1: 'gain', 0: '', '-1': 'perte' };
+
+/** Compare deux états d'un build (ou deux Ensembles d'armes) : ses dégâts d'abord (l'aptitude suivie), puis les valeurs du personnage. */
+export function useComparer() {
+  const calcul = useCalcul();
+  const degats = useDegats();
+  return useMemo(() => {
+    if (!calcul) return null;
+    return (avant, apres, ensemble, vers = ensemble) => {
+      const [a, b] = [calcul.stats(avant, ensemble), calcul.stats(apres, vers)];
+      return a && b ? [degats?.ecart(avant, apres, { ensemble, vers }), ...ecarts(a, b)].filter(Boolean) : null;
+    };
+  }, [calcul, degats]);
+}
+const RIEN = 'Ni vos dégâts ni les valeurs de la page Personnage ne changent.';
 
 export function Ecart({ e, libelle = e.libelle }) {
   return (
@@ -32,20 +48,15 @@ function ListeEcarts({ liste, max = 7 }) {
 
 /** Effet d'un clic sur un passif : le prendre avec son chemin, ou le retirer. */
 export function EffetPassif({ node, build, graph, mode }) {
-  const calcul = useCalcul();
+  const comparer = useComparer();
   const { ensemble: tenu } = useEnsemble();
   const effet = useMemo(() => {
-    const r = calcul && essaisPassif(graph, build, node.id, { mode });
+    const r = comparer && essaisPassif(graph, build, node.id, { mode });
     if (!r) return null;
     const ensemble = r.ensemble || tenu;
-    const avant = calcul.stats(build, ensemble);
-    if (!avant) return null;
-    const essais = r.essais.map(({ nom, ton, build: b }) => {
-      const apres = calcul.stats(b, ensemble);
-      return { nom, ton, liste: apres ? ecarts(avant, apres) : [] };
-    });
+    const essais = r.essais.map(({ nom, ton, build: b }) => ({ nom, ton, liste: comparer(build, b, ensemble) || [] }));
     return { ...r, ensemble, essais };
-  }, [calcul, build, graph, node, mode, tenu]);
+  }, [comparer, build, graph, node, mode, tenu]);
   // le bandeau montre l'Ensemble d'armes tenu : on n'y annonce pas l'effet d'un autre ensemble, ni un choix pas encore fait
   useMontrerApercu(`passif:${node.id}`, effet?.essais.length === 1 && effet.ensemble === tenu ? effet.essais[0].liste : null);
   if (!effet) return null;
@@ -64,38 +75,54 @@ export function EffetPassif({ node, build, graph, mode }) {
       ) : essais[0].liste.length ? (
         <ListeEcarts liste={essais[0].liste} />
       ) : (
-        <p className="muted">Aucune valeur de la page Personnage ne change. Les dégâts ne sont pas encore calculés.</p>
+        <p className="muted">{RIEN}</p>
       )}
     </div>
   );
 }
 
 /**
- * Effet permanent d'une gemme sur la page Personnage : bonus d'une aptitude persistante, Esprit réservé. Rien à montrer pour
- * les autres : leurs effets temporaires et leurs dégâts ne se voient pas sur cette page.
+ * Effet d'une gemme : les dégâts de l'aptitude qu'elle sert, ceux de l'aptitude suivie, et ce qui change sur la page Personnage
+ * (bonus d'une aptitude persistante, Esprit réservé).
  * aptitude : celle du build qui reçoit ou contient la gemme (absente : la gemme en ouvrirait une) ; rang : sa place dans
- * l'aptitude si elle y est déjà (0 : l'aptitude entière).
+ * l'aptitude si elle y est déjà (0 : l'aptitude entière) ; place : rang du soutien qu'elle remplacerait, si l'aptitude est pleine.
  */
-export function EffetGemme({ build, gemme, niveau, aptitude, rang }) {
+export function EffetGemme({ build, gemme, niveau, aptitude, rang, place }) {
   const calcul = useCalcul();
+  const degats = useDegats();
+  const comparer = useComparer();
   const { ensemble } = useEnsemble();
   const dedans = rang !== undefined;
   const liste = useMemo(() => {
-    const ici = calcul?.stats(build, ensemble);
-    if (!ici) return [];
+    if (!comparer) return [];
     const neuve = { gemId: gemme.id, level: niveau ?? gemme.maxLevel ?? 1, quality: 0, enabled: true };
     const changer = (gems) => build.skills.map((s) => (s === aptitude ? { ...s, gems } : s));
     let skills;
-    if (!dedans) skills = aptitude ? changer([...aptitude.gems, neuve]) : [...build.skills, { enabled: true, gems: [neuve] }];
+    if (!dedans) skills = aptitude ? changer(place ? aptitude.gems.map((g, i) => (i === place ? neuve : g)) : [...aptitude.gems, neuve]) : [...build.skills, { id: 'essai', enabled: true, gems: [neuve] }];
     else skills = rang ? changer(aptitude.gems.filter((_, i) => i !== rang)) : build.skills.filter((s) => s !== aptitude);
-    const la = calcul.stats({ ...build, skills }, ensemble);
-    return la ? (dedans ? ecarts(la, ici) : ecarts(ici, la)) : [];
-  }, [calcul, build, gemme, niveau, aptitude, rang, dedans, ensemble]);
+    const autre = { ...build, skills };
+    const [avant, apres] = dedans ? [autre, build] : [build, autre];
+    const out = comparer(avant, apres, ensemble) || [];
+    if (!degats) return out;
+    // l'aptitude elle-même (à prendre, ou déjà là) : ses dégâts, pas un écart avec rien
+    if (!aptitude || rang === 0) {
+      const siennes = aptitude ? [degats.duGroupe(aptitude.id)].filter(Boolean) : calcul.aptitudes(autre, degats.options).filter((c) => c.groupe === 'essai' && !c.impossible);
+      const mesures = new Map(siennes.map((c) => [c.cle, degats.de(apres, c.cle)]));
+      const forte = parDefaut(siennes, mesures);
+      const sienne = siennes.find((c) => c.cle === forte);
+      const v = mesures.get(forte);
+      const suite = out.filter((e) => e.id !== 'degats' || sienne?.cle !== degats.cle);
+      return v?.valeur ? [{ id: 'valeur', texte: nombre(v.valeur), libelle: `Dégâts par ${v.parSeconde ? 'seconde' : 'utilisation'}, valeur théorique${sienne.partie ? ` (${sienne.partie})` : ''}${aptitude ? '' : ', sans soutien'}`, sens: 0 }, ...suite] : suite;
+    }
+    const servie = degats.duGroupe(aptitude.id);
+    const sien = servie && servie !== degats.suivie && degats.ecart(avant, apres, { aptitude: servie });
+    return sien ? [sien, ...out] : out;
+  }, [calcul, comparer, degats, build, gemme, niveau, aptitude, rang, place, dedans, ensemble]);
   useMontrerApercu(`gemme:${aptitude?.id || ''}:${gemme.id}`, dedans ? null : liste);
   if (!liste.length) return null;
   return (
     <div className="tt-effet">
-      <div className="tt-effet-titre">{dedans ? (rang ? 'Ce que ce soutien apporte' : 'Ce que cette aptitude apporte') : aptitude ? 'Avec ce soutien' : 'Avec cette aptitude'}</div>
+      <div className="tt-effet-titre">{dedans ? (rang ? 'Ce que ce soutien apporte' : 'Ce que cette aptitude apporte') : aptitude ? (place ? 'En remplaçant votre soutien' : 'Avec ce soutien') : 'Avec cette aptitude'}</div>
       <ListeEcarts liste={liste} max={9} />
     </div>
   );
@@ -104,24 +131,23 @@ export function EffetGemme({ build, gemme, niveau, aptitude, rang }) {
 /** Ce que les réglages d'un objet ont changé, depuis son état de départ. */
 export function EcartsDepuis({ build, slot, depart, children }) {
   const calcul = useCalcul();
+  const comparer = useComparer();
   const { ensemble: tenu } = useEnsemble();
   const liste = useMemo(() => {
     const ensemble = ensembleDe(slot, tenu);
     try {
-      const avant = calcul?.stats({ ...build, items: { ...build.items, [slot]: creerObjet(calcul.raw.objets, depart) } }, ensemble);
-      const apres = avant && calcul.stats(build, ensemble);
-      return apres ? ecarts(avant, apres) : [];
+      return (comparer && comparer({ ...build, items: { ...build.items, [slot]: creerObjet(calcul.raw.objets, depart) } }, build, ensemble)) || [];
     } catch {
       return [];
     }
-  }, [calcul, build, slot, depart, tenu]);
+  }, [calcul, comparer, build, slot, depart, tenu]);
   const vus = liste.filter((e) => e.principale);
   const montres = vus.length ? vus : liste;
   return (
     <div className="objet-changement">
       <span className="muted">{estSlotJoyau(slot) ? 'Depuis le joyau de départ' : "Depuis l'objet de départ"} :</span>
       {montres.slice(0, 8).map((e) => <span key={e.id}><Ecart e={e} /></span>)}
-      {!montres.length && <span className="muted">aucune valeur de la page Personnage ne change.</span>}
+      {!montres.length && <span className="muted">ni vos dégâts ni les valeurs de la page Personnage ne changent.</span>}
       {children}
     </div>
   );
@@ -133,6 +159,7 @@ export function EcartsDepuis({ build, slot, depart, children }) {
  */
 export function EffetObjet({ build, slot, item, spec, note }) {
   const calcul = useCalcul();
+  const comparer = useComparer();
   const { ensemble: tenu } = useEnsemble();
   const cleSpec = spec && JSON.stringify(spec);
   const essai = !!(item || spec);
@@ -148,11 +175,9 @@ export function EffetObjet({ build, slot, item, spec, note }) {
         return null;
       }
     }
-    const ici = calcul.stats(build, ensemble);
-    const la = calcul.stats(avec(autre), ensemble);
-    if (!ici || !la) return null;
-    return { ensemble, liste: essai ? ecarts(ici, la) : ecarts(la, ici) };
-  }, [calcul, build, slot, item, cleSpec, essai, tenu]);
+    const liste = essai ? comparer(build, avec(autre), ensemble) : comparer(avec(autre), build, ensemble);
+    return liste && { ensemble, liste };
+  }, [calcul, comparer, build, slot, item, cleSpec, essai, tenu]);
   useMontrerApercu(`objet:${slot}:${cleSpec || item?.name || ''}`, essai && effet?.ensemble === tenu ? effet.liste : null);
   if (!effet) return null;
   const actuel = build.items[slot];
@@ -165,7 +190,7 @@ export function EffetObjet({ build, slot, item, spec, note }) {
       {effet.liste.length ? (
         <ListeEcarts liste={effet.liste} max={9} />
       ) : (
-        <p className="muted">{passager ? 'Les Flacons et les Charmes ne sont pas encore comptés.' : 'Aucune valeur de la page Personnage ne change. Les dégâts ne sont pas encore calculés.'}</p>
+        <p className="muted">{passager ? 'Les Flacons et les Charmes ne sont pas encore comptés.' : RIEN}</p>
       )}
       {note && <p className="muted">{note}</p>}
     </div>
