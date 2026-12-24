@@ -1,7 +1,7 @@
-// Menu de gauche (ordinateur) : les trois espaces (votre build, le bac à sable, le wiki), les pages de celui qu'on regarde, la
+// Menu de gauche (ordinateur) : les trois espaces (votre build, le bac à sable, le wiki), les pages ou rubriques de celui qu'on regarde, la
 // miniature de l'arbre, puis l'aide, la langue et Claude.
 import { useEffect, useState } from 'react';
-import { ESPACES, espaceDe, nomDePage, PAGES_BUILD, pageParId, SANDBOX_ID } from '../adresse.js';
+import { ESPACES, espaceDe, nomDePage, PAGES_BUILD, pageParId, RUBRIQUES, SANDBOX_ID } from '../adresse.js';
 import { WEB } from '../api.js';
 import { useLang } from '../lang.jsx';
 import Icone from './Icone.jsx';
@@ -28,7 +28,7 @@ export function LangueBouton() {
   );
 }
 
-export default function Menu({ page, aller, allerEspace, data, build, connected, showToast }) {
+export default function Menu({ page, wiki, allerWiki, aller, allerEspace, data, build, connected, showToast }) {
   // replié par choix, ou tout seul sur un écran étroit tant qu'on n'a rien choisi
   const [choix, setChoix] = useState(lire);
   const [etroit, setEtroit] = useState(() => window.matchMedia(ETROIT).matches);
@@ -49,8 +49,8 @@ export default function Menu({ page, aller, allerEspace, data, build, connected,
 
   const ici = pageParId.get(page)?.sous || page;
   const espace = espaceDe(page, build.id);
-  // depuis le wiki ou l'aide, les pages du build ouvert restent à portée
-  const deplie = espace === 'build' || espace === 'bac' ? espace : build.id === SANDBOX_ID ? 'bac' : 'build';
+  // depuis l'aide, les pages du build ouvert restent à portée
+  const deplie = espace || (build.id === SANDBOX_ID ? 'bac' : 'build');
   const entree = (p, nom, ouvrir) => (
     <button
       key={p.id}
@@ -64,7 +64,18 @@ export default function Menu({ page, aller, allerEspace, data, build, connected,
       <span className="menu-mot">{nom}</span>
     </button>
   );
-  const pages = { build: [pageParId.get('builds'), ...PAGES_BUILD], bac: PAGES_BUILD };
+  const pageDe = (p, espaceId) => entree(p, nomDePage(p.id, espaceId === 'bac' ? SANDBOX_ID : null), () => allerEspace(espaceId, p.id));
+  const rubrique = (r) => (
+    <button key={r.mot} className={`menu-entree ${wiki.rubrique === r.mot ? 'on' : ''}`} aria-current={wiki.rubrique === r.mot ? 'page' : undefined} aria-label={r.nom} title={replie ? r.nom : undefined} onClick={() => allerWiki(r.mot)}>
+      <Icone nom={r.icone} />
+      <span className="menu-mot">{r.nom}</span>
+    </button>
+  );
+  const pages = {
+    build: () => [pageParId.get('builds'), ...PAGES_BUILD].map((p) => pageDe(p, 'build')),
+    bac: () => PAGES_BUILD.map((p) => pageDe(p, 'bac')),
+    wiki: () => RUBRIQUES.map(rubrique),
+  };
 
   return (
     <nav className={`menu ${replie ? 'replie' : ''}`} aria-label="Pages">
@@ -75,14 +86,15 @@ export default function Menu({ page, aller, allerEspace, data, build, connected,
         </button>
       </div>
       {ESPACES.map((e) => {
-        const liste = deplie === e.id && pages[e.id];
+        const ouvert = deplie === e.id;
+        const accueil = e.id === 'wiki' && espace === 'wiki' && !wiki.rubrique;
         return (
-          <div key={e.id} className={`menu-espace ${e.id} ${espace === e.id ? 'ici' : ''}`}>
-            <button className="menu-espace-tete" aria-expanded={pages[e.id] ? !!liste : undefined} aria-current={e.id === 'wiki' && espace === 'wiki' ? 'page' : undefined} aria-label={e.nom} title={replie ? e.nom : undefined} onClick={() => allerEspace(e.id)}>
+          <div key={e.id} className={`menu-espace ${e.id} ${espace === e.id ? 'ici' : ''} ${accueil ? 'accueil' : ''}`}>
+            <button className="menu-espace-tete" aria-expanded={ouvert} aria-current={accueil ? 'page' : undefined} aria-label={e.nom} title={replie ? e.nom : undefined} onClick={() => allerEspace(e.id)}>
               <Icone nom={e.icone} />
               <span className="menu-mot">{e.nom}</span>
             </button>
-            {liste && <div className="menu-pages">{liste.map((p) => entree(p, nomDePage(p.id, e.id === 'bac' ? SANDBOX_ID : null), () => allerEspace(e.id, p.id)))}</div>}
+            {ouvert && <div className="menu-pages">{pages[e.id]()}</div>}
           </div>
         );
       })}

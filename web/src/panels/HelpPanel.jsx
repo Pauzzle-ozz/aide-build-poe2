@@ -7,7 +7,7 @@ import { PAGES } from '../adresse.js';
 const REPO = 'https://github.com/Pauzzle-ozz/aide-build-poe2';
 const Lien = ({ href, children }) => <a href={href} target="_blank" rel="noreferrer">{children}</a>;
 
-export default function HelpPanel({ connected, aller }) {
+export default function HelpPanel({ connected, aller, allerWiki }) {
   return (
     <Page titre="Aide" className="etroite aide">
       <div>
@@ -24,6 +24,13 @@ export default function HelpPanel({ connected, aller }) {
           <li><b>Votre build</b> : votre personnage, importé du jeu ou créé ici. Son arbre, son équipement, ses gemmes, ses valeurs et ses dégâts.</li>
           <li><b>Bac à sable</b> : les mêmes pages, pour essayer tout ce que vous voulez. Rien de ce que vous y faites ne touche à votre build.</li>
           <li><b>Wiki</b> : tous les passifs, les gemmes, les objets et l'artisanat du jeu, avec la façon d'obtenir chacun. Un bouton permet de les essayer dans le bac à sable.</li>
+        </ul>
+
+        <h2>Le wiki</h2>
+        <ul>
+          <li>La grande recherche de <button className="lien" onClick={() => allerWiki()}>son accueil</button> cherche partout à la fois : passifs, gemmes, objets, artisanat et mots du jeu, en français ou en anglais, par le nom ou par l'effet.</li>
+          <li>Dans une rubrique, le filtre ne cherche que là, et vous dit combien il y en a dans les autres.</li>
+          <li>Chaque fiche a sa propre adresse : le bouton « retour » du navigateur marche, et un clic avec Ctrl l'ouvre dans un autre onglet.</li>
         </ul>
 
         <h2>L'arbre</h2>

@@ -6,7 +6,7 @@ import { indexerObjets10, profiteDesLies, vueObjets } from '@core/items-model.mj
 import { brancherJoyaux, slotJoyau } from '@core/joyaux.mjs';
 import { ensembleDuSlot } from '@core/build-model.mjs';
 import { get, post, connectWs, WEB } from './api.js';
-import { PAGES, PAGES_BUILD, pageParId, adresseDe, lireAdresse, nomDePage } from './adresse.js';
+import { ACCUEIL_WIKI, PAGES, PAGES_BUILD, pageParId, adresseDe, courtId, lireAdresse, nomDePage } from './adresse.js';
 import { useActionsBuild } from './actions-build.js';
 import { isSandbox, leaveSandbox, SANDBOX_ID } from './sandbox.js';
 import { CalculCtx, creerCalcul, LiesCtx } from './calcul.js';
@@ -23,7 +23,7 @@ import SkillsPanel from './panels/SkillsPanel.jsx';
 import StatsPanel from './panels/StatsPanel.jsx';
 import DegatsPanel from './panels/DegatsPanel.jsx';
 import NotesPanel from './panels/NotesPanel.jsx';
-import LibraryPanel from './panels/LibraryPanel.jsx';
+import WikiPanel from './panels/wiki/WikiPanel.jsx';
 import HelpPanel from './panels/HelpPanel.jsx';
 import BuildsPanel from './panels/BuildsPanel.jsx';
 import ImportPanel from './panels/ImportPanel.jsx';
@@ -92,7 +92,8 @@ export default function App() {
   const [messages, setMessages] = useState([]);
   const [toast, setToast] = useState(null);
   const [search, setSearch] = useState('');
-  const [libraryQuery, setLibraryQuery] = useState(null);
+  const [wiki, setWiki] = useState(ACCUEIL_WIKI); // endroit du wiki : { rubrique, id }
+  const [rechercheWiki, setRechercheWiki] = useState(null); // recherche que Claude montre dans le wiki
   const [itemsSlot, setItemsSlot] = useState(null);
   const [valeur, setValeur] = useState(null); // valeur du personnage dont on montre la provenance
   const [aptitudeVue, setAptitudeVue] = useState(null); // aptitude à ouvrir dans la page Gemmes
@@ -122,7 +123,7 @@ export default function App() {
   useEffect(() => {
     (async () => {
       try {
-        const [tree, gems, bases, mods, statTexts, socketables, uniques, artisanat, obtention, sprites, state, list, glossary] = await Promise.all([
+        const [tree, gems, bases, mods, statTexts, socketables, uniques, artisanat, sprites, state, list, glossary] = await Promise.all([
           get('/data/tree.json'),
           get('/data/gems.json'),
           get('/data/bases.json'),
@@ -131,7 +132,6 @@ export default function App() {
           get('/data/socketables.json'),
           get('/data/uniques.json'),
           get('/data/artisanat.json').catch(() => undefined),
-          get('/data/obtention.json').catch(() => undefined),
           get('/assets/sprites.json'),
           get('/api/state'),
           get('/api/builds'),
@@ -139,7 +139,7 @@ export default function App() {
         ]);
         const graph = new TreeGraph(tree);
         // objets 1.0 : index (modèle d'objet, infobulles, éditeur) et listes au format du wiki
-        const objets = indexerObjets10({ bases, mods, statTexts, socketables, uniques, artisanat, obtention });
+        const objets = indexerObjets10({ bases, mods, statTexts, socketables, uniques, artisanat });
         brancherJoyaux(graph, objets);
         const items = vueObjets(objets);
         const gemsById = new Map(gems.map((g) => [g.id, g]));
@@ -156,6 +156,7 @@ export default function App() {
         let ouvert = null;
         let arrivee = adresse?.page || (list.length ? 'tree' : 'builds');
         setPremiereVisite(!list.length);
+        if (adresse?.wiki) setWiki(adresse.wiki);
         if (adresse?.buildId && adresse.buildId !== state.activeBuildId) {
           ouvert = await ouvrirBuild(adresse.buildId).catch(() => null);
           if (!ouvert) {
@@ -184,18 +185,22 @@ export default function App() {
   }, [!raw]);
 
   // --- Pages : aller à une page, et tenir l'adresse à jour (« retour » du navigateur, rechargement au même endroit)
+  /** Aller dans le wiki : son accueil, une rubrique ou une fiche. */
+  const allerWiki = useCallback((rubrique = null, id = null) => {
+    setWiki({ rubrique, id: id == null ? null : courtId(id) });
+    setPage('library');
+  }, []);
   const aller = useCallback((id) => {
-    if (id === 'library') setLibraryQuery(null); // par le menu : le wiki entier
     if (pageParId.has(id)) setPage(id);
   }, []);
   useEffect(() => {
     if (!page || !build) return;
-    const adresse = adresseDe(page, build.id);
+    const adresse = adresseDe(page, build.id, wiki);
     if (window.location.hash !== adresse) window.history[remplacer.current ? 'replaceState' : 'pushState'](null, '', adresse);
     remplacer.current = false;
-  }, [page, build?.id]);
+  }, [page, build?.id, wiki]);
   useEffect(() => {
-    if (!page || !build) return;
+    if (!page || !build || page === 'library') return; // le wiki donne lui-même le nom de sa fiche
     const nom = nomDePage(page, build.id);
     document.title = pageParId.get(page).libre ? `${nom} - Aide Build PoE2` : `${nom}, ${isSandbox(build) ? 'bac à sable' : build.name} - Aide Build PoE2`;
   }, [page, build?.id, build?.name]);
@@ -212,6 +217,7 @@ export default function App() {
           return showToast("Ce build n'existe plus.", 'error');
         }
       }
+      if (adresse.wiki) setWiki(adresse.wiki);
       setPage(adresse.page);
     };
     window.addEventListener('popstate', versAdresse);
@@ -239,10 +245,6 @@ export default function App() {
   const ouvrirCase = useCallback((slot) => {
     if (ensembleDuSlot(slot)) tenuRef.current.choisir(ensembleDuSlot(slot));
     setItemsSlot(slot);
-  }, []);
-  const voirFiche = useCallback((genre, id) => {
-    setLibraryQuery({ fiche: { genre, id }, t: Date.now() });
-    setPage('library');
   }, []);
   const voirObjet = useCallback((slot) => {
     ouvrirCase(slot);
@@ -278,7 +280,10 @@ export default function App() {
         if (voulue) aller(voulue);
         if (msg.ensemble) tenuRef.current.choisir(msg.ensemble);
         if (msg.slot) ouvrirCase(msg.slot);
-        if (msg.search) setLibraryQuery({ q: msg.search, t: Date.now() });
+        if (msg.search) {
+          setRechercheWiki({ q: msg.search });
+          allerWiki();
+        }
         if (ids?.length) setHighlight({ ids: ids.map(Number), until: Date.now() + 9000 });
         if (msg.node || ids?.length || msg.weaponSet != null) setFocusCmd({ node: msg.node, highlight: ids, zoom: msg.zoom, weaponSet: msg.weaponSet, t: Date.now() });
       };
@@ -331,7 +336,7 @@ export default function App() {
   const derniere = useRef('tree'); // dernière page d'un build : on la retrouve en changeant d'espace
   if (PAGE_DU_BUILD.has(page)) derniere.current = page;
   const allerEspace = async (espace, id = derniere.current) => {
-    if (espace === 'wiki') return aller('library');
+    if (espace === 'wiki') return pageRef.current === 'library' ? allerWiki() : aller('library'); // déjà dans le wiki : son accueil
     if (PAGE_DU_BUILD.has(id)) {
       const bac = isSandbox(buildRef.current);
       if (espace === 'bac' && !bac && !(await actions.ouvrirBac())) return;
@@ -404,7 +409,7 @@ export default function App() {
 
   visitees.current.add(page);
   const duBuild = PAGE_DU_BUILD.has(page);
-  const ctx = { data, build, doOps, showToast, aller, montrer, switchBuild, builds, refreshList, setBuild, showReport: setRapport, prevenir, expliquer, voirAptitude, voirFiche, essayerEnBac, allerEspace };
+  const ctx = { data, build, doOps, showToast, aller, montrer, switchBuild, builds, refreshList, setBuild, showReport: setRapport, prevenir, expliquer, voirAptitude, voirFiche: allerWiki, essayerEnBac, allerEspace };
   const contenu = {
     builds: () => <BuildsPanel {...ctx} premiereVisite={premiereVisite} />,
     items: () => <ItemsPanel {...ctx} selectedSlot={itemsSlot} setSelectedSlot={ouvrirCase} />,
@@ -413,14 +418,10 @@ export default function App() {
     degats: () => <DegatsPanel {...ctx} voirObjet={voirObjet} calculAbsent={tableCalcul === false} />,
     notes: () => <NotesPanel key={build.id} {...ctx} />,
     import: () => <ImportPanel {...ctx} />,
-    library: () => <LibraryPanel {...ctx} query={libraryQuery} />,
-    help: () => <HelpPanel connected={connected} aller={aller} />,
+    library: () => <WikiPanel {...ctx} wiki={wiki} allerWiki={allerWiki} demande={rechercheWiki} />,
+    help: () => <HelpPanel connected={connected} aller={aller} allerWiki={allerWiki} />,
   };
 
-  const termLibrary = (q) => {
-    aller('library');
-    setLibraryQuery({ q, t: Date.now() });
-  };
   const termNode = (id) => montrer([id]);
   const recherche = (
     <div className="tree-search">
@@ -445,9 +446,9 @@ export default function App() {
     <LiesCtx.Provider value={lies}>
     <EnsembleCtx.Provider value={tenu}>
     <DegatsCtx.Provider value={degats}>
-    <TermsProvider data={data} page={page} onLibrary={termLibrary} onNode={termNode}>
+    <TermsProvider data={data} page={page} onWiki={allerWiki} onNode={termNode}>
     <div className="app">
-      {!mobile && <Menu page={page} aller={aller} allerEspace={allerEspace} data={data} build={build} connected={connected} showToast={showToast} />}
+      {!mobile && <Menu page={page} wiki={wiki} allerWiki={allerWiki} aller={aller} allerEspace={allerEspace} data={data} build={build} connected={connected} showToast={showToast} />}
       <div className={`contenu ${duBuild && isSandbox(build) ? 'bac' : ''}`}>
       {duBuild && <Bandeau {...ctx} />}
       <div className="main">

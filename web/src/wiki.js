@@ -1,0 +1,54 @@
+// Contenu du wiki, rubrique par rubrique : rien n'est préparé avant qu'on ouvre la rubrique ou qu'on cherche.
+import { chercher } from '@core/wiki-recherche.mjs';
+import { RUBRIQUES, courtId } from './adresse.js';
+import { passiveSections, gemSections, uniqueSections, baseSections, glossarySections, artisanatSections, augmentationSections } from './library-sections.js';
+
+const SECTIONS = {
+  passifs: (d, lang, classe, choix) => passiveSections(d, classe, choix),
+  gemmes: (d, lang, classe) => gemSections(d, classe),
+  uniques: (d, lang, classe) => uniqueSections(d, classe),
+  bases: (d, lang, classe) => baseSections(d, classe),
+  artisanat: (d, lang) => artisanatSections(d, lang),
+  augmentations: (d, lang) => augmentationSections(d, lang),
+  glossaire: (d) => glossarySections(d),
+};
+
+const memoire = new WeakMap(); // vue des données (une par langue) -> ce qui en a déjà été préparé
+const garde = (data, cle, faire) => {
+  if (!memoire.has(data)) memoire.set(data, new Map());
+  const m = memoire.get(data);
+  if (!m.has(cle)) m.set(cle, faire());
+  return m.get(cle);
+};
+export const sousTypes = (data) => garde(data, 'sousTypes', () => new Map(data.items.bases.map((b) => [b.nameEn, b.pob?.subType])));
+
+/** Sections d'une rubrique, rangées pour une classe (ou 'all'). choix : { theme, dist } pour les passifs. */
+export const sectionsDe = (data, lang, rubrique, classe, choix = {}) => SECTIONS[rubrique]({ ...data, baseSubType: sousTypes(data) }, lang, classe, choix);
+
+/** Tous les articles d'une rubrique : identifiant court -> { it, sec }. Un petit passif répond aussi à l'identifiant de ses copies. */
+export const articlesDe = (data, lang, rubrique) => garde(data, rubrique, () => {
+  const m = new Map();
+  for (const sec of sectionsDe(data, lang, rubrique, 'all')) for (const it of sec.items) for (const id of it.ids || [it.id]) if (!m.has(courtId(id))) m.set(courtId(id), { it, sec });
+  return m;
+});
+const listeDe = (data, lang, rubrique) => garde(data, `liste ${rubrique}`, () => [...new Set([...articlesDe(data, lang, rubrique).values()].map((a) => a.it))]);
+export const nombreDe = (data, lang, rubrique) => listeDe(data, lang, rubrique).length;
+
+/** Les articles d'une entrée de liste et d'une adresse sont-ils les mêmes ? */
+export const estArticle = (it, id) => courtId(it.id) === id || !!it.ids?.some((x) => courtId(x) === id);
+
+/** Article d'une adresse : { it, sec }, ou null. Ce que les listes ne montrent pas (gemme retirée du jeu…) a quand même sa fiche. */
+export function trouverArticle(data, lang, rubrique, id) {
+  const a = articlesDe(data, lang, rubrique).get(id);
+  if (a) return a.it.ids ? { ...a, it: { ...a.it, id: Number(id) } } : a;
+  const it = {
+    passifs: () => data.tree.nodes[id],
+    gemmes: () => data.gems.find((g) => courtId(g.id) === id),
+    uniques: () => data.items.uniques.find((u) => courtId(u.id) === id),
+    bases: () => data.items.bases.find((b) => courtId(b.id) === id),
+  }[rubrique]?.();
+  return it?.name ? { it, sec: null } : null;
+}
+
+/** Cherche dans tout le wiki : [{ id: rubrique, resultats }], la rubrique du meilleur résultat d'abord. */
+export const chercherWiki = (data, lang, q) => (q.trim() ? chercher(RUBRIQUES.map((r) => ({ id: r.mot, articles: listeDe(data, lang, r.mot) })), q) : []);

@@ -231,15 +231,18 @@ textarea.notes { width: 100%; min-height: 60vh; resize: vertical; line-height: 1
 .raccourcis > div { display: flex; align-items: baseline; gap: 12px; }
 .raccourcis dt { min-width: 48px; } .raccourcis dd { margin: 0; }
 
-/* ---------- Bibliothèque */
+/* ---------- Wiki */
 .library .page-corps { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; }
 .lib-classes { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-.lib-label { display: none; }
 .lib-class { position: relative; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 12px 4px 4px; background: var(--panel); border: 1px solid transparent; border-radius: var(--rayon); color: var(--text); cursor: pointer; }
 .lib-class:hover { background: var(--panel-2); color: var(--white); }
 .lib-class.on { border-color: var(--gold); color: var(--gold-2); }
 .lib-class .portrait { width: 34px; height: 34px; display: grid; place-items: center; }
 .lib-class .mine { font-size: var(--t-petit); color: var(--text-dim); }
+.lib-filtre { display: flex; align-items: center; gap: 8px; margin: 10px 0; }
+.lib-filtre .input[type='search'] { flex: 1; min-width: 0; }
+.lib-filtre > span { white-space: nowrap; }
+.lib-ailleurs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 10px; }
 .lib-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 230px minmax(300px, 1fr) minmax(320px, 420px); gap: 20px; }
 .lib-nav { overflow: auto; padding: 0 6px 24px 0; }
 .lib-nav-sep { margin: 14px 0 4px; padding-top: 10px; border-top: 1px solid var(--line-2); color: var(--text-dim); }
@@ -261,12 +264,15 @@ textarea.notes { width: 100%; min-height: 60vh; resize: vertical; line-height: 1
 .lib-h2 .h { color: var(--text-dim); font-size: var(--t-petit); margin-left: 8px; }
 .lib-h2 .arrow { color: var(--text-dim); display: inline-block; width: 14px; }
 .lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 6px; padding: 8px 0; }
-.lib-entry { position: relative; display: flex; gap: 10px; align-items: center; min-height: 52px; padding: 7px 10px; background: var(--panel); border: 1px solid transparent; border-radius: var(--rayon); cursor: pointer; }
-.lib-grid.passives .lib-entry { padding-right: 52px; }
+.lib-entry { position: relative; display: flex; gap: 10px; align-items: center; min-height: 52px; padding: 7px 10px; background: var(--panel); border: 1px solid transparent; border-radius: var(--rayon); color: var(--text); text-decoration: none; }
+.lib-entry-texte { min-width: 0; }
+.lib-entry-texte > span { display: block; }
+.lib-grid.passifs .lib-entry { padding-right: 52px; }
 .lib-entry:hover { background: var(--panel-2); }
 .lib-entry.on { border-color: var(--gold); }
 .lib-entry .title { color: var(--white); line-height: 1.2; }
-.lib-entry .sub { color: var(--text-dim); font-size: var(--t-petit); line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.lib-entry .title.nom-unique { color: var(--unique); }
+.lib-entry .sub { color: var(--text-dim); font-size: var(--t-petit); line-height: 1.3; overflow: hidden; display: -webkit-box !important; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .lib-entry .thumb { width: 40px; height: 40px; object-fit: contain; flex: none; }
 .lib-entry .pts { position: absolute; right: 8px; top: 7px; font-size: var(--t-petit); color: var(--gold-dim); }
 .lib-entry.t-keystone .title { font-weight: 700; }
@@ -277,6 +283,7 @@ textarea.notes { width: 100%; min-height: 60vh; resize: vertical; line-height: 1
 .lib-image { display: grid; place-items: center; height: 148px; margin-bottom: 8px; border-radius: var(--rayon); background: radial-gradient(closest-side, #2b2f39, transparent); }
 .lib-image img { max-width: 60%; max-height: 132px; object-fit: contain; }
 .lib-image img.gemme, .lib-image img.artisanat { width: 96px; height: 96px; }
+.lib-image img.gemme { border-radius: 50%; }
 /* « Comment l'obtenir » */
 .obtention { margin: 14px 4px 0; line-height: 1.4; text-align: left; }
 .obtention h3 { margin: 0 0 6px; }
@@ -286,6 +293,31 @@ textarea.notes { width: 100%; min-height: 60vh; resize: vertical; line-height: 1
 .obtention .recette-puces { align-items: center; }
 .obtention-donne { color: var(--gold); font-size: 20px; }
 .lib-retour { max-width: 100%; margin-bottom: 6px; }
+
+/* accueil du wiki : la recherche, puis les rubriques ou les résultats */
+.library.accueil .page-corps { overflow: auto; padding-bottom: 32px; }
+.wiki-accueil { width: 100%; max-width: 1240px; }
+.wiki-recherche { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 4px 0; }
+.wiki-recherche .icone { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); color: var(--gold); pointer-events: none; }
+.wiki-recherche .input { width: 100%; height: 60px; padding: 0 16px 0 56px; font-size: 21px; background: var(--panel); }
+.wiki-aide { margin: 8px 2px 24px; }
+.wiki-rubriques { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; }
+.wiki-rubrique { display: flex; align-items: center; gap: 16px; min-height: 104px; padding: 14px 16px; border: 1px solid transparent; border-radius: var(--rayon); background: var(--panel); color: var(--text); text-decoration: none; transition: background .12s, border-color .12s; }
+.wiki-rubrique:hover { background: var(--panel-2); border-color: var(--line-2); }
+.wiki-rubrique-image { flex: none; width: 64px; height: 72px; display: grid; place-items: center; color: var(--gold); }
+.wiki-rubrique-image img { max-width: 64px; max-height: 72px; object-fit: contain; }
+.wiki-rubrique-image.gemmes img { width: 58px; height: 58px; border-radius: 50%; }
+.wiki-rubrique .nom, .wiki-rubrique .texte { display: block; }
+.wiki-rubrique .nom { color: var(--white); font-size: 21px; font-weight: 700; line-height: 1.2; }
+.wiki-rubrique .nom .muted { margin-left: 4px; font-weight: 400; }
+.wiki-rubrique .texte { margin-top: 3px; color: var(--text-dim); line-height: 1.3; }
+.wiki-groupe { margin-bottom: 22px; }
+.wiki-groupe-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; border-bottom: 1px solid var(--line); }
+.wiki-groupe h2 { margin: 0; font-size: 21px; font-weight: 700; color: var(--white); }
+.wiki-groupe h2 .muted { margin-left: 4px; font-weight: 400; }
+.wiki-groupe .lib-grid { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
+.wiki-onglets { display: flex; flex: none; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -14px 10px; padding: 2px 14px; }
+.wiki-onglets .btn { flex: none; }
 /* écran moyen : liste en haut, détail en dessous */
 @media (max-width: 1240px) {
   .lib-body { grid-template-columns: minmax(280px, 1fr) minmax(300px, 380px); }
@@ -311,6 +343,12 @@ textarea.notes { width: 100%; min-height: 60vh; resize: vertical; line-height: 1
   .gemmes-choix.large .result-list { grid-template-columns: minmax(0, 1fr); }
   .lib-classes { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -14px; padding: 0 14px; }
   .lib-class { flex: none; }
+  .wiki-recherche .input { height: 54px; font-size: 18px; padding-left: 50px; }
+  .wiki-recherche .icone { left: 14px; }
+  .wiki-aide { margin-bottom: 14px; }
+  .wiki-rubriques { gap: 8px; }
+  .wiki-rubrique { min-height: 84px; padding: 8px 14px; }
+  .wiki-groupe .lib-grid { grid-template-columns: minmax(0, 1fr); }
   .lib-class .mine { display: none; }
   .lib-body { grid-template-columns: minmax(0, 1fr); }
   .lib-grid { grid-template-columns: minmax(0, 1fr); }

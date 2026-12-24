@@ -182,20 +182,20 @@ function DefPanel({ base, card, target: t, isPreview, depth, onEnter, onLeave, o
     const g = data.gemsById.get(t.id);
     title = null;
     body = <GemTooltip gem={g} floating={false} />;
-    actions = <button className="btn small" onClick={() => { base.onLibrary?.(g.name); card?.onClose?.(); }}>Voir dans le wiki</button>;
+    actions = <button className="btn small" onClick={() => { base.onWiki?.('gemmes', g.id); card?.onClose?.(); }}>Voir dans le wiki</button>;
   } else if (t.kind === 'node') {
     const n = data.tree.nodes[t.id];
     body = <PassiveTooltip node={n} graph={data.graph} build={{ tree: { nodes: [], attributes: {} } }} floating={false} />;
     actions = (
       <>
         <button className="btn small" onClick={() => { base.onNode?.(n.id); card?.onClose?.(); }}>Voir dans l'arbre</button>
-        <button className="btn small" onClick={() => { base.onLibrary?.(n.name); card?.onClose?.(); }}>Wiki</button>
+        <button className="btn small" onClick={() => { base.onWiki?.('passifs', n.id); card?.onClose?.(); }}>Wiki</button>
       </>
     );
   } else if (t.kind === 'unique') {
     const u = data.items.uniques.find((x) => x.id === t.id);
     body = <ItemTooltip item={{ ...u, rarity: 'UNIQUE', implicitsFr: u.implicits, explicitsFr: u.explicits }} floating={false} />;
-    actions = <button className="btn small" onClick={() => { base.onLibrary?.(u.name); card?.onClose?.(); }}>Voir dans le wiki</button>;
+    actions = <button className="btn small" onClick={() => { base.onWiki?.('uniques', u.id); card?.onClose?.(); }}>Voir dans le wiki</button>;
   }
 
   return (

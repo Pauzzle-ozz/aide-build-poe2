@@ -580,7 +580,7 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
       centrer_sur: z.union([z.string(), z.number()]).optional().describe('Id ou nom de passif à centrer'),
       surligner: z.array(z.union([z.string(), z.number()])).optional().describe('Passifs à surligner (ids ou noms)'),
       zoom: z.number().min(0.05).max(2).optional(),
-      recherche_wiki: z.string().optional().describe('Texte à rechercher dans le wiki'),
+      recherche_wiki: z.string().optional().describe('Texte à rechercher dans tout le wiki (passifs, gemmes, uniques, bases, artisanat, augmentations, glossaire), en français ou en anglais'),
       ensemble: z.number().int().min(1).max(3).optional().describe("Ensemble d'armes à montrer : toutes les valeurs affichées deviennent celles de cet ensemble"),
     },
   }, tool(async ({ panneau, centrer_sur, surligner, zoom, recherche_wiki, ensemble }) => {

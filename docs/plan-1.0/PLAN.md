@@ -153,7 +153,7 @@ Moteur et interface avancent ensemble. Choix d'interface : [refonte-interface.md
       envoyer un build dans le Planificateur de Build du jeu.
 
 ### B. Wiki
-- [ ] **B1 Deux espaces** : « Atelier » (builds) et « Wiki », chacun avec sa navigation, dans le même style de base (D4).
+- [x] **B1 Deux espaces** (trois depuis E4, avec le bac à sable) : « Atelier » (builds) et « Wiki », chacun avec sa navigation, dans le même style de base (D4).
 - [ ] **B2 Recherche** : plein texte FR/EN tolérante (accents, fautes, synonymes « shock » → Électrocution), filtres
       (type, emplacement, niveau, attributs, classe, acte, étiquettes), résultats groupés par catégorie.
 - [ ] **B3 Fiches** : bases, uniques, affixes (tableau des paliers), gemmes, passifs, ascendances, mécaniques, zones et
@@ -216,3 +216,4 @@ Moteur et interface avancent ensemble. Choix d'interface : [refonte-interface.md
 | 24/12/2026 | S. S22 (recette) | **Recette avant mise en ligne** : comparaison finale avec Path of Building sur des builds tirés au hasard (règles rares ajoutées au moteur), builds de la version en ligne et de la 0.5 ouverts sans perte, clone neuf, 36 outils de Claude sur 36. 485 tests. Reste la mise en ligne, avec l'accord de l'utilisateur |
 | 24/12/2026 | S. E3 | **Corrections après essai**, à la demande de l'utilisateur : image en grand dans la Bibliothèque, étapes pour débloquer un passif caché, équipement du jeu verrouillé et équipement théorique à côté, dégâts apportés par chaque objet, page Gemmes avec tous ses dégâts, Personnage calculé tel qu'il est, et **artisanat** : objets nécessaires et ordre pour fabriquer un objet, onglet Artisanat dans la Bibliothèque. 503 tests |
 | 24/12/2026 | S. E4 | **Trois espaces**, à la demande de l'utilisateur : « Votre build », « Bac à sable » (mêmes pages, sans effet sur le build) et « Wiki ». Dégâts des ordres donnés aux djinns, sans soutien proposé. **Comment obtenir** chaque objet d'artisanat, Augmentation, gemme, Unique et base, dans le wiki, l'éditeur d'objets et les outils de Claude. 520 tests |
+| 24/12/2026 | S. S23 | **Espace Wiki** (B1) : sa navigation dans le menu, son accueil avec une recherche dans les sept rubriques à la fois, une adresse par rubrique et par fiche (retour du navigateur, autre onglet, favori). La façon d'obtenir les objets n'est téléchargée qu'à la première fiche ouverte. La page « Bibliothèque » disparaît. 526 tests |

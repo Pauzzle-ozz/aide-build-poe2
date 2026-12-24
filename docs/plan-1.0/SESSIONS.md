@@ -1,6 +1,9 @@
 # Sessions de travail — passage à la 1.0
 
-> ▶ **Prochaine session : S22 (suite) — Mise en ligne de l'Atelier** (Acte 3) : recette et corrections E3 faites, il reste l'accord de l'utilisateur
+> ▶ **Prochaine session : S24 — Recherche du wiki** (Acte 3)
+>
+> ⏳ **S22, mise en ligne** : tout est prêt (corrections E3 et E4, wiki S23), il reste l'accord de l'utilisateur. Le 24/12/2026, il a dit : « si
+> après S23 on n'a plus rien à faire, là on va publier ». Lui redemander avant tout push.
 >
 > ⚠ Le travail continue sur la branche **`passage-1.0`**, et ce fichier n'est à jour que là : `main` (= le site en
 > ligne, en 1.0 depuis le 22/12/2026) n'avance qu'aux mises en ligne, avec l'accord de l'utilisateur. Toujours changer
@@ -960,9 +963,20 @@ vérifiée contre PoB sur des builds de référence.
 
 ### B. Wiki
 
-### S23 — Deux espaces : Atelier et Wiki (B1)
+### S23 — Deux espaces : Atelier et Wiki (B1) ✅ (24/12/2026)
 - **À faire** : l'espace Wiki, avec sa navigation et son accueil (une grande recherche et les rubriques), dans le même style
   de base ; données chargées seulement quand on l'ouvre, rubrique par rubrique ; une adresse par fiche.
+- **Fait** :
+  - **Adresses** : `#/wiki`, `#/wiki/<rubrique>`, `#/wiki/<rubrique>/<id>` (`RUBRIQUES`, `courtId` dans `web/src/adresse.js`). Le `mot` d'une
+    rubrique est son identifiant partout, le même que le genre de `src/core/obtention.mjs`. L'endroit du wiki vit dans `App.jsx`
+    (`wiki`, `allerWiki(rubrique, id)`) : tout lien vers une fiche passe par là.
+  - **Pages** : `web/src/panels/wiki/` (`WikiPanel` : l'endroit et le chemin du retour ; `Accueil`, `Rubrique`, `Entree`, `Fiche`) ;
+    `web/src/wiki.js` prépare chaque rubrique quand on l'ouvre et la garde.
+  - **Recherche** : `src/core/wiki-recherche.mjs`, sans accents ni majuscules, dans les deux langues, le nom avant l'effet.
+- **À transmettre à S24** : pas encore de tolérance aux fautes ni de synonymes ; « ire » trouve aussi « … moire » (morceaux de mots) ; les
+  effets détaillés des gemmes (`tooltip.sets`) ne sont pas cherchés, seulement leur description et leurs étiquettes.
+- **Piège** : dans Chrome, `scrollTo` et `scrollIntoView` rendent une promesse. Un `useEffect(() => x.scrollTo(…))` sans accolades fait
+  planter la page quand on la quitte.
 
 ### S24 — Recherche (B2)
 - **À faire** : recherche FR / EN tolérante (accents, fautes, synonymes : « shock » → Électrocution), filtres (type,

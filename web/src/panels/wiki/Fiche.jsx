@@ -1,0 +1,148 @@
+// Fiche d'un article du wiki : son image, ce qu'il fait, comment l'obtenir, et de quoi l'essayer.
+import { PassiveTooltip, ItemTooltip, GemTooltip, ArtisanatTooltip } from '../../components/Tooltips.jsx';
+import PassiveIcon from '../../components/PassiveIcon.jsx';
+import { NonOfficiel } from '../../components/NonOfficiel.jsx';
+import Obtention from '../../components/Obtention.jsx';
+import Icone from '../../components/Icone.jsx';
+import { isSandbox } from '../../sandbox.js';
+import { nouvelObjet } from '@core/items-editeur.mjs';
+import { equipementVerrouille } from '@core/equipement.mjs';
+import { img } from '../../api.js';
+import { gemClassLabel } from '../../gem-classes.js';
+import { SLOT_LABEL, ensembleDuSlot, nombreEnsembles } from '@core/build-model.mjs';
+import { itemLevel, defenceLabel } from '../../library-sections.js';
+import { sousTypes } from '../../wiki.js';
+import { useLang } from '../../lang.jsx';
+import { lignesMod } from '@core/items-model.mjs';
+
+/** article : { it, sec } ; voir(rubrique, id) ouvre une autre fiche ; dist : distances depuis le départ de la classe choisie. */
+export default function Fiche({ rubrique, article, data, build, cls, dist, doOps, aller, essayerEnBac, montrer, voir }) {
+  const { graph } = data;
+  const { L, lang } = useLang();
+  const { it, sec } = article;
+  const comment = <Obtention data={data} genre={rubrique} id={it.id} voir={voir} />;
+  const bac = isSandbox(build);
+  const enBac = (ops, vers) => <button className="btn small" onClick={() => essayerEnBac({ ops, vers, copie: false })}><Icone nom="fiole" taille={16} /> Essayer dans le bac à sable</button>;
+  if (rubrique === 'glossaire') {
+    return (
+      <div className="kw-pop">
+        <div className="kw-title">{it.name}</div>
+        {it.nameEn && it.nameEn !== it.name && <div className="kw-other">{L.other} : {it.nameEn}</div>}
+        <div
+          className="kw-def"
+          onClick={(ev) => {
+            const k = ev.target.closest?.('.kw')?.dataset?.k;
+            if (k) voir('glossaire', k);
+          }}
+          dangerouslySetInnerHTML={{ __html: it.d }}
+        />
+        <NonOfficiel maison={it.maison} anglais={it.frManquant} />
+        <div className="kw-foot">{it.maison?.includes('definition') ? 'Définition du jeu, traduite par le projet' : 'Définition officielle du jeu'}{it.d.includes('class="kw"') ? '. Cliquez sur un mot souligné pour sa définition.' : ''}</div>
+      </div>
+    );
+  }
+  if (rubrique === 'passifs') {
+    const sameClass = cls === build.class || cls === 'all';
+    const cache = !build.tree.nodes.includes(it.id) && !!graph.raisonCache(build, it.id);
+    const canAlloc = !cache && sameClass && !build.tree.nodes.includes(it.id) && graph.isAllocatable(it, build);
+    const d = dist?.get(it.id);
+    return (
+      <>
+        <div className="lib-where">{it.ascendancy ? `Ascendance ${graph.ascById[it.ascendancy]?.name} (${graph.classById[graph.ascById[it.ascendancy]?.classId]?.name})` : it.isQuestReward ? `Récompense de quête${it.quest?.name ? ` : ${it.quest.name}` : ''}` : `Arbre commun${d != null ? `, à ${d} point${d > 1 ? 's' : ''} du départ` : ''}`}{it.copies > 1 ? `, présent ${it.copies} fois` : ''}</div>
+        <div className="lib-image"><PassiveIcon node={it} graph={graph} build={build} sprites={data.sprites} taille={112} cadre /></div>
+        <PassiveTooltip node={it} graph={graph} build={build} floating={false} />
+        <div className="row wrap" style={{ marginTop: 8, justifyContent: 'center' }}>
+          {cache && <button className="btn small" onClick={() => montrer([it.id], { deblocage: true })}>Comment le débloquer</button>}
+          <button className="btn small" onClick={() => montrer(it.ids || [it.id], { zoom: it.ids?.length > 1 ? 0.03 : undefined })}>{it.copies > 1 ? `Voir les ${it.copies} dans l'arbre` : "Voir dans l'arbre"}</button>
+          {canAlloc && <button className="btn small" onClick={() => doOps({ op: 'allocate', nodes: [it.id] })}>Allouer (avec chemin)</button>}
+        </div>
+        {!sameClass && <p className="small muted" style={{ textAlign: 'center' }}>Le build ouvert est un {graph.classById[build.class]?.name} : allocation possible seulement pour sa classe.</p>}
+      </>
+    );
+  }
+  if (rubrique === 'artisanat') {
+    const o = data.objets;
+    const donne = (it.garantit || []).map((g) => ({
+      sur: `${g.sur?.[lang] || o.bases.get(g.base)?.nom[lang]}${g.mods.length > 1 ? " (l'un de ceux-ci, au hasard)" : ''}`,
+      effets: g.mods.map((id) => lignesMod(o, o.mods.get(id), null, lang).join(', ')),
+    }));
+    const conditions = [
+      it.modMin && `Le modificateur ajouté est au moins de niveau ${it.modMin} : ses Paliers les plus faibles ne tombent pas.`,
+      it.objetMax && `Seulement sur un objet de niveau ${it.objetMax} ou moins.`,
+      it.niveau > 1 && `Tombe dans les zones de niveau ${it.niveau} et plus.`,
+    ].filter(Boolean);
+    return (
+      <>
+        <div className="lib-where">{sec?.title || "Objet d'artisanat"}</div>
+        {it.iconUrl && <div className="lib-image"><img className="artisanat" src={img(it.iconUrl)} alt="" /></div>}
+        <ArtisanatTooltip objet={it} donne={donne} conditions={conditions} />
+        {comment}
+        <p className="small muted" style={{ textAlign: 'center' }}>Pour savoir quand l'utiliser : dans le bac à sable, page Équipement, choisissez un objet et ses affixes, puis « Comment le fabriquer ».</p>
+      </>
+    );
+  }
+  if (rubrique === 'augmentations') {
+    const o = data.objets;
+    const donne = it.effets.map((e) => ({
+      sur: o.categoriesAug.get(e.categorie)?.nom[lang] || e.categorie,
+      effets: [...(e.texte?.[lang] || []), ...(e.texteLie?.[lang] || []).map((t) => `${L.lie} ${t}`)],
+    }));
+    const conditions = [
+      it.niveau > 1 && `Demande le niveau ${it.niveau}.`,
+      it.limite && `Limitée à ${it.limite.nombre || 1}.`,
+      it.liee && 'Ne se retire plus une fois enchâssée.',
+    ].filter(Boolean);
+    return (
+      <>
+        <div className="lib-where">{o.typesAug.find((t) => t.id === it.type)?.nom[lang]}</div>
+        {it.iconUrl && <div className="lib-image"><img className="artisanat" src={img(it.iconUrl)} alt="" /></div>}
+        <ArtisanatTooltip objet={it} donne={donne} conditions={conditions} />
+        {comment}
+      </>
+    );
+  }
+  if (rubrique === 'gemmes') {
+    return (
+      <>
+        <div className="lib-where">{gemClassLabel(it, graph)}{it.tier ? `, Palier ${it.tier}` : ''}</div>
+        {it.iconUrl && <div className="lib-image"><img className="gemme" src={img(it.iconUrl)} alt="" /></div>}
+        <GemTooltip gem={it} floating={false} />
+        {comment}
+        {it.kind !== 'support' && it.kind !== 'lineage' && (
+          <div className="row wrap" style={{ marginTop: 8, justifyContent: 'center' }}>
+            {enBac([{ op: 'addSkill', gems: [it.id] }], 'skills')}
+            {!bac && <button className="btn small" onClick={() => { doOps({ op: 'addSkill', gems: [it.id] }); aller('skills'); }}>Ajouter à votre build</button>}
+          </div>
+        )}
+        {(it.kind === 'support' || it.kind === 'lineage') && <p className="small muted" style={{ textAlign: 'center' }}>Elle s'ajoute depuis la page Gemmes, sous l'aptitude à soutenir : seuls les soutiens compatibles avec chaque aptitude y sont proposés.</p>}
+      </>
+    );
+  }
+  const unique = rubrique === 'uniques';
+  const sub = unique ? sousTypes(data).get(it.baseEn) : it.pob?.subType;
+  return (
+    <>
+      <div className="lib-where">
+        {it.classFr}
+        {sub ? `, défense : ${defenceLabel(sub)}` : ''}, niveau {itemLevel(it)}
+      </div>
+      {it.iconUrl && <div className="lib-image"><img src={img(it.iconUrl)} alt="" /></div>}
+      <ItemTooltip item={unique ? { ...it, rarity: 'UNIQUE', implicitsFr: it.implicits, explicitsFr: it.explicits } : { ...it, rarity: 'NORMAL' }} floating={false} showEn />
+      {comment}
+      {unique && (
+        <div className="row wrap" style={{ marginTop: 8, justifyContent: 'center' }}>
+          {!bac && enBac([{ op: 'equip', slot: it.itemClass === 'Jewel' ? 'joyau' : it.slots[0], unique: it.id }], 'items')}
+          {!equipementVerrouille(build) && it.itemClass === 'Jewel' && <button className="btn small" onClick={async () => (await doOps({ op: 'equip', slot: 'joyau', unique: it.id })) && aller('items')}>Enchâsser dans une Châsse libre</button>}
+          {!equipementVerrouille(build) && it.slots.filter((slot) => ensembleDuSlot(slot) <= nombreEnsembles(build, graph)).map((slot) => (
+            <button key={slot} className="btn small" onClick={() => { doOps({ op: 'equip', slot, unique: it.id }); aller('items'); }}>{bac ? 'Équiper' : 'Équiper sur votre build'} : {SLOT_LABEL[slot] || slot}</button>
+          ))}
+        </div>
+      )}
+      {!unique && (it.slots?.length > 0 || it.itemClass === 'Jewel') && (
+        <div className="row wrap" style={{ marginTop: 8, justifyContent: 'center' }}>
+          <button className="btn small" onClick={() => essayerEnBac({ ops: [{ op: 'equip', slot: it.itemClass === 'Jewel' ? 'joyau' : it.slots[0], item: nouvelObjet(data.objets.bases.get(it.id), { niveau: 100 }) }], copie: false })}><Icone nom="fiole" taille={16} /> Le fabriquer dans le bac à sable</button>
+        </div>
+      )}
+    </>
+  );
+}

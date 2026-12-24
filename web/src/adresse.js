@@ -1,7 +1,8 @@
 // Pages de l'application et leur adresse (partie « # » de l'URL) :
 //   #/build/<id>/<page>     pages d'un build (arbre, équipement, gemmes, personnage, dégâts, notes)
 //   #/bac-a-sable/<page>    les mêmes pages, dans le bac à sable
-//   #/<page>                pages sans build (mes builds, wiki, aide)
+//   #/wiki/<rubrique>/<id>  wiki : son accueil, une rubrique, une fiche
+//   #/<page>                les autres pages sans build (mes builds, aide)
 // Les builds sont enregistrés dans ce navigateur (ou ce serveur local) : une adresse ne partage pas un build.
 // `votre` : nom de la page quand elle montre votre build ; `label` : son nom ailleurs (bac à sable, bouton…).
 // `sous` : page ouverte depuis une autre, absente des menus (c'est l'autre qui y reste allumée).
@@ -25,6 +26,21 @@ export const pageParId = new Map(PAGES.map((p) => [p.id, p]));
 export const PAGES_BUILD = PAGES.filter((p) => !p.libre);
 const parMot = new Map([...PAGES.map((p) => [p.mot, p]), ['bibliotheque', pageParId.get('library')]]);
 
+/** Rubriques du wiki. `mot` sert partout d'identifiant : adresse, genre d'objet (src/core/obtention.mjs), listes. */
+export const RUBRIQUES = [
+  { mot: 'passifs', nom: 'Passifs', icone: 'tree', texte: "Notables, Clés de voûte et ascendances de l'arbre" },
+  { mot: 'gemmes', nom: 'Gemmes', icone: 'gem', texte: "Aptitudes, Esprit et soutiens, avec leurs effets" },
+  { mot: 'uniques', nom: 'Uniques', icone: 'unique', texte: 'Les objets Uniques et la façon de les obtenir' },
+  { mot: 'bases', nom: 'Bases', icone: 'armour', texte: 'Armes, armures, bijoux, flacons et charmes' },
+  { mot: 'artisanat', nom: 'Artisanat', icone: 'marteau', texte: 'Orbes, Essences, Présages, Émotions liquides…' },
+  { mot: 'augmentations', nom: 'Augmentations', icone: 'rune', texte: "Runes, Noyaux d'âme et Idoles à enchâsser" },
+  { mot: 'glossaire', nom: 'Glossaire', icone: 'mots', texte: 'Les mots du jeu et leur définition officielle' },
+];
+export const rubriqueParMot = new Map(RUBRIQUES.map((r) => [r.mot, r]));
+/** « Metadata/Items/Gems/SkillGemSpark » -> « SkillGemSpark » : assez pour reconnaître un article dans sa rubrique. */
+export const courtId = (id) => String(id).split('/').pop();
+export const ACCUEIL_WIKI = { rubrique: null, id: null };
+
 /** Les trois espaces de l'outil : votre build, le bac à sable (essais sans conséquence) et le wiki du jeu. */
 export const ESPACES = [
   { id: 'build', nom: 'Votre build', icone: 'votre' },
@@ -46,29 +62,37 @@ export const nomDePage = (id, buildId) => {
   return (buildId !== SANDBOX_ID && p.votre) || p.label;
 };
 
-/** Adresse d'une page, pour le build donné. */
-export function adresseDe(page, buildId) {
+/** Adresse d'une page, pour le build donné ; wiki : { rubrique, id }, l'endroit du wiki. */
+export function adresseDe(page, buildId, wiki) {
   const p = pageParId.get(page);
   if (!p) return '#/mes-builds';
+  if (page === 'library' && wiki?.rubrique) return `#/${p.mot}/${wiki.rubrique}${wiki.id != null ? `/${encodeURIComponent(courtId(wiki.id))}` : ''}`;
   if (p.libre || !buildId) return `#/${p.mot}`;
   return buildId === SANDBOX_ID ? `#/${SANDBOX_ID}/${p.mot}` : `#/build/${encodeURIComponent(buildId)}/${p.mot}`;
 }
 
-/** Adresse → { page, buildId } ; null si elle ne désigne aucune page connue. */
+const decoder = (s) => {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return null;
+  }
+};
+/** Adresse → { page, buildId, wiki? } ; null si elle ne désigne aucune page connue. */
 export function lireAdresse(hash) {
   const parts = String(hash || '').replace(/^#\/?/, '').split('/').filter(Boolean);
   if (parts[0] === SANDBOX_ID) parts.unshift('build');
   if (!parts.length) return null;
   if (parts[0] === 'build' && parts[1]) {
-    let buildId;
-    try {
-      buildId = decodeURIComponent(parts[1]);
-    } catch {
-      return null;
-    }
+    const buildId = decoder(parts[1]);
+    if (buildId === null) return null;
     const p = parMot.get(parts[2] || 'arbre');
     return p && !p.libre ? { page: p.id, buildId } : null;
   }
   const p = parMot.get(parts[0]);
+  if (p?.id === 'library') {
+    const rubrique = rubriqueParMot.has(parts[1]) ? parts[1] : null;
+    return { page: p.id, buildId: null, wiki: { rubrique, id: rubrique && parts[2] ? decoder(parts[2]) : null } };
+  }
   return p ? { page: p.id, buildId: null } : null;
 }

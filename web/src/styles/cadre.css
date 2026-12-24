@@ -22,7 +22,7 @@
 .menu-espace-tete .icone { color: var(--text-dim); }
 .menu-espace-tete:hover { background: var(--panel-2); }
 .menu-espace.ici > .menu-espace-tete, .menu-espace.ici > .menu-espace-tete .icone { color: var(--ton-clair); }
-.menu-espace.wiki.ici > .menu-espace-tete { background: var(--or-voile); }
+.menu-espace.accueil > .menu-espace-tete { background: var(--or-voile); }
 .menu-pages { display: flex; flex-direction: column; gap: 2px; margin-left: 10px; padding-left: 6px; border-left: 2px solid var(--line-2); }
 .menu-espace.ici .menu-pages { border-left-color: var(--ton); }
 .menu-espace.bac .menu-entree.on { background: #5fae8c24; color: var(--bac); }

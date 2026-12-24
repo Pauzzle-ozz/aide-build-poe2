@@ -240,7 +240,7 @@ export function searchRoutes({ store, data, glossary }) {
           description: g.description || g.descriptionEn,
         }));
     }],
-    ['get', '/api/gems/:ref', (req) => gemSheet(resolveGem(data, decodeURIComponent(req.params.ref)), data)],
+    ['get', '/api/gems/:ref', async (req) => (await data.chargerObtention?.(), gemSheet(resolveGem(data, decodeURIComponent(req.params.ref)), data))],
     ['get', '/api/gems/:ref/supports', (req) => {
       const qs = query(req);
       const active = resolveGem(data, decodeURIComponent(req.params.ref));
@@ -270,7 +270,8 @@ export function searchRoutes({ store, data, glossary }) {
         compatibles: list,
       };
     }],
-    ['get', '/api/search/items', (req) => {
+    ['get', '/api/search/items', async (req) => {
+      await data.chargerObtention?.();
       const qs = query(req);
       const q = String(qs.q || '');
       const kind = String(qs.kind || 'unique');

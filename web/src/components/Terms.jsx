@@ -117,7 +117,7 @@ export function makeLinkify(index, { enter, leave, click, tap }) {
   };
 }
 
-export function TermsProvider({ data, page, children, onLibrary, onNode }) {
+export function TermsProvider({ data, page, children, onWiki, onNode }) {
   const [pop, setPop] = useState(null);
   useEffect(() => setPop(null), [page]); // la définition ouverte ne suit pas d'une page à l'autre
   const closeT = useRef(null);
@@ -139,8 +139,8 @@ export function TermsProvider({ data, page, children, onLibrary, onNode }) {
       enter(e, target);
       return true;
     };
-    return { linkify: makeLinkify(index, { enter, leave, tap }), enter, leave, index, data, onLibrary, onNode };
-  }, [index, data, onLibrary, onNode]);
+    return { linkify: makeLinkify(index, { enter, leave, tap }), enter, leave, index, data, onWiki, onNode };
+  }, [index, data, onWiki, onNode]);
 
   // au doigt : toucher en dehors de la fenêtre de définition la ferme
   useEffect(() => {
@@ -168,13 +168,13 @@ export function TermsProvider({ data, page, children, onLibrary, onNode }) {
     <Ctx.Provider value={api}>
       {children}
       {pop && (
-        <TermPopup pop={pop} data={data} nested={nested} onEnter={keep} onLeave={popupLeave} go={go} back={back} close={close} onLibrary={onLibrary} onNode={onNode} />
+        <TermPopup pop={pop} data={data} nested={nested} onEnter={keep} onLeave={popupLeave} go={go} back={back} close={close} onWiki={onWiki} onNode={onNode} />
       )}
     </Ctx.Provider>
   );
 }
 
-function TermPopup({ pop, data, nested, onEnter, onLeave, go, back, close, onLibrary, onNode }) {
+function TermPopup({ pop, data, nested, onEnter, onLeave, go, back, close, onWiki, onNode }) {
   const ref = useRef(null);
   const { L } = useLang();
   const [pos, setPos] = useState({ left: pop.rect.left, top: pop.rect.bottom + 6 });
@@ -215,20 +215,20 @@ function TermPopup({ pop, data, nested, onEnter, onLeave, go, back, close, onLib
   } else if (t.kind === 'gem') {
     const g = data.gemsById.get(t.id);
     body = <GemTooltip gem={g} floating={false} />;
-    actions = <button className="btn small" onClick={() => { onLibrary(g.name); close(); }}>Voir dans le wiki</button>;
+    actions = <button className="btn small" onClick={() => { onWiki('gemmes', g.id); close(); }}>Voir dans le wiki</button>;
   } else if (t.kind === 'node') {
     const n = data.tree.nodes[t.id];
     body = <PassiveTooltip node={n} graph={data.graph} build={{ tree: { nodes: [], attributes: {} } }} floating={false} />;
     actions = (
       <>
         <button className="btn small" onClick={() => { onNode(n.id); close(); }}>Voir dans l'arbre</button>
-        <button className="btn small" onClick={() => { onLibrary(n.name); close(); }}>Wiki</button>
+        <button className="btn small" onClick={() => { onWiki('passifs', n.id); close(); }}>Wiki</button>
       </>
     );
   } else if (t.kind === 'unique') {
     const u = data.items.uniques.find((x) => x.id === t.id);
     body = <ItemTooltip item={{ ...u, rarity: 'UNIQUE', implicitsFr: u.implicits, explicitsFr: u.explicits }} floating={false} />;
-    actions = <button className="btn small" onClick={() => { onLibrary(u.name); close(); }}>Voir dans le wiki</button>;
+    actions = <button className="btn small" onClick={() => { onWiki('uniques', u.id); close(); }}>Voir dans le wiki</button>;
   }
 
   return (

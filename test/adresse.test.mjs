@@ -1,14 +1,15 @@
 // Adresses des pages (web/src/adresse.js) : retour, avance et rechargement du navigateur reposent dessus.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ESPACES, PAGES, PAGES_BUILD, SANDBOX_ID, adresseDe, espaceDe, lireAdresse, nomDePage } from '../web/src/adresse.js';
+import { ACCUEIL_WIKI, ESPACES, PAGES, PAGES_BUILD, RUBRIQUES, SANDBOX_ID, adresseDe, courtId, espaceDe, lireAdresse, nomDePage } from '../web/src/adresse.js';
 import { SANDBOX_ID as ID_DU_COEUR } from '../src/core/build-store.mjs';
+import { loadData } from '../src/server/data.mjs';
 
 test('chaque page a une adresse qui se relit à l\'identique', () => {
   for (const id of ['abc123', SANDBOX_ID]) {
     for (const p of PAGES) {
       const a = adresseDe(p.id, id);
-      assert.deepEqual(lireAdresse(a), { page: p.id, buildId: p.libre ? null : id }, a);
+      assert.deepEqual(lireAdresse(a), { page: p.id, buildId: p.libre ? null : id, ...(p.id === 'library' ? { wiki: ACCUEIL_WIKI } : {}) }, a);
     }
   }
   assert.equal(new Set(PAGES.map((p) => p.mot)).size, PAGES.length);
@@ -25,7 +26,31 @@ test('adresses incomplètes, anciennes ou inconnues', () => {
   // le bac à sable avait l'adresse d'un build, et le wiki s'appelait la bibliothèque
   assert.deepEqual(lireAdresse('#/build/bac-a-sable'), { page: 'tree', buildId: SANDBOX_ID });
   assert.deepEqual(lireAdresse('#/bac-a-sable'), { page: 'tree', buildId: SANDBOX_ID });
-  assert.deepEqual(lireAdresse('#/bibliotheque'), { page: 'library', buildId: null });
+  assert.deepEqual(lireAdresse('#/bibliotheque'), { page: 'library', buildId: null, wiki: ACCUEIL_WIKI });
+});
+
+test('wiki : une adresse par rubrique et par fiche', () => {
+  const lire = (a) => lireAdresse(a).wiki;
+  assert.equal(adresseDe('library', 'x', ACCUEIL_WIKI), '#/wiki');
+  for (const { mot } of RUBRIQUES) {
+    assert.equal(adresseDe('library', 'x', { rubrique: mot, id: null }), `#/wiki/${mot}`);
+    assert.deepEqual(lire(`#/wiki/${mot}`), { rubrique: mot, id: null });
+  }
+  const gemme = adresseDe('library', null, { rubrique: 'gemmes', id: 'Metadata/Items/Gems/SkillGemSpark' });
+  assert.equal(gemme, '#/wiki/gemmes/SkillGemSpark');
+  assert.deepEqual(lire(gemme), { rubrique: 'gemmes', id: 'SkillGemSpark' });
+  assert.deepEqual(lire(adresseDe('library', null, { rubrique: 'uniques', id: 'Mjölner' })), { rubrique: 'uniques', id: 'Mjölner' });
+  assert.deepEqual(lire(adresseDe('library', null, { rubrique: 'passifs', id: 3843 })), { rubrique: 'passifs', id: '3843' });
+  // rubrique inconnue ou adresse abîmée : on reste dans le wiki
+  assert.deepEqual(lire('#/wiki/nimporte/quoi'), ACCUEIL_WIKI);
+  assert.deepEqual(lire('#/wiki/gemmes/%E0%A4%A'), { rubrique: 'gemmes', id: null });
+});
+
+test('wiki : l\'identifiant court suffit à reconnaître un article dans sa rubrique', () => {
+  const { gems, items, objets } = loadData();
+  for (const liste of [gems, items.uniques, items.bases, objets.artisanatListe, objets.augmentationsListe]) {
+    assert.equal(new Set(liste.map((x) => courtId(x.id))).size, liste.length);
+  }
 });
 
 test('trois espaces : votre build, le bac à sable, le wiki', () => {

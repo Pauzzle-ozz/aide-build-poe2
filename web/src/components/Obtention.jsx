@@ -1,9 +1,27 @@
 // « Comment l'obtenir » : les façons d'obtenir un objet, avec les objets qu'il faut réunir. Cliquer sur l'un d'eux ouvre
 // sa fiche. Phrases : src/core/obtention.mjs.
+import { useEffect, useState } from 'react';
 import { obtention } from '@core/obtention.mjs';
-import { img } from '../api.js';
+import { get, img } from '../api.js';
 import { useLang } from '../lang.jsx';
 import { Lk } from './Terms.jsx';
+
+let arrivee = null; // un seul téléchargement, à la première fiche ouverte
+/** Charge la façon d'obtenir les objets, rangée dans l'index des objets ; true quand elle y est. */
+export function useObtention(objets) {
+  const [prete, setPrete] = useState(!!objets?.obtention);
+  useEffect(() => {
+    if (prete || !objets) return;
+    let ici = true;
+    arrivee ||= get('/data/obtention.json').then((d) => { objets.obtention = d; }, (e) => {
+      arrivee = null; // la prochaine fiche réessaiera
+      throw e;
+    });
+    arrivee.then(() => ici && setPrete(true), (e) => console.error("Façon d'obtenir les objets introuvable", e));
+    return () => { ici = false; };
+  }, [prete, objets]);
+  return prete;
+}
 
 function Puce({ l, voir }) {
   const contenu = (
@@ -18,6 +36,7 @@ function Puce({ l, voir }) {
 /** genre et id : comme obtention() ; voir(genre, id) ouvre une fiche (sans lui, rien n'est cliquable) ; sansTitre : le titre est déjà affiché au-dessus. */
 export default function Obtention({ data, genre, id, voir, sansTitre, titre: Titre = 'h3' }) {
   const { lang } = useLang();
+  useObtention(data.objets);
   const r = obtention(data, genre, id, lang);
   if (!r?.voies.length) return null;
   return (

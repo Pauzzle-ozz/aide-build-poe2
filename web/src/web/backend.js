@@ -89,6 +89,7 @@ export function fetchJson(path) {
         return r.json();
       }),
     );
+    files.get(path).catch(() => files.delete(path)); // la prochaine demande réessaiera
   }
   return files.get(path);
 }
@@ -157,9 +158,9 @@ export async function subscribe(fn) {
 let ready = null;
 function init() {
   ready ??= (async () => {
-    const noms = ['tree', 'gems', 'bases', 'mods', 'stat-texts', 'socketables', 'uniques', 'artisanat', 'obtention', 'translations', 'glossary'];
-    const [tree, gems, bases, mods, statTexts, socketables, uniques, artisanat, obtention, translations, glossaryData] = await Promise.all(noms.map((n) => fetchJson(`/data/${n}.json`)));
-    const data = indexData({ tree, gems, objets: { bases, mods, statTexts, socketables, uniques, artisanat, obtention }, translations, glossary: glossaryData });
+    const noms = ['tree', 'gems', 'bases', 'mods', 'stat-texts', 'socketables', 'uniques', 'artisanat', 'translations', 'glossary'];
+    const [tree, gems, bases, mods, statTexts, socketables, uniques, artisanat, translations, glossaryData] = await Promise.all(noms.map((n) => fetchJson(`/data/${n}.json`)));
+    const data = indexData({ tree, gems, objets: { bases, mods, statTexts, socketables, uniques, artisanat }, translations, glossary: glossaryData });
     const glossary = makeGlossary(data);
     const disk = browserDisk();
     const firstVisit = !disk.has('_etat');
@@ -167,6 +168,10 @@ function init() {
     // builds enregistrés avec l'outil 0.5 : l'instantané 0.5 (≈ 150 Ko) n'est téléchargé que s'il y en a
     data.chargerMigration05 = async () => {
       data.migration05 ||= await fetchJson('/data/migration-0.5.json');
+    };
+    // façon d'obtenir chaque objet : téléchargée quand Claude cherche un objet ou une gemme
+    data.chargerObtention = async () => {
+      data.objets.obtention ||= await fetchJson('/data/obtention.json');
     };
     const ancien = (n) => {
       try {

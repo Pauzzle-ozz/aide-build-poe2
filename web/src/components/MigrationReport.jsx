@@ -201,7 +201,7 @@ export default function MigrationReport({ build, onClose, onNode, onShowAll }) {
             <Bloc titre="Nouveau en 1.0">
               <div className="small">
                 Les récompenses de quête de la campagne (Esprit, résistances, Vie…) se prennent sur l'arbre passif, sans dépenser de point : ajoutez
-                celles que vous avez obtenues (Wiki → Récompenses de quête).
+                celles que vous avez obtenues (Wiki, Passifs, « Récompenses de quête »).
               </div>
             </Bloc>
           )}

@@ -5,7 +5,7 @@ import { img } from '../../api.js';
 import { lignesMod, paliersBase } from '@core/items-model.mjs';
 import { recette } from '@core/artisanat.mjs';
 import { obtention } from '@core/obtention.mjs';
-import Obtention from '../../components/Obtention.jsx';
+import Obtention, { useObtention } from '../../components/Obtention.jsx';
 import { Lk } from '../../components/Terms.jsx';
 import { dans } from './commun.js';
 
@@ -50,7 +50,8 @@ function Vise({ e, o, base, lang }) {
 export default function Recette({ data, build, slot, d, lang, voirFiche, ajouter }) {
   const o = data.objets;
   const base = o.bases.get(d.baseId);
-  const r = useMemo(() => recette(o, d), [o, d]);
+  const sources = useObtention(o);
+  const r = useMemo(() => recette(o, d), [o, d, sources]);
   const ouvrir = (genre, id) => {
     quittee = `${build.id}|${slot}`;
     voirFiche(genre, id);

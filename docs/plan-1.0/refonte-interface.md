@@ -64,7 +64,7 @@ reste autour doit rester calme.
 | **Personnage** | Défenses et ressources, avec les rubriques et les mots de l'écran du jeu. Un clic sur une valeur ouvre « D'où ça vient ». | S14 |
 | **Dégâts** | Voir ci-dessous. | S19, S20 |
 | **Notes** | Lecture confortable, largeur de ligne limitée, modification sur place. | U2 |
-| **Wiki** | Un espace à part, avec sa propre navigation et le même style de base. La Bibliothèque reste jusqu'à ce que le wiki la remplace. | S23 à S26 |
+| **Wiki** | Un espace à part, avec sa propre navigation et le même style de base. Son accueil : une grande recherche et les rubriques. Il a remplacé la Bibliothèque en S23. | S23 à S26 |
 
 ### La page Dégâts
 
