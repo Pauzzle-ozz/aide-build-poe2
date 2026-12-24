@@ -4,7 +4,7 @@
 //
 // Remplace pas à pas l'ancienne chaîne 0.5 (`npm run data`, scripts/build-data.mjs) pendant l'Acte 2 :
 // S2 = arbre (data/tree.json) ; S4 = gemmes (data/gems.json, data/gem-levels.json) ; S5 = objets (data/bases.json,
-// data/mods.json, data/stat-texts.json, data/socketables.json, data/uniques.json, data/artisanat.json ; l'interface les lit depuis S6,
+// data/mods.json, data/stat-texts.json, data/socketables.json, data/uniques.json, data/artisanat.json ; E4 = data/obtention.json ; l'interface les lit depuis S6,
 // data/items.json 0.5 a été retiré) ; S7 = glossaire (data/glossary.json, table KeywordPopups + formes relevées dans
 // les textes du jeu) ; S9 = instantané 0.5 pour migrer les anciens builds (data/migration-0.5.json, seulement sur
 // demande : il ne dépend pas de l'export du jeu, voir scripts/data/migration-05.mjs).
@@ -22,6 +22,7 @@ import { buildTree, VERSION_ARBRE } from './data/tree.mjs';
 import { buildGems } from './data/gems.mjs';
 import { buildItems } from './data/items.mjs';
 import { buildArtisanat } from './data/artisanat.mjs';
+import { buildObtention } from './data/obtention.mjs';
 import { buildGlossary } from './data/glossary.mjs';
 import { buildMigration05 } from './data/migration-05.mjs';
 import { maison } from './data/maison.mjs';
@@ -129,6 +130,19 @@ async function main() {
     if (b.fonctionsNonResolues.length) console.warn(`  ! noms non résolus (fonctions de recherche) : ${b.fonctionsNonResolues.join(', ')}`);
     if (b.uniques.sansBase.length) console.warn(`  ! uniques sans base : ${b.uniques.sansBase.join(', ')}`);
     for (const a of b.avertissements) console.warn(`  ! ${a}`);
+  }
+
+  if (veut('gemmes') || veut('objets')) {
+    console.log("Comment obtenir chaque objet...");
+    const lire = (n) => JSON.parse(fs.readFileSync(path.join(DATA_DIR, `${n}.json`), 'utf8'));
+    const r = buildObtention({ gems: lire('gems'), tree: lire('tree'), bases: lire('bases'), uniques: lire('uniques'), socketables: lire('socketables'), artisanat: lire('artisanat') });
+    const b = r._bilan;
+    delete r._bilan;
+    enregistrer('obtention.json', r);
+    const nb = (d) => Object.keys(r[d]).length;
+    console.log(`  ${nb('artisanat')} objets d'artisanat, ${nb('augmentations')} Augmentations, ${nb('gemmes')} gemmes, ${nb('uniques')} uniques, ${nb('bases')} bases ; ${Object.keys(r.sources).length} sources`);
+    if (b.inconnus.length) console.warn(`  ! sources notées pour un objet que le jeu n'a pas (scripts/data/obtention-sources.mjs) : ${b.inconnus.join(', ')}`);
+    if (b.inutiles.length) console.log(`  sources sans objet pour l'instant : ${b.inutiles.join(', ')}`);
   }
 
   if (veut('glossaire')) {

@@ -75,7 +75,7 @@ Ce qui change le plus le raisonnement en 1.0 (détails dans les références) : 
 ajoutés ; 26 ascendances, plus la Liche abyssale, variante de la Liche) ; **Touches critiques** : l'arbre n'en donne
 presque plus, elles viennent de l'arme et des gemmes ; **altérations** revues (Saignement 30 % par seconde,
 Embrasement 20 % du coup) ; Pénétration élémentaire unique ; **beaucoup de soutiens retirés** (encore dans les
-données mais marqués « ne se taille plus ») ; les **totems paient le coût** de leur aptitude ; nœuds à
+données mais marqués « ne se grave plus ») ; les **totems paient le coût** de leur aptitude ; nœuds à
 **variantes** et passifs de quête à choisir dans l'arbre ; 6 actes, cartes dès la zone 65.
 
 Texte FR et EN : les deux viennent du jeu. Un texte que le jeu n'a pas traduit est traduit par l'outil et signalé
@@ -138,7 +138,7 @@ Détails, formules et valeurs repères : `references/theorie-defenses.md`.
 - Pour chaque groupe : `soutiens_compatibles` **avant** de proposer des soutiens. Une seule gemme par
   catégorie de soutien **au sein d'une aptitude** (Embrasement I et Embrasement III s'excluent dans le même
   groupe) ; une même gemme de soutien peut servir sur plusieurs aptitudes. Vérifie qu'un soutien **s'obtient
-  encore** (`details_gemme` : « ne se taille plus » = retiré en 1.0, ex. Saignement I, Volatilité).
+  encore** (`details_gemme` : « ne se grave plus » = retiré en 1.0, ex. Saignement I, Volatilité).
 - Fais le **budget d'Esprit** (110 en fin de campagne grâce aux passifs de quête, + sceptre / amulette / torse /
   ascendance) : liste chaque
   réservation et son coût. Fais le **budget de mana** (coût × cadence vs régénération / Drain).

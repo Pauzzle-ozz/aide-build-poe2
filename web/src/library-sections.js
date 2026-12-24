@@ -5,7 +5,7 @@ import { lignesMod } from '@core/items-model.mjs';
 
 const isSupport = (g) => g.kind === 'support' || g.kind === 'lineage';
 
-// Palier de gemme -> niveau de personnage requis pour la tailler (tableau officiel des paliers)
+// Palier de gemme -> niveau de personnage requis pour la graver (tableau officiel des paliers)
 export const TIER_LEVEL = { 0: 1, 1: 1, 2: 3, 3: 6, 4: 10, 5: 14, 6: 18, 7: 22, 8: 26, 9: 31, 10: 36, 11: 41, 12: 46, 13: 52, 14: 58, 15: 64, 16: 66, 17: 72, 18: 78, 19: 84, 20: 90 };
 
 // Armes associées à chaque classe (arme de départ / famille de gemmes du jeu).
@@ -179,7 +179,7 @@ export function gemSections(data, classId) {
         common,
         groupe: label,
         title: t === 0 ? 'De base' : `Palier ${t}`,
-        hint: [t === 0 ? 'toujours disponibles' : lvl ? `taillable dès le niveau ${lvl}` : '', hint].filter(Boolean).join(', '),
+        hint: [t === 0 ? 'toujours disponibles' : lvl ? `à graver dès le niveau ${lvl}` : '', hint].filter(Boolean).join(', '),
         items,
       });
     }
@@ -203,7 +203,7 @@ export function gemSections(data, classId) {
     byTier(gems.filter((g) => g.kind === 'support' && ofFamily(g, [c.id])), 'Soutiens de la famille', `fam-${c.id}-sup`, { hint: 'utilisables par toutes les classes' });
   }
   out.push({ id: 'common', depth: 1, common: true, title: 'Gemmes communes à toutes les classes', hint: 'soutiens, Lignages et aptitudes conférées par des objets', items: [] });
-  // les gemmes kalguuriennes à part : elles ne se taillent pas (soutiens : limite selon le niveau)
+  // les gemmes kalguuriennes à part : elles ne se gravent pas (soutiens : limite selon le niveau)
   const kal = gems.filter((g) => g.obtention === 'kalguurienne' && !shown.has(g.id));
   kal.forEach((g) => shown.add(g.id));
   // les soutiens des autres familles (ou sans classe), une section par famille, comme l'Artisanat de gemmes
@@ -226,7 +226,7 @@ export function gemSections(data, classId) {
       items: items.sort(byTierName),
     });
   }
-  if (kal.length) out.push({ id: 'kalguur', depth: 2, common: true, title: 'Gemmes kalguuriennes', hint: 'ne se taillent pas ; soutiens limités selon le niveau du personnage', items: kal.sort(byName) });
+  if (kal.length) out.push({ id: 'kalguur', depth: 2, common: true, title: 'Gemmes kalguuriennes', hint: 'ne se gravent pas : elles viennent des Vestiges de Vérisium ; soutiens limités selon le niveau du personnage', items: kal.sort(byName) });
   out.push({ id: 'lineage', depth: 2, common: true, title: 'Soutiens de Lignage', hint: 'trouvés en jeu, un seul exemplaire par personnage', items: gems.filter((g) => g.kind === 'lineage').sort(byName) });
   out.push({
     id: 'other',
@@ -355,6 +355,41 @@ export function artisanatSections(data, lang = 'fr') {
   return [
     { id: 'art', depth: 1, title: "Objets d'artisanat", hint: 'ce qui sert à fabriquer et à améliorer un objet, communs à toutes les classes', items: [] },
     ...ARTISANAT.map(([genre, title, hint]) => ({ id: `art-${genre}`, depth: 2, title, hint, items: items.filter((x) => x.genre === genre) })),
+  ];
+}
+
+/** Augmentations (Runes, Noyaux d'âme, Idoles…), par famille : [id, titre, précision, fin de l'identifiant du jeu ou type]. */
+const AUGMENTATIONS = [
+  ['mineure', 'Runes mineures', '', /^Rune.*Lesser$/],
+  ['parfaite', 'Runes parfaites', '', /^Rune.*Perfect$/],
+  ['majeure', 'Runes majeures', '', /^Rune(?!Special).*Greater$/],
+  ['sauvegarde', 'Runes de Sauvegarde', '', /^RuneWardSpecial/],
+  ['heritage', "Runes d'Héritage", "un objet Unique détruit par un Héritage d'Aldur", /^RuneOlrothsLegacy/],
+  ['aldur', "Runes d'Aldur", '', /^Rune(Convert|Warping|Upgrade)/],
+  ['antique', 'Runes antiques', '', /^RuneOfTheAncients/],
+  ['nommee', 'Runes nommées', '', /^RuneSpecial/],
+  ['normale', 'Runes', '', /^Rune/],
+  ['emergente', 'Runes émergentes et sculptures', '', /^(Emergent|Carved)/],
+  ['noyau', "Noyaux d'âme", '', /^(SoulCore|ThesisOf)/],
+  ['idole', 'Idoles', '', /^(Talisman|Idol)/],
+  ['autre', 'Regards abyssaux et autres', '', /./],
+];
+const ORDRE_AUGMENTATIONS = ['mineure', 'normale', 'majeure', 'parfaite', 'nommee', 'sauvegarde', 'antique', 'aldur', 'heritage', 'emergente', 'noyau', 'idole', 'autre'];
+/** Runes, Noyaux d'âme et Idoles, à enchâsser dans l'équipement : communs à toutes les classes. */
+export function augmentationSections(data, lang = 'fr') {
+  const o = data.objets;
+  const autre = lang === 'en' ? 'fr' : 'en';
+  const parFamille = new Map(AUGMENTATIONS.map(([id]) => [id, []]));
+  for (const a of o?.augmentationsListe || []) {
+    const court = a.id.split('/').pop();
+    parFamille.get(AUGMENTATIONS.find(([, , , re]) => re.test(court))[0]).push({
+      ...a, name: a.nom[lang], nameEn: a.nom[autre], iconUrl: a.icone, description: '',
+      stats: a.effets.flatMap((e) => [...(e.texte?.[lang] || []), ...(e.texteLie?.[lang] || [])]),
+    });
+  }
+  return [
+    { id: 'aug', depth: 1, title: 'Augmentations', hint: "les Runes, les Noyaux d'âme et les Idoles, à enchâsser dans les Châsses de l'équipement", items: [] },
+    ...ORDRE_AUGMENTATIONS.map((id) => AUGMENTATIONS.find((x) => x[0] === id)).map(([id, title, hint]) => ({ id: `aug-${id}`, depth: 2, title, hint, items: parFamille.get(id) })),
   ];
 }
 

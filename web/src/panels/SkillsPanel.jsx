@@ -8,6 +8,7 @@ import ChampNombre from '../components/ChampNombre.jsx';
 import { GemTooltip } from '../components/Tooltips.jsx';
 import { useHoverCard } from '../components/HoverCard.jsx';
 import { EffetGemme } from '../components/Ecarts.jsx';
+import Obtention from '../components/Obtention.jsx';
 import { Aide, Alterations, ChiffreDegats, Etapes, Hypotheses, NonComptes, PETIT } from '../components/FicheDegats.jsx';
 import { img } from '../api.js';
 import { armesParEnsemble, canSupportInGroup, checkSkills, ensemblesAptitude, supportRequirements } from '@core/gems-logic.mjs';
@@ -532,7 +533,12 @@ export default function SkillsPanel({ data, build: enregistre, doOps, showToast,
       {hc.card?.payload?.gem && (
         <GemTooltip
           key={hc.card.key} gem={gemsById.get(hc.card.payload.gem.id) || hc.card.payload.gem} level={hc.card.payload.level} x={hc.card.x} y={hc.card.y} card={hc.cardProps}
-          effet={<EffetGemme build={build} gemme={hc.card.payload.gem} niveau={hc.card.payload.level} aptitude={nouvelle ? undefined : deChef(hc.card.key) ? chef : choisie} rang={nouvelle ? undefined : rangDe(hc.card.key)} place={place} />}
+          effet={(
+            <>
+              <EffetGemme build={build} gemme={hc.card.payload.gem} niveau={hc.card.payload.level} aptitude={nouvelle ? undefined : deChef(hc.card.key) ? chef : choisie} rang={nouvelle ? undefined : rangDe(hc.card.key)} place={place} />
+              {hc.card.payload.gem.kind === 'lineage' && <Obtention data={data} genre="gemmes" id={hc.card.payload.gem.id} />}
+            </>
+          )}
         />
       )}
     </Page>

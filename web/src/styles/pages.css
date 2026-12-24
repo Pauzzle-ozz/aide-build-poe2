@@ -277,6 +277,15 @@ textarea.notes { width: 100%; min-height: 60vh; resize: vertical; line-height: 1
 .lib-image { display: grid; place-items: center; height: 148px; margin-bottom: 8px; border-radius: var(--rayon); background: radial-gradient(closest-side, #2b2f39, transparent); }
 .lib-image img { max-width: 60%; max-height: 132px; object-fit: contain; }
 .lib-image img.gemme, .lib-image img.artisanat { width: 96px; height: 96px; }
+/* « Comment l'obtenir » */
+.obtention { margin: 14px 4px 0; line-height: 1.4; text-align: left; }
+.obtention h3 { margin: 0 0 6px; }
+.obtention ul { display: flex; flex-direction: column; gap: 10px; margin: 0 0 16px; padding: 0; list-style: none; }
+.obtention li { padding-left: 12px; border-left: 2px solid var(--line-2); }
+.obtention p { margin: 0; }
+.obtention .recette-puces { align-items: center; }
+.obtention-donne { color: var(--gold); font-size: 20px; }
+.lib-retour { max-width: 100%; margin-bottom: 6px; }
 /* écran moyen : liste en haut, détail en dessous */
 @media (max-width: 1240px) {
   .lib-body { grid-template-columns: minmax(280px, 1fr) minmax(300px, 380px); }

@@ -3,6 +3,7 @@ import Page from '../components/Page.jsx';
 import { PassiveTooltip, ItemTooltip, GemTooltip, ArtisanatTooltip } from '../components/Tooltips.jsx';
 import PassiveIcon from '../components/PassiveIcon.jsx';
 import { NonOfficiel } from '../components/NonOfficiel.jsx';
+import Obtention from '../components/Obtention.jsx';
 import { GemIcon } from './SkillsPanel.jsx';
 import Icone from '../components/Icone.jsx';
 import { isSandbox } from '../sandbox.js';
@@ -12,7 +13,7 @@ import { img } from '../api.js';
 import { gemClassLabel } from '../gem-classes.js';
 import { SLOT_LABEL, ensembleDuSlot, nombreEnsembles } from '@core/build-model.mjs';
 import { pressable } from '../a11y.js';
-import { passiveSections, gemSections, uniqueSections, baseSections, glossarySections, artisanatSections, THEMES, itemLevel, defenceLabel } from '../library-sections.js';
+import { passiveSections, gemSections, uniqueSections, baseSections, glossarySections, artisanatSections, augmentationSections, THEMES, itemLevel, defenceLabel } from '../library-sections.js';
 import { useLang } from '../lang.jsx';
 import { lignesMod } from '@core/items-model.mjs';
 
@@ -22,10 +23,13 @@ const TABS = [
   ['uniques', 'Uniques'],
   ['bases', 'Bases'],
   ['artisanat', 'Artisanat'],
+  ['augmentations', 'Augmentations'],
   ['glossary', 'Glossaire'],
 ];
 /** Onglets sans choix de personnage : la même chose pour tous. */
-const COMMUNS = ['artisanat', 'glossary'];
+const COMMUNS = ['artisanat', 'augmentations', 'glossary'];
+/** Onglet -> genre d'objet dans « Comment l'obtenir » (src/core/obtention.mjs). */
+const GENRE = { artisanat: 'artisanat', augmentations: 'augmentations', gems: 'gemmes', uniques: 'uniques', bases: 'bases' };
 const TYPE_FR = { notable: 'Notable', keystone: 'Clé de voûte', normal: 'Petit passif', jewel: 'Châsse de joyau' };
 const KIND_FR = { skill: 'Aptitude', support: 'Soutien', spirit: 'Esprit', meta: 'Méta', lineage: 'Lignage' };
 const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/œ/g, 'oe');
@@ -34,7 +38,7 @@ const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toL
 export default function LibraryPanel({ data, build, doOps, aller, montrer, query, essayerEnBac }) {
   const { graph } = data;
   const [cls, setCls] = useState(build.class);
-  const [tab, setTab] = useState(query?.artisanat ? 'artisanat' : 'gems');
+  const [tab, setTab] = useState('gems');
   const { lang } = useLang();
   const [q, setQ] = useState('');
   const [theme, setTheme] = useState('all');
@@ -52,31 +56,45 @@ export default function LibraryPanel({ data, build, doOps, aller, montrer, query
     setSel(null);
     listRef.current?.scrollTo(0, 0);
   }, [cls, tab]);
-  // ouvert depuis une recette : la fiche de cet objet d'artisanat
-  useEffect(() => {
-    if (!query?.artisanat) return;
-    const sec = artisanatSections(data, lang).find((s) => s.items.some((x) => x.id === query.artisanat));
-    if (!sec) return;
-    setQ('');
-    setTab('artisanat');
-    const t = setTimeout(() => {
-      setSel({ it: sec.items.find((x) => x.id === query.artisanat), sec });
-      document.getElementById(`lib-${sec.id}`)?.scrollIntoView({ block: 'start' });
-    });
-    return () => clearTimeout(t);
-  }, [query]);
-
   const lib = useMemo(() => ({ ...data, baseSubType: new Map(data.items.bases.map((b) => [b.nameEn, b.pob?.subType])) }), [data]);
   const dist = useMemo(() => (cls === 'all' ? null : graph.distances({ class: cls, ascendancy: null, tree: { nodes: [] } })), [cls, graph]);
 
+  const sectionsDe = (onglet, classe) => {
+    if (onglet === 'passives') return passiveSections(lib, classe, { theme, dist });
+    if (onglet === 'gems') return gemSections(lib, classe);
+    if (onglet === 'uniques') return uniqueSections(lib, classe);
+    if (onglet === 'glossary') return glossarySections(lib);
+    if (onglet === 'artisanat') return artisanatSections(lib, lang);
+    if (onglet === 'augmentations') return augmentationSections(lib, lang);
+    return baseSections(lib, classe);
+  };
+  /** Ouvre la fiche d'un autre objet. retour : la fiche d'où l'on vient, pour y revenir. */
+  const ouvrirFiche = (genre, id, retour = null) => {
+    const onglet = Object.keys(GENRE).find((t) => GENRE[t] === genre);
+    const contient = (s) => s.items.some((x) => x.id === id);
+    let classe = cls;
+    let sec = sectionsDe(onglet, cls).find(contient);
+    if (!sec) sec = sectionsDe(onglet, (classe = 'all')).find(contient);
+    if (sec) montrerFiche({ it: sec.items.find((x) => x.id === id), sec, retour }, onglet, classe);
+  };
+  const montrerFiche = (fiche, onglet, classe) => {
+    setQ('');
+    setCls(classe);
+    setTab(onglet);
+    setClosed((c) => ({ ...c, [fiche.sec?.id]: false }));
+    // changer d'onglet ferme la fiche ouverte : la nouvelle s'ouvre juste après
+    setTimeout(() => {
+      setSel(fiche);
+      document.getElementById(`lib-${fiche.sec?.id}`)?.scrollIntoView({ block: 'start' });
+    });
+  };
+  // ouvert depuis une recette ou une autre page : la fiche de cet objet
+  useEffect(() => {
+    if (query?.fiche) ouvrirFiche(query.fiche.genre, query.fiche.id);
+  }, [query]);
+
   const sections = useMemo(() => {
-    let secs;
-    if (tab === 'passives') secs = passiveSections(lib, cls, { theme, dist });
-    else if (tab === 'gems') secs = gemSections(lib, cls);
-    else if (tab === 'uniques') secs = uniqueSections(lib, cls);
-    else if (tab === 'glossary') secs = glossarySections(lib);
-    else if (tab === 'artisanat') secs = artisanatSections(lib, lang);
-    else secs = baseSections(lib, cls);
+    let secs = sectionsDe(tab, cls);
     const n = norm(q.trim());
     if (n) {
       const hay = (it) =>
@@ -222,10 +240,13 @@ export default function LibraryPanel({ data, build, doOps, aller, montrer, query
               </p>
             </div>
           ) : (
-            <Detail tab={tab} sel={sel} data={data} build={build} cls={cls} dist={dist} doOps={doOps} openPanel={aller} essayerEnBac={essayerEnBac} montrer={montrer} showInTree={showInTree} lib={lib} selectTerm={(id) => {
+            <>
+            {sel.retour && <button className="btn ghost small lib-retour" onClick={() => montrerFiche(sel.retour.sel, sel.retour.tab, cls)}><Icone nom="retour" taille={18} /> {sel.retour.sel.it.name}</button>}
+            <Detail tab={tab} sel={sel} voir={(genre, id) => ouvrirFiche(genre, id, { sel, tab })} data={data} build={build} cls={cls} dist={dist} doOps={doOps} openPanel={aller} essayerEnBac={essayerEnBac} montrer={montrer} showInTree={showInTree} lib={lib} selectTerm={(id) => {
               const it = sections.flatMap((x) => x.items).find((x) => x.id === id) || glossarySections(lib).flatMap((x) => x.items).find((x) => x.id === id);
               if (it) setSel({ it, sec: null });
             }} />
+            </>
           )}
         </div>
       </div>
@@ -271,7 +292,7 @@ function Entry({ tab, it, graph, build, sprites, dist, on, onClick }) {
       </div>
     );
   }
-  if (tab === 'artisanat') {
+  if (tab === 'artisanat' || tab === 'augmentations') {
     return (
       <div className={`lib-entry ${on ? 'on' : ''}`} {...pressable(onClick, { 'aria-pressed': on })}>
         <img className="thumb" src={img(it.iconUrl)} alt="" loading="lazy" />
@@ -296,10 +317,11 @@ function Entry({ tab, it, graph, build, sprites, dist, on, onClick }) {
   );
 }
 
-function Detail({ tab, sel, data, build, cls, dist, doOps, openPanel, essayerEnBac, montrer, showInTree, lib, selectTerm }) {
+function Detail({ tab, sel, data, build, cls, dist, doOps, openPanel, essayerEnBac, montrer, showInTree, lib, selectTerm, voir }) {
   const { graph } = data;
   const { L, lang } = useLang();
   const it = sel.it;
+  const comment = GENRE[tab] && <Obtention data={data} genre={GENRE[tab]} id={it.id} voir={voir} />;
   const bac = isSandbox(build);
   const enBac = (ops, vers) => <button className="btn small" onClick={() => essayerEnBac({ ops, vers, copie: false })}><Icone nom="fiole" taille={16} /> Essayer dans le bac à sable</button>;
   if (tab === 'glossary') {
@@ -355,7 +377,28 @@ function Detail({ tab, sel, data, build, cls, dist, doOps, openPanel, essayerEnB
         <div className="lib-where">{sel.sec?.title || "Objet d'artisanat"}</div>
         {it.iconUrl && <div className="lib-image"><img className="artisanat" src={img(it.iconUrl)} alt="" /></div>}
         <ArtisanatTooltip objet={it} donne={donne} conditions={conditions} />
+        {comment}
         <p className="small muted" style={{ textAlign: 'center' }}>Pour savoir quand l'utiliser : dans le bac à sable, page Équipement, choisissez un objet et ses affixes, puis « Comment le fabriquer ».</p>
+      </>
+    );
+  }
+  if (tab === 'augmentations') {
+    const o = data.objets;
+    const donne = it.effets.map((e) => ({
+      sur: o.categoriesAug.get(e.categorie)?.nom[lang] || e.categorie,
+      effets: [...(e.texte?.[lang] || []), ...(e.texteLie?.[lang] || []).map((t) => `${L.lie} ${t}`)],
+    }));
+    const conditions = [
+      it.niveau > 1 && `Demande le niveau ${it.niveau}.`,
+      it.limite && `Limitée à ${it.limite.nombre || 1}.`,
+      it.liee && 'Ne se retire plus une fois enchâssée.',
+    ].filter(Boolean);
+    return (
+      <>
+        <div className="lib-where">{o.typesAug.find((t) => t.id === it.type)?.nom[lang]}</div>
+        {it.iconUrl && <div className="lib-image"><img className="artisanat" src={img(it.iconUrl)} alt="" /></div>}
+        <ArtisanatTooltip objet={it} donne={donne} conditions={conditions} />
+        {comment}
       </>
     );
   }
@@ -365,6 +408,7 @@ function Detail({ tab, sel, data, build, cls, dist, doOps, openPanel, essayerEnB
         <div className="lib-where">{gemClassLabel(it, graph)}{it.tier ? `, Palier ${it.tier}` : ''}</div>
         {it.iconUrl && <div className="lib-image"><img className="gemme" src={img(it.iconUrl)} alt="" /></div>}
         <GemTooltip gem={it} floating={false} />
+        {comment}
         {it.kind !== 'support' && it.kind !== 'lineage' && (
           <div className="row wrap" style={{ marginTop: 8, justifyContent: 'center' }}>
             {enBac([{ op: 'addSkill', gems: [it.id] }], 'skills')}
@@ -385,6 +429,7 @@ function Detail({ tab, sel, data, build, cls, dist, doOps, openPanel, essayerEnB
       </div>
       {it.iconUrl && <div className="lib-image"><img src={img(it.iconUrl)} alt="" /></div>}
       <ItemTooltip item={unique ? { ...it, rarity: 'UNIQUE', implicitsFr: it.implicits, explicitsFr: it.explicits } : { ...it, rarity: 'NORMAL' }} floating={false} showEn />
+      {comment}
       {unique && (
         <div className="row wrap" style={{ marginTop: 8, justifyContent: 'center' }}>
           {!bac && enBac([{ op: 'equip', slot: it.itemClass === 'Jewel' ? 'joyau' : it.slots[0], unique: it.id }], 'items')}

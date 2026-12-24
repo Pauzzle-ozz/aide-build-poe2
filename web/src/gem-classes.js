@@ -77,8 +77,8 @@ export function gemClassLabel(gem, graph) {
     return `Famille ${gem.families.map((f) => `« ${f.name} »`).join(', ')}${classes.length ? `, classe associée : ${classes.join(', ')}` : ''}`;
   }
   if (gem.obtention === 'objet' || gem.category === 'Conférée par un objet') return 'Aptitude conférée par un objet (toutes classes)';
-  if (gem.obtention === 'kalguurienne') return 'Gemme kalguurienne (ne se taille pas), commune à toutes les classes';
-  if (gem.obtention === 'indisponible') return 'Ne se taille plus (retirée du jeu ou obtention inconnue)';
+  if (gem.obtention === 'kalguurienne') return 'Gemme kalguurienne (ne se grave pas), commune à toutes les classes';
+  if (gem.obtention === 'indisponible') return 'Ne se grave plus (retirée du jeu ou obtention inconnue)';
   return 'Commune à toutes les classes';
 }
 

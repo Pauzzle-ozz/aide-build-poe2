@@ -78,7 +78,7 @@ L'outil a trois espaces, séparés dans le menu :
   personnage, vos dégâts, vos notes.
 - **Bac à sable** : les mêmes pages, libres : n'importe quelle classe, n'importe quel équipement, à fabriquer comme on veut. Rien n'y
   touche à un build.
-- **Wiki** : tous les passifs, gemmes, uniques, bases et objets d'artisanat, avec la façon de les obtenir.
+- **Wiki** : tous les passifs, gemmes, uniques, bases, objets d'artisanat et Augmentations, avec la façon de les obtenir.
 
 Chaque page a sa propre adresse (« retour » du navigateur marche) ; hors de l'arbre, celui-ci se range en miniature dans le menu.
 
@@ -170,6 +170,7 @@ scripts/            génération des données (fichiers du jeu + PoB) et des ima
                       résultats de référence (test/fixtures/calc/) ; comparer.mjs (stats) et banc-degats.mjs (dégâts)
                       affichent les écarts avec PoB
   setup.mjs           npm run setup : télécharge PoB, refait les images, les données (si export du jeu) et l'interface
+  data/obtention*.mjs façon d'obtenir chaque objet (data/obtention.json) : tables du jeu + relevés de joueurs, signalés
   data/jeu/           lecture du jeu (index Steam, tables, descriptions de stats .csd, filtres) et de son export
 src/core/           logique partagée navigateur / serveur : arbre, stats, modèle de build, opérations,
                     stockage des builds (build-store), routes de l'API (build-routes, search-routes),
@@ -178,7 +179,7 @@ src/core/           logique partagée navigateur / serveur : arbre, stats, modè
                     items-copie (lecture d'un objet copié en jeu ou depuis PoB),
                     items-editeur (rareté, base, affixes et Paliers modifiables, bases conseillées),
                     joyaux (Châsses de Joyau, rayon, passifs touchés), equipement (équipement du jeu, qui ne se modifie pas), ordres (attaques qu'on commande à une Créature),
-                    artisanat (recette d'un objet : ce qu'il faut et dans quel ordre) ;
+                    artisanat (recette d'un objet : ce qu'il faut et dans quel ordre), obtention (où trouver un objet) ;
                     calc/ = moteur de calcul (modificateurs avec leur provenance, objets, personnage, défenses ;
                     fiche.mjs = valeurs affichées, écarts, « D'où ça vient » ; degats.mjs = dégâts au Toucher,
                     alterations.mjs = altérations et dégâts sur la durée, declenchements.mjs = aptitudes déclenchées,

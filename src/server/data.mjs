@@ -28,6 +28,7 @@ export function loadData() {
       socketables: readJson('socketables.json', null),
       uniques: readJson('uniques.json', null),
       artisanat: readJson('artisanat.json', { objets: [] }),
+      obtention: readJson('obtention.json', null),
     },
     translations: readJson('translations.json', {}),
     glossary: readJson('glossary.json', { entries: {}, forms: {} }),

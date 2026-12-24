@@ -133,7 +133,7 @@ notes de patch 1.0, mémoire du projet (règles vérifiées dans les données). 
 - **Gemmes retirées en 1.0** (ne s'obtiennent plus) : Saignement I à IV, Poison I à III, Bris d'armure I à III,
   Volatilité, Catharsis, pénétrations par élément (remplacées par Pénétration élémentaire), Réfutation… et
   31 soutiens **renommés** (Rupture → Fracture ouverte, Brutalité III → Brutalité pure…). `details_gemme` indique
-  « ne se taille plus » pour une gemme retirée : ne la conseille pas.
+  « ne se grave plus » pour une gemme retirée : ne la conseille pas.
 - **Corruption / Flux thaumaturgique** : peut faire monter le niveau, mais irréversible.
 
 ## 7. Méta-gemmes et Énergie

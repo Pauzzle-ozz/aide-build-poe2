@@ -4,6 +4,8 @@ import { useMemo } from 'react';
 import { img } from '../../api.js';
 import { lignesMod, paliersBase } from '@core/items-model.mjs';
 import { recette } from '@core/artisanat.mjs';
+import { obtention } from '@core/obtention.mjs';
+import Obtention from '../../components/Obtention.jsx';
 import { Lk } from '../../components/Terms.jsx';
 import { dans } from './commun.js';
 
@@ -45,19 +47,28 @@ function Vise({ e, o, base, lang }) {
   );
 }
 
-export default function Recette({ data, build, slot, d, lang, voirArtisanat, ajouter }) {
+export default function Recette({ data, build, slot, d, lang, voirFiche, ajouter }) {
   const o = data.objets;
   const base = o.bases.get(d.baseId);
   const r = useMemo(() => recette(o, d), [o, d]);
-  const voir = (id) => {
+  const ouvrir = (genre, id) => {
     quittee = `${build.id}|${slot}`;
-    voirArtisanat(id);
+    voirFiche(genre, id);
   };
+  const voir = (id) => ouvrir('artisanat', id);
   const commun = { o, lang, voir };
+  /** Où trouver un objet d'artisanat, s'il ne tombe pas partout. */
+  const ou = (id) => {
+    const v = obtention(data, 'artisanat', id, lang)?.voies[0];
+    return v && !v.ordinaire ? v.texte : null;
+  };
+  // la façon d'obtenir un Unique est dite au-dessus : restent les étapes qui l'améliorent
+  const etapes = d.rarity === 'UNIQUE' ? r.etapes.filter((e) => !['base', 'chance'].includes(e.cle)) : r.etapes;
   const vide = d.rarity !== 'UNIQUE' && !d.mods.some((l) => ['prefixe', 'suffixe'].includes(o.mods.get(l.id)?.genre));
 
   return (
     <div className="recette">
+      {d.rarity === 'UNIQUE' && <Obtention data={data} genre="uniques" id={d.uniqueId} voir={ouvrir} sansTitre />}
       {vide && ajouter && (
         <p className="recette-vide">
           Choisissez d'abord les affixes que vous cherchez : la recette se fait toute seule. <button className="btn small" onClick={ajouter}>Choisir des affixes</button>
@@ -92,6 +103,7 @@ export default function Recette({ data, build, slot, d, lang, voirArtisanat, ajo
                     <span className="recette-objet-texte">
                       <span className="nom">{dans(a.nom, lang)} <span className="muted">{x.option ? 'facultatif' : x.plusieurs ? 'plusieurs' : `× ${x.nb}`}</span></span>
                       <span>{dans(a.texte, lang)}</span>
+                      {ou(x.id) && <span className="muted">{ou(x.id)}</span>}
                       {a.niveau > 1 && <span className="muted">Tombe dans les zones de niveau {a.niveau} et plus</span>}
                     </span>
                   </button>
@@ -102,16 +114,16 @@ export default function Recette({ data, build, slot, d, lang, voirArtisanat, ajo
         </section>
       )}
 
-      <section>
-        <h3>Dans quel ordre</h3>
+      {etapes.length > 0 && <section>
+        <h3>{d.rarity === 'UNIQUE' ? "Ensuite, pour l'améliorer" : 'Dans quel ordre'}</h3>
         <ol className="recette-etapes">
-          {r.etapes.map((e) => (
+          {etapes.map((e) => (
             <li key={`${e.cle}${e.vise[0] || ''}${e.vise.length}`}>
               <h4>{e.titre}</h4>
               <Puces liste={e.utilise} {...commun} />
               {e.runes && (
                 <div className="recette-puces">
-                  {e.runes.map((id, i) => <span key={i} className="recette-puce"><img src={img(o.augmentations.get(id).icone)} alt="" loading="lazy" /><span>{dans(o.augmentations.get(id).nom, lang)}</span></span>)}
+                  {e.runes.map((id, i) => <button key={i} className="recette-puce" onClick={() => ouvrir('augmentations', id)} title="Voir dans le wiki"><img src={img(o.augmentations.get(id).icone)} alt="" loading="lazy" /><span>{dans(o.augmentations.get(id).nom, lang)}</span></button>)}
                 </div>
               )}
               <p><Lk>{e.texte}</Lk></p>
@@ -119,7 +131,7 @@ export default function Recette({ data, build, slot, d, lang, voirArtisanat, ajo
             </li>
           ))}
         </ol>
-      </section>
+      </section>}
 
       {r.rattrapage.length > 0 && (
         <section>

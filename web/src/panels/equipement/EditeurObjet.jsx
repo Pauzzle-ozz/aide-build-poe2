@@ -31,7 +31,7 @@ const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
  * Deux colonnes : l'objet, et à côté sa carte (ou ce qu'on peut y ajouter).
  * @param cote ce que montre la colonne de droite : null (la carte), 'prefixe', 'suffixe', 'corruption', 'base', 'recette' ou 'rune:0' (Châsse 1)
  */
-export default function EditeurObjet({ data, build, slot, doOps, showToast, cote, setCote, changerObjet, retour, mobile, chasses, choisir, montrer, voirArtisanat }) {
+export default function EditeurObjet({ data, build, slot, doOps, showToast, cote, setCote, changerObjet, retour, mobile, chasses, choisir, montrer, voirFiche }) {
   const o = data.objets;
   const { lang } = useLang();
   const calcul = useCalcul();
@@ -271,7 +271,7 @@ export default function EditeurObjet({ data, build, slot, doOps, showToast, cote
         {!mobile && objet}
         <div className="objet-cote" data-bord="">
           <TeteCote titre={unique ? "Comment l'obtenir" : 'Comment le fabriquer'} joyau={estJoyau} fermer={() => setCote(null)} mobile={mobile} />
-          <Recette data={data} build={build} slot={slot} d={d} lang={lang} voirArtisanat={voirArtisanat} ajouter={libre && choisirAffixes} />
+          <Recette data={data} build={build} slot={slot} d={d} lang={lang} voirFiche={voirFiche} ajouter={libre && choisirAffixes} />
         </div>
       </>
     );

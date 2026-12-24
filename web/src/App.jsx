@@ -122,7 +122,7 @@ export default function App() {
   useEffect(() => {
     (async () => {
       try {
-        const [tree, gems, bases, mods, statTexts, socketables, uniques, artisanat, sprites, state, list, glossary] = await Promise.all([
+        const [tree, gems, bases, mods, statTexts, socketables, uniques, artisanat, obtention, sprites, state, list, glossary] = await Promise.all([
           get('/data/tree.json'),
           get('/data/gems.json'),
           get('/data/bases.json'),
@@ -131,6 +131,7 @@ export default function App() {
           get('/data/socketables.json'),
           get('/data/uniques.json'),
           get('/data/artisanat.json').catch(() => undefined),
+          get('/data/obtention.json').catch(() => undefined),
           get('/assets/sprites.json'),
           get('/api/state'),
           get('/api/builds'),
@@ -138,7 +139,7 @@ export default function App() {
         ]);
         const graph = new TreeGraph(tree);
         // objets 1.0 : index (modèle d'objet, infobulles, éditeur) et listes au format du wiki
-        const objets = indexerObjets10({ bases, mods, statTexts, socketables, uniques, artisanat });
+        const objets = indexerObjets10({ bases, mods, statTexts, socketables, uniques, artisanat, obtention });
         brancherJoyaux(graph, objets);
         const items = vueObjets(objets);
         const gemsById = new Map(gems.map((g) => [g.id, g]));
@@ -239,8 +240,8 @@ export default function App() {
     if (ensembleDuSlot(slot)) tenuRef.current.choisir(ensembleDuSlot(slot));
     setItemsSlot(slot);
   }, []);
-  const voirArtisanat = useCallback((id) => {
-    setLibraryQuery({ artisanat: id, t: Date.now() });
+  const voirFiche = useCallback((genre, id) => {
+    setLibraryQuery({ fiche: { genre, id }, t: Date.now() });
     setPage('library');
   }, []);
   const voirObjet = useCallback((slot) => {
@@ -403,7 +404,7 @@ export default function App() {
 
   visitees.current.add(page);
   const duBuild = PAGE_DU_BUILD.has(page);
-  const ctx = { data, build, doOps, showToast, aller, montrer, switchBuild, builds, refreshList, setBuild, showReport: setRapport, prevenir, expliquer, voirAptitude, voirArtisanat, essayerEnBac, allerEspace };
+  const ctx = { data, build, doOps, showToast, aller, montrer, switchBuild, builds, refreshList, setBuild, showReport: setRapport, prevenir, expliquer, voirAptitude, voirFiche, essayerEnBac, allerEspace };
   const contenu = {
     builds: () => <BuildsPanel {...ctx} premiereVisite={premiereVisite} />,
     items: () => <ItemsPanel {...ctx} selectedSlot={itemsSlot} setSelectedSlot={ouvrirCase} />,

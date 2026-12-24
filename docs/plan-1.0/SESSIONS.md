@@ -935,7 +935,7 @@ vérifiée contre PoB sur des builds de référence.
     avec les mêmes pages, où tout se choisit et se fabrique, et le **Wiki**. L'équipement théorique d'E3 y laisse sa place au bac à sable.
   - [x] **Ordres des djinns** (« Manœuvre de Ruzhan », « Tromperie de Kélari ») : leurs dégâts, et aucun soutien proposé, puisqu'ils
     prennent ceux de la gemme du djinn.
-  - [ ] **Comment l'obtenir** : pour chaque objet d'artisanat, gemme de soutien de Lignage, objet unique et base, la façon particulière
+  - [x] **Comment l'obtenir** : pour chaque objet d'artisanat, gemme de soutien de Lignage, objet unique et base, la façon particulière
     de l'obtenir ; sinon, dire qu'il tombe au hasard.
 - **Fait** :
   - **Espaces** : `ESPACES` et `PAGES` dans `web/src/adresse.js` (`#/build/…`, `#/bac-a-sable/…`, `#/wiki`) ; le build est verrouillé
@@ -946,6 +946,17 @@ vérifiée contre PoB sur des builds de référence.
   - **Attaques de Créature en plusieurs parties** : le calcul ne prenait que la première ; elles sont toutes proposées
     (`partiesSavoir`, sixième champ de la clé d'une aptitude). La Tornade de « Manœuvre de Ruzhan » compte ses Touches répétées
     (`TOUCHES_REPETEES`), que Path of Building compte pour une seule.
+  - **Comment l'obtenir** : `data/obtention.json`, écrit par `npm run donnees -- objets` (ou `gemmes`). Le jeu donne l'Établi de
+    reforgeage (`ThreeToOneRecipes`), les Vestiges de Vérisium (`Expedition2Recipes`), l'Enclume de Vérisium
+    (`Expedition2VerisiumCrafts`) et les gemmes brutes. Le reste (Boss, ligues) est écrit à la main dans
+    `scripts/data/obtention-sources.mjs`, et marqué « relevé par des joueurs » quand le jeu ne le dit pas. `src/core/obtention.mjs`
+    en fait des phrases : wiki, éditeur d'objets, carte des gemmes de Lignage, outils de Claude (`commentObtenir`, type
+    `artisanat` de `rechercher_objets`). Nouvel onglet « Augmentations » dans le wiki.
+- **À transmettre** :
+  - Un nom inconnu dans `obtention-sources.mjs` s'affiche pendant `npm run donnees -- objets` : à relire à chaque mise à jour du jeu.
+  - Sans source connue : 8 Augmentations (« Emergent… » et « Carved… » en anglais), 20 gemmes de Lignage, 4 bases runeforgées
+    (Grand apparat, Grand visage, Grandes manchettes, Grandes cuissardes) et l'endroit précis de la Clavicule altérée.
+  - Les Uniques aux effets tirés au sort (`ABSENTS`) ne sont toujours pas dans l'outil ; leur source est déjà notée.
 
 ### B. Wiki
 

@@ -7,6 +7,7 @@ import { canSupport } from './gems-logic.mjs';
 import { trouverBase, paliersBase, augmentationsPossibles, effetRune, emplacementDeBase, reglesChasses, texteLie } from './items-model.mjs';
 import { affixesPossibles, nomAccorde, DOMAINES } from './items-logic.mjs';
 import { CLASSE_JOYAU, estSlotJoyau } from './joyaux.mjs';
+import { obtention, obtentionTexte } from './obtention.mjs';
 
 /**
  * Affixes possibles sur une base (avec Palier, nom accordé, niveau, étiquettes) ou Augmentations qu'on peut y
@@ -25,7 +26,7 @@ function searchItemParts(data, { kind, q, base: ref, genre, niveau, limit }) {
       .filter(([s]) => s > 0)
       .sort((x, y) => y[0] - x[0] || (x[1].niveau || 0) - (y[1].niveau || 0))
       .slice(0, limit)
-      .map(([, a, e]) => ({ id: a.id, nom: a.nom.fr, type: a.type, niveauRequis: a.niveau || 1, effet: e.texte.fr, ...(texteLie(o, a, regles) ? { effetLie: texteLie(o, a, regles) } : {}), ...nonOfficiel([...(a.maison || []), ...(e.maison || [])]) }));
+      .map(([, a, e]) => ({ id: a.id, nom: a.nom.fr, type: a.type, niveauRequis: a.niveau || 1, commentObtenir: obtentionTexte(data, 'augmentations', a.id), effet: e.texte.fr, ...(texteLie(o, a, regles) ? { effetLie: texteLie(o, a, regles) } : {}), ...nonOfficiel([...(a.maison || []), ...(e.maison || [])]) }));
   }
   const genres = genre ? [genre] : ['prefixe', 'suffixe'];
   const pal = paliersBase(o, base);
@@ -50,6 +51,27 @@ function searchItemParts(data, { kind, q, base: ref, genre, niveau, limit }) {
     }));
 }
 
+/** Objets d'artisanat : ce qu'ils font, comment on les obtient, et ce que donnent trois exemplaires. */
+function searchArtisanat(data, q, limit) {
+  return data.objets.artisanatListe
+    .map((a) => [q ? matchScore(q, a.nom.fr, a.nom.en || '', a.texte.fr) : 1, a])
+    .filter(([s]) => s > 0)
+    .sort((x, y) => y[0] - x[0])
+    .slice(0, limit)
+    .map(([, a]) => {
+      const sert = obtention(data, 'artisanat', a.id)?.sert;
+      return {
+        id: a.id,
+        nom: a.nom.fr,
+        nomAnglais: a.nom.en,
+        effet: a.texte.fr,
+        commentObtenir: obtentionTexte(data, 'artisanat', a.id),
+        ...(sert ? { troisExemplairesDonnent: sert === 'hasard' ? 'un autre au hasard, du même genre' : sert.nom } : {}),
+        ...nonOfficiel(a.maison),
+      };
+    });
+}
+
 /** Parties d'un texte traduites par le projet (le jeu les affiche en anglais), pour que Claude puisse le dire. */
 const nonOfficiel = (maison) => (maison?.length ? { traductionNonOfficielle: [...new Set(maison)] } : {});
 
@@ -57,23 +79,24 @@ const nonOfficiel = (maison) => (maison?.length ? { traductionNonOfficielle: [..
 const gemOfClass = (g, classId) => (g.classes || ['common']).includes(classId) || (g.families || []).some((f) => f.classId === classId);
 
 /** Fiche d'une gemme pour Claude : textes français, sans les doublons anglais ni les détails d'affichage. */
-export function gemSheet(g) {
+export function gemSheet(g, data) {
   const { tooltip, tooltipEn, icon, iconUrl, tagsEn, descriptionEn, flavourEn, tagIds, maison, ...rest } = g;
   return {
     ...rest,
     ...nonOfficiel(maison),
     infobulle: tooltip,
     obtention: OBTENTION[g.obtention] || g.obtention,
+    commentObtenir: obtentionTexte(data, 'gemmes', g.id),
     familles: (g.families || []).map((f) => `${f.name}${f.classId ? ` (${f.classId})` : ''}`),
   };
 }
 const OBTENTION = {
-  taillable: 'taillable (Artisanat de gemmes)',
+  taillable: 'à graver avec une gemme brute',
   lignage: 'soutien de Lignage (trouvé en jeu)',
   ascendance: 'conférée par une ascendance',
   objet: 'conférée par un objet',
-  kalguurienne: 'gemme kalguurienne (ne se taille pas ; obtention en 1.0 à confirmer)',
-  indisponible: 'ne se taille plus (retirée du jeu ou obtention inconnue)',
+  kalguurienne: 'gemme kalguurienne (ne se grave pas : récompense des Vestiges de Vérisium)',
+  indisponible: 'ne se grave plus (retirée du jeu ou obtention inconnue)',
 };
 
 /** Particularités 1.0 d'un passif, pour Claude : quête, Ensemble d'armes, variantes, nœud caché. */
@@ -217,7 +240,7 @@ export function searchRoutes({ store, data, glossary }) {
           description: g.description || g.descriptionEn,
         }));
     }],
-    ['get', '/api/gems/:ref', (req) => gemSheet(resolveGem(data, decodeURIComponent(req.params.ref)))],
+    ['get', '/api/gems/:ref', (req) => gemSheet(resolveGem(data, decodeURIComponent(req.params.ref)), data)],
     ['get', '/api/gems/:ref/supports', (req) => {
       const qs = query(req);
       const active = resolveGem(data, decodeURIComponent(req.params.ref));
@@ -258,6 +281,7 @@ export function searchRoutes({ store, data, glossary }) {
       const cls = qs.class ? norm(qs.class) : null;
       const limit = Math.min(200, Number(qs.limit) || 25);
       if (kind === 'affixe' || kind === 'rune') return searchItemParts(data, { kind, q, base: qs.base, genre: qs.genre, niveau: Number(qs.level) || null, limit });
+      if (kind === 'artisanat') return searchArtisanat(data, q, limit);
       const list = kind === 'base' ? data.items.bases : data.items.uniques;
       return list
         .filter((it) => !joyau || it.itemClass === CLASSE_JOYAU)
@@ -279,6 +303,7 @@ export function searchRoutes({ store, data, glossary }) {
           ...(it.implicits?.length ? { implicites: it.implicits } : {}),
           ...(it.explicits?.length ? { modificateurs: it.explicits } : {}),
           ...(it.variantes ? { variantes: it.variantes } : {}),
+          commentObtenir: obtentionTexte(data, kind === 'base' ? 'bases' : 'uniques', it.id),
           ...nonOfficiel(it.maison),
         }));
     }],

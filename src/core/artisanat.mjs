@@ -107,7 +107,9 @@ export function recette(o, spec) {
 
 function etapesUnique(o, spec, base, etape, u) {
   etape('base', 'Trouvez cet Unique', "Un Unique ne se fabrique pas affixe par affixe : il tombe tout fait, ou s'achète à un autre joueur.");
-  if (base.raretes?.includes('normal') && !base.cachee) {
+  // un Unique qui a sa source à lui (un Boss, une ligue…) ne sort pas d'un Orbe de chance
+  const voies = o.obtention?.uniques[spec.uniqueId]?.voies;
+  if (base.raretes?.includes('normal') && !base.cachee && (!voies || voies.includes('chance'))) {
     etape('chance', 'Ou tentez votre chance', "Sur la même base en Normal, cet orbe peut donner un Unique ou détruire l'objet. Avec le Présage, l'objet n'est pas détruit. Rien ne garantit que ce sera celui-ci.", { utilise: [u('CurrencyUpgradeRandomly', true), u('OmenOnChanceNotDestroy', true)], option: true });
   }
 }

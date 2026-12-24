@@ -384,14 +384,14 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
   // ---------- Gemmes
   server.registerTool('rechercher_gemmes', {
     title: 'Rechercher des gemmes',
-    description: "Cherche des gemmes (aptitude, soutien, esprit, méta, lignage) par nom, mot-clé ou description (FR/EN). Chaque gemme taillable appartient à une ou plusieurs familles de l'Artisanat de gemmes, liées à une classe : Masse=Guerrier, Bâton de combat=Moine, Arc=Rôdeuse, Arbalète=Mercenaire, Lance=Chasseresse, Élémentaire=Magicienne, Occulte=Sorcière, Primitif=Druide, Épée=Duelliste, Dague & Piège=Ombre (Hache et Fléau d'armes n'ont pas de classe jouable). Les soutiens ont aussi des familles mais restent utilisables par toutes les classes ; leur « catégorie de soutien » interdit d'en mettre deux de la même sur une aptitude. « obtention » dit comment l'avoir (taillable, Lignage, ascendance, objet) ; les gemmes qui ne se taillent plus (retirées du jeu ou obtention inconnue) sont masquées sauf avec inclure_indisponibles.",
+    description: "Cherche des gemmes (aptitude, soutien, esprit, méta, lignage) par nom, mot-clé ou description (FR/EN). Chaque gemme à graver appartient à une ou plusieurs familles de l'Artisanat de gemmes, liées à une classe : Masse=Guerrier, Bâton de combat=Moine, Arc=Rôdeuse, Arbalète=Mercenaire, Lance=Chasseresse, Élémentaire=Magicienne, Occulte=Sorcière, Primitif=Druide, Épée=Duelliste, Dague & Piège=Ombre (Hache et Fléau d'armes n'ont pas de classe jouable). Les soutiens ont aussi des familles mais restent utilisables par toutes les classes ; leur « catégorie de soutien » interdit d'en mettre deux de la même sur une aptitude. « obtention » dit comment l'avoir (taillable, Lignage, ascendance, objet) ; les gemmes qui ne se gravent plus (retirées du jeu ou obtention inconnue) sont masquées sauf avec inclure_indisponibles.",
     inputSchema: {
       recherche: z.string().optional(),
       type: z.enum(['any', 'skill', 'support', 'spirit', 'meta', 'lineage']).optional(),
       tag: z.string().optional().describe('Mot-clé exact, ex « Projectile », « Feu », « Minion »'),
       classe: z.string().optional().describe('Classe associée (FR/EN, ex « Moine », « Sorceress ») ou « commune »'),
       limite: z.number().int().min(1).max(100).optional(),
-      inclure_indisponibles: z.boolean().optional().describe("Inclure les gemmes qui ne se taillent plus (retirées du jeu ou obtention inconnue)"),
+      inclure_indisponibles: z.boolean().optional().describe("Inclure les gemmes qui ne se gravent plus (retirées du jeu ou obtention inconnue)"),
     },
   }, tool(async ({ recherche, type, tag, classe, limite, inclure_indisponibles }) => api('GET', `/api/search/gems${q({ q: recherche, kind: type, tag, class: classe, limit: limite, all: inclure_indisponibles ? 1 : undefined })}`)));
 
@@ -456,10 +456,10 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
   // ---------- Objets
   server.registerTool('rechercher_objets', {
     title: 'Rechercher des objets',
-    description: "Cherche dans les objets de la 1.0 (fichiers du jeu, noms FR officiels) : uniques, objets de base, affixes possibles sur une base (avec leur Palier : 1 = le meilleur, et leur niveau d'objet minimal) ou Augmentations (Runes, Noyaux d'âme, Idoles…) qu'on peut enchâsser dans une base. Filtrable par emplacement ou classe d'objet. Les Joyaux en font partie : emplacement « joyau ».",
+    description: "Cherche dans les objets de la 1.0 (fichiers du jeu, noms FR officiels) : uniques, objets de base, affixes possibles sur une base (avec leur Palier : 1 = le meilleur, et leur niveau d'objet minimal) ou Augmentations (Runes, Noyaux d'âme, Idoles…) qu'on peut enchâsser dans une base. Donne aussi la façon d'obtenir chaque objet (« commentObtenir »), y compris pour les objets d'artisanat (type artisanat). Filtrable par emplacement ou classe d'objet. Les Joyaux en font partie : emplacement « joyau ».",
     inputSchema: {
       recherche: z.string().optional().describe('Nom ou effet (FR ou EN)'),
-      type: z.enum(['unique', 'base', 'affixe', 'rune']).optional().describe('unique (défaut), base, affixe (demande « base ») ou rune (Augmentations, demande « base »)'),
+      type: z.enum(['unique', 'base', 'affixe', 'rune', 'artisanat']).optional().describe("unique (défaut), base, affixe (demande « base »), rune (Augmentations, demande « base ») ou artisanat (orbes, essences, émotions liquides, présages…)"),
       base: z.string().optional().describe("Pour type affixe / rune : nom FR ou EN de la base, ex « Tiare kamasienne »"),
       genre: z.enum(['prefixe', 'suffixe', 'corruption']).optional().describe('Pour type affixe : préfixes, suffixes ou implicites de corruption'),
       niveau_objet: z.number().int().min(1).max(100).optional().describe("Pour type affixe : niveau de l'objet (les affixes de niveau plus haut sont exclus)"),

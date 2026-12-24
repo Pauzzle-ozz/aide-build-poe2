@@ -10,7 +10,7 @@
 //    au même endroit → retiré, « à replacer » ; identifiant disparu → retiré. Les passifs gardés qui ne sont plus
 //    reliés au départ sont reliés de nouveau par le chemin le plus court (passifs « ajoutés pour relier »).
 //  - Gemmes : renommées (même identifiant interne) signalées ; supprimées remplacées par leur successeur quand le
-//    jeu en désigne un ; soutiens qui ne se taillent plus signalés.
+//    jeu en désigne un ; soutiens qui ne se gravent plus signalés.
 //  - Objets (lignes de texte en 0.5) : relus comme un objet copié en jeu → objet 1.0 en structure ; bases et uniques
 //    renommés d'après Path of Building ; lignes que la 1.0 ne connaît plus gardées en texte et signalées.
 // Sans module Node : partagé entre le serveur local et la version en ligne.
@@ -499,7 +499,7 @@ export function resumerMigration(m) {
     if (g.etat === 'renommee') l.push(`Gemme renommée : « ${g.avant} » s'appelle maintenant « ${g.apres} »${ou}.`);
     else if (g.etat === 'remplacee') l.push(`Gemme retirée du jeu : « ${g.avant} » remplacée par « ${g.apres} »${ou}.`);
     else if (g.etat === 'supprimee') l.push(`Gemme retirée du jeu : « ${g.avant} » enlevée${g.proche ? ` (la plus proche : « ${g.proche} »)` : ''}${ou}.`);
-    else if (g.etat === 'plusObtenable') l.push(`Gemme qui ne se taille plus en 1.0 : « ${g.avant} »${ou}.`);
+    else if (g.etat === 'plusObtenable') l.push(`Gemme qui ne se grave plus en 1.0 : « ${g.avant} »${ou}.`);
   }
   for (const o of m.objets || []) {
     const ou = `${o.emplacementNom} : `;

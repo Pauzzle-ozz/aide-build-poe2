@@ -34,7 +34,7 @@ function useAlertes(data, build) {
   }, [data.objets, build, calcul, ensemble]);
 }
 
-export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelectedSlot, showToast, montrer, aller, voirArtisanat, essayerEnBac }) {
+export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelectedSlot, showToast, montrer, aller, voirFiche, essayerEnBac }) {
   const mobile = useIsMobile();
   const page = useRef(null);
   const { ensemble } = useEnsemble();
@@ -129,7 +129,7 @@ export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelect
   };
 
   let contenu = null;
-  const commun = { data, build, slot, doOps, showToast, mobile, retour, chasses, choisir, montrer, voirArtisanat, essayerEnBac };
+  const commun = { data, build, slot, doOps, showToast, mobile, retour, chasses, choisir, montrer, voirFiche, essayerEnBac };
   if (mode === 'coller') contenu = <ColleObjet key={`colle${serie}`} {...commun} texte={colle} visible={visible} equiper={equiper} annuler={() => setMode(null)} />;
   else if (slot && verrouille) contenu = item ? <ObjetDuJeu {...commun} /> : <CaseVideDuJeu {...commun} />;
   else if (slot && (!item || mode === 'changer')) contenu = <ChoixObjet key={`${build.id}|${slot}`} {...commun} equiper={equiper} annuler={item ? () => setMode(null) : null} />;
