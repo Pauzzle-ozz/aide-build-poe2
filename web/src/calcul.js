@@ -9,6 +9,9 @@ import { calculerCle, candidats, chiffre, ficheDegats } from '@core/calc/fiche-d
 export const CalculCtx = createContext(null);
 export const useCalcul = () => useContext(CalculCtx);
 
+/** Le build ouvert gagne-t-il les bonus des modificateurs Liés de toutes ses Runes et Idoles ? Les cartes les montrent alors. */
+export const LiesCtx = createContext(false);
+
 /**
  * @param raw données du jeu d'origine (jamais la vue anglaise : le moteur lit les deux langues)
  * @param table { lignes, base, aptitudes } (data/calc/*.json)

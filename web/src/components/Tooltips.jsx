@@ -1,9 +1,10 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { RARITY_FR } from '@core/build-model.mjs';
 import { decrireObjet } from '@core/items-model.mjs';
 import { genreChasse, genrePassif, lignesRenfort } from '@core/joyaux.mjs';
 import { useTerms, Lk } from './Terms.jsx';
 import { useLang, englishItem } from '../lang.jsx';
+import { LiesCtx } from '../calcul.js';
 import { CardChrome, cardRootProps } from './HoverCard.jsx';
 import { CardTerms } from './CardDefs.jsx';
 import { NonOfficiel } from './NonOfficiel.jsx';
@@ -250,9 +251,10 @@ const RARITY_HEADER = { NORMAL: 'white', MAGIC: 'magic', RARE: 'rare', UNIQUE: '
 export function ItemTooltip({ item: raw, x, y, floating = true, showEn = false, card, buildItem = false, details = false, effet }) {
   const [ref, pos] = useFloating(x || 0, y || 0, card);
   const { lang, view, raw: data, L } = useLang();
+  const lies = useContext(LiesCtx);
   if (!raw) return null;
   // objet 1.0 (structure) : textes refaits depuis les données du jeu, dans la langue choisie
-  const d10 = raw.v === 2 && data?.objets ? decrireObjet(data.objets, raw, lang) : null;
+  const d10 = raw.v === 2 && data?.objets ? decrireObjet(data.objets, raw, lang, { lies: lies && buildItem }) : null;
   if (d10) return <ItemTooltip10 lang={lang} d={d10} item={raw} setRef={ref} pos={pos} floating={floating} card={card} showEn={showEn} details={details} L={L} effet={effet} />;
   const item = buildItem && lang === 'en' ? englishItem(raw, view) : raw;
   const rarity = item.rarity || 'NORMAL';
@@ -362,6 +364,9 @@ function ItemTooltip10({ d, item, setRef, pos, floating, card, showEn, details, 
         {d.runes.length > 0 && <Sep kind={kind} />}
         {d.runes.map((m, i) => (
           <div key={i} className="line rune-line"><Lk>{m}</Lk></div>
+        ))}
+        {d.liees.map((m, i) => (
+          <div key={`l${i}`} className="line rune-line"><Lk>{`${L.lie} ${m}`}</Lk></div>
         ))}
         {d.implicites.length > 0 && <Sep kind={kind} />}
         {d.implicites.map((a, i) =>

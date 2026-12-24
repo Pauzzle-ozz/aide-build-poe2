@@ -1,17 +1,18 @@
 // Ce qu'on peut mettre dans une Châsse de l'objet : runes, Noyaux d'âme, Idoles… avec leur effet sur cet objet et ce
 // que le personnage y gagnerait.
-import { useEffect, useMemo, useState } from 'react';
+import { useContext, useEffect, useMemo, useState } from 'react';
 import { Ecart } from '../../components/Ecarts.jsx';
 import { MarqueNonOfficiel } from '../../components/NonOfficiel.jsx';
 import { useLang } from '../../lang.jsx';
-import { useCalcul, useMontrerApercu } from '../../calcul.js';
+import { LiesCtx, useCalcul, useMontrerApercu } from '../../calcul.js';
 import { useEnsemble } from '../../ensemble.js';
 import { pressable } from '../../a11y.js';
 import { img } from '../../api.js';
 import { norm } from '@core/text.mjs';
 import { ensembleDe } from '@core/calc/fiche.mjs';
 import { choixAugmentations, poserRune } from '@core/items-editeur.mjs';
-import { dans, useEssais } from './commun.js';
+import { reglesChasses } from '@core/items-model.mjs';
+import { dans, lignesLiees, useEssais } from './commun.js';
 
 const TITRES = { Rune: 'Runes', SoulCore: "Noyaux d'âme", Idol: 'Idoles', AbyssalEye: 'Yeux abyssaux', CongealedMist: 'Brume figée' };
 
@@ -23,7 +24,7 @@ function Apercu({ cle, ecarts }) {
 /** @param place Châsse à remplir (0 : la première) */
 export default function ChoixRune({ data, build, slot, d, place, choisir }) {
   const o = data.objets;
-  const { lang } = useLang();
+  const { lang, L } = useLang();
   const calcul = useCalcul();
   const { ensemble: tenu } = useEnsemble();
   const ensemble = ensembleDe(slot, tenu);
@@ -34,6 +35,8 @@ export default function ChoixRune({ data, build, slot, d, place, choisir }) {
   useEffect(() => setPointe(null), [place, d]);
   const n = norm(q);
   const actuelle = d.runes?.[place];
+  const lies = useContext(LiesCtx);
+  const regles = useMemo(() => reglesChasses(o, d), [o, d]);
 
   const groupes = useMemo(() => choixAugmentations(o, d, { niveau, place, stats: calcul?.stats(build, ensemble), toutes: toutes || !!n }), [o, d, niveau, place, calcul, build, ensemble, toutes, !!n]);
   const essais = useMemo(() => groupes.flatMap((g) => g.liste.map(({ aug }) => ({ cle: aug.id, spec: poserRune(d, place, aug.id) }))), [groupes, d, place]);
@@ -57,7 +60,7 @@ export default function ChoixRune({ data, build, slot, d, place, choisir }) {
                   {aug.icone && <img className="thumb" src={img(aug.icone)} alt="" loading="lazy" />}
                   <div className="grow">
                     <div className="title">{dans(aug.nom, lang)}</div>
-                    <div className="affixe-texte">{dans(effet.texte, lang).map((x, i) => <div key={i}>{x}</div>)}</div>
+                    <div className="affixe-texte">{[...dans(effet.texte, lang), ...lignesLiees(o, poserRune(d, place, aug.id), aug, regles, lies, L, lang)].map((x, i) => <div key={i}>{x}</div>)}</div>
                     <div className={`sub ${tropHaut ? 'trop-haut' : ''}`}>
                       {[aug.niveau > 1 && `Niveau ${aug.niveau}`, aug.limite && 'une seule', aug.liee && 'ne se retire plus'].filter(Boolean).join(', ')} <MarqueNonOfficiel si={effet.maison?.includes('effets')} />
                     </div>

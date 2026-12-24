@@ -1,6 +1,6 @@
 // Petits outils partagés par la page Équipement.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { creerObjet } from '@core/items-model.mjs';
+import { augmentationsLiees, creerObjet, texteLie } from '@core/items-model.mjs';
 import { ecarts, ensembleDe } from '@core/calc/fiche.mjs';
 import { specDe } from '@core/items-editeur.mjs';
 import { nomEmplacement } from '@core/build-model.mjs';
@@ -15,6 +15,12 @@ export const nomCase = (data, build, slot) => nomEmplacement(slot, { graph: data
 
 /** Texte dans la langue choisie. */
 export const dans = (v, lang) => (v ? (lang === 'en' ? v.en : v.fr ?? v.en) : '');
+
+/** Modificateurs Liés d'une Augmentation, quand ils comptent sur cet objet (lies : le personnage profite de tous). */
+export function lignesLiees(o, spec, aug, regles, lies, L, lang) {
+  const runes = (spec.runes || []).map((id) => o.augmentations.get(id)).filter(Boolean);
+  return augmentationsLiees(o, runes, regles, lies).includes(aug) ? (texteLie(o, aug, regles, lang) || []).map((x) => `${L.lie} ${x}`) : [];
+}
 
 /**
  * Objet en cours de modification. Chaque changement va dans le build (en brouillon) sans bouton à valider ; un curseur

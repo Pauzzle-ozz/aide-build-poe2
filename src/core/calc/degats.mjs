@@ -101,8 +101,8 @@ function transferts(m, cfg, { env, apt, don }) {
     const mult = (lame / 100) * (i2 ? 0.6 : 1);
     armeAuxSorts([[a1, mult], ...(i2 ? [[a2, mult]] : [])]);
   }
-  // Gemling Legionnaire : selon la couleur des gemmes de soutien
-  const couleur = (c) => apt.soutiens.filter((x) => x.effet.couleur === c).length;
+  // Gemling Legionnaire, « par Gemme de soutien Reliée » : toutes celles de la gemme, même si elles n'agissent pas sur cette partie
+  const couleur = (c) => new Set((apt.soutiensListe || apt.soutiens).filter((x) => x.effet.couleur === c).map((x) => x.instance)).size;
   for (const [drapeau, c, noms] of [['SkillDamageIncreasedPerRedSupport', 1, ['Damage']], ['SkillSpeedIncreasedPerGreenSupport', 2, ['Speed', 'WarcrySpeed', 'TotemPlacementSpeed']], ['SkillCritChanceIncreasedPerBlueSupport', 3, ['CritChance']]]) {
     if (!si(drapeau)) continue;
     const { mod } = m.detail('FLAG', null, drapeau)[0];

@@ -1,7 +1,7 @@
 // Banc de comparaison avec Path of Building : builds de référence et résultats de PoB, figés dans test/fixtures/calc/
 // pour que `npm test` compare notre moteur sans avoir besoin de PoB. Refait par `npm run donnees -- calcul`.
 import { buildToPobXml } from '../../src/core/pob.mjs';
-import { fabriquerBuilds, fabriquerBuildsEnsembles, fabriquerBuildsJoyaux, fabriquerBuildsOctrois, fabriquerBuildsSurvie, reduireBuild } from './builds-reference.mjs';
+import { fabriquerBuilds, fabriquerBuildsEnsembles, fabriquerBuildsJoyaux, fabriquerBuildsOctrois, fabriquerBuildsRegles, fabriquerBuildsSurvie, reduireBuild } from './builds-reference.mjs';
 import { lancerPob } from './pob-natif.mjs';
 import { penaliteResistances } from '../../src/core/calc/personnage.mjs';
 import { ENNEMIS } from '../../src/core/calc/hypotheses.mjs';
@@ -25,7 +25,7 @@ export const STATS_COMPAREES = [
 export const SURVIE_COMPAREE = ['TotalEHP', 'NumberOfDamagingHits', 'TotalNumberOfHits', 'enemySkillTime', ...TYPES.flatMap((t) => [`${t}MaximumHitTaken`, `${t}DotEHP`, `${t}TotalHitPool`])];
 
 export function construireReference(data) {
-  const builds = [...fabriquerBuilds(data), ...fabriquerBuildsJoyaux(data), ...fabriquerBuildsEnsembles(data), ...fabriquerBuildsSurvie(data), ...fabriquerBuildsOctrois(data)];
+  const builds = [...fabriquerBuilds(data), ...fabriquerBuildsJoyaux(data), ...fabriquerBuildsEnsembles(data), ...fabriquerBuildsSurvie(data), ...fabriquerBuildsOctrois(data), ...fabriquerBuildsRegles(data)];
   const pob = lancerPob('reference.lua', { stats: STATS_COMPAREES, survie: SURVIE_COMPAREE, ennemis: Object.fromEntries(ENNEMIS.map((e) => [e.id, e.pob])), builds: builds.map((b) => ({ id: b.id, xml: buildToPobXml(b, data, { ensemble: b.ensemble }), penalite: penaliteResistances(b.level), ensemble: b.ensemble || 1 })) });
   // somme arrondie : les additions de PoB laissent des poussières de virgule flottante
   const net = (x) => (typeof x === 'number' ? Number(x.toFixed(6)) : x);

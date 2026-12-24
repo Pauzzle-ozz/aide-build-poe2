@@ -443,7 +443,11 @@ export function lireTexteObjet(o, texte, { variante = null } = {}) {
     const t = sansPlagesCopiees(l.replace(MARQUES, '').replace(MARQUES, '').trim());
     if (!t) continue;
     if (octroi && squelette(t) === octroi.squelette) continue;
-    if (marque === 'rune' || balises.rune) { lignesRunes.push(t); continue; }
+    if (marque === 'rune' || balises.rune) {
+      // « Bonded: … » : modificateur Lié, donné par la Rune elle-même et compté seulement si le personnage en profite
+      if (!/^(Bonded|Liée?s?)\s*:/i.test(t)) lignesRunes.push(t);
+      continue;
+    }
     const sec = marque === 'implicit' || balises.implicit || (comptee && !balises.enchant) ? 'implicite' : section || 'mod';
     lignesMods.push({
       texte: t,

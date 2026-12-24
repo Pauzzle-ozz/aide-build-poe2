@@ -46,7 +46,7 @@ const RANGES_AUTREMENT = {
   CanSocketJewelBaseSapphire: 'Châsse de Joyau de la Bague : vérifiée par refusJoyau',
   CanSocketJewelBaseEmerald: 'Châsse de Joyau de la Bague : vérifiée par refusJoyau',
   SocketedRuneEffect: 'déjà appliqué aux Runes par lireObjetCalcul',
-  SocketedIdolsUseBondedModifiers: 'effets liés des Runes : pas encore comptés',
+  SocketedIdolsUseBondedModifiers: 'modificateurs Liés des autres Idoles : déjà ajoutés par lignesObjet',
   MovementSpeedAppliesToEnergyShieldRecharge: 'effet de Rune écrit sur deux lignes : PoB lit chaque ligne à part et ne le reconnaît pas',
 };
 /** Effets d'une clé de voûte donnée par un objet : « Item » chez nous, « Tree » dans PoB. */

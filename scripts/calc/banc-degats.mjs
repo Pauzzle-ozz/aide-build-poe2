@@ -12,6 +12,7 @@ import { COMPTEURS, COMPTEUR_LU, CONDITIONS, changerCompteur, changerCondition, 
 import { penaliteResistances, rassembler } from '../../src/core/calc/personnage.mjs';
 import { suivreLectures } from '../../src/core/calc/mods.mjs';
 import { calculer } from '../../src/core/calc/stats.mjs';
+import { PREFIXE_REGLES } from './builds-reference.mjs';
 import { lancerPobEnParts } from './pob-natif.mjs';
 
 const TYPES = ['Physical', 'Lightning', 'Cold', 'Fire', 'Chaos'];
@@ -37,10 +38,14 @@ function hasard(graine) {
   };
 }
 
+/** Builds où l'on tire les cas : un seul Ensemble d'armes, sans ceux des règles particulières, qui ont leurs propres cas. */
+const pourLeTirage = (builds) => builds.filter((b) => !b.ensemble && !b.id.startsWith(PREFIXE_REGLES));
+const desRegles = (builds) => builds.filter((b) => b.id.startsWith(PREFIXE_REGLES));
+
 /** Les cas du banc : [{ id, build, effet, jeu, gemmes: [[gemme, niveau, Qualité]] }]. */
 export function fabriquerCas(data, catalogue, builds) {
   const T = catalogue.types;
-  const seuls = builds.filter((b) => !b.ensemble); // un seul Ensemble d'armes
+  const seuls = pourLeTirage(builds);
   const arme = (b) => {
     const it = b.items['Weapon 1'];
     const classe = it && data.objets.bases.get(it.baseId || data.objets.uniques.get(it.uniqueId)?.base)?.classe;
@@ -69,6 +74,19 @@ export function fabriquerCas(data, catalogue, builds) {
       });
     }
   }
+  // règles particulières (modificateurs Liés, soutiens Reliés…) : quelques-unes de ces aptitudes sur chacun de leurs builds
+  const tires = [...cas];
+  desRegles(builds).forEach((b, i) => {
+    const alea = hasard(2300 + i);
+    const possibles = tires.filter((c) => { const armes = armesDemandees(catalogue.effets[c.effet]); return c.jeu === 0 && (armes ? armes.includes(arme(b)) : alea() < 0.2); });
+    for (let n = 0; n < 6 && possibles.length; n++) {
+      const [c] = possibles.splice(Math.floor(alea() * possibles.length), 1);
+      cas.push({ ...c, id: `${c.id}/${b.id}`, build: b.id });
+    }
+  });
+  // « Poing de guerre » n'agit que sur les coups au sol : le tirage ne les réunit presque jamais
+  const auSol = tires.filter((c) => c.jeu === 0 && catalogue.effets[c.effet].types?.includes(T.Slam));
+  for (const [i, c] of auSol.slice(0, 3).entries()) cas.push({ ...c, id: `${c.id}/poing`, gemmes: [c.gemmes[0], [`SkillGemFistOfWarSupport${['', 'Two', 'Three'][i]}`, 1, 0]] });
   return cas;
 }
 
@@ -90,7 +108,7 @@ const SOURCES = {
  */
 export function fabriquerCasLies(data, catalogue, builds) {
   const T = catalogue.types;
-  const seuls = builds.filter((b) => !b.ensemble);
+  const seuls = pourLeTirage(builds);
   const court = (id) => id.replace(PREFIXE, '');
   const gemmeDe = (effet) => {
     const g = data.gems.find((x) => catalogue.gemmes[x.id]?.effets.includes(effet) && !/Royale|Unique/.test(x.id));
@@ -171,7 +189,7 @@ export const STATS_CREATURE = ['Life', 'Armour', 'Evasion', 'FireResist', 'Chaos
 /** Cas des Créatures : chacune de celles qu'appelle une gemme, avec chacune de ses aptitudes et des soutiens tirés au sort. */
 export function fabriquerCasCreatures(data, catalogue, builds) {
   const T = catalogue.types;
-  const seuls = builds.filter((b) => !b.ensemble);
+  const seuls = pourLeTirage(builds);
   const alea = hasard(1414);
   const choisir = (l) => l[Math.floor(alea() * l.length)];
   const court = (id) => id.replace(PREFIXE, '');
@@ -195,6 +213,9 @@ export function fabriquerCasCreatures(data, catalogue, builds) {
       });
     }
   }
+  // « Talisman nécromantique » : l'Amulette agit sur les Créatures
+  const talisman = desRegles(builds).find((b) => b.class === 'Witch');
+  if (talisman) for (const c of cas.filter((x) => !catalogue.effets[x.effet].equipementCreature && x.savoir === 1).slice(0, 8)) cas.push({ ...c, id: `${c.id}/${talisman.id}`, build: talisman.id });
   // aptitudes qu'un soutien donne aux Créatures : elles viennent après les leurs
   for (const [soutien, savoir] of [['SkillGemMinionInstabilitySupport', 'MinionInstability'], ['SkillGemInfernalLegionSupport', 'InfernalLegion']]) {
     const [effet, creature] = ['SummonSkeletalWarriorsPlayer', 'RaisedSkeletonWarriors'];
@@ -223,7 +244,7 @@ export function calculerCas(cas, { data, commePob, catalogue, builds }, niveau) 
  */
 export function fabriquerCasReglages(degats, ref) {
   const alea = hasard(1912);
-  const utiles = degats.filter((c) => c.pob.stats?.TotalDPS > 0 && !DECLENCHEES.includes(c.effet));
+  const utiles = degats.filter((c) => c.pob.stats?.TotalDPS > 0 && !DECLENCHEES.includes(c.effet) && !c.build.startsWith(PREFIXE_REGLES));
   const melange = utiles.map((c) => [alea(), c]).sort((a, b) => a[0] - b[0]).map(([, c]) => c);
   const out = [];
   const sansEffet = []; // réglages qui ne changent les dégâts d'aucune aptitude du banc
@@ -283,6 +304,7 @@ export const ECARTS_VOULUS = {
   recharge: { cause: 'Attaque sans temps d’utilisation : PoB oublie sa Recharge en comptant les altérations déjà posées', vaut: ({ r, apt }) => apt.drapeaux.attack && r.stats.Cooldown && !r.stats.Speed, stats: ['IgniteDPS', 'PoisonDPS', 'BleedDPS', 'TotalDotDPS', 'CombinedDPS'] },
   bifurcation: { cause: 'deux armes et Touches critiques dédoublées : PoB donne aussi à la seconde main le bonus de la première', vaut: ({ r, apt }) => r.mains.length > 1 && apt.mods.drapeau(apt.cfg, 'BifurcateCrit'), stats: ['IgniteDPS', 'TotalDotDPS'] },
   temporaire: { cause: 'aptitude ajoutée par un soutien : PoB lit les étiquettes du soutien, et oublie que ces Créatures sont temporaires', vaut: ({ apt, cas, effets }) => !!cas.creature && !!apt.cfg.baseFlags.duration && !!effets[apt.gemme?.cat?.principal]?.soutien, stats: ['limite'] },
+  boost: { cause: 'Boost ancestral (« Poing de guerre ») : PoB calcule la part des coups renforcés mais oublie de l’appliquer aux Attaques', vaut: ({ apt, T }) => apt.types.has(T.Slam) && !!apt.drapeaux.attack && (apt.mods.somme('BASE', apt.cfg, 'FistOfWarCooldown') > 0 || apt.mods.drapeau(apt.cfg, 'AncestralEmpowerment')), stats: STATS_DEGATS.filter((n) => !/Cost$|^Cooldown$|^CritMultiplier$|Count$/.test(n)) },
   conferee: { cause: 'le build porte l’objet qui donne l’aptitude : nous prenons le niveau de l’objet, PoB celui du cas', vaut: ({ apt }) => !!apt.gemme?.conferee, stats: [...STATS_DEGATS, 'Life', 'Armour', 'Evasion', 'niveau'] },
 };
 

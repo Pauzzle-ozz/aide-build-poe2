@@ -23,7 +23,7 @@
 .tt-body .affix-info { margin-top: 4px; }
 .tt-body .rune-line { color: #a9bdff; }
 .tt-body .affix.fractured .line { color: #c4b27b; }
-.tt-body .unknown-line { color: var(--text); font-style: italic; }
+.tt-body .unknown-line { color: var(--text); font-style: italic; overflow-wrap: anywhere; }
 .tt-body .tt-set { color: var(--set); }
 .tt-sep { height: 8px; margin: 5px auto; background-size: 100% 100%; background-repeat: no-repeat; width: 80%; }
 .tt-normal .tt-header > div { color: var(--normal); }

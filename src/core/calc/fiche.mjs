@@ -504,9 +504,9 @@ export function origines(env, ligne, ctx) {
 /** Lignes anglaises d'un objet → les mêmes dans la langue voulue. */
 function traductionObjet(objets, item, lang) {
   const map = new Map();
-  const [en, vu] = item && objets ? [decrireObjet(objets, item, 'en'), decrireObjet(objets, item, lang)] : [];
+  const [en, vu] = item && objets ? [decrireObjet(objets, item, 'en', { lies: true }), decrireObjet(objets, item, lang, { lies: true })] : [];
   if (!en || !vu) return map;
-  const paires = [...['implicites', 'affixes'].flatMap((k) => en[k].map((a, i) => [a.lignes, vu[k][i]?.lignes || []])), [en.runes, vu.runes]];
+  const paires = [...['implicites', 'affixes'].flatMap((k) => en[k].map((a, i) => [a.lignes, vu[k][i]?.lignes || []])), [en.runes, vu.runes], [en.liees, vu.liees]];
   for (const [a, b] of paires) a.forEach((t, i) => map.set(t, a.length === b.length ? b[i] : b.join(' ')));
   return map;
 }

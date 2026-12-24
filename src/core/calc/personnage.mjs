@@ -34,7 +34,8 @@ function modsPassif(noeud, build, graph, table) {
  * @returns { joueur, ennemi, niveau, ensemble, constantes, nonCompris: [{ source, nom, lignes }], donnes: [passifs donnés par un
  *   objet], cles: noms anglais des Clés de voûte, desactives: { emplacement: celui qui l'interdit } } ; joueur = { mods, stats, objets, niveau }
  * Joyaux : joueur.joyaux = { emplacement: { nom, … } } de ceux qui comptent (joyaux.mjs).
- * Pas encore comptés : passifs transformés par un Joyau intemporel, Flacons et Charmes, effets liés des Runes, aptitudes conférées (S18).
+ * joueur.modsCreatures : effets de l'Amulette que « Talisman nécromantique » donne aux Créatures à la place du personnage.
+ * Pas encore comptés : passifs transformés par un Joyau intemporel, Flacons et Charmes.
  */
 export function rassembler(build, data, calcul, options = {}) {
   const { graph } = data;
@@ -93,13 +94,14 @@ export function rassembler(build, data, calcul, options = {}) {
 
   // --- objets de l'ensemble tenu
   const tenus = armesEnsemble(ensemble);
+  const lies = modsArbre.drapeau(null, 'CanUseBonded');
   for (const slot of SLOT_IDS) {
     const it = build.items[slot];
     if (!it || (ensembleDuSlot(slot) && !tenus.includes(slot))) continue;
     if (slot === 'Ring 3' && !modsArbre.drapeau(null, 'AdditionalRingSlot')) continue;
     if (slot.startsWith('Prospero') && !modsArbre.drapeau(null, 'EnableProsperosCoins')) continue;
     const place = slotEnsemble(slot, 1);
-    const lu = lireObjetCalcul(data, table, it, place, niveau);
+    const lu = lireObjetCalcul(data, table, it, place, niveau, { lies });
     if (lu.inconnues.length) nonCompris.push({ source: `Item:${place}`, nom: lu.nom, lignes: lu.inconnues });
     joueur.objets[place] = lu;
   }
@@ -120,6 +122,9 @@ export function rassembler(build, data, calcul, options = {}) {
     return 1;
   };
   const sansEsprit = modsArbre.drapeau(null, 'CannotGainSpiritFromEquipment');
+  // « Tous les bonus de l'Amulette Équipée s'appliquent à vos Créatures plutôt qu'à vous » ; l'aptitude qu'elle octroie reste la vôtre
+  const talisman = passifs.some((p) => p.n.nameEn === 'Necromantic Talisman');
+  joueur.modsCreatures = [];
   const M = mods.multiplicateurs;
   const compter = (nom, n = 1) => { M[nom] = (M[nom] || 0) + n; };
   for (const [place, lu] of Object.entries(joueur.objets)) {
@@ -129,9 +134,10 @@ export function rassembler(build, data, calcul, options = {}) {
     const echelle = echelleObjet(lu);
     for (const m of lu.mods) {
       if (sansEsprit && m.n === 'Spirit' && m.t === 'BASE') continue;
-      mods.ajouter(m);
+      const donner = talisman && lu.type === 'Amulet' && m.n !== 'ExtraSkill' ? (x) => joueur.modsCreatures.push(x) : (x) => mods.ajouter(x);
+      donner(m);
       // « x % d'Augmentation de l'effet » : la part en plus s'ajoute à part, comme dans PoB
-      if (echelle !== 1) mods.ajouter({ ...mettreAEchelle(m, echelle - 1), source: m.source });
+      if (echelle !== 1) donner({ ...mettreAEchelle(m, echelle - 1), source: m.source });
     }
     if (lu.esprit && !sansEsprit) mods.nouveau('Spirit', 'BASE', lu.esprit, `Item:${place}`);
     const rarete = { UNIQUE: 'UniqueItem', RARE: 'RareItem', MAGIC: 'MagicItem' }[lu.rarete] || 'NormalItem';

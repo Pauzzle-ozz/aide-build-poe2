@@ -4,7 +4,7 @@
 import { norm, matchScore } from './text.mjs';
 import { resolveNode, resolveGem, resolveClass, resolveSlot } from './ops.mjs';
 import { canSupport } from './gems-logic.mjs';
-import { trouverBase, paliersBase, augmentationsPossibles, effetRune, emplacementDeBase, reglesChasses } from './items-model.mjs';
+import { trouverBase, paliersBase, augmentationsPossibles, effetRune, emplacementDeBase, reglesChasses, texteLie } from './items-model.mjs';
 import { affixesPossibles, nomAccorde, DOMAINES } from './items-logic.mjs';
 import { CLASSE_JOYAU, estSlotJoyau } from './joyaux.mjs';
 
@@ -25,7 +25,7 @@ function searchItemParts(data, { kind, q, base: ref, genre, niveau, limit }) {
       .filter(([s]) => s > 0)
       .sort((x, y) => y[0] - x[0] || (x[1].niveau || 0) - (y[1].niveau || 0))
       .slice(0, limit)
-      .map(([, a, e]) => ({ id: a.id, nom: a.nom.fr, type: a.type, niveauRequis: a.niveau || 1, effet: e.texte.fr, ...(e.texteLie ? { effetLie: e.texteLie.fr } : {}), ...nonOfficiel([...(a.maison || []), ...(e.maison || [])]) }));
+      .map(([, a, e]) => ({ id: a.id, nom: a.nom.fr, type: a.type, niveauRequis: a.niveau || 1, effet: e.texte.fr, ...(texteLie(o, a, regles) ? { effetLie: texteLie(o, a, regles) } : {}), ...nonOfficiel([...(a.maison || []), ...(e.maison || [])]) }));
   }
   const genres = genre ? [genre] : ['prefixe', 'suffixe'];
   const pal = paliersBase(o, base);

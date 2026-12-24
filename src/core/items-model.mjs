@@ -272,7 +272,7 @@ export const chassesUnique = (u) => (u?.chasses?.match(/S/g) || []).length || Ma
  * Infobulle d'un objet 1.0, dans une langue : en-tête, propriétés (valeurs locales calculées), prérequis,
  * implicites, affixes (avec nom, Palier et étiquettes), runes, états. null si la base n'existe plus.
  */
-export function decrireObjet(o, item, lang = 'fr') {
+export function decrireObjet(o, item, lang = 'fr', { lies = false } = {}) {
   const base = o.bases.get(item.baseId);
   if (!base) return null;
   const u = item.uniqueId ? o.uniques.get(item.uniqueId) : null;
@@ -342,6 +342,7 @@ export function decrireObjet(o, item, lang = 'fr') {
 
   // runes : effets de la catégorie de l'objet, additionnés comme en jeu
   const runes = [];
+  let liees = [];
   let runesMaison = false;
   const augmentations = [];
   const regles = reglesChasses(o, item);
@@ -354,6 +355,7 @@ export function decrireObjet(o, item, lang = 'fr') {
   }
   if (augmentations.length) {
     runes.push(...lignesRunes(o, augmentations, regles, lang));
+    liees = decrireStatsObjet(o.statTexts, statsLiees(o, augmentations, regles, lies), { langue: LANGUE[lang] }).lignes.map((x) => x.texte);
     modsCalcul.push([{ stats: Object.entries(statsRunes(o, augmentations, regles)).map(([id, v]) => [id, v, v]) }, null, true]);
   }
   else if (item.statsRunes) {
@@ -380,11 +382,15 @@ export function decrireObjet(o, item, lang = 'fr') {
 
   // prérequis : niveau (base, 80 % du plus haut mod, Augmentations), attributs (réduction locale)
   const niv = u ? Math.max(u.niveauRequis || 1, base.niveauRequis || 1) : niveauRequis(base, modsCalcul.filter(([m]) => m.niveau).map(([m]) => m), augmentations);
-  const reduc = sommeStat(modsCalcul, 'local_attribute_requirements_+%');
-  const sansAttributs = sommeStat(modsCalcul, 'local_no_attribute_requirements') > 0;
-  const attr = (v) => (v && !sansAttributs ? Math.floor(v * (1 + reduc / 100) + 1e-9) : 0);
+  const somme = (id) => sommeStat(modsCalcul, id);
+  const parAttribut = (f) => Object.fromEntries(Object.entries(ATTRIBUTS_STATS).map(([k, nom]) => [k, f(nom)]));
+  const attributsRequis = Object.fromEntries(Object.entries(attributsDemandes(base.attributs, {
+    sans: somme('local_no_attribute_requirements') > 0,
+    plat: parAttribut((a) => somme(`local_${a}_requirement_+`)),
+    inc: parAttribut((a) => somme('local_attribute_requirements_+%') + somme(`local_${a}_requirement_+%`)),
+    converti: parAttribut((a) => somme(`local_requirements_%_to_convert_to_${a}`)),
+  })).filter(([, v]) => v));
   const morceaux = [];
-  const attributsRequis = Object.fromEntries(['for', 'dex', 'int'].map((k) => [k, attr(base.attributs?.[k])]).filter(([, v]) => v));
   if (niv > 1) morceaux.push(`${T.niveau} ${niv}`);
   for (const [k, v] of Object.entries(attributsRequis)) morceaux.push(`${v} ${T[k]}`);
   const prerequis = morceaux.length ? morceaux.join(', ') : null;
@@ -396,6 +402,7 @@ export function decrireObjet(o, item, lang = 'fr') {
     base.maison?.includes('nom') && 'base',
     lignesAffichees.some((a) => a.maison?.includes('effets')) && 'effets',
     runesMaison && 'runes',
+    liees.length > 0 && augmentationsLiees(o, augmentations, regles, lies).some((a) => effetsBruts(o, a, regles, 'liees').some((e) => e.maison?.includes('lies'))) && 'lies',
     item.rarity === 'MAGIC' && affixes.some((a) => a.maison?.includes('nom')) && 'affixes',
   ].filter(Boolean);
 
@@ -428,6 +435,7 @@ export function decrireObjet(o, item, lang = 'fr') {
     implicites,
     affixes,
     runes,
+    liees,
     etats,
     // objet copié avant que l'outil lise l'aptitude de la base : la ligne est déjà dans les implicites
     inconnues: (item.inconnues || []).filter((l) => !octroi || !LIGNE_OCTROI.test(l)),
@@ -449,6 +457,25 @@ function sommeStat(mods, id, borne = 'max') {
     });
   }
   return s;
+}
+
+const ATTRIBUTS_STATS = { for: 'strength', dex: 'dexterity', int: 'intelligence' };
+
+/**
+ * Attributs qu'un objet demande : { for, dex, int }, une fois comptés ses effets sur ses propres prérequis (Classes/Item.lua).
+ * plat, inc, converti : par attribut, l'ajout, l'Augmentation en %, et le % de tous les prérequis converti en cet attribut.
+ */
+export function attributsDemandes(base, { sans = false, plat = {}, inc = {}, converti = {} } = {}) {
+  const cles = Object.keys(ATTRIBUTS_STATS);
+  if (sans) return Object.fromEntries(cles.map((k) => [k, 0]));
+  const total = cles.reduce((s, k) => s + (converti[k] || 0), 0);
+  const part = (k) => (converti[k] || 0) / Math.max(100, total);
+  return Object.fromEntries(cles.map((k) => {
+    const autres = cles.filter((x) => x !== k);
+    const propre = base?.[k] || 0;
+    const v = propre * (1 - autres.reduce((s, x) => s + part(x), 0)) + part(k) * autres.reduce((s, x) => s + (base?.[x] || 0), 0) + (plat[k] || 0);
+    return [k, Math.max(0, Math.floor(v * (1 + (inc[k] || 0) / 100) + 1e-9))];
+  }));
 }
 
 const RAYONS_TEMPS = { fr: ['Petit', 'Moyen', 'Grand', 'Très grand'], en: ['Small', 'Medium', 'Large', 'Very Large'] };
@@ -554,9 +581,13 @@ function proprietesObjet(o, base, mods, qualite, lang) {
 // Augmentations (runes, Noyaux d'âme, Idoles…)
 // ---------------------------------------------------------------------------------------------------------
 
-/** Effet d'une Augmentation sur une base (première catégorie qui contient la classe de l'objet). */
-export function effetAugmentation(o, a, base) {
+/**
+ * Effet d'une Augmentation sur une base (première catégorie qui contient la classe de l'objet). cle : « stats », ou « liees » pour
+ * ses modificateurs Liés, que certaines Runes rangent dans une autre catégorie que leur effet.
+ */
+export function effetAugmentation(o, a, base, cle = 'stats') {
   for (const e of a.effets || []) {
+    if (cle === 'liees' && !e.liees?.length) continue;
     const c = o.categoriesAug.get(e.categorie);
     if (!c) continue;
     if (c.classes === 'all' || (Array.isArray(c.classes) && c.classes.includes(base.classe))) return e;
@@ -604,19 +635,19 @@ export function reglesChasses(o, item) {
 const reglesDeBase = (o, base) => reglesChasses(o, { baseId: base.id, implicites: (base.implicites || []).map((id) => ({ id })) });
 
 /** Effets d'une Augmentation qui comptent sur un objet (sa classe, plus les autres classes pour les Noyaux d'âme). */
-function effetsBruts(o, a, regles) {
+function effetsBruts(o, a, regles, cle) {
   if ((regles.seulement && a.type !== regles.seulement) || (regles.bijou && a.interdite?.bijou)) return [];
   const classes = [regles.classe, ...(a.type === 'SoulCore' ? regles.aussi : [])];
-  return [...new Set(classes.map((classe) => effetAugmentation(o, a, { classe })).filter(Boolean))];
+  return [...new Set(classes.map((classe) => effetAugmentation(o, a, { classe }, cle)).filter(Boolean))];
 }
 
 /** Stats données par des Augmentations enchâssées, additionnées comme en jeu. brut : sans l'Augmentation de leur effet. */
-export function statsRunes(o, augmentations, regles, { brut = false } = {}) {
+export function statsRunes(o, augmentations, regles, { brut = false, cle = 'stats' } = {}) {
   const parType = new Map();
   for (const a of augmentations) {
     if (!parType.has(a.type)) parType.set(a.type, {});
     const s = parType.get(a.type);
-    for (const e of effetsBruts(o, a, regles)) for (const [id, v] of e.stats || []) s[id] = (s[id] || 0) + v;
+    for (const e of effetsBruts(o, a, regles, cle)) for (const [id, v] of e[cle] || []) s[id] = (s[id] || 0) + v;
   }
   const out = {};
   for (const [type, s] of parType) {
@@ -625,6 +656,30 @@ export function statsRunes(o, augmentations, regles, { brut = false } = {}) {
   }
   return out;
 }
+
+/** « Les autres Idoles enchâssées dans cet objet obtiennent les bonus de leurs modificateurs Liés » (Idole du Renard). */
+const donneLesLies = (o, a, regles) => effetsBruts(o, a, regles).some((e) => e.stats?.some(([id]) => id === 'local_non_fox_idols_gain_additional_socketable_mods'));
+
+/**
+ * Augmentations d'un objet dont les modificateurs Liés comptent : toutes si le personnage en gagne les bonus (« Sagesse des
+ * Majis »), sinon les autres Idoles de l'objet quand l'une d'elles le permet.
+ */
+export function augmentationsLiees(o, augmentations, regles, toutes = false) {
+  if (toutes) return augmentations;
+  return augmentations.some((a) => donneLesLies(o, a, regles)) ? augmentations.filter((a) => a.type === 'Idol' && !donneLesLies(o, a, regles)) : [];
+}
+
+/** Stats des modificateurs Liés qui comptent sur un objet, additionnées comme celles des Augmentations. */
+export const statsLiees = (o, augmentations, regles, toutes) => statsRunes(o, augmentationsLiees(o, augmentations, regles, toutes), regles, { cle: 'liees' });
+
+/** Modificateurs Liés d'une Augmentation sur cet objet : lignes de texte, ou null si elle n'en a pas. */
+export function texteLie(o, a, regles, lang = 'fr') {
+  const lignes = decrireStatsObjet(o.statTexts, statsRunes(o, [a], regles, { cle: 'liees' }), { langue: LANGUE[lang] }).lignes.map((x) => x.texte);
+  return lignes.length ? lignes : null;
+}
+
+/** Le personnage gagne-t-il les bonus de tous ses modificateurs Liés ? (« … des modificateurs Liés sur les Runes et les Idoles ») */
+export const profiteDesLies = (build, graph) => build.tree.nodes.some((id) => graph.node(id)?.statsEn?.includes('Gain the benefits of Bonded modifiers on Runes and Idols'));
 
 /** Effet d'une Augmentation sur cet objet, avec ses règles (reglesChasses) : { stats, texte, maison… }, ou null si elle n'y va pas. */
 export function effetRune(o, a, regles) {

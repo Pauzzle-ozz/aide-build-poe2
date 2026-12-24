@@ -1,5 +1,5 @@
 // L'objet d'une case : ce qu'il est, ses affixes et leurs Paliers. Chaque geste change aussitôt le build (en brouillon).
-import { useMemo, useRef, useState } from 'react';
+import { useContext, useMemo, useRef, useState } from 'react';
 import { ItemTooltip } from '../../components/Tooltips.jsx';
 import { MarqueNonOfficiel } from '../../components/NonOfficiel.jsx';
 import { EcartsDepuis, EffetObjet } from '../../components/Ecarts.jsx';
@@ -7,7 +7,7 @@ import ChampNombre from '../../components/ChampNombre.jsx';
 import { useDialog } from '../../components/Dialog.jsx';
 import Icone from '../../components/Icone.jsx';
 import { nomObjet, useLang } from '../../lang.jsx';
-import { useCalcul } from '../../calcul.js';
+import { LiesCtx, useCalcul } from '../../calcul.js';
 import { useEnsemble } from '../../ensemble.js';
 import { img } from '../../api.js';
 import { ensembleDe, nombre } from '@core/calc/fiche.mjs';
@@ -19,7 +19,7 @@ import { ListeBases } from './ChoixObjet.jsx';
 import { ensembleDuSlot, slotEnsemble, WEAPON_SLOTS } from '@core/build-model.mjs';
 import { CLASSE_JOYAU, chassesDeJoyau, chasseDuSlot, genrePassif, noeudDuSlot } from '@core/joyaux.mjs';
 import { ListeJoyaux } from './Joyaux.jsx';
-import { dans, nomCase, useObjet } from './commun.js';
+import { dans, lignesLiees, nomCase, useObjet } from './commun.js';
 
 const RARETE_FR = { NORMAL: 'Normal', MAGIC: 'Magique', RARE: 'Rare' };
 const TON_RARETE = { NORMAL: 'normal', MAGIC: 'magic', RARE: 'rare', UNIQUE: 'unique' };
@@ -471,6 +471,8 @@ function EchellePaliers({ o, paliers, place, niveau, lang, choisir }) {
 /** Les Châsses de l'objet et ce qu'elles contiennent. effets : lignes de l'effet total, quand on ne connaît que lui. */
 function Chasses({ o, d, base, max, effets, lang, changer, cote, setCote }) {
   const nb = chassesObjet(o, d);
+  const lies = useContext(LiesCtx);
+  const { L } = useLang();
   const runes = d.runes || [];
   const total = !runes.length && (d.statsRunes || d.lignesRunes);
   const regles = useMemo(() => reglesChasses(o, d), [o, d]);
@@ -512,7 +514,7 @@ function Chasses({ o, d, base, max, effets, lang, changer, cote, setCote }) {
               {aug.icone && <img src={img(aug.icone)} alt="" />}
               <div className="soutien-texte">
                 <div className="chasse-nom">{dans(aug.nom, lang)}</div>
-                <div className="affixe-texte">{dans(effetRune(o, aug, regles)?.texte, lang)?.join(', ')}</div>
+                <div className="affixe-texte">{[...(dans(effetRune(o, aug, regles)?.texte, lang) || []), ...lignesLiees(o, d, aug, regles, lies, L, lang)].map((l, j) => <div key={j}>{l}</div>)}</div>
               </div>
               <button className="btn ghost small" aria-expanded={cote === cle} onClick={() => setCote(cote === cle ? null : cle)}>Changer</button>
               <button className="btn ghost carre" aria-label={`Retirer ${dans(aug.nom, lang)}`} title="Retirer" onClick={() => { changer(poserRune(d, i, null)); if (cote?.startsWith('rune:')) setCote(null); }}><Icone nom="croix" taille={16} /></button>

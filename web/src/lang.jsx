@@ -23,8 +23,8 @@ export const saveLang = (l) => {
 
 // Libellés « du jeu » dans les infobulles (le reste de l'outil reste en français)
 const LABELS = {
-  fr: { otherName: 'Nom anglais', other: 'Anglais', req: 'Prérequis', quality: 'Qualité', corrupted: 'Corrompu' },
-  en: { otherName: 'Nom français', other: 'Français', req: 'Requires', quality: 'Quality', corrupted: 'Corrupted' },
+  fr: { otherName: 'Nom anglais', other: 'Anglais', req: 'Prérequis', quality: 'Qualité', corrupted: 'Corrompu', lie: 'Lié :' },
+  en: { otherName: 'Nom français', other: 'Français', req: 'Requires', quality: 'Quality', corrupted: 'Corrupted', lie: 'Bonded:' },
 };
 
 export const LangCtx = createContext({ lang: 'fr', setLang: () => {}, view: null, L: LABELS.fr });

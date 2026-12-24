@@ -6,7 +6,7 @@
 // Chaque étape range ses résultats dans joueur.stats, sous le nom anglais de PoB, et peut ajouter des modificateurs
 // (la Force donne de la Vie) avec leur origine.
 import { ModFlag } from './drapeaux.mjs';
-import { arrondir, mettreAEchelle } from './mods.mjs';
+import { arrondir, creerMod, mettreAEchelle } from './mods.mjs';
 import { appliquerEffets, conditionsPrincipale, decomposition, exposition, reservationsAptitudes } from './aptitudes-effets.mjs';
 
 const ELEMENTS = ['Fire', 'Cold', 'Lightning'];
@@ -174,6 +174,22 @@ function aurasEnPlus({ joueur: { mods: m } }) {
     if (valeur.onlyAllies) continue;
     m.ajouter({ ...mettreAEchelle(valeur.mod, mult), source: valeur.mod.source || mod.source });
     if (!valeur.notBuff) m.multiplicateurs.BuffOnSelf = (m.multiplicateurs.BuffOnSelf || 0) + 1;
+  }
+}
+
+/**
+ * « La Malédiction Désespoir vous affecte » (Héritage du couard) : la seule que le jeu donne au personnage par un objet, avec les
+ * valeurs d'une Malédiction de monstre (defaultCurseStats de Path of Building).
+ */
+const MALEDICTIONS_SUR_SOI = { DespairPlayer: { nom: 'Despair', effets: [['ChaosResist', -30]] } };
+function maledictionsSurSoi({ joueur: { mods: m } }) {
+  for (const { valeur, mod } of m.detail('LIST', null, 'ExtraCurse')) {
+    const c = valeur.applyToPlayer && MALEDICTIONS_SUR_SOI[valeur.skillId];
+    if (!c || m.somme('BASE', null, 'AvoidCurse') >= 100) continue;
+    m.conditions.Cursed = m.conditions[`AffectedBy${c.nom}`] = true;
+    m.multiplicateurs.CurseOnSelf = (m.multiplicateurs.CurseOnSelf || 0) + 1;
+    const mult = Math.max(0, m.multiplicateurDe({ skillName: c.nom }, 'CurseEffectOnSelf'));
+    for (const [n, v] of c.effets) m.ajouter({ ...mettreAEchelle(creerMod(n, 'BASE', v, mod.source), mult), source: mod.source });
   }
 }
 
@@ -615,6 +631,11 @@ export function coupsEnnemi({ joueur: { mods: m, stats: s }, ennemi, constantes:
   const base = arrondir(monstres.degats[ennemi.niveau - 1] * 1.5 * misc[FORCE_ENNEMI[genre]]);
   const bruts = Object.fromEntries(TYPES_DEGATS.map((t) => [t, t === 'Chaos' ? arrondir(base / 2.5) : base]));
   const mult = Object.fromEntries(TYPES_DEGATS.map((t) => [t, E.multiplicateurDe(null, 'Damage', `${t}Damage`, ...elementaire(t, 'ElementalDamage'))]));
+  const inflige = Object.fromEntries(TYPES_DEGATS.map((t) => {
+    // « Les Ennemis dans votre Présence Rajoutent x % des Dégâts sous forme de Dégâts de Chaos » : compté sur leurs dégâts physiques, comme PoB
+    const gain = E.somme('BASE', null, `PhysicalDamageGainAs${t}`, `DamageGainAs${t}`);
+    return [t, bruts[t] * mult[t] + (gain > 0 ? ((bruts.Physical * gain) / 100) * E.multiplicateurDe(null, 'Damage', `${t}Damage`, 'PhysicalDamage', ...elementaire(t, 'ElementalDamage')) : 0)];
+  }));
   // « x % des dégâts physiques subis comme dégâts de Feu »
   const parts = {};
   const subis = Object.fromEntries(TYPES_DEGATS.map((t) => [t, 0]));
@@ -627,7 +648,7 @@ export function coupsEnnemi({ joueur: { mods: m, stats: s }, ennemi, constantes:
       autres += parts[de][vers] = m.somme('BASE', null, ...noms);
     }
     parts[de][de] = Math.max(100 - autres, 0);
-    for (const vers of TYPES_DEGATS) subis[vers] += (bruts[de] * mult[de] * effetCrit * parts[de][vers]) / 100;
+    for (const vers of TYPES_DEGATS) subis[vers] += (inflige[de] * effetCrit * parts[de][vers]) / 100;
   }
   const penetration = genre === 'final' ? Object.fromEntries(ELEMENTS.map((t) => [t, misc.pinnacleBossPen])) : {};
   return { genre, base, total: Object.values(bruts).reduce((a, b) => a + b, 0), subis, parts, mult, penetration };
@@ -716,6 +737,7 @@ export function calculer(env) {
     charges(env);
   }
   aurasEnPlus(env);
+  maledictionsSurSoi(env);
   effets(env);
   modificateursEnnemi(env);
   etatsEnnemi(env);

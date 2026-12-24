@@ -12,6 +12,7 @@ import { calculerActeur } from './stats.mjs';
 import { ModFlag } from './drapeaux.mjs';
 
 const ELEMENTS = ['Fire', 'Cold', 'Lightning', 'Chaos'];
+const TYPES = ['Physical', ...ELEMENTS];
 const SANS_SAVOIR = 'MeleeAtAnimationSpeed';
 
 /** Ids des Créatures qu'appelle une aptitude (vide : inconnues de Path of Building, ou au choix du joueur). */
@@ -66,6 +67,7 @@ function appeler(env, apt, id) {
   base('EnemyHeavyStunBuildup', depart.etourdissementMelee, 'MORE', ModFlag.Melee);
   m.ajouterListe((d.mods || []).map((x) => ({ ...x, source: `Creature:${id}` })));
   m.ajouterListe(apt.modsEnPlus || []);
+  m.ajouterListe(joueur.modsCreatures || []);
 
   // --- son arme : la sienne, ou celle du personnage
   const degats = Math.floor(de(d.hostile ? 'degats' : 'degatsAllie')) * d.degats * (d.fixe ? 1 : d.temps);
@@ -162,6 +164,18 @@ function preparer(env, apt, id) {
   return { ...env, joueur: c, niveau: c.niveau, creature: true, racine: null, sources: null, enCours: null, copier: null, aptitudes: [], principale: null, permanentsSeulement: false };
 }
 
+/**
+ * Dégâts d'Attaque que l'arme du personnage donne à une Créature : « Les Compagnons gagnent des Dégâts d'Attaque supplémentaires
+ * équivalant à 60% des dégâts de votre arme principale », et la même règle pour les Alliés dans votre Présence.
+ */
+function degatsDeLArme(env, m) {
+  const { joueur } = env;
+  if (!joueur.objets['Weapon 1']?.arme) return [];
+  const sources = new Set(m.detail('FLAG', null, 'GainMainHandDmgFromParent').map((x) => x.mod.source));
+  const parts = joueur.mods.detail('BASE', null, 'Multiplier:MainHandDamageToAllies').filter((x) => sources.has(x.mod.source));
+  return parts.flatMap(({ valeur, mod }) => TYPES.flatMap((t) => ['Min', 'Max'].map((b) => ({ n: t + b, t: 'BASE', v: Math.ceil(((joueur.armes[1][t + b] || 0) * valeur) / 100), source: mod.source })))).filter((x) => x.v);
+}
+
 /** Vie maximale d'une Créature : elle peut prendre des dégâts à la place du personnage (survie.mjs). */
 export const vieCreature = (env, apt, id) => calculerActeur(preparer(env, apt, id)).Life || 0;
 
@@ -175,13 +189,15 @@ export function calculerCreature(env, apt, id, choisie, calculerDegats) {
   const lui = preparer(env, apt, id);
   const c = lui.joueur;
   const { effets } = env.catalogue;
+  const deLArme = degatsDeLArme(env, c.mods);
   for (const s of savoirsCreature(env, apt, id)) {
     const savoir = creerSavoir(lui, effets[s], niveauSavoir(effets[s], c.niveau), apt);
     savoir.donnees.damageEffectiveness = 1 + (apt.donnees.minionDamageEffectiveness || 0) / 100;
     if (d.correction) {
       savoir.mods.nouveau('Damage', 'MORE', -100 * d.correction, 'Base', ModFlag.Attack);
       savoir.mods.nouveau('Speed', 'MORE', 100 * d.correction, 'Base', ModFlag.Attack);
-    } else if (d.degats !== 1 && !creatureAuChoix(apt)) savoir.mods.nouveau('AddedDamage', 'MORE', (d.degats - 1) * 100, `Creature:${id}`, ModFlag.Attack);
+    } else if (d.degats !== 1 && !/spectre|companion/i.test(apt.effet.nom)) savoir.mods.nouveau('AddedDamage', 'MORE', (d.degats - 1) * 100, `Creature:${id}`, ModFlag.Attack);
+    if (savoir.types.has(env.catalogue.types.Attack)) savoir.mods.ajouterListe(deLArme);
     lui.aptitudes.push(savoir);
   }
   const savoir = lui.aptitudes.find((a) => a.id === choisie);

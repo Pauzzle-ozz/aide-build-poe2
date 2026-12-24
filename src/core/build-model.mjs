@@ -152,6 +152,15 @@ export function createBuild({ name = 'Nouveau build', class: cls = 'Warrior', as
   };
 }
 
+// Lignes de Path of Building que l'outil gardait autrefois comme des effets inconnus : l'identifiant de la base, et les
+// modificateurs Liés, que les Runes de l'objet donnent déjà
+const LIGNE_TECHNIQUE = /^(Base Type Id|Bonded|Liée?s?)\s*:/i;
+function sansLignesTechniques(item) {
+  if (!item?.inconnues?.some((l) => LIGNE_TECHNIQUE.test(l))) return;
+  for (const k of ['inconnues', 'explicits', 'explicitsFr']) if (item[k]) item[k] = item[k].filter((l) => !LIGNE_TECHNIQUE.test(l));
+  if (!item.inconnues.length) delete item.inconnues;
+}
+
 export function normalizeBuild(b) {
   const d = createBuild();
   const out = { ...d, ...b };
@@ -172,6 +181,7 @@ export function normalizeBuild(b) {
     if (!s.ensembles?.length) delete s.ensembles;
   }
   out.items = b.items && typeof b.items === 'object' ? b.items : {};
+  Object.values(out.items).forEach(sansLignesTechniques);
   if (!b.armesPartagees?.length) delete out.armesPartagees;
   out.level = Math.max(1, Math.min(100, Number(out.level) || 1));
   return out;

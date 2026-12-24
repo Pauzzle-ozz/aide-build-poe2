@@ -219,6 +219,33 @@ export function fabriquerBuildsOctrois(data) {
   });
 }
 
+/**
+ * Builds faits pour des règles que le tirage ne rencontre presque jamais : modificateurs Liés des Runes (Chamane) et des Idoles
+ * (Idole du Renard), « Talisman nécromantique », Prérequis convertis, bonus « par Gemme de soutien Reliée » (Légionnaire Gemling).
+ */
+export const PREFIXE_REGLES = 'regles-';
+export function fabriquerBuildsRegles(data) {
+  const { graph, objets: o } = data;
+  const aug = (...noms) => noms.map((en) => o.augmentationsListe.find((a) => a.nom.en === en).id);
+  const THEMES = [
+    { class: 'Druid', ascendancy: 'Shaman', niveau: 86, passifs: ['Wisdom of the Maji'], armes: ['Staff'] },
+    { class: 'Huntress', niveau: 82, passifs: [], armes: ['Spear', 'Buckler'], runes: { 'Body Armour': aug('Fox Idol', 'Rabbit Idol', 'Lesser Desert Rune'), Gloves: aug('Wolf Idol', 'Cat Idol') } },
+    { class: 'Witch', niveau: 88, passifs: ['Necromantic Talisman'], armes: ['Sceptre', 'Focus'] },
+    { class: 'Mercenary', ascendancy: 'Gemling Legionnaire', niveau: 90, passifs: ['Integrated Efficiency', 'Heavy Armour'], armes: ['Crossbow'], runes: { 'Body Armour': aug('Soul Core of Atmohua', 'Soul Core of Atmohua'), Boots: aug('Soul Core of Atmohua', 'Soul Core of Zantipi'), Helmet: aug('Soul Core of Cholotl'), Gloves: aug('Soul Core of Atmohua') } },
+  ];
+  return THEMES.map((theme, i) => {
+    const alea = hasard(16000 + i);
+    const b = createBuild({ name: `Règles ${i + 1}`, class: theme.class, ascendancy: theme.ascendancy || null, level: theme.niveau });
+    b.id = `${PREFIXE_REGLES}${i + 1}`;
+    b.createdAt = b.updatedAt = '2026-01-01T00:00:00.000Z';
+    for (const nom of theme.passifs) essayerPassif(b, graph, Object.values(graph.tree.nodes).find((n) => n.nameEn === nom).id);
+    passifs(b, graph, alea);
+    equipement(b, o, alea, theme.armes, 1, { sansUnique: true });
+    for (const [slot, runes] of Object.entries(theme.runes || {})) if (b.items[slot]) b.items[slot] = creerObjet(o, { ...b.items[slot], runes, chasses: runes.length });
+    return b;
+  });
+}
+
 /** Le joyau compterait-il dans cette Châsse ? */
 const accepte = (data, b, slot, it) => !!chassesJoyaux({ ...b, items: { ...b.items, [slot]: it } }, data).find((x) => x.slot === slot)?.actif;
 
@@ -263,13 +290,13 @@ function passifs(b, graph, alea) {
   for (const id of b.tree.nodes) if (graph.node(id)?.isAttribute) b.tree.attributes[id] = choisir(attrs, alea);
 }
 
-function equipement(b, o, alea, [arme, main2], num) {
+function equipement(b, o, alea, [arme, main2], num, { sansUnique = false } = {}) {
   const poser = (slot, classe, { uniqueChance = 0.15 } = {}) => {
     const uniques = o.uniquesListe.filter((u) => {
       const base = o.bases.get(u.base);
       return base?.classe === classe && (u.niveauRequis || 1) <= b.level && !u.retire;
     });
-    if (uniques.length && alea() < uniqueChance) {
+    if (uniques.length && !sansUnique && alea() < uniqueChance) {
       const u = choisir(uniques, alea);
       const lignes = [...(u.implicites || []), ...(u.mods || [])].filter((l) => l.mod && l.stats?.length);
       b.items[slot] = creerObjet(o, { uniqueId: u.id, variante: 1, qualite: 0, mods: lignes.map((l) => ({ id: l.mod, valeurs: tirer(l.stats, alea) })) });

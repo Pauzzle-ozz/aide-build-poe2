@@ -3,7 +3,7 @@
 // structure (1.0), ce sont les stats du jeu qui le disent (identifiants « local_… ») ; pour un ancien objet en lignes de
 // texte, on suit la règle de Path of Building (Classes/Item.lua : effet sans condition, du type que porte l'objet).
 import { decrireStatsObjet, statsDuMod } from '../items-logic.mjs';
-import { ligneRayon, ligneVisible, modsAjoutes, octroiDeBase, reglesChasses, statsRunes, valeursMax, variantesDe } from '../items-model.mjs';
+import { attributsDemandes, ligneRayon, ligneVisible, modsAjoutes, octroiDeBase, reglesChasses, statsLiees, statsRunes, valeursMax, variantesDe } from '../items-model.mjs';
 import { norm } from '../text.mjs';
 import { KeywordFlag, ModFlag } from './drapeaux.mjs';
 import { arrondir, creerMod, mettreAEchelle } from './mods.mjs';
@@ -38,8 +38,9 @@ const STATS_JOYAU = /^(local_jewel_(effect_base_radius|display_radius_change|sma
  * Lignes anglaises d'un objet : [{ lignes: [texte…], locales: [bool…], origine, passifs?, aptitude? }] par effet.
  * aptitude : gemme de l'aptitude que l'objet octroie (son nom seul ne suffit pas : deux gemmes s'appellent « Conjurateur de tempête »).
  * passifs ('mineurs' ou 'eminents') : effet qu'un joyau « perdu dans le temps » donne aux passifs de son rayon.
+ * lies : le personnage gagne les bonus des modificateurs Liés de toutes ses Augmentations.
  */
-export function lignesObjet(o, item) {
+export function lignesObjet(o, item, { lies = false } = {}) {
   if (item.v !== 2) {
     const groupe = (l, origine) => (l?.length ? [{ lignes: l.map(auMaximum), locales: null, origine }] : []);
     return [...groupe(item.implicits, 'implicite'), ...groupe(item.socketed, 'rune'), ...groupe(item.explicits, 'affixe')];
@@ -77,10 +78,13 @@ export function lignesObjet(o, item) {
   }
   // runes : effets additionnés par stat, comme sur l'objet en jeu
   const runes = base ? (item.runes || []).map((id) => o.augmentations.get(id)).filter(Boolean) : [];
-  const stats = statsRunes(o, runes, reglesChasses(o, item));
+  const regles = reglesChasses(o, item);
+  const stats = statsRunes(o, runes, regles);
   if (!item.runes?.length && item.statsRunes) Object.assign(stats, item.statsRunes);
   if (Object.keys(stats).length) ajouter({ stats: Object.entries(stats).map(([id, v]) => [id, v, v]) }, null, 'rune');
   else if (item.lignesRunes?.en?.length) out.push({ lignes: item.lignesRunes.en, locales: null, origine: 'rune' });
+  const liees = Object.entries(statsLiees(o, runes, regles, lies));
+  if (liees.length) ajouter({ stats: liees.map(([id, v]) => [id, v, v]) }, null, 'liee');
   return out;
 }
 
@@ -122,12 +126,12 @@ const DEFENSES = [
 ];
 
 /**
- * Lit un objet équipé.
+ * Lit un objet équipé. options : { lies } (voir lignesObjet).
  * @returns { type, classe, base, rarete, corrompu, qualite, lignes, mods (pour le personnage), defenses, blocage, esprit,
  *   arme, rayon: { mineurs, eminents } (joyau « perdu dans le temps » : modificateurs donnés aux passifs de son rayon),
  *   inconnues: [lignes que le moteur ne compte pas] }
  */
-export function lireObjetCalcul(data, table, item, slot, niveau) {
+export function lireObjetCalcul(data, table, item, slot, niveau, options) {
   const o = data.objets;
   const base = o.bases.get(item.baseId) || o.basesParNom.get(norm(item.baseEn || item.base || '')) || (item.uniqueId && o.bases.get(o.uniques.get(item.uniqueId)?.base)) || null;
   const source = `Item:${slot}`;
@@ -135,7 +139,7 @@ export function lireObjetCalcul(data, table, item, slot, niveau) {
   const mods = [];
   const inconnues = [];
   const toutes = [];
-  const groupes = lignesObjet(o, item).map((g) => ({ ...g, ...traduireLignes(table, g.lignes, source, g.locales) }));
+  const groupes = lignesObjet(o, item, options).map((g) => ({ ...g, ...traduireLignes(table, g.lignes, source, g.locales) }));
   // « x % d'Augmentation de l'effet des Runes enchâssées » : déjà dans les stats des runes d'un objet 1.0
   const effetRunes = item.v === 2 ? 0 : groupes.flatMap((g) => g.mods).reduce((s, m) => s + (m.n === 'SocketedRuneEffect' && m.t === 'INC' ? m.v : 0), 0);
   for (const g of groupes) if (g.aptitude) for (const m of g.mods) if (m.n === 'ExtraSkill') m.v = { ...m.v, gemId: g.aptitude };
@@ -153,7 +157,7 @@ export function lireObjetCalcul(data, table, item, slot, niveau) {
     inconnues.push(...r.inconnues);
   }
   // éléments de Résistance écrits sur l'objet lui-même, sans ses Runes (« par objet équipé avec un mod de Résistance au froid »)
-  const resistances = ['Fire', 'Cold', 'Lightning', 'Chaos'].filter((e) => groupes.some((r) => r.origine !== 'rune' && !r.passifs && r.mods.some((m) => m.t === 'BASE' && (m.n === `${e}Resist` || (e !== 'Chaos' && m.n === 'ElementalResist')))));
+  const resistances = ['Fire', 'Cold', 'Lightning', 'Chaos'].filter((e) => groupes.some((r) => !['rune', 'liee'].includes(r.origine) && !r.passifs && r.mods.some((m) => m.t === 'BASE' && (m.n === `${e}Resist` || (e !== 'Chaos' && m.n === 'ElementalResist')))));
   // effets propres à une main ou à un emplacement, et noms à compléter (« {Hand} », « {SlotName} »)
   const emplacement = slot.replace(/ (Swap|Set 3)$/, '');
   const remplacer = (x) => x.replace('{SlotName}', emplacement).replace('{Hand}', main === 1 ? 'MainHand' : 'OffHand').replace('{OtherSlotNum}', main === 1 ? '2' : '1');
@@ -175,13 +179,16 @@ export function lireObjetCalcul(data, table, item, slot, niveau) {
   if (qualite) mods.push(creerMod(`Multiplier:QualityOn${emplacement}`, 'BASE', qualite, 'Quality'));
   if (!base) return lu;
 
-  // prérequis d'attributs : la réduction écrite sur l'objet ne vaut que pour lui
-  const propres = groupes.flatMap((g) => g.mods).filter((m) => m.local !== false);
-  const sansPrerequis = propres.some((m) => m.n === 'NoAttributeRequirements');
-  lu.prerequis = Object.fromEntries([['Str', 'for'], ['Dex', 'dex'], ['Int', 'int']].map(([a, k]) => {
-    const inc = propres.reduce((s, m) => s + (m.n === `${a}Requirement` && m.t === 'INC' ? m.v : 0), 0);
-    return [a, sansPrerequis ? 0 : Math.floor((base.attributs?.[k] || 0) * (1 + inc / 100) + 1e-9)];
-  }));
+  // prérequis d'attributs : ce que l'objet y change ne vaut que pour lui
+  const propres = groupes.flatMap((g) => g.mods).filter((m) => m.local !== false && /Requirement/.test(m.n));
+  const somme = (nom, type) => propres.reduce((s, m) => s + (m.n === nom && m.t === type ? Number(m.v) : 0), 0);
+  const requis = attributsDemandes(base.attributs, {
+    sans: propres.some((m) => m.n === 'NoAttributeRequirements'),
+    plat: { for: somme('StrRequirement', 'BASE'), dex: somme('DexRequirement', 'BASE'), int: somme('IntRequirement', 'BASE') },
+    inc: { for: somme('StrRequirement', 'INC'), dex: somme('DexRequirement', 'INC'), int: somme('IntRequirement', 'INC') },
+    converti: { for: somme('AttributeRequirementsConvertedToStrength', 'BASE'), dex: somme('AttributeRequirementsConvertedToDexterity', 'BASE'), int: somme('AttributeRequirementsConvertedToIntelligence', 'BASE') },
+  });
+  lu.prerequis = { Str: requis.for, Dex: requis.dex, Int: requis.int };
   if (base.esprit) {
     const sans = retirerLocal(mods, 'NoSpirit', 'FLAG');
     const plat = retirerLocal(mods, 'Spirit', 'BASE');

@@ -2,12 +2,12 @@ import { Activity, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import { TreeGraph } from '@core/tree-logic.mjs';
 import { norm } from '@core/text.mjs';
 import { indexerPassifs } from '@core/data-index.mjs';
-import { indexerObjets10, vueObjets } from '@core/items-model.mjs';
+import { indexerObjets10, profiteDesLies, vueObjets } from '@core/items-model.mjs';
 import { brancherJoyaux, slotJoyau } from '@core/joyaux.mjs';
 import { ensembleDuSlot } from '@core/build-model.mjs';
 import { get, post, connectWs, WEB } from './api.js';
 import { PAGES, pageParId, adresseDe, lireAdresse } from './adresse.js';
-import { CalculCtx, creerCalcul, garderZone, lireZone } from './calcul.js';
+import { CalculCtx, creerCalcul, garderZone, LiesCtx, lireZone } from './calcul.js';
 import { EnsembleCtx, useChoixEnsemble } from './ensemble.js';
 import { DegatsCtx, useChoixDegats } from './degats.js';
 import TreeView from './components/TreeView.jsx';
@@ -82,6 +82,7 @@ export default function App() {
   const [error, setError] = useState(null);
   const [premiereVisite, setPremiereVisite] = useState(false);
   const [build, setBuild] = useState(null);
+  const lies = useMemo(() => !!(raw && build) && profiteDesLies(build, raw.graph), [raw, build]);
   const tenu = useChoixEnsemble(build, raw?.graph); // Ensemble d'armes tenu, valable sur toutes les pages
   const tenuRef = useRef(tenu);
   tenuRef.current = tenu;
@@ -399,6 +400,7 @@ export default function App() {
   return (
     <LangCtx.Provider value={langValue}>
     <CalculCtx.Provider value={calcul}>
+    <LiesCtx.Provider value={lies}>
     <EnsembleCtx.Provider value={tenu}>
     <DegatsCtx.Provider value={degats}>
     <TermsProvider data={data} page={page} onLibrary={termLibrary} onNode={termNode}>
@@ -474,6 +476,7 @@ export default function App() {
     </TermsProvider>
     </DegatsCtx.Provider>
     </EnsembleCtx.Provider>
+    </LiesCtx.Provider>
     </CalculCtx.Provider>
     </LangCtx.Provider>
   );
