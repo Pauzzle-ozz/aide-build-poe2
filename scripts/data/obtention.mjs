@@ -20,6 +20,7 @@
 //          { objets: [{ base | unique }] }  octroyée par ces objets ; { passifs: [id] } par ces passifs
 // Une base absente tombe au hasard ; les versions runeforgées d'un Unique n'ont pas de fiche.
 //   sert   id de l'objet que donnent trois exemplaires, ou 'hasard' (un autre objet du même genre)
+import { gemmeAMonstre } from '../../src/core/monstres.mjs';
 import { table } from './jeu/index.mjs';
 import { retirerBalises } from '../../src/core/stat-format.mjs';
 import { ABSENTS, ARTISANAT, AUGMENTATIONS, BASES, GENRES, LIGNAGE, SOURCES, UNIQUES } from './obtention-sources.mjs';
@@ -191,6 +192,7 @@ export function buildObtention({ gems, tree, bases, uniques, socketables, artisa
     const vestige = voiesVestige(i);
     let voies = [];
     if (g.obtention === 'lignage') voies = (LIGNAGE.get(g.nameEn) || ['lignageInconnue']).map(source);
+    else if (gemmeAMonstre(g.id)?.appel === g.id) voies = [source(gemmeAMonstre(g.id).genre)];
     else if (g.obtention === 'indisponible') voies = [source('retiree')];
     else if (g.obtention === 'taillable') {
       const brute = g.kind === 'support' ? 'soutien' : g.kind === 'spirit' || (g.kind === 'meta' && [4, 8, 14].includes(g.tier)) ? 'esprit' : 'aptitude';

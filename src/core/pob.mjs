@@ -11,14 +11,16 @@
 //   d'abord gemId (et ne regarde skillId que sans gemId) ;
 // - <ItemSet weaponSet> et <Slot name itemId> (« Weapon 1 Swap », « Weapon 1 Set 3 », « Charm 4 »…), Châsses de Joyau
 //   des équipements comprises (« Ring 1 Jewel Socket 1 », même nom dans l'outil), plus des emplacements que l'outil n'a
-//   pas encore : runes de l'Artiste martial (<RuneSlot slotName runeName>).
+//   Runes tatouées de l'Artiste martial : <RuneSlot slotName runeName>.
 import { XMLParser } from 'fast-xml-parser';
 import { armesEnsemble, createBuild, ensembleDuSlot, newId, nombreEnsembles, nomEmplacement, normalizeBuild, SLOT_IDS, slotEnsemble } from './build-model.mjs';
 import { marquerEquipementDuJeu } from './equipement.mjs';
 import { chassesJoyaux, estSlotJoyau, genreChasse, noeudDuSlot, slotJoyau } from './joyaux.mjs';
 import { parseItemText, itemToPobText, translateLines } from './items-text.mjs';
+import { gemmeAMonstre, monstreDe, nomAvecMonstre, normaliserMonstre } from './monstres.mjs';
 import { lireTexteObjet } from './items-copie.mjs';
 import { finaliserObjet } from './items-model.mjs';
+import { effetTatouage, tatouagesDuBuild } from './tatouages.mjs';
 import { norm } from './text.mjs';
 
 export { pobSourceUrl } from './pob-source.mjs';
@@ -30,7 +32,7 @@ const parser = new XMLParser({
   parseAttributeValue: false,
   parseTagValue: false,
   trimValues: false,
-  isArray: (name) => ['Spec', 'SkillSet', 'Skill', 'Gem', 'Item', 'ItemSet', 'Slot', 'AttributeOverride', 'VariantOverride', 'Socket', 'RuneSlot'].includes(name),
+  isArray: (name) => ['Spec', 'SkillSet', 'Skill', 'Gem', 'Item', 'ItemSet', 'Slot', 'AttributeOverride', 'VariantOverride', 'Socket', 'RuneSlot', 'Spectre', 'BeastCompanion'].includes(name),
 });
 
 // notre identifiant de gemme = celui de PoB : préfixe + GemEffects.Id (« variantId » des exports)
@@ -126,7 +128,12 @@ export function pobXmlToBuild(xml, data, { name } = {}) {
         warnings.push(`Gemme inconnue ignorée : ${g.nameSpec || g.gemId}`);
         continue;
       }
-      gems.push({ gemId: gd.id, level: Number(g.level) || 20, quality: Number(g.quality) || 0, enabled: g.enabled !== 'false' });
+      const gem = { gemId: gd.id, level: Number(g.level) || 20, quality: Number(g.quality) || 0, enabled: g.enabled !== 'false' };
+      // monstre capturé : celui de la gemme, sinon le premier de la liste de Path of Building, qu'il prend lui-même
+      const sorte = gemmeAMonstre(gd.id);
+      if (sorte) gem.monstre = [g.skillMinion, B[sorte.genre === 'spectre' ? 'Spectre' : 'BeastCompanion']?.[0]?.id].find((id) => data.monstres?.has(id));
+      normaliserMonstre(gem);
+      gems.push(gem);
     }
     if (!gems.length) continue;
     const groupe = { id: newId(), label: s.label || origine(s.source, graph), enabled: s.enabled !== 'false', gems };
@@ -169,7 +176,13 @@ export function pobXmlToBuild(xml, data, { name } = {}) {
   const partagees = armesEnsemble(1).filter((s) => parSlot[s] && b.items[s] && [2, 3].slice(0, nb - 1).every((n) => parSlot[slotEnsemble(s, n)] === parSlot[s]));
   if (partagees.length) b.armesPartagees = partagees;
   const runes = (iset?.RuneSlot || []).filter((r) => r.runeName && r.runeName !== 'None');
-  if (runes.length) warnings.push(`Runes de l'Artiste martial ignorées (pas encore gérées) : ${runes.map((r) => `${r.slotName} : ${r.runeName}`).join(', ')}.`);
+  const refusees = [];
+  for (const { slotName, runeName } of runes) {
+    const aug = data.objets?.augmentationsListe.find((a) => norm(a.nom.en) === norm(runeName));
+    if (effetTatouage(data.objets, aug, slotName)) (b.tatouages ||= {})[slotName] = aug.id;
+    else refusees.push(`${slotName} : ${runeName}`);
+  }
+  if (refusees.length) warnings.push(`Rune(s) tatouée(s) ignorée(s), inconnue(s) de l'outil : ${refusees.join(', ')}.`);
   // codes de couleur de PoB (^7, ^xRRGGBB) retirés des notes
   b.notes = asText(root.Notes).replace(/\^x[0-9a-f]{6}|\^\d/gi, '').trim();
   const build = normalizeBuild(b);
@@ -246,10 +259,18 @@ export function buildToPobXml(build, data, { ensemble = 1 } = {}) {
   const attrs = { Strength: [], Dexterity: [], Intelligence: [] };
   for (const [id, a] of Object.entries(build.tree.attributes || {})) if (attrs[a] && build.tree.nodes.includes(Number(id))) attrs[a].push(id);
 
+  // monstres des Spectres et des Compagnons : Path of Building en tient aussi la liste
+  const captures = [...new Map(build.skills.flatMap((s) => s.gems).filter((g) => monstreDe(data, g))
+    .map((g) => [gemmeAMonstre(g.gemId).genre === 'spectre' ? 'Spectre' : 'BeastCompanion', g.monstre]).map((x) => [x.join(), x])).values()];
+
   const out = [];
   out.push('<?xml version="1.0" encoding="UTF-8"?>');
   out.push('<PathOfBuilding2>');
-  out.push(`  <Build level="${build.level}" targetVersion="0_1" className="${esc(cls?.id)}" ascendClassName="${esc(asc?.id || 'None')}" mainSocketGroup="1" viewMode="TREE" characterLevelAutoMode="false"/>`);
+  out.push(`  <Build level="${build.level}" targetVersion="0_1" className="${esc(cls?.id)}" ascendClassName="${esc(asc?.id || 'None')}" mainSocketGroup="1" viewMode="TREE" characterLevelAutoMode="false"${captures.length ? '>' : '/>'}`);
+  if (captures.length) {
+    for (const [el, id] of captures) out.push(`    <${el} id="${esc(id)}"/>`);
+    out.push('  </Build>');
+  }
   out.push(`  <Tree activeSpec="1">`);
   out.push(`    <Spec title="${esc(build.name)}" treeVersion="${graph.tree.version}" classId="${cls?.integerId ?? 0}" ascendClassId="${ascIndex}" classInternalId="${cls?.integerId ?? 0}" ascendancyInternalId="${esc(asc?.internalId || '')}" secondaryAscendClassId="0" nodes="${nodes.join(',')}" masteryEffects="">`);
   if (build.tree.weaponSet1?.length) out.push(`      <WeaponSet1 nodes="${build.tree.weaponSet1.join(',')}"/>`);
@@ -279,7 +300,9 @@ export function buildToPobXml(build, data, { ensemble = 1 } = {}) {
     for (const g of s.gems) {
       const gd = data.gemsById.get(g.gemId);
       if (!gd) continue;
-      out.push(`        <Gem nameSpec="${esc(gd.nameEn)}" skillId="${esc(gd.skillId)}" gemId="${esc(gd.itemId || gd.id)}" variantId="${esc(gd.id.replace(PREFIXE_GEMME, ''))}" level="${g.level ?? 20}" quality="${g.quality ?? 0}" enabled="${g.enabled !== false}" enableGlobal1="true" enableGlobal2="true" count="1"/>`);
+      const monstre = monstreDe(data, g);
+      const nom = nomAvecMonstre(data, g, 'en') || gd.nameEn;
+      out.push(`        <Gem nameSpec="${esc(nom)}"${monstre ? ` skillMinion="${esc(monstre.id)}" skillMinionCalcs="${esc(monstre.id)}"` : ''} skillId="${esc(gd.skillId)}" gemId="${esc(gd.itemId || gd.id)}" variantId="${esc(gd.id.replace(PREFIXE_GEMME, ''))}" level="${g.level ?? 20}" quality="${g.quality ?? 0}" enabled="${g.enabled !== false}" enableGlobal1="true" enableGlobal2="true" count="1"/>`);
     }
     out.push('      </Skill>');
   }
@@ -297,6 +320,7 @@ export function buildToPobXml(build, data, { ensemble = 1 } = {}) {
   }
   out.push(`    <ItemSet id="1" title="Default" weaponSet="${ensemble}">`);
   out.push(...slots);
+  if (data.objets) for (const { chasse, aug } of tatouagesDuBuild(build, data.objets)) out.push(`      <RuneSlot slotName="${esc(chasse.id)}" runeName="${esc(aug.nom.en)}"/>`);
   out.push('    </ItemSet>');
   out.push('  </Items>');
   out.push(`  <Notes>${esc(build.notes || '')}</Notes>`);

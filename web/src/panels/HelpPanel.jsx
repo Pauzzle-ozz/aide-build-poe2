@@ -47,6 +47,9 @@ export default function HelpPanel({ connected, aller, allerWiki }) {
           <li>Le jeu ne dit pas quelles sont les chances de chaque affixe. L'outil dit donc combien d'affixes différents peuvent tomber, sans inventer de pourcentage.</li>
           <li><b>Personnage importé du jeu</b> : son équipement reste tel quel. Pour essayer d'autres objets, ouvrez-le dans le bac à sable : les vrais ne bougent pas.</li>
           <li>Sous les cases, l'outil montre ce que chaque objet apporte à vos dégâts.</li>
+          <li><b>Écuyer</b> (Chevalier) : il a son propre équipement. Dans Équipement, passez de « Votre personnage » à « Votre Écuyer ». Il lui faut au moins une arme pour que ses dégâts se calculent.</li>
+          <li><b>Amulette</b> : « Instiller un Talent éminent » lui fait attribuer un talent de l'arbre sans dépenser de point, et donne les trois Émotions liquides à utiliser.</li>
+          <li><b>Artiste martial</b> : les Runes tatouées et les Poings de pierre se règlent aussi dans Équipement, dès que le passif est attribué.</li>
         </ul>
 
         <h2>Les aptitudes données par un objet</h2>
@@ -71,7 +74,7 @@ export default function HelpPanel({ connected, aller, allerWiki }) {
           <li>« Garder comme repère » retient l'état actuel : changez ensuite ce que vous voulez, la page dit ce que vous y gagnez.</li>
           <li>Dans <button className="lien" onClick={() => aller('skills')}>Gemmes</button>, le même calcul s'affiche pour l'aptitude choisie, avec les dégâts que chaque soutien ajoute ou ajouterait.</li>
           <li>Les altérations (Embrasement, Poison, Saignement…) comptent dans le chiffre, et la page dit combien de Touches il faut pour Geler ou Étourdir l'Ennemi. Avec des Totems, le chiffre les compte tous. Pour vos Créatures, il compte leur nombre maximum quand le jeu en fixe un, sinon une seule.</li>
-          <li>Pas calculés : les Spectres et les Compagnons capturés, qui dépendent du monstre que vous avez choisi.</li>
+          <li><b>Spectres et Bêtes domptées</b> : dans Gemmes, choisissez le monstre que vous avez capturé. Ses dégâts se calculent alors comme ceux d'une autre Créature.</li>
         </ul>
 
         <h2>Cartes et mots soulignés</h2>

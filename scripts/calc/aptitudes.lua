@@ -243,9 +243,7 @@ for _, id in ipairs({ "MinionInstability", "InfernalLegion", "ReplicaSiegebreake
 		effets[id].deCreature = true
 	end
 end
-local function garderCreature(id)
-	local d = data.minions[id]
-	if not d or creatures[id] then return end
+local function decrireCreature(d)
 	local savoirs = {}
 	for _, s in ipairs(d.skillList) do
 		if data.skills[s] then
@@ -254,16 +252,37 @@ local function garderCreature(id)
 			effets[s].deCreature = true
 		end
 	end
-	creatures[id] = objet({
+	return objet({
 		nom = d.name, vie = d.life, degats = d.damage, ecart = d.damageSpread, temps = d.attackTime, critique = d.critChance, arme = d.weaponType1, portee = d.attackRange,
 		fixe = d.baseDamageIgnoresAttackSpeed or nil, correction = d.damageFixup, limite = d.limit, bouclier = d.energyShield, armure = d.armour, evasion = d.evasion, hostile = d.hostile or nil,
 		resistances = liste({ d.fireResist, d.coldResist, d.lightningResist, d.chaosResist }), savoirs = liste(savoirs), mods = modsCourts(d.modList),
 	})
 end
+local function garderCreature(id)
+	if data.minions[id] and not creatures[id] then creatures[id] = decrireCreature(data.minions[id]) end
+end
 for _, id in ipairs(cles(effets)) do
 	local e = data.skills[id]
 	for _, l in ipairs({ e and e.minionList or {}, e and e.addMinionList or {} }) do for _, m in ipairs(l) do garderCreature(m) end end
 end
+
+-- Monstres qu'on peut choisir pour un Spectre ou un Compagnon : à part, avec les seules aptitudes et statistiques qu'ils sont les
+-- premiers à demander (data/calc/monstres.json, chargé quand un build en a besoin)
+local deja, dejaCarte, monstres = {}, {}, {}
+for id in pairs(effets) do deja[id] = true end
+for stat in pairs(carte) do dejaCarte[stat] = true end
+for _, id in ipairs(cles(data.spectres)) do
+	local d = data.minions[id]
+	local m = decrireCreature(d)
+	m.monstre = true
+	m.categorie, m.esprit, m.espritCompagnon, m.lieux = d.monsterCategory, d.spectreReservation, d.companionReservation, suite(d.spawnLocation)
+	m.resistancesCompagnon = liste({ d.companionFireResist, d.companionColdResist, d.companionLightningResist, d.companionChaosResist })
+	m.conseille = d.extraFlags and ((d.extraFlags.recommendedSpectre and 1 or 0) + (d.extraFlags.recommendedBeast and 2 or 0)) or nil
+	monstres[id] = m
+end
+local effetsMonstres, carteMonstres = {}, {}
+for id, e in pairs(effets) do if not deja[id] then effetsMonstres[id] = e; effets[id] = nil end end
+for stat, e in pairs(carte) do if not dejaCarte[stat] then carteMonstres[stat] = e; carte[stat] = nil end end
 newBuild()
 
 -- Attaque de base de chaque paire d'armes : id de gemme
@@ -298,4 +317,6 @@ commun.ecrire(SORTIE, objet({
 		return objet(out)
 	end)(),
 	niveauxCreatures = liste(data.minionLevelTable), creatures = objet(creatures),
+	correctionMonstre = data.misc.SpectreBeastDamageFixup,
+	monstres = objet({ creatures = objet(monstres), effets = objet(effetsMonstres), carte = objet(carteMonstres) }),
 }))

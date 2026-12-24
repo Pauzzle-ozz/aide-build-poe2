@@ -6,6 +6,9 @@ import { INFO_ARMES, lireObjetCalcul } from './objets.mjs';
 import { joyauxCalcul } from './joyaux.mjs';
 import { modsDeLEnnemi } from './hypotheses.mjs';
 import { armesEnsemble, ensembleDuSlot, SLOT_IDS, slotEnsemble } from '../build-model.mjs';
+import { estSlotEcuyer, niveauEcuyer, placeEcuyer, SLOTS_ECUYER } from '../ecuyer.mjs';
+import { tatouagesDuBuild } from '../tatouages.mjs';
+import { enPoingsDePierre } from '../poings.mjs';
 
 const ATTRIBUTS = { str: 'Str', dex: 'Dex', int: 'Int' };
 
@@ -35,6 +38,7 @@ function modsPassif(noeud, build, graph, table) {
  *   objet], cles: noms anglais des Clés de voûte, desactives: { emplacement: celui qui l'interdit } } ; joueur = { mods, stats, objets, niveau }
  * Joyaux : joueur.joyaux = { emplacement: { nom, … } } de ceux qui comptent (joyaux.mjs).
  * joueur.modsCreatures : effets de l'Amulette que « Talisman nécromantique » donne aux Créatures à la place du personnage.
+ * objetsEcuyer : ce que porte l'Écuyer du Chevalier, par place (« Weapon 1 »…) ; rien de tout cela n'agit sur le personnage.
  * Pas encore comptés : passifs transformés par un Joyau intemporel, Flacons et Charmes.
  */
 export function rassembler(build, data, calcul, options = {}) {
@@ -97,13 +101,22 @@ export function rassembler(build, data, calcul, options = {}) {
   const lies = modsArbre.drapeau(null, 'CanUseBonded');
   for (const slot of SLOT_IDS) {
     const it = build.items[slot];
-    if (!it || (ensembleDuSlot(slot) && !tenus.includes(slot))) continue;
+    if (!it || estSlotEcuyer(slot) || (ensembleDuSlot(slot) && !tenus.includes(slot))) continue;
     if (slot === 'Ring 3' && !modsArbre.drapeau(null, 'AdditionalRingSlot')) continue;
     if (slot.startsWith('Prospero') && !modsArbre.drapeau(null, 'EnableProsperosCoins')) continue;
     const place = slotEnsemble(slot, 1);
-    const lu = lireObjetCalcul(data, table, it, place, niveau, { lies });
+    const poings = slot === 'Gloves' && modsArbre.drapeau(null, 'GlovesAreFistsOfStone') ? enPoingsDePierre(data.objets, it)?.item : null;
+    const lu = lireObjetCalcul(data, table, poings || it, place, niveau, { lies });
+    if (slot === 'Gloves' && modsArbre.drapeau(null, 'IgnoreGloveAttributeRequirements')) delete lu.prerequis;
     if (lu.inconnues.length) nonCompris.push({ source: `Item:${place}`, nom: lu.nom, lignes: lu.inconnues });
     joueur.objets[place] = lu;
+  }
+  const objetsEcuyer = equipementEcuyer(build, data, table, niveau, nonCompris);
+  // Runes tatouées sur le corps (Artiste martial) : leurs effets, sans objet autour
+  if (modsArbre.drapeau(null, 'SocketRunesOnCharacter')) for (const { chasse, aug, effet } of tatouagesDuBuild(build, data.objets)) {
+    const lu = traduireLignes(table, effet.texte.en, `Rune:${chasse.id}`);
+    mods.ajouterListe(lu.mods);
+    if (lu.inconnues.length) nonCompris.push({ source: `Rune:${chasse.id}`, nom: aug.nom.fr, lignes: lu.inconnues });
   }
   // « Can't use Body Armour », « Can't use other Rings » : l'objet reste équipé dans l'outil mais ne compte plus
   const desactives = {};
@@ -191,8 +204,7 @@ export function rassembler(build, data, calcul, options = {}) {
   }
   // passifs et clés de voûte donnés par un objet ou un autre passif
   const parNom = (nom, types) => (data.nodesByName?.get(nom.toLowerCase()) || []).find((n) => types.includes(n.type));
-  const donner = (nom, types, source) => {
-    const n = parNom(String(nom), types);
+  const donner = (n, source) => {
     if (!n || cles.has(n.nameEn) || build.tree.nodes.includes(n.id)) return;
     cles.add(n.nameEn);
     donnes.push({ id: n.id, source });
@@ -200,8 +212,10 @@ export function rassembler(build, data, calcul, options = {}) {
     if (r.inconnues.length) nonCompris.push({ source, nom: n.name, lignes: r.inconnues });
     mods.ajouterListe(r.mods.map((m) => ({ ...m, source })));
   };
-  for (const { valeur, mod } of mods.detail('LIST', null, 'GrantedPassive')) donner(valeur, ['notable', 'keystone'], mod.source);
-  for (const { valeur, mod } of mods.detail('LIST', null, 'Keystone')) donner(valeur, ['keystone'], mod.source);
+  for (const { valeur, mod } of mods.detail('LIST', null, 'GrantedPassive')) donner(parNom(String(valeur), ['notable', 'keystone']), mod.source);
+  // Talents éminents instillés sur l'amulette : sans effet s'ils sont déjà attribués dans l'arbre
+  for (const [place, lu] of Object.entries(joueur.objets)) for (const id of lu.instilles || []) donner(graph.node(id), `Item:${place}`);
+  for (const { valeur, mod } of mods.detail('LIST', null, 'Keystone')) donner(parNom(String(valeur), ['keystone']), mod.source);
 
   effetDesBagues(joueur);
   conditionsEquipement(joueur);
@@ -211,7 +225,21 @@ export function rassembler(build, data, calcul, options = {}) {
     return n ? modsPassif(n, build, graph, table).mods : [];
   };
   // refaire : le même personnage, à neuf, pour calculer une autre de ses aptitudes (declenchements.mjs)
-  return { joueur, ennemi, niveau, ensemble, nonCompris, donnes, cles, desactives, modsDeCle, constantes: base, refaire: () => rassembler(build, data, calcul, options) };
+  return { joueur, ennemi, niveau, ensemble, objetsDuJeu: data.objets, objetsEcuyer, nonCompris, donnes, cles, desactives, modsDeCle, constantes: base, refaire: () => rassembler(build, data, calcul, options) };
+}
+
+/** Objets de l'Écuyer, lus à son niveau ; leurs effets portent le nom de ses emplacements à lui (« Item:Squire Helmet »). */
+function equipementEcuyer(build, data, table, niveau, nonCompris) {
+  const out = {};
+  for (const slot of SLOTS_ECUYER) {
+    if (!build.items[slot]) continue;
+    const place = placeEcuyer(slot);
+    const lu = lireObjetCalcul(data, table, build.items[slot], place, niveauEcuyer(niveau));
+    const source = `Item:${slot}`;
+    if (lu.inconnues.length) nonCompris.push({ source, nom: lu.nom, lignes: lu.inconnues });
+    out[place] = { ...lu, mods: lu.mods.map((m) => (m.source === `Item:${place}` ? { ...m, source } : m)) };
+  }
+  return out;
 }
 
 /** « Reflète la Bague opposée » (Toucher de Kalandra) : la Bague prend les effets de celle de l'autre main. */
@@ -246,7 +274,7 @@ function effetDesBagues({ objets, mods }) {
 }
 
 /** Conditions tirées de l'équipement : arme tenue, bouclier, deux armes… (doActorAttribsConditions de PoB). */
-function conditionsEquipement(joueur) {
+export function conditionsEquipement(joueur) {
   const { objets, mods } = joueur;
   const c = mods.conditions;
   const [a1, a2] = [objets['Weapon 1'], objets['Weapon 2']];

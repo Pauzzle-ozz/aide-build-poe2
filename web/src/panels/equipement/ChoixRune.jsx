@@ -9,10 +9,9 @@ import { useEnsemble } from '../../ensemble.js';
 import { pressable } from '../../a11y.js';
 import { img } from '../../api.js';
 import { norm } from '@core/text.mjs';
-import { ensembleDe } from '@core/calc/fiche.mjs';
 import { choixAugmentations, poserRune } from '@core/items-editeur.mjs';
 import { reglesChasses } from '@core/items-model.mjs';
-import { dans, lignesLiees, useEssais } from './commun.js';
+import { dans, lignesLiees, porteur, useEssais } from './commun.js';
 
 const TITRES = { Rune: 'Runes', SoulCore: "Noyaux d'âme", Idol: 'Idoles', AbyssalEye: 'Yeux abyssaux', CongealedMist: 'Brume figée' };
 
@@ -27,8 +26,7 @@ export default function ChoixRune({ data, build, slot, d, place, choisir }) {
   const { lang, L } = useLang();
   const calcul = useCalcul();
   const { ensemble: tenu } = useEnsemble();
-  const ensemble = ensembleDe(slot, tenu);
-  const niveau = build.level;
+  const { niveau, lui } = porteur(null, build, slot, tenu);
   const [q, setQ] = useState('');
   const [toutes, setToutes] = useState(false);
   const [pointe, setPointe] = useState(null);
@@ -38,7 +36,7 @@ export default function ChoixRune({ data, build, slot, d, place, choisir }) {
   const lies = useContext(LiesCtx);
   const regles = useMemo(() => reglesChasses(o, d), [o, d]);
 
-  const groupes = useMemo(() => choixAugmentations(o, d, { niveau, place, stats: calcul?.stats(build, ensemble), toutes: toutes || !!n }), [o, d, niveau, place, calcul, build, ensemble, toutes, !!n]);
+  const groupes = useMemo(() => choixAugmentations(o, d, { niveau, place, stats: porteur(calcul, build, slot, tenu).stats, toutes: toutes || !!n }), [o, d, niveau, place, calcul, build, slot, tenu, toutes, !!n]);
   const essais = useMemo(() => groupes.flatMap((g) => g.liste.map(({ aug }) => ({ cle: aug.id, spec: poserRune(d, place, aug.id) }))), [groupes, d, place]);
   const effets = useEssais(build, slot, essais);
   const vus = groupes
@@ -52,7 +50,7 @@ export default function ChoixRune({ data, build, slot, d, place, choisir }) {
       <div className="affixes-possibles" onMouseLeave={() => setPointe(null)}>
         {vus.map((g) => (
           <section key={g.type || 'utiles'}>
-            <h3>{g.type ? TITRES[g.type] || g.type : 'Utile à votre personnage'}</h3>
+            <h3>{g.type ? TITRES[g.type] || g.type : `Utile à votre ${lui ? 'Écuyer' : 'personnage'}`}</h3>
             {g.liste.map(({ aug, effet, tropHaut }) => {
               const gain = effets.get(aug.id)?.filter((e) => e.principale || e.note) || [];
               return (

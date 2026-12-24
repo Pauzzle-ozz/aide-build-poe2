@@ -13,6 +13,7 @@
 import { ModFlag, KeywordFlag, et, motsClesVrais, ou } from './drapeaux.mjs';
 import { BaseMods, arrondir, copier } from './mods.mjs';
 import { INFO_ARMES } from './objets.mjs';
+import { GEMME_ECUYER } from '../ecuyer.mjs';
 
 export const RAISONS = {
   bouclier: 'Cette Aptitude demande un Bouclier.',
@@ -21,6 +22,12 @@ export const RAISONS = {
   differentes: 'Cette Aptitude demande deux armes de types différents.',
   interdite: "Un effet de votre personnage empêche d'utiliser cette Aptitude.",
   declencheurs: 'Cette Aptitude est soutenue par plus d’une gemme de déclenchement.',
+  // l'Écuyer du Chevalier (ecuyer.mjs)
+  ecuyerSansArme: "Votre Écuyer n'a pas d'arme : donnez-lui-en une sur la page Équipement.",
+  ecuyerArme: "L'arme de votre Écuyer ne convient pas à cette Aptitude.",
+  ecuyerMain2: "L'arme de la Main secondaire de votre Écuyer ne convient pas à cette Aptitude.",
+  ecuyerBouclier: 'Votre Écuyer a besoin d’un Bouclier pour cette Aptitude.',
+  ecuyerGenre: "Votre Écuyer n'utilise que des Attaques de Mêlée, des Cris de guerre et des Marques.",
 };
 
 /** Valeur d'une colonne du catalogue au niveau n° i (une colonne constante est écrite une seule fois). */
@@ -285,7 +292,7 @@ function creerAptitude(effet, instance, soutiens, { catalogue, groupe, jeu = 0, 
 }
 
 /** Aptitudes d'un groupe de gemmes (une aptitude et ses soutiens). */
-function aptitudesDuGroupe(env, groupe, indice, { data, catalogue, jeux }) {
+export function aptitudesDuGroupe(env, groupe, indice, { data, catalogue, jeux }) {
   const { mods } = env.joueur;
   const soutiens = [];
   const instances = [];
@@ -300,7 +307,7 @@ function aptitudesDuGroupe(env, groupe, indice, { data, catalogue, jeux }) {
       continue;
     }
     const bonus = bonusGemme(mods, gem, { slotName: groupe.emplacement });
-    const inst = { gem, cat, conferee: g.conferee, etiquettes: new Set(gem.tagIds), nom: gem.name, base: { niveau: g.level ?? 1, qualite: g.quality ?? 0 }, bonus, niveau: (g.level ?? 1) + bonus.level, qualite: (g.quality ?? 0) + bonus.quality };
+    const inst = { gem, cat, monstre: g.monstre, conferee: g.conferee, etiquettes: new Set(gem.tagIds), nom: gem.name, base: { niveau: g.level ?? 1, qualite: g.quality ?? 0 }, bonus, niveau: (g.level ?? 1) + bonus.level, qualite: (g.quality ?? 0) + bonus.quality };
     instances.push(inst);
     // l'effet de soutien principal d'abord, puis les autres
     for (const id of [cat.principal, ...cat.effets.filter((x) => x !== cat.principal)]) {
@@ -410,7 +417,7 @@ const sansEspaces = (nom) => nom.replace(/\s+/g, '');
 const MOTS_PAR_TYPE = [['Aura', 'Aura'], ['AppliesCurse', 'Curse'], ['Warcry', 'Warcry'], ['Movement', 'Movement'], ['Vaal', 'Vaal'], ['Lightning', 'Lightning'], ['Cold', 'Cold'], ['Fire', 'Fire'], ['Chaos', 'Chaos'], ['Physical', 'Physical']];
 
 /** Construit la liste des modificateurs d'une aptitude (buildActiveSkillModList de PoB). */
-function construireMods(env, apt, catalogue, toutes) {
+export function construireMods(env, apt, catalogue, toutes) {
   const T = catalogue.types;
   const { joueur } = env;
   const { effet, types, drapeaux: d } = apt;
@@ -692,6 +699,7 @@ export function creerAptitudes(env, build, { data, catalogue, jeux, phases, sans
   if (!catalogue.effets.MeleeUnarmedPlayer.id) for (const [id, e] of Object.entries(catalogue.effets)) e.id = id;
   env.phases = phases;
   env.catalogue = catalogue;
+  env.outils = { data };
   env.gemmesInconnues = [];
   env.qualiteAutre = joueur.mods.drapeau(null, 'GemlingQuality'); // la Qualité des gemmes donne aussi son second effet
   env.distance = joueur.mods.somme('BASE', null, 'Multiplier:enemyDistance') || undefined;
@@ -717,10 +725,14 @@ export function creerAptitudes(env, build, { data, catalogue, jeux, phases, sans
       groupes.push([{ gems: [gemme], emplacement: c.emplacement, conferee: true }, `${c.source}:${c.effet}`]);
     }
   }
-  groupes.forEach(([groupe, i]) => {
-    if (groupe.enabled === false || !utilisable(groupe, env.ensemble)) return;
+  groupes.forEach(([entier, i]) => {
+    if (entier.enabled === false || !utilisable(entier, env.ensemble)) return;
+    // les aptitudes enchâssées dans la gemme de l'Écuyer sont les siennes, pas celles du personnage (ecuyer.mjs)
+    const aLui = entier.gems[0]?.gemId === GEMME_ECUYER;
+    const groupe = aLui ? { ...entier, gems: entier.gems.filter((g, k) => !k || catalogue.effets[catalogue.gemmes[g.gemId]?.principal]?.soutien) } : entier;
     const l = aptitudesDuGroupe(env, groupe, i, { data, catalogue, jeux });
     for (const a of l) a.cleGroupe = groupe.id ?? String(i); // ne change pas quand le joueur range ses groupes
+    if (aLui) for (const a of l) a.groupeEcuyer = entier;
     toutes.push(...l);
     for (const inst of new Set(l.map((a) => a.gemme))) {
       if (inst.conferee) continue;

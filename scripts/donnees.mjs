@@ -176,7 +176,8 @@ async function main() {
     fs.mkdirSync(path.join(DATA_DIR, 'calc'), { recursive: true });
     enregistrer('calc/lignes.json', { provenance, lignes: r.lignes });
     enregistrer('calc/base.json', construireBase());
-    const catalogue = construireAptitudes();
+    const { aptitudes: catalogue, monstres } = construireAptitudes();
+    enregistrer('monstres.json', monstres);
     enregistrer('calc/aptitudes.json', { provenance: { pob: v.version, commit: v.commit }, ...catalogue });
     fs.writeFileSync(path.join(ROOT, 'docs', 'couverture-calcul.md'), rapportCouverture(r, { jeu: jeu.libelle || jeu.version, pob: v.version }));
     console.log('  -> docs/couverture-calcul.md');

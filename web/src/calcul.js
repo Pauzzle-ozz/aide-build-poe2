@@ -2,7 +2,8 @@
 // donnerait le passif ou l'objet pointé), que le bandeau affiche à côté des chiffres.
 import { createContext, useContext, useEffect, useSyncExternalStore } from 'react';
 import { nombreEnsembles } from '@core/build-model.mjs';
-import { calculerFiche } from '@core/calc/fiche.mjs';
+import { calculerFiche, valeursEcuyer } from '@core/calc/fiche.mjs';
+import { estSlotEcuyer } from '@core/ecuyer.mjs';
 import { calculerCle, candidats, chiffre, ficheDegats } from '@core/calc/fiche-degats.mjs';
 
 /** Moteur prêt à servir (creerCalcul), ou null pendant le chargement de ses données. */
@@ -31,7 +32,13 @@ export function creerCalcul(raw, table) {
     }
     return r[ensemble];
   };
-  return { raw, table, env, stats: (build, ensemble) => env(build, ensemble)?.joueur.stats || null, ...creerDegats(raw, table) };
+  const stats = (build, ensemble) => env(build, ensemble)?.joueur.stats || null;
+  const degats = creerDegats(raw, table);
+  /** Valeurs de celui qui porte l'objet de cet emplacement : le personnage, ou son Écuyer (null : il n'en a pas). */
+  const statsPorteur = (build, slot, ensemble = 1) => (estSlotEcuyer(slot)
+    ? degats.essai(build, 'ecuyer', { ensemble }, () => valeursEcuyer(build, raw, table, { ensemble }))
+    : stats(build, ensemble));
+  return { raw, table, env, stats, statsPorteur, ...degats };
 }
 
 /** Dégâts des aptitudes, gardés en mémoire comme les valeurs du personnage. options : { ensemble, reglages, lang, mods }. */

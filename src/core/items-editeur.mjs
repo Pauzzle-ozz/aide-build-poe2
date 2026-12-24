@@ -5,13 +5,15 @@
 // Sans module Node : utilisé par le navigateur, et prêt pour les outils MCP.
 import { affixesPossibles } from './items-logic.mjs';
 import { ensembleDuSlot } from './build-model.mjs';
+import { armeDeGeant, casesEnPlus, restrictionSecondaire } from './combinaisons.mjs';
+import { ARMES_ECUYER, estSlotEcuyer, GEMME_ECUYER, placeEcuyer } from './ecuyer.mjs';
 import { affixesAjoutables, augmentationsPossibles, chassesUnique, effetRune, emplacementsBase, ligneVisible, limitesAffixes, memeLimite, paliersBase, placesAffixes, qualiteMaxObjet, reglesChasses, typeDefense, valeursMax, variantesDe } from './items-model.mjs';
 
 const RARETE_BASE = { NORMAL: 'normal', MAGIC: 'magic', RARE: 'rare' };
 export const RARETES_FABRICABLES = Object.keys(RARETE_BASE);
 export const NIVEAU_OBJET_MAX = 100;
 
-const CHAMPS = ['baseId', 'uniqueId', 'variante', 'rarity', 'nom', 'niveauObjet', 'qualite', 'chasses', 'implicites', 'mods', 'runes', 'corrompu', 'fissure', 'sanctifie', 'reflete', 'inconnues', 'octroi'];
+const CHAMPS = ['baseId', 'uniqueId', 'variante', 'rarity', 'nom', 'niveauObjet', 'qualite', 'chasses', 'implicites', 'mods', 'runes', 'corrompu', 'fissure', 'sanctifie', 'reflete', 'inconnues', 'octroi', 'instilles'];
 
 /** Objet équipé → description modifiable (les propriétés copiées du jeu sont recalculées). */
 export function specDe(item) {
@@ -366,13 +368,13 @@ function utiliteImplicite(o, base, manque) {
  *   defenses (['Armour', 'Evasion', 'Energy Shield'] voulues, ou null), libre (vrai : sans tenir compte des attributs)
  * @returns bases, dans l'ordre à montrer
  */
-export function basesConseillees(o, slot, { niveau = 1, stats = null, classes = null, defenses = null, libre = false, max = 8 } = {}) {
+export function basesConseillees(o, slot, { niveau = 1, stats = null, classes = null, defenses = null, libre = false, max = 8, va = (b) => emplacementsBase(o, b).includes(slot) } = {}) {
   const voulue = (b) => {
     const t = typeDefense(b)?.split('/');
     return !t || !defenses?.length || t.every((d) => defenses.includes(d));
   };
   const portable = (b) => libre || !stats || Object.entries(b.attributs || {}).every(([k, v]) => !v || v <= stats[ATTRIBUTS[k]]);
-  const niveauOk = o.basesListe.filter((b) => !b.cachee && !b.runeforgee && !introuvable(b) && (b.niveauRequis || 1) <= niveau && (!classes || classes.includes(b.classe)) && voulue(b) && emplacementsBase(o, b).includes(slot));
+  const niveauOk = o.basesListe.filter((b) => !b.cachee && !b.runeforgee && !introuvable(b) && (b.niveauRequis || 1) <= niveau && (!classes || classes.includes(b.classe)) && voulue(b) && va(b));
   let liste = niveauOk.filter(portable);
   if (!liste.length) liste = niveauOk; // attributs trop bas pour tout : on propose quand même, la page dit ce qui manque
   const groupes = new Map();
@@ -400,24 +402,55 @@ export function basesConseillees(o, slot, { niveau = 1, stats = null, classes = 
  * @returns classes d'objets, ou null si rien de précis n'est exigé (ou si les aptitudes ne s'accordent pas)
  */
 export function armesDesAptitudes(o, build, gemsById, slot) {
+  const lui = estSlotEcuyer(slot);
   const ici = (c) => {
     const classe = o.classes.get(c);
-    if (!classe) return false; // « Unarmed », « Thrown Shield » : pas des objets
-    return /^Weapon 2/.test(slot) ? classe.inventaire === 'Offhand' : classe.inventaire === 'Weapon';
+    if (!classe || (lui && classe.inventaire === 'Weapon' && !ARMES_ECUYER.includes(c))) return false; // « Unarmed », « Thrown Shield » : pas des objets
+    return /^Weapon 2/.test(placeEcuyer(slot)) ? classe.inventaire === 'Offhand' : classe.inventaire === 'Weapon';
   };
   let classes = null;
   for (const s of build.skills || []) {
-    if (s.enabled === false || (s.ensembles && !s.ensembles.includes(ensembleDuSlot(slot)))) continue;
-    const exige = (gemsById.get(s.gems?.[0]?.gemId)?.weaponClasses || []).filter(ici);
-    if (exige.length) classes = classes ? classes.filter((c) => exige.includes(c)) : exige;
+    const sienne = s.gems?.[0]?.gemId === GEMME_ECUYER;
+    if (s.enabled === false || sienne !== lui || (!lui && s.ensembles && !s.ensembles.includes(ensembleDuSlot(slot)))) continue;
+    // l'Écuyer utilise les aptitudes enchâssées dans sa gemme
+    for (const g of lui ? s.gems.slice(1) : s.gems?.slice(0, 1) || []) {
+      const exige = g.enabled === false ? [] : (gemsById.get(g.gemId)?.weaponClasses || []).filter(ici);
+      if (exige.length) classes = classes ? classes.filter((c) => exige.includes(c)) : exige;
+    }
   }
   return classes?.length && classes.length <= 4 ? classes : null;
 }
 
-/** L'arme principale tient-elle déjà les deux mains ? (un arc laisse sa place au Carquois) */
-export function deuxMains(o, build, slot) {
-  if (!/^Weapon 2/.test(slot)) return null;
-  const arme = build.items?.[slot.replace('Weapon 2', 'Weapon 1')];
-  const base = arme && o.bases.get(arme.baseId);
-  return base?.etiquettes.includes('twohand') && base.classe !== 'Bow' ? arme : null;
+/** L'arme de la main principale, vue depuis la case de la main secondaire (null ailleurs), et sa base. */
+function principale(o, build, slot) {
+  const arme = /^Weapon 2/.test(placeEcuyer(slot)) ? build.items?.[slot.replace('Weapon 2', 'Weapon 1')] : null;
+  return { arme, base: (arme && o.bases.get(arme.baseId)) || null };
+}
+// les passifs du personnage ne changent rien à ce que son Écuyer peut tenir
+const permisIci = (slot, permis) => (estSlotEcuyer(slot) ? {} : permis);
+
+/**
+ * L'arme principale tient-elle déjà les deux mains ? (un arc laisse sa place au Carquois)
+ * @param permis ce que le personnage sait combiner (unlockedSlots, combinaisons.mjs)
+ */
+export function deuxMains(o, build, slot, permis = {}) {
+  const { arme, base } = principale(o, build, slot);
+  return restrictionSecondaire(base, permisIci(slot, permis))?.seulement === null ? arme : null;
+}
+
+/** Cases où cette base peut aller, avec ce que le personnage sait combiner. */
+export const casesDeBase = (o, base, permis = {}) => [...emplacementsBase(o, base), ...casesEnPlus(base, permis)];
+
+/** Ce qui va dans cette case, à côté de l'arme principale : (base, unique) => vrai. */
+export function vaDans(o, build, slot, permis = {}) {
+  const reste = restrictionSecondaire(principale(o, build, slot).base, permisIci(slot, permis));
+  return (base, unique = false) => casesDeBase(o, base, permis).includes(slot) && (!reste?.seulement || (base.classe === reste.seulement && !(unique && reste.sansUnique)));
+}
+
+/** Classes d'objets que l'arme principale impose, ou conseille avec « Sang de géant », pour la main secondaire ; null : aucune. */
+export function classesAvecPrincipale(o, build, slot, permis = {}) {
+  const { base } = principale(o, build, slot);
+  const reste = restrictionSecondaire(base, permisIci(slot, permis));
+  if (reste?.seulement) return [reste.seulement];
+  return permisIci(slot, permis).geant && armeDeGeant(base) ? [base.classe] : null;
 }

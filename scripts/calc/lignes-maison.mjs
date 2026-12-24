@@ -45,6 +45,11 @@ export const LIGNES_MAISON = {
   '#% of Mana Recovery from Flasks also applies to Life': base('ManaFlaskAppliesToLife'),
   '#% of Life Recovery from Flasks also applies to Mana': base('LifeFlaskAppliesToMana'),
 
+  // Artiste martial, « Voie du Poing-de-pierre » : les Gants eux-mêmes changent (src/core/poings.mjs)
+  'Gloves you equip have their Base Type transformed to Fists of Stone while equipped, and': drapeau('GlovesAreFistsOfStone'),
+  'their Explicit Modifiers are transformed into more powerful related Modifiers': [],
+  'Ignore Attribute Requirements to equip Gloves': drapeau('IgnoreGloveAttributeRequirements'),
+
   // --- Passifs fréquents
   '+#% Surpassing chance to Pierce a target': base('SurpassingPierceChance'),
   'Bow Attacks have +#% Surpassing chance to fire an additional Projectile': [{ ...mod('SurpassingProjectileChance', 'BASE', n()), k: 0x800 }],

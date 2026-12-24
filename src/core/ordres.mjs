@@ -2,6 +2,7 @@
 // appelée, un djinn ou l'Écuyer. L'ordre n'a pas de châsse : c'est la gemme de la Créature qui porte les soutiens, et c'est la
 // Créature qui frappe. Dans data/gems.json, `ordreDe` donne la gemme qui l'appelle.
 // Sans module Node : utilisé par le navigateur et par les outils MCP.
+import { GEMME_ECUYER } from './ecuyer.mjs';
 
 const memoire = new WeakMap();
 /** Gemmes d'ordre du jeu, par nom anglais (celui que portent le passif et l'attaque de la Créature). */
@@ -10,7 +11,7 @@ export function ordresDuJeu({ gemsById }) {
   return memoire.get(gemsById);
 }
 
-/** Gemmes d'ordre que donnent les passifs pris : [{ gem, noeud }]. */
+/** Gemmes d'ordre que donnent les passifs pris : [{ gem, noeud }]. Ceux de l'Écuyer viennent avec lui : aucun passif ne les nomme. */
 export function ordresDesPassifs(build, data) {
   const out = [];
   for (const id of build.tree?.nodes || []) {
@@ -19,6 +20,7 @@ export function ordresDesPassifs(build, data) {
       const nom = s.match(/^Grants Skill: (.+)$/)?.[1];
       const gem = nom && ordresDuJeu(data).get(nom);
       if (gem) out.push({ gem, noeud: n.id });
+      if (nom && nom === data.gemsById.get(GEMME_ECUYER)?.nameEn) for (const o of ordresDuJeu(data).values()) if (o.ordreDe === GEMME_ECUYER) out.push({ gem: o, noeud: n.id });
     }
   }
   return out;

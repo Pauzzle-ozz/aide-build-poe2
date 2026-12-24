@@ -693,9 +693,15 @@ function reductions(env) {
 /** Les stats d'une Créature (creatures.mjs) : env.joueur est la Créature, l'ennemi est déjà prêt. */
 export function calculerActeur(env) {
   modificateursEnnemi(env);
+  // l'Écuyer a son propre équipement, et ses Cris et ses Marques lui servent (ecuyer.mjs)
+  if (env.joueur.ecuyer) pieces(env);
   conditionsPrincipale(env);
   attributs(env);
   charges(env);
+  if (env.joueur.ecuyer) {
+    appliquerEffets(env);
+    charges(env);
+  }
   effets(env);
   reserves(env);
   resistances(env);

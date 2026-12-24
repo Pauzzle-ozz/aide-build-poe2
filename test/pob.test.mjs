@@ -150,7 +150,7 @@ test('import d\'un export PoB 0.27 : arbre, gemmes (identifiants du jeu), emplac
   assert.match(tout, /Châsse de Joyau près de «\s.+\s» : .*pas attribuée dans l'arbre/);
   assert.match(tout, /Gemme inconnue ignorée : Nothing/);
   assert.match(tout, /Châsse de Joyau \(Casque\) : .*Aucun objet équipé n'offre plus cette Châsse/);
-  assert.match(tout, /Runes de l'Artiste martial ignorées .*Gloves Rune #1 : Iron Rune/);
+  assert.match(tout, /Rune\(s\) tatouée\(s\) ignorée\(s\), .*Gloves Rune #1 : Iron Rune/);
   assert.doesNotMatch(tout, /Helmet Rune #1/, 'emplacement de rune vide : rien à signaler');
 });
 

@@ -9,7 +9,8 @@ import { nomObjet, useLang } from '../../lang.jsx';
 import { get, img } from '../../api.js';
 import { equipementCommence } from '@core/equipement.mjs';
 import { noeudDuSlot } from '@core/joyaux.mjs';
-import { nomCase } from './commun.js';
+import Poings from './Poings.jsx';
+import { enPoings, nomCase } from './commun.js';
 
 const TON_RARETE = { NORMAL: 'normal', MAGIC: 'magic', RARE: 'rare', UNIQUE: 'unique' };
 
@@ -79,6 +80,7 @@ export function ObjetDuJeu({ data, build, slot, essayerEnBac, retour, mobile, mo
         <button className="btn" onClick={() => essayerEnBac({ slot })}>Chercher mieux dans le bac à sable</button>
         {noeud && <button className="btn ghost" onClick={() => montrer([noeud], { zoom: 0.16 })}>Voir dans l'arbre</button>}
       </div>
+      {enPoings(data, build, slot) && <Poings data={data} item={item} />}
       <ItemTooltip item={item} floating={false} showEn buildItem details effet={<EffetObjet build={build} slot={slot} />} />
     </div>
   );

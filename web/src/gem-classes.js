@@ -2,6 +2,8 @@
 // (SkillCraftingData : une famille par classe de départ, noms français officiels lus dans les données).
 // Les soutiens ont aussi une famille, mais restent utilisables par toutes les classes.
 
+import { gemmeAMonstre } from '@core/monstres.mjs';
+
 const COLOR_ATTR = { str: 'Force', dex: 'Dextérité', int: 'Intelligence' };
 const isSupport = (g) => g?.kind === 'support' || g?.kind === 'lineage';
 
@@ -78,6 +80,7 @@ export function gemClassLabel(gem, graph) {
   }
   if (gem.obtention === 'objet' || gem.category === 'Conférée par un objet') return 'Aptitude conférée par un objet (toutes classes)';
   if (gem.obtention === 'kalguurienne') return 'Gemme kalguurienne (ne se grave pas), commune à toutes les classes';
+  if (gemmeAMonstre(gem.id)) return 'Commune à toutes les classes';
   if (gem.obtention === 'indisponible') return 'Ne se grave plus (retirée du jeu ou obtention inconnue)';
   return 'Commune à toutes les classes';
 }

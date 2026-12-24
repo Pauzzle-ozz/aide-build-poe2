@@ -191,7 +191,8 @@ export const CONDITIONS = {
 
 const CHARGES = [['Power', 'Charges de pouvoir'], ['Frenzy', 'Charges de frénésie'], ['Endurance', "Charges d'endurance"]];
 /**
- * Ce qui se compte : texte, max (nombre, ou stat du personnage qui le donne), depart (déjà compté par le moteur), lit (noms lus par les effets « par
+ * Ce qui se compte : texte, max (nombre, ou stat du personnage qui le donne), depart (déjà compté par le moteur), suppose (le moteur choisit
+ * lui-même la valeur de départ, selon le build), lit (noms lus par les effets « par
  * Charge… »), pose(n) → { conditions, multiplicateurs, mods, multiplicateursEnnemi }, essai (valeur essayée pour savoir s'il compte).
  */
 export const COMPTEURS = {
@@ -207,6 +208,7 @@ export const COMPTEURS = {
   NearbyRareOrUniqueEnemies: { texte: 'Ennemis Rares ou Uniques proches de vous', max: 5, pob: 'multiplierNearbyRareOrUniqueEnemies', pose: (v) => ({ conditions: { AtMostOneNearbyRareOrUniqueEnemy: v === 1, 'ennemi:NearbyRareOrUniqueEnemy': true }, multiplicateurs: { NearbyRareOrUniqueEnemies: v, NearbyEnemies: v } }) },
   NearbyAlly: { texte: 'Alliés proches de vous', max: 20, pob: 'multiplierNearbyAlly' },
   MinionPresenceCount: { texte: 'Créatures dans votre Présence', max: 30, pob: 'multiplierMinionsInPresence' },
+  SquireSkillsUsed: { texte: "Aptitudes différentes utilisées par votre Écuyer au cours des 8 dernières secondes", max: 'SquireSkillsMax', suppose: true, pob: null },
   SummonedMinion: { texte: 'Créatures invoquées', max: 30, pob: 'multiplierSummonedMinion' },
   BuriedBladesInPresence: { texte: 'Lames enfouies dans votre Présence', max: 20, pob: 'multiplierBuriedBladesInPresence' },
   WarcryUsedRecently: { texte: 'Cris de guerre poussés Récemment', max: 6, pob: 'multiplierWarcryUsedRecently', avec: 'UsedWarcryRecently', pose: (v) => ({ conditions: { UsedWarcryRecently: true, UsedWarcryInPast8Seconds: true, UsedSkillRecently: true }, mods: [{ n: 'Multiplier:WarcryUsedRecently', t: 'OVERRIDE', v, source: 'Config' }] }) },
@@ -329,7 +331,7 @@ export function changerCondition(reglages, cle, vrai) {
 }
 export function changerCompteur(reglages, cle, n) {
   const compteurs = { ...reglages.compteurs };
-  if (n === (COMPTEURS[cle].depart || 0)) delete compteurs[cle];
+  if (n === (COMPTEURS[cle].depart || 0) && !COMPTEURS[cle].suppose) delete compteurs[cle];
   else compteurs[cle] = n;
   return { ...reglages, compteurs };
 }

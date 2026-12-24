@@ -10,9 +10,9 @@ import { nomObjet, useLang } from '../../lang.jsx';
 import { LiesCtx, useCalcul } from '../../calcul.js';
 import { useEnsemble } from '../../ensemble.js';
 import { img } from '../../api.js';
-import { ensembleDe, nombre } from '@core/calc/fiche.mjs';
-import { combinaisonsRunes, creerObjet, decrireObjet, effetRune, lignesMod, nbVariantes, nomOctroi, octroiDeBase, placesAffixes, qualiteMaxObjet, reglesChasses, valeursMax, variantesDe } from '@core/items-model.mjs';
-import { affixesEnTrop, ajouterAffixe, changerBase, changerChasses, changerCorrompu, changerPalier, changerRarete, chassesMaxObjet, chassesObjet, corruptionsPossibles, famillesAffixes, lignesReglables, NIVEAU_OBJET_MAX, niveauManquant, poserCorruption, poserRune, prerequisManquants, raretesDeBase, reglerLigne, specDe } from '@core/items-editeur.mjs';
+import { nombre } from '@core/calc/fiche.mjs';
+import { combinaisonsRunes, creerObjet, decrireObjet, effetRune, instillablesMax, lignesMod, nbVariantes, nomOctroi, octroiDeBase, placesAffixes, qualiteMaxObjet, reglesChasses, valeursMax, variantesDe } from '@core/items-model.mjs';
+import { affixesEnTrop, ajouterAffixe, changerBase, changerChasses, changerCorrompu, changerPalier, changerRarete, chassesMaxObjet, chassesObjet, corruptionsPossibles, famillesAffixes, lignesReglables, NIVEAU_OBJET_MAX, niveauManquant, poserCorruption, poserRune, raretesDeBase, reglerLigne, specDe } from '@core/items-editeur.mjs';
 import ChoixAffixe from './ChoixAffixe.jsx';
 import ChoixRune from './ChoixRune.jsx';
 import Recette from './Recette.jsx';
@@ -20,7 +20,9 @@ import { ListeBases } from './ChoixObjet.jsx';
 import { ensembleDuSlot, slotEnsemble, WEAPON_SLOTS } from '@core/build-model.mjs';
 import { CLASSE_JOYAU, chassesDeJoyau, chasseDuSlot, genrePassif, noeudDuSlot } from '@core/joyaux.mjs';
 import { ListeJoyaux } from './Joyaux.jsx';
-import { dans, lignesLiees, nomCase, useObjet } from './commun.js';
+import Poings from './Poings.jsx';
+import { ChoixInstille, Instilles } from './Instillation.jsx';
+import { dans, enPoings, lignesLiees, nomCase, porteur, prerequisDuPorteur, useObjet } from './commun.js';
 
 const RARETE_FR = { NORMAL: 'Normal', MAGIC: 'Magique', RARE: 'Rare' };
 const TON_RARETE = { NORMAL: 'normal', MAGIC: 'magic', RARE: 'rare', UNIQUE: 'unique' };
@@ -54,8 +56,8 @@ export default function EditeurObjet({ data, build, slot, doOps, showToast, cote
   const familles = useMemo(() => famillesAffixes(o, base), [o, base]);
   const places = placesAffixes(o, d);
   const modifie = JSON.stringify(depart.current) !== JSON.stringify(d);
-  const stats = calcul?.stats(build, ensembleDe(slot, ensemble));
-  const manquants = prerequisManquants(desc, { niveau: build.level, stats });
+  const qui = porteur(calcul, build, slot, ensemble);
+  const manquants = prerequisDuPorteur(data, build, slot, desc, qui);
   const besoin = niveauManquant(o, d);
   const trop = affixesEnTrop(o, d);
   const qualiteMax = qualiteMaxObjet(o, d);
@@ -93,6 +95,8 @@ export default function EditeurObjet({ data, build, slot, doOps, showToast, cote
   const fixe = toutesVersions[versions.length];
   const reglables = unique ? lignesReglables(o, d) : [];
   const chassesMax = chassesMaxObjet(o, d);
+  const aInstiller = o.instillables.size ? instillablesMax(o, d) : 0;
+  const dansLArbre = (id) => build.tree.nodes.includes(id);
 
   // une seule arme pour tous les ensembles : celles qu'elle remplace ne reviennent pas, on le dit avant
   const verrou = !!build.armesPartagees?.includes(slotEnsemble(slot, 1));
@@ -138,12 +142,13 @@ export default function EditeurObjet({ data, build, slot, doOps, showToast, cote
       )}
 
       <Rayon data={data} build={build} slot={slot} />
+      {enPoings(data, build, slot) && <Poings data={data} item={apercu} />}
 
       {(raison || manquants.length > 0 || besoin || trop.prefixes > 0 || trop.suffixes > 0) && (
         <ul className="aptitude-alertes">
           {raison && <li>{raison} Ce joyau ne compte pas.</li>}
           {manquants.map((m) => (
-            <li key={m.genre}>{m.genre === 'niveau' ? `Demande le niveau ${m.requis} : votre personnage est au niveau ${m.actuel}.` : `Demande ${m.requis} ${ATTRIBUT_FR[m.genre]} : votre personnage en a ${nombre(m.actuel)}.`}</li>
+            <li key={m.genre}>{m.genre === 'niveau' ? `Demande le niveau ${m.requis} : votre ${qui.lui ? 'Écuyer' : 'personnage'} est au niveau ${m.actuel}.` : `Demande ${m.requis} ${ATTRIBUT_FR[m.genre]} : votre ${qui.lui ? 'Écuyer' : 'personnage'} en a ${nombre(m.actuel)}.`}</li>
           ))}
           {besoin && (
             <li>
@@ -211,6 +216,7 @@ export default function EditeurObjet({ data, build, slot, doOps, showToast, cote
           <div className="affixes">{reglables.map((l) => <LigneUnique key={l.id} o={o} l={l} lang={lang} regler={(valeurs, options) => changer((s) => reglerLigne(s, l, valeurs), options)} />)}</div>
         </section>
       )}
+      {aInstiller > 0 && <Instilles o={o} d={d} max={aInstiller} cote={cote} setCote={setCote} changer={changer} voirFiche={voirFiche} pris={dansLArbre} />}
       {d.corrompu && (corruptions.length > 0 || corruptionsPossibles(o, base).length > 0) && (
         <section>
           <h3>Corruption</h3>
@@ -294,6 +300,28 @@ export default function EditeurObjet({ data, build, slot, doOps, showToast, cote
               changer(suite);
               // la Châsse vide suivante s'enchaîne ; sur téléphone on revient à l'objet
               setCote(!mobile && place === (d.runes?.length || 0) && suite.runes.length < chassesObjet(o, suite) ? `rune:${suite.runes.length}` : null);
+            }}
+          />
+        </div>
+      </>
+    );
+  }
+  if (cote === 'instiller') {
+    return (
+      <>
+        {!mobile && objet}
+        <div className="objet-cote" data-bord="">
+          <TeteCote titre="Instiller un Talent éminent" fermer={() => setCote(null)} mobile={mobile} />
+          <ChoixInstille
+            data={data}
+            build={build}
+            slot={slot}
+            d={d}
+            pris={dansLArbre}
+            choisir={(t) => {
+              const instilles = [...(d.instilles || []), t.id];
+              changer({ instilles });
+              if (mobile || instilles.length >= aInstiller) setCote(null);
             }}
           />
         </div>

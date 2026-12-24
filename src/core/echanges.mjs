@@ -88,7 +88,7 @@ export function garderBuild(actuel, importe) {
     const ensembles = s.ensembles || avant.ensembles;
     return { ...s, id: avant.id, label: s.label || avant.label || '', ...(ensembles ? { ensembles } : {}) };
   });
-  const { pending, pendingChanges, armesPartagees, equipement, ...garde } = actuel;
+  const { pending, pendingChanges, armesPartagees, tatouages, equipement, ...garde } = actuel;
   return {
     ...garde,
     class: importe.class,

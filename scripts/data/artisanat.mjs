@@ -7,7 +7,8 @@
 //     ├ TieredCurrency        niveau de modificateur minimal des versions majeures et parfaites
 //     ├ Essences ─ EssenceMods ─ EssenceTargetItemCategories : modificateur garanti par classe d'objet
 //     ├ AbyssBenchTicketTypes os de Profanation : classes, niveau d'objet maximal, niveau de modificateur minimal
-//     └ LiquidEmotionOutcomes modificateur garanti par joyau
+//     ├ LiquidEmotionOutcomes modificateur garanti par joyau
+//     └ BlightCraftingItems ─ BlightCraftingRecipes : les trois Émotions liquides qui instillent chaque Talent éminent
 //
 // Le jeu ne donne pas les chances de chaque affixe (poids 0 ou 1) : il n'y a donc aucune probabilité ici.
 import { table } from './jeu/index.mjs';
@@ -40,6 +41,18 @@ const JOYAUX = { Ruby: 'Str', Emerald: 'Dex', Sapphire: 'Int', Diamond: 'Diamond
 const court = (id) => id.split('/').pop();
 /** Texte du jeu sans ses liens, en gardant ses retours à la ligne (« d[Augment|Augmentation] » : apostrophe oubliée). */
 const texteDe = (s) => String(s ?? '').replace(/\r/g, '').replace(/\bd\[/g, "d'[").split('\n').map((l) => retirerBalises(retirerMarquage(l)).replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
+
+/** Les recettes d'instillation : { emotions: [identifiants], recettes: { numéro du passif : [rang, rang, rang] } } (l'ordre compte). */
+function instillation() {
+  const t = (nom) => table(nom, 'English');
+  const bases = t('BaseItemTypes'), passifs = t('PassiveSkills'), resultats = t('BlightCraftingResults');
+  const recettes = {};
+  for (const r of t('BlightCraftingRecipes')) {
+    const p = resultats[r.BlightCraftingResult]?.PassiveSkill;
+    if (p != null) recettes[passifs[p].PassiveSkillGraphId] = r.BlightCraftingItems;
+  }
+  return { emotions: t('BlightCraftingItems').map((x) => court(bases[x.BaseItemType].Id)), recettes };
+}
 
 export function buildArtisanat() {
   const t = (nom) => table(nom, 'English');
@@ -107,5 +120,5 @@ export function buildArtisanat() {
     }));
   });
   const rang = (x) => 100 * GENRES.findIndex(([g]) => g === x.genre.replace(/Parfaite|Corrompue/, '')) + (x.genre === 'orbe' ? ORBES.indexOf(x.id.replace(/^Currency|\d$/g, '')) : /Corrompue/.test(x.genre) ? 2 : /Parfaite/.test(x.genre) ? 1 : 0);
-  return { objets: sortie.map((x, i) => [x, i]).sort(([a, i], [b, j]) => rang(a) - rang(b) || i - j).map(([x]) => x) };
+  return { objets: sortie.map((x, i) => [x, i]).sort(([a, i], [b, j]) => rang(a) - rang(b) || i - j).map(([x]) => x), instillation: instillation() };
 }

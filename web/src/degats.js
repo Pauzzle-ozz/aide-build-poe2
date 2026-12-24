@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { ecartDegats, parDefaut } from '@core/calc/fiche-degats.mjs';
 import { REGLAGES_DEPART } from '@core/calc/hypotheses.mjs';
+import { GEMME_ECUYER } from '@core/ecuyer.mjs';
 
 const CLE = 'aide-poe2-degats';
 const NB_BUILDS = 30; // builds dont on se souvient, les derniers réglés
@@ -89,9 +90,16 @@ export function useChoixDegats(build, calcul, ensemble, lang) {
   return useMemo(() => {
     const options = { ensemble, reglages };
     const de = (b, quoi = cle, n = ensemble) => (calcul && quoi ? calcul.degats(b, quoi, n === ensemble ? options : { ...options, ensemble: n }) : null);
+    /** Celle des aptitudes de l'Écuyer à montrer : celle qu'on suit si c'est la sienne, sinon celle qui inflige le plus. */
+    const deLEcuyer = (b = build) => {
+      const siennes = (b === build ? liste || [] : calcul?.aptitudes(b, options) || []).filter((c) => c.par === GEMME_ECUYER && !c.impossible);
+      if (!siennes.length) return null;
+      const cleForte = siennes.some((c) => c.cle === cle) ? cle : parDefaut(siennes, new Map(siennes.map((c) => [c.cle, de(b, c.cle)])));
+      return siennes.find((c) => c.cle === cleForte) || null;
+    };
     const nomDe = (c) => c && [c.nom, c.partie].filter(Boolean).join(', ');
     return {
-      liste, suivie, cle, reglages, options, de, nomDe,
+      liste, suivie, cle, reglages, options, de, nomDe, deLEcuyer,
       attente: aChercher,
       regler: (r) => changer({ reglages: r }),
       choisir: (c) => changer({ cle: c }),

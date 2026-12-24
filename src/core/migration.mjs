@@ -14,6 +14,7 @@
 //  - Objets (lignes de texte en 0.5) : relus comme un objet copié en jeu → objet 1.0 en structure ; bases et uniques
 //    renommés d'après Path of Building ; lignes que la 1.0 ne connaît plus gardées en texte et signalées.
 // Sans module Node : partagé entre le serveur local et la version en ligne.
+import { gemmeAMonstre } from './monstres.mjs';
 import { norm } from './text.mjs';
 import { normalizeBuild, SLOT_LABEL } from './build-model.mjs';
 import { lireTexteObjet, squelette, sansPlagesCopiees, valeursDepuisLignes } from './items-copie.mjs';
@@ -279,7 +280,7 @@ function migrerGemmes(build, data, table) {
       if (e && (norm(e[0]) !== norm(gd.name) || norm(e[1]) !== norm(gd.nameEn))) {
         out.push({ groupe: groupe(), etat: 'renommee', avant: e[0], apres: gd.name, gemId: gd.id });
       }
-      if (gd.obtention === 'indisponible') out.push({ groupe: groupe(), etat: 'plusObtenable', avant: gd.name, gemId: gd.id });
+      if (gd.obtention === 'indisponible' && !gemmeAMonstre(gd.id)) out.push({ groupe: groupe(), etat: 'plusObtenable', avant: gd.name, gemId: gd.id });
     }
     s.gems = garder;
   }

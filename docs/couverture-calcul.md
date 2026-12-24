@@ -8,14 +8,14 @@ lignes non comprises sont listées plus bas : l’outil doit les signaler, jamai
 
 | Source | Lignes | Comprises | dont traduites par le projet |
 |---|---|---|---|
-| Passifs de l’arbre | 6641 | 92,0 % | 305 |
+| Passifs de l’arbre | 6641 | 92,0 % | 308 |
 | Affixes qu’on peut avoir | 3491 | 94,6 % | 199 |
 | Tous les affixes des données | 5193 | 93,0 % | 220 |
 | Objets uniques | 3070 | 85,5 % | 28 |
 | Aptitudes octroyées par une base | 57 | 98,2 % | 0 |
 | Runes et autres Augmentations | 620 | 83,7 % | 24 |
 
-## Lignes non comprises (1053 textes différents)
+## Lignes non comprises (1050 textes différents)
 
 « # » remplace les nombres. Fréquence = nombre de passifs, d’affixes possibles, d’uniques et d’Augmentations.
 
@@ -632,7 +632,6 @@ lignes non comprises sont listées plus bas : l’outil doit les signaler, jamai
 | 1 | Gain Unholy Might for # seconds when your Minions Revive | unique |
 | 1 | Gains # Charges when you use a skill per #% of maximum Life in that Skill's Upfront Cost | unique |
 | 1 | Generate # Glory when Hit by an Enemy | unique |
-| 1 | Gloves you equip have their Base Type transformed to Fists of Stone while equipped, and | passif |
 | 1 | Grant Elemental Archon to your Minions for # seconds when they Revive | passif |
 | 1 | Grants #% of this item's Armour to Allies in your Presence | unique |
 | 1 | Grants a Frenzy Charge on use | unique |
@@ -681,7 +680,6 @@ lignes non comprises sont listées plus bas : l’outil doit les signaler, jamai
 | 1 | If you would lose Energy Shield or Life from taking Damage, Reserve that much Nightguard instead if able | passif |
 | 1 | Ignites inflicted with this Weapon Spread to other | unique |
 | 1 | Ignites you cause are reflected back to you | passif |
-| 1 | Ignore Attribute Requirements to equip Gloves | passif |
 | 1 | Immune to Bleeding while affected by an Archon Buff | passif |
 | 1 | Immune to Freeze and Chill while affected by an Archon Buff | passif |
 | 1 | Immune to Shock while affected by an Archon Buff | passif |
@@ -948,7 +946,6 @@ lignes non comprises sont listées plus bas : l’outil doit les signaler, jamai
 | 1 | The next # Fire Spells you cast after gaining a Fire Infusion are Ancestrally Boosted | unique |
 | 1 | The next Attack you use within # seconds after Heavy Stunning a Rare or Unique Enemy is Ancestrally Boosted | passif |
 | 1 | The next Fire Spell you cast yourself after using a Warcry is Ancestrally Boosted | passif |
-| 1 | their Explicit Modifiers are transformed into more powerful related Modifiers | passif |
 | 1 | Third Trap: #% chance for Damage with Hits to be Lucky | passif |
 | 1 | Third Trap: #% increased Magnitude of Non-Damaging Ailments | passif |
 | 1 | Third Trap: +#% Surpassing chance to Rearm | passif |

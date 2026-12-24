@@ -15,6 +15,8 @@ export const SOURCES = {
   inconnue: ["Source particulière pas encore connue.", 'jeu'],
   sansRecette: ["Aucune recette de l'Enclume de Vérisium n'y mène dans les fichiers du jeu : on ne sait pas comment l'obtenir.", 'jeu'],
   perdu: ["Ne s'obtient plus dans le jeu.", 'joueurs'],
+  spectre: ["Capturez un monstre avec « Adjonction spectrale » : votre gemme devient alors celle-ci.", 'jeu'],
+  compagnon: ["Capturez une Bête Rare avec « Domptage de bête » : votre gemme devient alors celle-ci.", 'jeu'],
   retiree: ["Ne se grave plus : elle a été retirée du jeu, ou la façon de l'obtenir n'est pas connue.", 'jeu'],
 
   // --- Mécaniques

@@ -168,8 +168,8 @@ test('éditeur : affixes ajoutables selon la rareté et les familles déjà pris
 });
 
 test('emplacements des bases : armes à une main partout, deux mains en main principale, Charmes 1 à 6', () => {
-  assert.deepEqual(emplacementsBase(o, trouverBase(o, 'Dread Longsword')), ['Weapon 1', 'Weapon 1 Swap', 'Weapon 1 Set 3']);
-  assert.equal(emplacementsBase(o, o.basesListe.find((b) => b.classe === 'One Hand Sword' && !b.cachee)).length, 6);
+  assert.deepEqual(emplacementsBase(o, trouverBase(o, 'Dread Longsword')), ['Weapon 1', 'Weapon 1 Swap', 'Weapon 1 Set 3', 'Squire Weapon 1']);
+  assert.equal(emplacementsBase(o, o.basesListe.find((b) => b.classe === 'One Hand Sword' && !b.cachee)).length, 8);
   assert.equal(emplacementsBase(o, o.basesListe.find((b) => b.classe === 'UtilityFlask')).length, 6);
   assert.deepEqual(emplacementsBase(o, o.basesListe.find((b) => b.classe === 'Ring')), ['Ring 1', 'Ring 2', 'Ring 3']);
   for (const b of o.basesListe) for (const s of emplacementsBase(o, b)) assert.ok(SLOT_IDS.includes(s), `${b.id} → ${s}`);
@@ -179,10 +179,11 @@ test('emplacements débloqués : Bague 3, Charmes en plus (6 au plus), Ensemble 
   const stats = { 1: ['+1 Ring Slot'], 2: ['+2 Charm Slots'], 3: ['+4 Charm Slots'], 4: ["You can equip up to 2 Prospero's Coins"], 5: ['Has (1-2) Charm Slot'] };
   const graph = (sets) => ({ node: (id) => ({ id }), nodeStats: (n) => stats[n.id] || [], weaponSetCount: () => sets });
   const build = (nodes, items = {}) => ({ tree: { nodes }, items });
+  const armes = { geant: false, focusBaton: false, sceptreTalisman: false, baguetteArc: false, flacons: false, copiesLignage: 1 };
   const rien = unlockedSlots(build([]), graph(2));
-  assert.deepEqual(rien, { bague3: false, ensemble3: false, pieces: false, charmes: 3 });
+  assert.deepEqual(rien, { bague3: false, ensemble3: false, pieces: false, charmes: 3, ecuyer: false, tatouages: false, poings: false, ...armes });
   const tout = unlockedSlots(build([1, 2, 3, 4]), graph(3));
-  assert.deepEqual(tout, { bague3: true, ensemble3: true, pieces: true, charmes: 6 });
+  assert.deepEqual(tout, { bague3: true, ensemble3: true, pieces: true, charmes: 6, ecuyer: false, tatouages: false, poings: false, ...armes });
   const b = build([2]);
   const u = unlockedSlots(b, graph(2));
   assert.equal(u.charmes, 5);
@@ -224,7 +225,7 @@ test('vue de la bibliothèque : 1 618 bases et 499 uniques au format des listes'
   const tiare = v.bases.find((b) => b.nameEn === 'Kamasan Tiara');
   assert.equal(tiare.name, 'Tiare kamasienne');
   assert.equal(tiare.classFr, 'Casque');
-  assert.deepEqual(tiare.slots, ['Helmet']);
+  assert.deepEqual(tiare.slots, ['Helmet', 'Squire Helmet']);
   const andv = v.uniques.find((u) => u.nameEn === 'Andvarius');
   assert.equal(andv.itemClass, 'Ring');
   assert.ok(andv.explicits.length >= 3);

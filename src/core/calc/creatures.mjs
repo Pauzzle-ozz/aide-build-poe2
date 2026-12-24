@@ -5,11 +5,14 @@
 // moteur (stats.mjs, degats.mjs) s'en sert sans le savoir. Elle ne reçoit du personnage que ce qui vise les Créatures : les
 // effets « vos Créatures ont… », ceux des gemmes de soutien, et les bienfaits et Auras qui s'étendent aux alliés.
 //
-// Les Spectres et les Compagnons capturés dépendent du monstre choisi par le joueur : l'outil ne les connaît pas.
+// Les Spectres et les Compagnons capturés sont le monstre que porte la gemme du build (gem.monstre, src/core/monstres.mjs).
+// L'Écuyer du Chevalier porte ses propres objets et utilise les aptitudes qu'on lui donne : voir ecuyer.mjs.
 import { creerSavoir, donneesArme } from './aptitudes.mjs';
+import { aptitudesEcuyer, equiperEcuyer, ID_ECUYER, nombreAptitudes, ordresDeLEcuyer } from './ecuyer.mjs';
 import { BaseMods, arrondir, mettreAEchelle } from './mods.mjs';
 import { calculerActeur } from './stats.mjs';
 import { ModFlag } from './drapeaux.mjs';
+import { niveauEcuyer } from '../ecuyer.mjs';
 
 const ELEMENTS = ['Fire', 'Cold', 'Lightning', 'Chaos'];
 const TYPES = ['Physical', ...ELEMENTS];
@@ -17,7 +20,7 @@ const SANS_SAVOIR = 'MeleeAtAnimationSpeed';
 
 /** Ids des Créatures qu'appelle une aptitude (vide : inconnues de Path of Building, ou au choix du joueur). */
 export function creaturesDe(apt, catalogue) {
-  const ids = [...(apt.effet.listeCreatures || []), ...apt.soutiens.flatMap((s) => s.effet.ajouteCreatures || [])];
+  const ids = [...(creatureAuChoix(apt) && apt.gemme?.monstre ? [apt.gemme.monstre] : apt.effet.listeCreatures || []), ...apt.soutiens.flatMap((s) => s.effet.ajouteCreatures || [])];
   return [...new Set(ids)].filter((id) => catalogue.creatures[id]);
 }
 /** Le joueur choisit lui-même le monstre (Spectre, Compagnon capturé). */
@@ -25,6 +28,7 @@ export const creatureAuChoix = (apt) => /^(Spectre|Companion): /.test(apt.effet.
 
 /** Combien de ces Créatures peuvent exister en même temps (null : le jeu n'a pas de limite propre, l'Esprit décide). */
 export function limiteCreatures(env, apt, id) {
+  if (id === ID_ECUYER) return 1;
   const { limite } = env.catalogue.creatures[id];
   if (!limite) return null;
   const { mods: m, cfg } = apt;
@@ -33,7 +37,8 @@ export function limiteCreatures(env, apt, id) {
 }
 
 /** Niveau de la Créature : celui que donne la gemme qui l'appelle, entre 1 et 100. */
-function niveauCreature(env, apt) {
+function niveauCreature(env, apt, id) {
+  if (id === ID_ECUYER) return niveauEcuyer(env.niveau);
   const { minionLevel, minionLevelIsEnemyLevel, minionLevelIsPlayerLevel } = apt.donnees;
   const n = minionLevelIsEnemyLevel ? env.ennemi.niveau : minionLevelIsPlayerLevel ? Math.min(env.niveau, minionLevelIsPlayerLevel) : minionLevel || env.catalogue.niveauxCreatures[apt.niveau - 1];
   return Math.max(1, Math.min(100, n || 1));
@@ -43,7 +48,8 @@ function niveauCreature(env, apt) {
 function appeler(env, apt, id) {
   const { catalogue, constantes: { monstres, creature: depart }, joueur, ennemi } = env;
   const d = catalogue.creatures[id];
-  const niveau = niveauCreature(env, apt);
+  const niveau = niveauCreature(env, apt, id);
+  const compagnon = apt.types.has(catalogue.types.Companion);
   const de = (table) => monstres[table][niveau - 1];
   const c = { id, nom: d.nom, niveau, stats: {}, objets: {}, parent: joueur, ennemi };
   const m = (c.mods = new BaseMods(c));
@@ -61,7 +67,8 @@ function appeler(env, apt, id) {
   base('CritMultiplier', depart.critique);
   // Puits ombral : ces Créatures sont remplacées par des Âmes ombrales
   if (joueur.mods.drapeau(null, 'UmbralWell') && apt.mods.somme('BASE', apt.cfg, 'UmbralWellBuffValue') > 0) base('DealNoDamage', true, 'FLAG');
-  ELEMENTS.forEach((e, i) => base(`${e}Resist`, d.resistances[i]));
+  const resistances = (d.monstre && compagnon && d.resistancesCompagnon) || d.resistances;
+  ELEMENTS.forEach((e, i) => base(`${e}Resist`, resistances[i]));
   base('ProjectileCount', 1);
   base('PhysicalHeavyStunBuildup', depart.etourdissementPhysique, 'MORE');
   base('EnemyHeavyStunBuildup', depart.etourdissementMelee, 'MORE', ModFlag.Melee);
@@ -70,7 +77,10 @@ function appeler(env, apt, id) {
   m.ajouterListe(joueur.modsCreatures || []);
 
   // --- son arme : la sienne, ou celle du personnage
-  const degats = Math.floor(de(d.hostile ? 'degats' : 'degatsAllie')) * d.degats * (d.fixe ? 1 : d.temps);
+  const table = d.hostile || d.monstre ? 'degats' : 'degatsAllie';
+  const degats = Math.floor(de(table)) * d.degats * (d.fixe ? 1 : d.temps);
+  // un monstre capturé garde ses dégâts d'ennemi, ramenés à ceux d'une Créature de ce niveau
+  if (d.monstre) base('Damage', (arrondir((de('degatsAllie') / de('degats')) * catalogue.correctionMonstre, 2) - 1) * 100, 'MORE');
   c.armes = { 1: { type: d.arme || 'None', AttackRate: 1 / d.temps, CritChance: d.critique, PhysicalMin: Math.floor(degats * (1 - d.ecart)), PhysicalMax: Math.floor(degats * (1 + d.ecart)), source: `Creature:${id}` }, 2: {} };
   const arme = joueur.objets['Weapon 1'];
   if (apt.effet.equipementCreature && arme) {
@@ -80,9 +90,8 @@ function appeler(env, apt, id) {
   }
 
   // --- attributs partagés par le personnage
-  const compagnon = apt.types.has(catalogue.types.Companion);
   for (const [drapeau, a, part] of [['StrengthAddedToMinions', 'Str', 1], ['HalfStrengthAddedToMinions', 'Str', 0.5], ['DexterityAddedToMinions', 'Dex', 1], ...(compagnon ? [['StrengthAddedToCompanions', 'Str', 1], ['DexterityAddedToCompanions', 'Dex', 1]] : [])]) {
-    if (joueur.mods.drapeau(null, drapeau)) base(a, arrondir(joueur.stats[a] * part));
+    if (joueur.mods.drapeau(null, drapeau)) base(a, arrondir((joueur.stats[a] ?? 0) * part));
   }
   return c;
 }
@@ -141,6 +150,9 @@ export function savoirsCreature(env, apt, id) {
   return connus.length ? connus : [SANS_SAVOIR].filter((id) => effets[id]);
 }
 
+/** Le jeu ne donne pas la vitesse d'attaque de quelques monstres : leurs dégâts par seconde n'auraient pas de sens. */
+export const cadenceInconnue = (catalogue, id, savoir) => !!catalogue.creatures[id].monstre && !catalogue.creatures[id].temps && !!catalogue.effets[savoir].jeux[0].drapeaux?.attack;
+
 /**
  * Parties d'une attaque de Créature qui infligent des dégâts (leur rang) : le lancer d'un Projectile, puis son explosion… Le jeu
  * range aussi parmi elles des parties cachées et d'autres qui ne blessent pas (la Rune que pose une Créature).
@@ -167,6 +179,7 @@ function niveauSavoir(effet, niveau) {
 function preparer(env, apt, id) {
   const c = appeler(env, apt, id);
   const m = c.mods;
+  if (id === ID_ECUYER) equiperEcuyer(env, apt, c);
   for (const { valeur, mod } of apt.mods.detail('LIST', apt.cfg, 'MinionModifier')) if (!valeur.type || valeur.type === id) m.ajouter({ ...valeur.mod, source: valeur.mod.source || mod.source });
   for (const nom of m.liste(null, 'Keystone')) m.ajouterListe(env.modsDeCle(nom));
   bienfaits(env, c);
@@ -185,6 +198,47 @@ function degatsDeLArme(env, m) {
   return parts.flatMap(({ valeur, mod }) => TYPES.flatMap((t) => ['Min', 'Max'].map((b) => ({ n: t + b, t: 'BASE', v: Math.ceil(((joueur.armes[1][t + b] || 0) * valeur) / 100), source: mod.source })))).filter((x) => x.v);
 }
 
+/** Aptitudes de l'Écuyer, avec la raison pour laquelle il ne peut pas en utiliser certaines (avant ou après calculer(env)). */
+export const savoirsEcuyer = (env, apt) => aptitudesEcuyer(env, preparer(env, apt, ID_ECUYER), apt);
+
+/**
+ * Les valeurs de l'Écuyer (Vie, Armure, attributs…) avec ce qu'il porte, ou null si le personnage n'en a pas. Ce qu'il change à
+ * l'ennemi s'ajoute à env : à appeler sur un env qui ne sert qu'à ça.
+ */
+export function statsEcuyer(env) {
+  const apt = env.aptitudes?.find((a) => a.groupeEcuyer);
+  if (!apt) return null;
+  const lui = preparer(env, apt, ID_ECUYER);
+  lui.aptitudes = aptitudesEcuyer(env, lui, apt).filter((a) => !a.ordre);
+  lui.principale = lui.aptitudes.find((a) => !a.impossible) || null;
+  return calculerActeur(lui);
+}
+
+/** Une aptitude de l'Écuyer : comme calculerCreature(), avec son équipement, ses soutiens, et les Cris et Marques qu'il a aussi. */
+function calculerEcuyer(env, apt, choisie, calculerDegats, partie) {
+  const lui = preparer(env, apt, ID_ECUYER);
+  const c = lui.joueur;
+  lui.aptitudes = aptitudesEcuyer(env, lui, apt, { [choisie]: partie });
+  const savoir = lui.aptitudes.find((a) => a.id === choisie);
+  if (!savoir) return null;
+  // les ordres qu'on ne lui donne pas ne comptent pas ; celui qu'on regarde s'ajoute aux aptitudes qu'il a enchâssées
+  lui.aptitudes = lui.aptitudes.filter((a) => !a.ordre || a === savoir);
+  const autres = nombreAptitudes(lui.aptitudes);
+  const J = env.joueur.mods.multiplicateurs;
+  J.SquireSkillsUsed ??= autres + (savoir.ordre ? 1 : 0);
+  env.joueur.stats.SquireSkillsMax = autres + ordresDeLEcuyer(env);
+  env.ecuyer = lui; // pour dire d'où viennent les chiffres (fiche.mjs)
+  const deLArme = degatsDeLArme(env, c.mods);
+  for (const a of lui.aptitudes) if (a.mods && a.types.has(env.catalogue.types.Attack)) a.mods.ajouterListe(deLArme);
+  lui.principale = savoir;
+  calculerActeur(lui);
+  c.stats.Life ??= 0;
+  return {
+    qui: { id: ID_ECUYER, nom: env.catalogue.creatures[ID_ECUYER].nom, niveau: c.niveau, limite: 1, parUtilisation: 1, vie: c.stats.Life, stats: { ...c.stats }, aptitudes: autres },
+    savoir, lui, r: calculerDegats(lui, savoir),
+  };
+}
+
 /** Vie maximale d'une Créature : elle peut prendre des dégâts à la place du personnage (survie.mjs). */
 export const vieCreature = (env, apt, id) => calculerActeur(preparer(env, apt, id)).Life || 0;
 
@@ -192,9 +246,10 @@ export const vieCreature = (env, apt, id) => calculerActeur(preparer(env, apt, i
  * Une aptitude (savoirsCreature) d'une Créature. À appeler une fois, après calculer(env) : elle profite des effets du
  * personnage, et ce qu'elle change à l'ennemi s'ajoute à lui.
  * @param partie rang de la partie à calculer (partiesSavoir)
- * @returns { qui: { id, nom, niveau, limite, parUtilisation, vie, stats }, savoir: son aptitude, r: résultat de calculerDegats }, ou null
+ * @returns { qui: { id, nom, niveau, limite, parUtilisation, vie, stats }, savoir: son aptitude, lui: son env (Écuyer), r: résultat de calculerDegats }, ou null
  */
 export function calculerCreature(env, apt, id, choisie, calculerDegats, partie = 0) {
+  if (id === ID_ECUYER) return calculerEcuyer(env, apt, choisie, calculerDegats, partie);
   const d = env.catalogue.creatures[id];
   const lui = preparer(env, apt, id);
   const c = lui.joueur;

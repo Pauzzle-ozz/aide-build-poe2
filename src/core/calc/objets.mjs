@@ -4,6 +4,7 @@
 // texte, on suit la règle de Path of Building (Classes/Item.lua : effet sans condition, du type que porte l'objet).
 import { decrireStatsObjet, statsDuMod } from '../items-logic.mjs';
 import { attributsDemandes, ligneRayon, ligneVisible, modsAjoutes, octroiDeBase, reglesChasses, statsLiees, statsRunes, valeursMax, variantesDe } from '../items-model.mjs';
+import { instillesDe } from '../instillation.mjs';
 import { norm } from '../text.mjs';
 import { KeywordFlag, ModFlag } from './drapeaux.mjs';
 import { arrondir, creerMod, mettreAEchelle } from './mods.mjs';
@@ -61,6 +62,8 @@ export function lignesObjet(o, item, { lies = false } = {}) {
   };
   const u = item.uniqueId ? o.uniques.get(item.uniqueId) : null;
   if (u) {
+    // base changée tant que l'objet est équipé (poings.mjs) : ses implicites s'ajoutent
+    if (base && base.id !== u.base) for (const id of base.implicites || []) ajouter(o.mods.get(id), null, 'implicite', o.mods.get(id).texte?.en);
     const versions = variantesDe(u, item.variante);
     const choisies = new Map([...(item.mods || []), ...(item.implicites || [])].filter((l) => l.valeurs).map((l) => [l.id, l.valeurs]));
     for (const [liste, origine] of [[u.implicites, 'implicite'], [u.mods, 'affixe']]) {
@@ -175,6 +178,7 @@ export function lireObjetCalcul(data, table, item, slot, niveau, options) {
     slot, type: typeObjet(base?.classe || item.itemClass), classe: base?.classe || null, base, nom: item.name || base?.nom.fr || slot, nomEn: item.nameEn || base?.nom.en || null, rarete: item.rarity,
     corrompu: !!(item.corrompu || item.corrupted), qualite, lignes: toutes, inconnues, mods, resistances, etiquettes: etiquettesObjet(o, item),
     ...(Object.keys(rayon).length ? { rayon } : {}),
+    instilles: item.v === 2 ? instillesDe(o, item) : [],
   };
   if (qualite) mods.push(creerMod(`Multiplier:QualityOn${emplacement}`, 'BASE', qualite, 'Quality'));
   if (!base) return lu;

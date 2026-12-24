@@ -3,6 +3,7 @@
 // test/fixtures/calc/degats.json par `npm run donnees -- calcul`, comparés par test/calcul-degats.test.mjs.
 // `node scripts/calc/banc-degats.mjs [filtre]` affiche les écarts un par un.
 import { pathToFileURL } from 'node:url';
+import { monstresPour } from '../../src/core/monstres.mjs';
 import { buildToPobXml } from '../../src/core/pob.mjs';
 import { armesDemandees, creerAptitudes } from '../../src/core/calc/aptitudes.mjs';
 import { calculerDegats } from '../../src/core/calc/degats.mjs';
@@ -92,7 +93,7 @@ export function fabriquerCas(data, catalogue, builds) {
 
 export function buildDuCas(cas, builds) {
   const b = builds.find((x) => x.id === cas.build);
-  const groupe = (gemmes) => ({ label: '', enabled: true, gems: gemmes.map(([id, level, quality]) => ({ gemId: PREFIXE + id, level, quality, enabled: true })) });
+  const groupe = (gemmes) => ({ label: '', enabled: true, gems: gemmes.map(([id, level, quality, monstre]) => ({ gemId: PREFIXE + id, level, quality, enabled: true, ...(monstre ? { monstre } : {}) })) });
   return { ...b, skills: [groupe(cas.gemmes), ...(cas.avec || []).map(groupe)] };
 }
 
@@ -213,6 +214,18 @@ export function fabriquerCasCreatures(data, catalogue, builds) {
       });
     }
   }
+  // monstres capturés (Spectres et Compagnons) : un tirage parmi ceux du jeu, avec une attaque au hasard
+  for (const [gemme, effet, combien] of [['SkillGemSummonSpectre', 'SummonSpectrePlayer', 45], ['SkillGemSummonBeast', 'SummonBeastPlayer', 30]]) {
+    const possibles = monstresPour(data, PREFIXE + gemme).filter((m) => catalogue.creatures[m.id].savoirs.length);
+    for (let n = 0; n < combien; n++) {
+      const [monstre] = possibles.splice(Math.floor(alea() * possibles.length), 1);
+      const { savoirs } = catalogue.creatures[monstre.id];
+      const i = Math.floor(alea() * savoirs.length);
+      const gemmes = [[gemme, 10 + Math.floor(alea() * 11), Math.floor(alea() * 21), monstre.id]];
+      for (let k = 0; k < n % 4; k++) gemmes.push([court(choisir(k % 2 ? soutiens : pourCreatures).id), 1, 0]);
+      cas.push({ id: `${effet}/${monstre.id}:${savoirs[i]}`, build: choisir(seuls).id, effet, jeu: 0, gemmes, creature: monstre.id, savoir: i + 1 });
+    }
+  }
   // « Talisman nécromantique » : l'Amulette agit sur les Créatures
   const talisman = desRegles(builds).find((b) => b.class === 'Witch');
   if (talisman) for (const c of cas.filter((x) => !catalogue.effets[x.effet].equipementCreature && x.savoir === 1).slice(0, 8)) cas.push({ ...c, id: `${c.id}/${talisman.id}`, build: talisman.id });
@@ -221,7 +234,8 @@ export function fabriquerCasCreatures(data, catalogue, builds) {
     const [effet, creature] = ['SummonSkeletalWarriorsPlayer', 'RaisedSkeletonWarriors'];
     cas.push({ id: `${effet}+${soutien}/${creature}:${savoir}`, build: seuls[12].id, effet, jeu: 0, gemmes: [['SkillGemSkeletalWarrior', 18, 20], [soutien, 1, 0]], creature, savoir: catalogue.creatures[creature].savoirs.length + 1 });
   }
-  return cas;
+  // l'Écuyer n'attaque qu'avec les objets qu'il porte : il a son propre banc (ecuyer.mjs)
+  return cas.filter((c) => c.creature !== 'Squire');
 }
 
 /** Notre calcul d'un cas. */

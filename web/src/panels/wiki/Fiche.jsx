@@ -3,13 +3,16 @@ import { PassiveTooltip, ItemTooltip, GemTooltip, ArtisanatTooltip } from '../..
 import PassiveIcon from '../../components/PassiveIcon.jsx';
 import { NonOfficiel } from '../../components/NonOfficiel.jsx';
 import Obtention from '../../components/Obtention.jsx';
+import Compatibles from './Compatibles.jsx';
+import { RecetteInstillation } from '../equipement/Instillation.jsx';
 import Icone from '../../components/Icone.jsx';
 import { isSandbox } from '../../sandbox.js';
 import { nouvelObjet } from '@core/items-editeur.mjs';
-import { equipementVerrouille } from '@core/equipement.mjs';
+import { equipementVerrouille, slotVerrouille } from '@core/equipement.mjs';
 import { img } from '../../api.js';
 import { gemClassLabel } from '../../gem-classes.js';
-import { SLOT_LABEL, ensembleDuSlot, nombreEnsembles } from '@core/build-model.mjs';
+import { SLOT_LABEL, ensembleDuSlot, nombreEnsembles, slotShown, unlockedSlots } from '@core/build-model.mjs';
+import { estSlotEcuyer } from '@core/ecuyer.mjs';
 import { itemLevel, defenceLabel } from '../../library-sections.js';
 import { sousTypes } from '../../wiki.js';
 import { useLang } from '../../lang.jsx';
@@ -46,6 +49,7 @@ export default function Fiche({ rubrique, article, data, build, cls, dist, doOps
     const cache = !build.tree.nodes.includes(it.id) && !!graph.raisonCache(build, it.id);
     const canAlloc = !cache && sameClass && !build.tree.nodes.includes(it.id) && graph.isAllocatable(it, build);
     const d = dist?.get(it.id);
+    const instillable = data.objets?.instillables.get(it.id);
     return (
       <>
         <div className="lib-where">{it.ascendancy ? `Ascendance ${graph.ascById[it.ascendancy]?.name} (${graph.classById[graph.ascById[it.ascendancy]?.classId]?.name})` : it.isQuestReward ? `Récompense de quête${it.quest?.name ? ` : ${it.quest.name}` : ''}` : `Arbre commun${d != null ? `, à ${d} point${d > 1 ? 's' : ''} du départ` : ''}`}{it.copies > 1 ? `, présent ${it.copies} fois` : ''}</div>
@@ -56,12 +60,20 @@ export default function Fiche({ rubrique, article, data, build, cls, dist, doOps
           <button className="btn small" onClick={() => montrer(it.ids || [it.id], { zoom: it.ids?.length > 1 ? 0.03 : undefined })}>{it.copies > 1 ? `Voir les ${it.copies} dans l'arbre` : "Voir dans l'arbre"}</button>
           {canAlloc && <button className="btn small" onClick={() => doOps({ op: 'allocate', nodes: [it.id] })}>Allouer (avec chemin)</button>}
         </div>
+        {instillable && (
+          <section className="obtention">
+            <h3>L'instiller sur une amulette</h3>
+            <p>Avec ces trois Émotions liquides, dans cet ordre, une amulette l'attribue sans dépenser de point.</p>
+            <RecetteInstillation talent={instillable} voir={(id) => voir('artisanat', id)} />
+          </section>
+        )}
         {!sameClass && <p className="small muted" style={{ textAlign: 'center' }}>Le build ouvert est un {graph.classById[build.class]?.name} : allocation possible seulement pour sa classe.</p>}
       </>
     );
   }
   if (rubrique === 'artisanat') {
     const o = data.objets;
+    const instille = [...o.instillables.values()].some((t) => t.emotions.some((e) => e.id === it.id));
     const donne = (it.garantit || []).map((g) => ({
       sur: `${g.sur?.[lang] || o.bases.get(g.base)?.nom[lang]}${g.mods.length > 1 ? " (l'un de ceux-ci, au hasard)" : ''}`,
       effets: g.mods.map((id) => lignesMod(o, o.mods.get(id), null, lang).join(', ')),
@@ -77,6 +89,7 @@ export default function Fiche({ rubrique, article, data, build, cls, dist, doOps
         {it.iconUrl && <div className="lib-image"><img className="artisanat" src={img(it.iconUrl)} alt="" /></div>}
         <ArtisanatTooltip objet={it} donne={donne} conditions={conditions} />
         {comment}
+        {instille && <p className="small muted" style={{ textAlign: 'center' }}>Trois Émotions liquides instillent aussi un Talent éminent sur une amulette : la fiche de chaque Talent éminent donne les trois à utiliser.</p>}
         <p className="small muted" style={{ textAlign: 'center' }}>Pour savoir quand l'utiliser : dans le bac à sable, page Équipement, choisissez un objet et ses affixes, puis « Comment le fabriquer ».</p>
       </>
     );
@@ -107,6 +120,7 @@ export default function Fiche({ rubrique, article, data, build, cls, dist, doOps
         <div className="lib-where">{gemClassLabel(it, graph)}{it.tier ? `, Palier ${it.tier}` : ''}</div>
         {it.iconUrl && <div className="lib-image"><img className="gemme" src={img(it.iconUrl)} alt="" /></div>}
         <GemTooltip gem={it} floating={false} />
+        <Compatibles key={it.id} data={data} gemme={it} voir={voir} />
         {comment}
         {it.kind !== 'support' && it.kind !== 'lineage' && (
           <div className="row wrap" style={{ marginTop: 8, justifyContent: 'center' }}>
@@ -133,7 +147,7 @@ export default function Fiche({ rubrique, article, data, build, cls, dist, doOps
         <div className="row wrap" style={{ marginTop: 8, justifyContent: 'center' }}>
           {!bac && enBac([{ op: 'equip', slot: it.itemClass === 'Jewel' ? 'joyau' : it.slots[0], unique: it.id }], 'items')}
           {!equipementVerrouille(build) && it.itemClass === 'Jewel' && <button className="btn small" onClick={async () => (await doOps({ op: 'equip', slot: 'joyau', unique: it.id })) && aller('items')}>Enchâsser dans une Châsse libre</button>}
-          {!equipementVerrouille(build) && it.slots.filter((slot) => ensembleDuSlot(slot) <= nombreEnsembles(build, graph)).map((slot) => (
+          {it.slots.filter((slot) => !slotVerrouille(build, slot) && ensembleDuSlot(slot) <= nombreEnsembles(build, graph) && (!estSlotEcuyer(slot) || slotShown(slot, build, unlockedSlots(build, graph)))).map((slot) => (
             <button key={slot} className="btn small" onClick={() => { doOps({ op: 'equip', slot, unique: it.id }); aller('items'); }}>{bac ? 'Équiper' : 'Équiper sur votre build'} : {SLOT_LABEL[slot] || slot}</button>
           ))}
         </div>

@@ -3,11 +3,12 @@
 // où elles tournent dans le navigateur. Même format que src/core/build-routes.mjs.
 import { norm, matchScore } from './text.mjs';
 import { resolveNode, resolveGem, resolveClass, resolveSlot } from './ops.mjs';
-import { canSupport } from './gems-logic.mjs';
+import { canSupport, enchassables } from './gems-logic.mjs';
 import { trouverBase, paliersBase, augmentationsPossibles, effetRune, emplacementDeBase, reglesChasses, texteLie } from './items-model.mjs';
 import { affixesPossibles, nomAccorde, DOMAINES } from './items-logic.mjs';
 import { CLASSE_JOYAU, estSlotJoyau } from './joyaux.mjs';
 import { obtention, obtentionTexte } from './obtention.mjs';
+import { CATEGORIES, espritMonstre, gemmeAMonstre, monstresPour } from './monstres.mjs';
 
 /**
  * Affixes possibles sur une base (avec Palier, nom accordé, niveau, étiquettes) ou Augmentations qu'on peut y
@@ -85,11 +86,28 @@ export function gemSheet(g, data) {
     ...rest,
     ...nonOfficiel(maison),
     infobulle: tooltip,
-    obtention: OBTENTION[g.obtention] || g.obtention,
+    obtention: gemmeAMonstre(g.id)?.appel === g.id ? 'une gemme de capture devient celle-ci avec son monstre' : OBTENTION[g.obtention] || g.obtention,
     commentObtenir: obtentionTexte(data, 'gemmes', g.id),
     familles: (g.families || []).map((f) => `${f.name}${f.classId ? ` (${f.classId})` : ''}`),
   };
 }
+/** Monstres que cette gemme peut capturer, pour Claude : ceux dont le nom, la Catégorie ou l'endroit répond à q. */
+function monstresCapturables(data, gemId, q, limite) {
+  const tous = monstresPour(data, gemId);
+  const lieux = (m) => (m.lieux || []).map((l) => l.fr);
+  const vus = tous
+    .map((m) => [q ? matchScore(q, m.nom.fr, m.nom.en, `${CATEGORIES[m.categorie]?.fr} ${lieux(m).join(' ')}`) : 1, m])
+    .filter(([sc]) => sc > 0)
+    .sort((a, b) => b[0] - a[0] || (b[1].conseille ? 1 : 0) - (a[1].conseille ? 1 : 0));
+  return {
+    nombreDeMonstres: tous.length,
+    monstres: vus.slice(0, Math.min(200, limite)).map(([, m]) => {
+      const e = espritMonstre(m, gemId);
+      return { nom: m.nom.fr, nomEn: m.nom.en, categorie: CATEGORIES[m.categorie]?.fr, esprit: e.pourcent ? `${e.valeur} % de l'Esprit` : e.valeur, lieux: lieux(m) };
+    }),
+  };
+}
+
 const OBTENTION = {
   taillable: 'à graver avec une gemme brute',
   lignage: 'soutien de Lignage (trouvé en jeu)',
@@ -200,6 +218,7 @@ export function searchRoutes({ store, data, glossary }) {
         allocated: b.tree.nodes.includes(n.id),
         pathFromTree: path ? path.map((id) => ({ id, name: g.nodeLabel(g.node(id), b) })) : null,
         ...(path ? {} : passifCache(g, b, n)),
+        ...(data.objets?.instillables.has(n.id) ? { instillerSurUneAmulette: data.objets.instillables.get(n.id).emotions.map((e) => e.nom.fr) } : {}),
         neighbors: n.links.map((id) => ({ id, name: g.node(id) ? g.nodeLabel(g.node(id), b) : null, type: g.node(id)?.type })),
       };
     }],
@@ -247,7 +266,7 @@ export function searchRoutes({ store, data, glossary }) {
       const q = String(qs.q || '');
       const maxTier = qs.maxTier !== undefined ? Number(qs.maxTier) : null;
       const list = data.gems
-        .filter((g) => (g.kind === 'support' || g.kind === 'lineage') && g.obtention !== 'indisponible' && canSupport(g, active))
+        .filter((g) => (g.kind === 'support' || g.kind === 'lineage') && g.obtention !== 'indisponible' && !active.cannotBeSupported && !active.ordreDe && canSupport(g, active))
         .filter((g) => maxTier === null || (g.tier ?? 0) <= maxTier)
         .map((g) => [q ? matchScore(q, g.name, g.nameEn, g.tags.join(' '), g.description || '', g.descriptionEn || '') : 1, g])
         .filter(([sc]) => sc > 0)
@@ -268,6 +287,9 @@ export function searchRoutes({ store, data, glossary }) {
       return {
         aptitude: { id: active.id, name: active.name, nameEn: active.nameEn, types: active.skillTypes, typesDesCreatures: active.minionSkillTypes?.length ? active.minionSkillTypes : undefined },
         compatibles: list,
+        ...(active.enchasse ? { aptitudesAEnchasser: enchassables(active, data.gems).map((g) => ({ id: g.id, name: g.name, nameEn: g.nameEn })) } : {}),
+        ...(gemmeAMonstre(active.id) ? monstresCapturables(data, active.id, q, Number(qs.limit) || 40) : {}),
+        ...(active.ordreDe ? { note: `Cet ordre n'a pas d'emplacement : il prend les soutiens de « ${data.gemsById.get(active.ordreDe)?.name} ».` } : active.cannotBeSupported ? { note: "Le jeu n'accepte aucun soutien sur cette aptitude." } : {}),
       };
     }],
     ['get', '/api/search/items', async (req) => {

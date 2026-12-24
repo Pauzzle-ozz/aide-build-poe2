@@ -14,20 +14,23 @@ import { ensembleDuSlot, slotEnsemble } from '@core/build-model.mjs';
 import { nomObjet, useLang } from '../../lang.jsx';
 import { img } from '../../api.js';
 import { norm } from '@core/text.mjs';
-import { ensembleDe, RESISTANCES_FICHE } from '@core/calc/fiche.mjs';
-import { aChercher, armesDesAptitudes, basesConseillees, deuxMains, nouvelObjet } from '@core/items-editeur.mjs';
+import { RESISTANCES_FICHE } from '@core/calc/fiche.mjs';
+import { aChercher, armesDesAptitudes, basesConseillees, classesAvecPrincipale, deuxMains, nouvelObjet, vaDans } from '@core/items-editeur.mjs';
 import { CLASS_WEAPONS, classDefences } from '../../library-sections.js';
 import { chasseDuSlot, CLASSE_JOYAU, estSlotJoyau, refusJoyau } from '@core/joyaux.mjs';
-import { bord, nomCase } from './commun.js';
+import { estSlotEcuyer, placeEcuyer } from '@core/ecuyer.mjs';
+import { bord, nomCase, permisDe, porteur } from './commun.js';
 
 const UNIQUES_VUS = 12;
 const LISTE_MAX = 120;
 
-/** Classes d'objets à proposer dans une case d'arme : celles des aptitudes du build, sinon celles de la classe. */
+/** Classes d'objets à proposer dans une case d'arme : celles des aptitudes du build, sinon celles de la classe (l'Écuyer n'en a pas). */
 function classesVoulues(data, build, slot) {
-  if (!/^Weapon/.test(slot)) return null;
+  if (!/^Weapon/.test(placeEcuyer(slot))) return null;
+  const imposees = classesAvecPrincipale(data.objets, build, slot, permisDe(data, build));
+  if (imposees) return imposees;
   const aptitudes = armesDesAptitudes(data.objets, build, data.gemsById, slot);
-  if (aptitudes || build.id === SANDBOX_ID) return aptitudes; // bac à sable sans aptitude : toutes les armes
+  if (aptitudes || build.id === SANDBOX_ID || estSlotEcuyer(slot)) return aptitudes; // bac à sable sans aptitude : toutes les armes
   const armes = CLASS_WEAPONS[build.class];
   const liste = /^Weapon 2/.test(slot) ? armes?.offhand : armes?.weapons;
   return liste?.length ? liste : null;
@@ -35,8 +38,11 @@ function classesVoulues(data, build, slot) {
 
 /** Ce qui va dans une case : (ligne de data.items) => vrai. Pour une Châsse de Joyau, selon ses règles. */
 function accepte(data, build, slot) {
-  if (!estSlotJoyau(slot)) return (it) => it.slots?.includes(slot);
   const o = data.objets;
+  if (!estSlotJoyau(slot)) {
+    const va = vaDans(o, build, slot, permisDe(data, build));
+    return (it) => va(o.bases.get(it.explicits ? o.uniques.get(it.id).base : it.id), !!it.explicits);
+  }
   const chasse = chasseDuSlot(build, data, slot) || { genre: 'arbre' };
   return (it) => it.itemClass === CLASSE_JOYAU && !refusJoyau(o, chasse, it.explicits ? { baseId: o.uniques.get(it.id).base, uniqueId: it.id, rarity: 'UNIQUE' } : { baseId: it.id, rarity: 'RARE' });
 }
@@ -98,8 +104,8 @@ function Filtres({ q, setQ, classe, setClasse, classes, texte }) {
 }
 const classesDe = (liste) => [...new Map(liste.map((b) => [b.itemClass, b.classPluralFr || b.classFr])).entries()].sort((a, b) => a[1].localeCompare(b[1], 'fr'));
 
-/** Bases d'une liste : celles du niveau du personnage d'abord, les autres après. */
-function Bases({ liste, niveau, ...ligne }) {
+/** Bases d'une liste : celles du niveau de celui qui les porte d'abord, les autres après. */
+function Bases({ liste, niveau, lui, ...ligne }) {
   const [tout, setTout] = useState(false);
   const la = liste.filter((b) => b.level <= niveau).sort(parNiveau);
   const apres = liste.filter((b) => b.level > niveau).sort((a, b) => -parNiveau(a, b));
@@ -109,7 +115,7 @@ function Bases({ liste, niveau, ...ligne }) {
       {la.length > 0 && <div className="choix-grille">{vues(la).map((it) => <Ligne key={it.id} it={it} {...ligne} />)}</div>}
       {apres.length > 0 && (
         <>
-          <h4>Plus tard, à un niveau plus haut que le vôtre ({niveau})</h4>
+          <h4>Plus tard, à un niveau plus haut que le {lui ? 'sien' : 'vôtre'} ({niveau})</h4>
           <div className="choix-grille">{vues(apres).map((it) => <Ligne key={it.id} it={it} {...ligne} />)}</div>
         </>
       )}
@@ -130,7 +136,7 @@ export function ListeBases({ data, build, slot, classe: classe0, sauf, choisir, 
   return (
     <>
       <Filtres q={q} setQ={setQ} classe={classe} setClasse={setClasse} classes={classesDe(toutes)} texte="Rechercher une base" />
-      {liste.length ? <Bases liste={liste} niveau={build.level} choisir={choisir} hc={hc} mobile={mobile} /> : <p className="empty">Aucune base ne correspond.</p>}
+      {liste.length ? <Bases liste={liste} {...porteur(null, build, slot, 1)} choisir={choisir} hc={hc} mobile={mobile} /> : <p className="empty">Aucune base ne correspond.</p>}
       <Carte hc={hc} data={data} build={build} slot={slot} specDeBase={specDeBase} />
     </>
   );
@@ -153,7 +159,7 @@ export default function ChoixObjet({ data, build, slot, doOps, equiper, annuler,
   const [tousUniques, setTousUniques] = useState(false);
   const [toutesBases, setToutesBases] = useState(false);
   const [versions, setVersions] = useState(null); // unique à plusieurs versions : on choisit la sienne
-  const niveau = build.level;
+  const { niveau, lui } = porteur(null, build, slot, ensemble);
   const joyau = estSlotJoyau(slot);
   const libre = build.id === SANDBOX_ID; // bac à sable : on essaie ce qu'on veut, même ce que le personnage ne peut pas porter
 
@@ -164,15 +170,15 @@ export default function ChoixObjet({ data, build, slot, doOps, equiper, annuler,
   const { conseillees, chercher, classes, attributs } = useMemo(() => {
     // joyaux : huit bases seulement, on les montre toutes
     if (joyau) return { conseillees: ici.bases, chercher: [], classes: null, attributs: null };
-    const stats = calcul?.stats(build, ensembleDe(slot, ensemble)) || null;
+    const { stats } = porteur(calcul, build, slot, ensemble);
     const cls = data.tree.classes.find((c) => c.id === build.class);
-    const options = { niveau, stats, classes: classesVoulues(data, build, slot), defenses: cls && !libre ? classDefences(cls) : null, ...(libre ? { libre, max: 24 } : {}) };
+    const options = { va: vaDans(o, build, slot, permisDe(data, build)), niveau, stats, classes: classesVoulues(data, build, slot), defenses: cls && !libre && !lui ? classDefences(cls) : null, ...(libre ? { libre, max: 24 } : {}) };
     let liste = basesConseillees(o, slot, options);
     if (!liste.length) liste = basesConseillees(o, slot, { ...options, defenses: null });
     const ligne = new Map(ici.bases.map((b) => [b.id, b]));
     return { conseillees: liste.map((b) => ligne.get(b.id)).filter(Boolean), chercher: liste[0] ? aChercher(o, liste[0], { niveau, stats }) : [], classes: options.classes, attributs: stats };
   }, [o, data, build, slot, calcul, niveau, ici, joyau, ensemble]);
-  const prise = deuxMains(o, build, slot);
+  const prise = deuxMains(o, build, slot, permisDe(data, build));
   // case d'arme vide : reprendre celle d'un autre ensemble, verrouillée à tous comme en jeu
   const autre = ensembleDuSlot(slot) > 0 && !build.items[slot] && !prise ? [1, 2, 3].map((n) => slotEnsemble(slot, n)).find((s) => build.items[s]) : null;
 
@@ -207,6 +213,7 @@ export default function ChoixObjet({ data, build, slot, doOps, equiper, annuler,
         </>
       ) : (
         <>
+          {lui && placeEcuyer(slot) === 'Weapon 1' && <p className="choix-note">Votre Écuyer manie uniquement des Armes martiales de Mêlée, sauf les Talismans.</p>}
           {prise && <p className="choix-note">{prise.name} se tient à deux mains : cette case reste vide tant qu'elle est équipée.</p>}
           {autre && !cherche && (
             <button className="btn choix-meme" onClick={() => doOps({ op: 'lockWeapon', slot: autre })}>Garder « {nomObjet(build.items[autre], lang)} », comme avec le n°{ensembleDuSlot(autre)}</button>
@@ -226,7 +233,7 @@ export default function ChoixObjet({ data, build, slot, doOps, equiper, annuler,
                   ? "Un joyau « perdu dans le temps » renforce les passifs attribués autour de sa Châsse ; les autres agissent sur tout le personnage. Vous ajoutez ensuite les affixes."
                   : libre
                     ? `Les meilleures bases de chaque type au niveau ${niveau}, sans tenir compte des attributs. Choisissez-en une, puis ses affixes : l'outil dira comment la fabriquer.`
-                    : `Choisies pour votre niveau (${niveau})${attributs ? ` et vos attributs (Force ${attributs.Str}, Dextérité ${attributs.Dex}, Intelligence ${attributs.Int})` : ''}. Vous ajoutez ensuite les affixes.`}
+                    : `Choisies pour ${lui ? 'le niveau de votre Écuyer' : 'votre niveau'} (${niveau})${attributs ? ` et ${lui ? 'ses' : 'vos'} attributs (Force ${attributs.Str}, Dextérité ${attributs.Dex}, Intelligence ${attributs.Int})` : ''}. Vous ajoutez ensuite les affixes.`}
               </p>
               <div className="choix-grille">{conseillees.map((it) => <Ligne key={it.id} it={it} choisir={prendreBase} {...ligne} />)}</div>
             </section>
@@ -241,7 +248,7 @@ export default function ChoixObjet({ data, build, slot, doOps, equiper, annuler,
           {(cherche || toutesBases) && bases.length > 0 && (
             <section>
               <h3>{cherche ? 'Bases' : 'Toutes les bases'} <span className="muted">{bases.length}</span></h3>
-              <Bases liste={bases} niveau={niveau} choisir={prendreBase} {...ligne} />
+              <Bases liste={bases} niveau={niveau} lui={lui} choisir={prendreBase} {...ligne} />
             </section>
           )}
           {!cherche && !toutesBases && bases.length > conseillees.length && <button className="btn" onClick={() => setToutesBases(true)}>Voir les {bases.length} bases de cette case</button>}

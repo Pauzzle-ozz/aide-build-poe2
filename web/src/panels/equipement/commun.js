@@ -2,8 +2,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { augmentationsLiees, creerObjet, texteLie } from '@core/items-model.mjs';
 import { ecarts, ensembleDe } from '@core/calc/fiche.mjs';
-import { specDe } from '@core/items-editeur.mjs';
-import { nomEmplacement } from '@core/build-model.mjs';
+import { prerequisManquants, specDe } from '@core/items-editeur.mjs';
+import { nomEmplacement, unlockedSlots } from '@core/build-model.mjs';
+import { estSlotEcuyer, niveauEcuyer } from '@core/ecuyer.mjs';
 import { useCalcul } from '../../calcul.js';
 import { useEnsemble } from '../../ensemble.js';
 
@@ -12,6 +13,22 @@ export const bord = (e, cote = 'left') => e.currentTarget.closest('[data-bord]')
 
 /** Nom d'une case, Châsses de Joyau comprises : « Casque », « Châsse de Joyau près de « … » ». */
 export const nomCase = (data, build, slot) => nomEmplacement(slot, { graph: data.graph, build });
+
+/** Celui qui porte l'objet de cette case, le personnage ou son Écuyer : { lui: c'est l'Écuyer, niveau, stats: ses valeurs ou null }. */
+export const porteur = (calcul, build, slot, tenu) => ({
+  lui: estSlotEcuyer(slot),
+  niveau: estSlotEcuyer(slot) ? niveauEcuyer(build.level) : build.level,
+  stats: calcul?.statsPorteur(build, slot, ensembleDe(slot, tenu)) || null,
+});
+
+/** Ces Gants deviennent-ils des Poings de pierre une fois équipés (Artiste martial, voir poings.mjs) ? */
+export const enPoings = (data, build, slot) => slot === 'Gloves' && unlockedSlots(build, data.graph).poings;
+
+/** Ce que les passifs et l'équipement du personnage lui permettent de combiner en plus (combinaisons.mjs). */
+export const permisDe = (data, build) => unlockedSlots(build, data.graph);
+
+/** Ce qui manque à celui qui le porte (porteur()) ; le même passif de l'Artiste martial ignore les Prérequis d'Attributs des Gants. */
+export const prerequisDuPorteur = (data, build, slot, desc, qui) => prerequisManquants(desc, enPoings(data, build, slot) ? { ...qui, stats: null } : qui);
 
 /** Texte dans la langue choisie. */
 export const dans = (v, lang) => (v ? (lang === 'en' ? v.en : v.fr ?? v.en) : '');
@@ -67,7 +84,7 @@ export function useObjet(item, envoyer) {
 /**
  * Ce que chaque essai changerait pour le personnage : Map clé → écarts. Calculé par petits morceaux après l'affichage
  * (~3 ms par essai) ; les anciennes valeurs restent à l'écran jusque-là.
- * @param essais [{ cle, spec }] ; il doit garder la même identité tant que rien ne change
+ * @param essais [{ cle, spec }], ou { cle, build } pour un essai qui ne change pas l'objet de la case ; il doit garder la même identité tant que rien ne change
  */
 export function useEssais(build, slot, essais) {
   const calcul = useCalcul();
@@ -76,7 +93,7 @@ export function useEssais(build, slot, essais) {
   useEffect(() => {
     if (!calcul || !essais?.length) return;
     const ensemble = ensembleDe(slot, tenu);
-    const avant = calcul.stats(build, ensemble);
+    const avant = calcul.statsPorteur(build, slot, ensemble);
     if (!avant) return;
     const out = new Map();
     let i = 0;
@@ -84,9 +101,9 @@ export function useEssais(build, slot, essais) {
     const suite = () => {
       const fin = performance.now() + 12;
       while (i < essais.length && performance.now() < fin) {
-        const { cle, spec } = essais[i++];
+        const { cle, spec, build: autre } = essais[i++];
         try {
-          const apres = calcul.stats({ ...build, items: { ...build.items, [slot]: creerObjet(calcul.raw.objets, spec) } }, ensemble);
+          const apres = calcul.statsPorteur(autre || { ...build, items: { ...build.items, [slot]: creerObjet(calcul.raw.objets, spec) } }, slot, ensemble);
           if (apres) out.set(cle, ecarts(avant, apres));
         } catch {}
       }

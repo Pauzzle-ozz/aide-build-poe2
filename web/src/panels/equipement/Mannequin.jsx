@@ -9,9 +9,10 @@ import { useEnsemble } from '../../ensemble.js';
 import { pressable } from '../../a11y.js';
 import { img } from '../../api.js';
 import { armesEnsemble, SLOT_LABEL, slotEnsemble } from '@core/build-model.mjs';
+import { estSlotEcuyer, placeEcuyer, SLOTS_ECUYER } from '@core/ecuyer.mjs';
 import { deuxMains } from '@core/items-editeur.mjs';
 import { CLASS_WEAPONS } from '../../library-sections.js';
-import { bord } from './commun.js';
+import { bord, permisDe } from './commun.js';
 import Joyaux from './Joyaux.jsx';
 import { nomObjet, useLang } from '../../lang.jsx';
 
@@ -52,9 +53,12 @@ function useOmbres(data, build) {
     const armes = CLASS_WEAPONS[build.class];
     const arme = icone(armes?.weapons[0] || 'One Hand Sword');
     const secondaire = icone(armes?.offhand[0] || 'TowerShield');
-    return (id) => {
+    return (case_) => {
+      const id = placeEcuyer(case_);
+      if (id !== case_ && id === 'Weapon 1') return icone('One Hand Mace');
+      if (id !== case_ && id === 'Weapon 2') return deuxMains(o, build, case_)?.iconUrl || icone('TowerShield');
       if (/^Weapon 1/.test(id)) return arme;
-      if (/^Weapon 2/.test(id)) return deuxMains(o, build, id)?.iconUrl || secondaire;
+      if (/^Weapon 2/.test(id)) return deuxMains(o, build, id, permisDe(data, build))?.iconUrl || secondaire;
       return parType[id] || parType[id.replace(/ \d$/, '')];
     };
   }, [data, build]);
@@ -63,7 +67,7 @@ function useOmbres(data, build) {
 function Case({ id, place: [c, r, w, h], item, ombre, choisie, alerte, verrou, onClick, hc }) {
   const [sansOmbre, setSansOmbre] = useState(false);
   const { lang } = useLang();
-  const nom = SLOT_LABEL[id].replace(/ \(Ensemble d'armes n°\d\)$/, '');
+  const nom = SLOT_LABEL[id].replace(/ \(Ensemble d'armes n°\d\)$| de l'Écuyer$/, '');
   const petite = w === 1;
   return (
     <div
@@ -95,8 +99,9 @@ function Case({ id, place: [c, r, w, h], item, ombre, choisie, alerte, verrou, o
  * @param alertes emplacements dont l'objet demande plus que le personnage n'a (Set)
  * @param visible (id) => l'emplacement existe pour ce personnage
  * @param tete ce qui vient au-dessus des cases ; children : juste sous les cases
+ * @param lui on regarde l'équipement de l'Écuyer ; changerPorteur (lui) => passer de l'un à l'autre (absent : pas d'Écuyer)
  */
-export default function Mannequin({ data, build, slot, choisir, membres, setMembres, visible, alertes, chasses, montrer, tete, children }) {
+export default function Mannequin({ data, build, slot, choisir, membres, setMembres, visible, alertes, chasses, montrer, tete, children, lui, changerPorteur }) {
   const hc = useHoverCard();
   const ombres = useOmbres(data, build);
   const { ensemble, nb } = useEnsemble();
@@ -107,22 +112,32 @@ export default function Mannequin({ data, build, slot, choisir, membres, setMemb
   );
   return (
     <div className="mannequin" data-bord="">
-      {tete}
-      <ChoixEnsemble build={build} />
-      {refuse && <p className="muted mannequin-refus">Cet ensemble n'a pas d'arme : le jeu refuse d'y passer tant qu'il est vide.</p>}
-      <div className="inventaire">
-        <div className="equip-grid">
-          {armesEnsemble(ensemble).map((id, i) => une(id, CASES_ARMES[i]))}
-          {Object.entries(CASES).filter(([id]) => visible(id)).map(([id, place]) => une(id, place))}
+      {changerPorteur && (
+        <div className="segments porteurs" role="tablist" aria-label="Qui porte l'équipement">
+          <button role="tab" aria-selected={!lui} onClick={() => changerPorteur(false)}>Votre personnage</button>
+          <button role="tab" aria-selected={!!lui} onClick={() => changerPorteur(true)}>Votre Écuyer <span className="segments-nb">{SLOTS_ECUYER.filter((s) => build.items[s]).length} sur {SLOTS_ECUYER.length}</span></button>
         </div>
-        {membres && <div className="equip-grid membres">{MEMBRES.map((id, i) => une(id, [1 + i * 2, 1, 2, 2]))}</div>}
+      )}
+      {tete}
+      {!lui && <ChoixEnsemble build={build} />}
+      {!lui && refuse && <p className="muted mannequin-refus">Cet ensemble n'a pas d'arme : le jeu refuse d'y passer tant qu'il est vide.</p>}
+      <div className="inventaire">
+        {lui ? (
+          <div className="equip-grid">{SLOTS_ECUYER.map((id, i) => une(id, CASES_ARMES[i] || CASES[placeEcuyer(id)]))}</div>
+        ) : (
+          <div className="equip-grid">
+            {armesEnsemble(ensemble).map((id, i) => une(id, CASES_ARMES[i]))}
+            {Object.entries(CASES).filter(([id]) => visible(id)).map(([id, place]) => une(id, place))}
+          </div>
+        )}
+        {!lui && membres && <div className="equip-grid membres">{MEMBRES.map((id, i) => une(id, [1 + i * 2, 1, 2, 2]))}</div>}
       </div>
       {children}
-      <div className="mannequin-pied">
+      {!lui && <div className="mannequin-pied">
         <p className="muted">D'autres cases apparaissent quand un passif ou un objet les débloque : Bague 3, Charmes 4 à 6…</p>
         <button className={`btn small ghost ${membres ? 'active' : ''}`} aria-pressed={membres} onClick={() => setMembres(!membres)}>Membres transcendants</button>
-      </div>
-      <Joyaux data={data} build={build} chasses={chasses} slot={slot} choisir={choisir} hc={hc} montrer={montrer} />
+      </div>}
+      {!lui && <Joyaux data={data} build={build} chasses={chasses} slot={slot} choisir={choisir} hc={hc} montrer={montrer} />}
       {hc.card && build.items[hc.card.key] && (
         <ItemTooltip key={hc.card.key} item={build.items[hc.card.key]} x={hc.card.x} y={hc.card.y} card={hc.cardProps} buildItem effet={<EffetObjet build={build} slot={hc.card.key} />} />
       )}

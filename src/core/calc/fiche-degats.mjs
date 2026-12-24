@@ -9,13 +9,16 @@
 import { creerAptitudes, RAISONS } from './aptitudes.mjs';
 import { cleEffets } from './aptitudes-effets.mjs';
 import { calculerDegats, NON_COMPTES, TYPES } from './degats.mjs';
-import { creatureAuChoix, creaturesDe, partiesSavoir, savoirsCreature } from './creatures.mjs';
+import { cadenceInconnue, creatureAuChoix, creaturesDe, partiesSavoir, savoirsCreature, savoirsEcuyer } from './creatures.mjs';
+import { ID_ECUYER } from './ecuyer.mjs';
+import { GEMME_ECUYER, slotEcuyer } from '../ecuyer.mjs';
 import { lireSource, nombre, nomGemme, signe } from './fiche.mjs';
 import { changerCompteur, changerCondition, COMPTEUR_LU, COMPTEURS, CONDITIONS, ENNEMI_PAR_ID, maxCompteur, niveauEnnemi, optionsCalcul, REGLAGES_DEPART } from './hypotheses.mjs';
 import { suivreLectures } from './mods.mjs';
 import { rassembler } from './personnage.mjs';
 import { calculer } from './stats.mjs';
 import { nombreEnsembles } from '../build-model.mjs';
+import { gemmeAMonstre } from '../monstres.mjs';
 import { ordresDuBuild, ordresDuJeu } from '../ordres.mjs';
 
 const INSECABLE = '\u00a0';
@@ -66,7 +69,7 @@ export function calculerCle(build, data, calcul, cle, options = {}) {
   const r = calculerDegats(env, apt, { creature });
   if (!creature || r.impossible) return { env, apt, r, savoir: apt };
   const c = r.creature;
-  return c ? { env, apt, savoir: c.savoir, r: { ...c.r, creature: c.qui, appel: r } } : null;
+  return c ? { env, apt, savoir: c.savoir, lui: c.lui, r: { ...c.r, creature: c.qui, appel: r } } : null;
 }
 
 /** Combien de fois l'aptitude frappe à la fois : { genre: 'Totem' | 'Créature', n (null : le jeu n'a pas de limite propre) }, ou null. */
@@ -91,7 +94,7 @@ export function chiffre(r) {
   const connue = !s.showAverage && !['declenchement', 'sansSource', 'energie'].some((x) => r.nonComptes.includes(x));
   if (connue && s.TotalDPS > 0) return { valeur: (s.TotalDPS * (nombre?.n || 1) + (s.TotalDotDPS || 0)) * suite, parSeconde: true, nombre };
   if (!(s.AverageDamage > 0) && s.TotalDotDPS > 0) return { valeur: s.TotalDotDPS * suite, parSeconde: true, nombre: null };
-  return { valeur: (s.AverageDamage || 0) * (c ? c.multiplicateur * c.quantite : 1) * suite, parSeconde: false, nombre: nombre && { ...nombre, n: null } };
+  return { valeur: (s.AverageDamage || 0) * (c ? c.multiplicateur * c.quantite : 1) * suite, parSeconde: false, nombre: nombre && { ...nombre, n: nombre.n === 1 ? 1 : null } };
 }
 const pluriel = (genre, n) => (genre === 'Totem' ? (n > 1 ? 'Totems' : 'Totem') : n > 1 ? 'Créatures' : 'Créature');
 /** « par seconde », « par utilisation », « par seconde, avec 3 Totems », « par seconde et par Créature ». */
@@ -108,15 +111,21 @@ export const mesurer = (build, data, calcul, cle, options) => chiffre(calculerCl
 
 const enFrancais = (catalogue, nom) => (nom ? catalogue.noms?.[nom]?.replace(/\s*:\s*\{0\}$/, '') || null : null);
 
+/** « Spectre : Loup affamé », pour un monstre capturé (null : ce n'en est pas un). */
+function nomMonstre(apt, catalogue, lang) {
+  const { gem, monstre } = apt.gemme;
+  if (!monstre || !catalogue.creatures[monstre] || !creatureAuChoix(apt)) return null;
+  return `${nomGemme(gem, lang)}${lang === 'en' ? ':' : '\u00a0:'} ${nomCreature(catalogue, monstre, lang) || catalogue.creatures[monstre].nom}`;
+}
 /** Nom d'une aptitude et de la partie calculée : « Paume meurtrière », « Onde de choc ». */
 function nommer(apt, jeu, catalogue, lang) {
   const gem = apt.gemme?.gem;
   const nomEffet = lang === 'en' ? apt.effet.nom : enFrancais(catalogue, apt.effet.nom);
-  const nom = gem ? nomGemme(gem, lang) : nomEffet || 'Aptitude';
+  const nom = (gem && nomMonstre(apt, catalogue, lang)) || (gem ? nomGemme(gem, lang) : nomEffet || 'Aptitude');
   const label = apt.effet.jeux[jeu]?.nom;
   let partie = apt.effet.jeux.length > 1 ? (lang === 'en' ? label : enFrancais(catalogue, label)) : null;
   // effet secondaire d'une gemme (« Rayon de foudre » déclenché par une autre) : son nom compte aussi
-  const second = gem && nomEffet && apt.effet.nom !== gem.nameEn && nomEffet !== nom ? nomEffet : null;
+  const second = gem && nomEffet && !creatureAuChoix(apt) && apt.effet.nom !== gem.nameEn && nomEffet !== nom ? nomEffet : null;
   if (partie === nom || partie === second) partie = null;
   return { nom, partie: [second, partie].filter(Boolean).join(', ') || null };
 }
@@ -144,7 +153,7 @@ function nommerSavoir(env, apt, { id, savoir, partie }, catalogue, lang) {
 /**
  * Aptitudes du build qui peuvent infliger des dégâts, une entrée par partie, et une par attaque de Créature. Celles qui ne servent
  * qu'avec un autre Ensemble d'armes sont calculées avec le leur. L'attaque qu'un ordre commande à une Créature est rangée avec cet
- * ordre ; sans lui, la Créature ne la fait pas.
+ * ordre ; sans lui, la Créature ne la fait pas. Les aptitudes enchâssées dans la gemme de l'Écuyer portent le nom de leur propre gemme.
  * @returns [{ cle, groupe, gemme, nom, partie, ensemble, impossible (phrase ou null), inconnue (vrai : l'outil ne sait pas la calculer) }]
  */
 export function candidats(build, data, calcul, { ensemble = 1, reglages, lang = 'fr' } = {}) {
@@ -165,19 +174,50 @@ export function candidats(build, data, calcul, { ensemble = 1, reglages, lang = 
       if (d.attack || d.spell || apt.types.has(T.Damage)) apt.effet.jeux.forEach((_, jeu) => poser(cleDe(apt, jeu)));
       if (!d.minion) continue;
       const ids = creaturesDe(apt, calcul.aptitudes);
-      for (const id of ids) for (const savoir of savoirsCreature(env, apt, id)) for (const partie of partiesSavoir(calcul.aptitudes.effets[savoir])) {
+      if (ids.includes(ID_ECUYER)) {
+        const ordreDe = (effet) => { const g = ordresDuJeu(data).get(calcul.aptitudes.effets[effet].nom); return ordres.find((o) => o.actif && o.gem === g); };
+        for (const a of savoirsEcuyer(env, apt)) {
+          if (!(a.effet.jeux[0].drapeaux?.attack || a.types.has(T.Damage))) continue;
+          const ordre = a.ordre && ordreDe(a.ordre);
+          if (a.ordre && !ordre) continue;
+          const gem = ordre?.gem || a.gemme.gem;
+          const impossible = a.impossible ? RAISONS[a.impossible] || 'Votre Écuyer ne peut pas utiliser cette Aptitude.' : null;
+          a.effet.jeux.forEach((_, jeu) => poser(`${cleDe(apt, 0)}|${ID_ECUYER}|${a.id}${jeu ? `|${jeu}` : ''}`, {
+            ...(ordre ? { nom: nomGemme(gem, lang), partie: null, groupe: ordre.groupe } : nommer(a, jeu, calcul.aptitudes, lang)), gemme: gem.id, par: apt.gemme.gem.id, impossible,
+          }));
+        }
+        for (const id of calcul.aptitudes.creatures[ID_ECUYER].ecuyer.sansDegats) {
+          const ordre = ordreDe(id);
+          if (ordre) poser(`${cleDe(apt, 0)}|${ID_ECUYER}|${id}`, { nom: nomGemme(ordre.gem, lang), partie: null, groupe: ordre.groupe, gemme: ordre.gem.id, par: apt.gemme.gem.id, impossible: 'Les fichiers du jeu ne donnent pas les dégâts de base de ce Rempart : l’outil ne peut pas le calculer.', inconnue: true });
+        }
+      }
+      for (const id of ids) if (id !== ID_ECUYER) for (const savoir of savoirsCreature(env, apt, id)) for (const partie of partiesSavoir(calcul.aptitudes.effets[savoir])) {
         const cle = `${cleDe(apt, 0)}|${id}|${savoir}${partie ? `|${partie}` : ''}`;
         const commande = ordresDuJeu(data).get(calcul.aptitudes.effets[savoir].nom);
-        if (commande?.ordreDe !== apt.gemme.gem.id) poser(cle, { partie: nommerSavoir(env, apt, { id, savoir, partie }, calcul.aptitudes, lang) });
+        if (commande?.ordreDe !== apt.gemme.gem.id) {
+          const sansCadence = cadenceInconnue(calcul.aptitudes, id, savoir) && { impossible: "Le jeu ne donne pas la vitesse d'attaque de ce monstre : ses dégâts par seconde ne se calculent pas.", inconnue: true };
+          poser(cle, { partie: nommerSavoir(env, apt, { id, savoir, partie }, calcul.aptitudes, lang), ...(!apt.impossible && sansCadence) });
+        }
         else for (const o of ordres) if (o.gem.id === commande.id && o.actif) poser(cle, { groupe: o.groupe, gemme: o.gem.id, nom: nomGemme(o.gem, lang), partie: nommerPartie(calcul.aptitudes, { savoir, partie }, lang), par: apt.gemme.gem.id });
       }
       // Spectres et Compagnons capturés : ils dépendent du monstre choisi, on le dit au lieu de les taire
       if (!ids.length && !apt.impossible && creatureAuChoix(apt)) poser(cleDe(apt, 0), { impossible: `${NON_COMPTES.creatureAuChoix}.`, inconnue: true });
     }
   }
-  // un ordre dont la Créature n'est pas là : on dit laquelle il faut
+  // « Adjonction spectrale » et « Domptage de bête » n'appellent rien tant que leur monstre n'est pas choisi
+  for (const [i, s] of (build.skills || []).entries()) {
+    const g = s.gems?.[0];
+    const sorte = g && gemmeAMonstre(g.gemId);
+    const gem = data.gemsById.get(g?.gemId);
+    if (!gem || sorte?.capture !== g.gemId || s.enabled === false || g.enabled === false) continue;
+    const groupe = s.id ?? String(i);
+    const cle = `${groupe}|${gem.skillId}|0`;
+    vues.set(cle, { cle, groupe, gemme: gem.id, nom: nomGemme(gem, lang), partie: null, ensemble, impossible: `${NON_COMPTES.creatureAuChoix}.`, inconnue: true });
+  }
+  // un ordre dont la Créature n'est pas là : on dit laquelle il faut (« Cri fervent » ne blesse pas : rien à dire si l'Écuyer est là)
+  const sansMessage = (o) => o.gem.ordreDe === GEMME_ECUYER && (build.skills || []).some((s) => s.enabled !== false && s.gems?.[0]?.gemId === GEMME_ECUYER && s.gems[0].enabled !== false);
   for (const o of ordres) {
-    if (!o.actif || calcul.aptitudes.gemmes[o.gem.id] || [...vues.values()].some((c) => c.groupe === o.groupe)) continue;
+    if (!o.actif || sansMessage(o) || [...vues.values()].some((c) => c.groupe === o.groupe)) continue;
     const cle = `${o.groupe}|${o.gem.skillId}|0`;
     vues.set(cle, { cle, groupe: o.groupe, gemme: o.gem.id, nom: nomGemme(o.gem, lang), partie: null, ensemble, impossible: `Cet ordre s'adresse à « ${nomGemme(data.gemsById.get(o.gem.ordreDe), lang)} », qui n'est pas dans ce build ou y est désactivé.` });
   }
@@ -356,10 +396,10 @@ function etapesTouches({ env, apt, r }, cadre, { out, poser: poserValeur }) {
   if (armes) {
     const sources = mains.map((x) => {
       const place = x.main === 'secondaire' ? 'Weapon 2' : 'Weapon 1';
-      const lu = apt.mods.acteur.objets?.[place] ? lien(`Item:${place}`) : r.creature ? { cle: 'creature', nom: cadre.creature, precision: `niveau ${r.creature.niveau}` } : { cle: x.main, nom: 'Mains nues' };
+      const lu = apt.mods.acteur.objets?.[place] ? lien(`Item:${r.creature?.id === ID_ECUYER ? slotEcuyer(place) : place}`) : r.creature ? { cle: 'creature', nom: cadre.creature, precision: `niveau ${r.creature.niveau}` } : { cle: x.main, nom: 'Mains nues' };
       return { ...lu, nb: 1, texte: parType((t) => x.etapes.base[t].propre) };
     }).filter((x) => x.texte);
-    if (sources.length) base.push({ titre: r.creature ? 'Dégâts de la Créature' : "Dégâts de l'arme", sources });
+    if (sources.length) base.push({ titre: r.creature?.id === ID_ECUYER ? "Dégâts de l'arme de votre Écuyer" : r.creature ? 'Dégâts de la Créature' : "Dégâts de l'arme", sources });
     base.push({ titre: "Dégâts d'Attaque de l'Aptitude", sources: [{ ...gemme, texte: pct(Math.max(...TYPES.map((t) => mains[0].etapes.base[t].facteur)) * 100) }] });
   } else base.push({ titre: "Dégâts de l'Aptitude", sources: [{ ...gemme, texte: parType((t) => mains[0].etapes.base[t].propre.map((x) => x * mains[0].etapes.base[t].facteur)) }].filter((x) => x.texte) });
   poser('base', armes ? (r.creature ? 'Base de la Créature et de son Aptitude' : "Base de l'arme et de l'Aptitude") : "Base de l'Aptitude", {
@@ -684,22 +724,26 @@ export function ficheDegats(build, data, calcul, cle, options = {}) {
   const { lang = 'fr', etapes = true } = options;
   const lu = suivreLectures(() => calculerCle(build, data, calcul, cle, options));
   if (!lu.resultat) return null;
-  const { env, apt, savoir, r } = lu.resultat;
+  const { env, apt, savoir, lui, r } = lu.resultat;
   const reglages = { ...REGLAGES_DEPART, ...options.reglages };
   const c = chiffre(r);
   const ennemi = ENNEMI_PAR_ID.get(reglages.ennemi);
   const contre = `${ennemi.contre} de niveau ${niveauEnnemi(reglages, build.level)}`;
-  const titres = nommer(apt, apt.jeu, calcul.aptitudes, lang);
   const deCreature = r.creature && lireCle(cle).creature;
-  if (deCreature) titres.partie = nommerSavoir(env, apt, deCreature, calcul.aptitudes, lang);
-  const gemme = apt.gemme?.gem?.id || null;
+  // l'Écuyer utilise les gemmes qu'on lui a enchâssées : c'est d'elles qu'on parle
+  const enchassee = lui && !savoir.ordre ? savoir.gemme.gem : null;
+  const titres = enchassee ? nommer(savoir, savoir.jeu, calcul.aptitudes, lang) : nommer(apt, apt.jeu, calcul.aptitudes, lang);
+  if (lui?.joueur.ecuyer && savoir.ordre) titres.partie = nomAttaque(calcul.aptitudes, savoir.id, lang);
+  else if (deCreature && !enchassee) titres.partie = nommerSavoir(env, apt, deCreature, calcul.aptitudes, lang);
+  const appelante = apt.gemme?.gem?.id || null;
+  const gemme = enchassee?.id || appelante;
   const cadre = {
     env, graph: data.graph, data, build, calcul, catalogue: calcul.aptitudes, lang, contre, gemme,
-    nom: (deCreature && enFrancais(calcul.aptitudes, savoir.effet.nom)) || titres.nom, creature: deCreature && (nomCreature(calcul.aptitudes, deCreature.id, lang) || titres.nom),
+    nom: (deCreature && !enchassee && enFrancais(calcul.aptitudes, savoir.effet.nom)) || titres.nom, creature: deCreature && (nomCreature(calcul.aptitudes, deCreature.id, lang) || titres.nom),
   };
   const out = {
     cle, ...titres, gemme, impossible: r.impossible ? RAISONS[r.impossible] || 'Cette Aptitude ne peut pas être utilisée.' : null,
-    chiffre: { ...c, texte: nombre(c.valeur, c.valeur < 10 ? 1 : 0), unite: unite(c) }, contre, lectures: { conditions: lu.conditions, compteurs: lu.compteurs }, env, apt, savoir, r, faits: [], types: [], etapes: [], alterations: { liste: [], faibles: [] }, nonComptes: [],
+    chiffre: { ...c, texte: nombre(c.valeur, c.valeur < 10 ? 1 : 0), unite: unite(c) }, contre, lectures: { conditions: lu.conditions, compteurs: lu.compteurs }, env, apt, savoir, lui, r, faits: [], types: [], etapes: [], alterations: { liste: [], faibles: [] }, nonComptes: [],
   };
   if (r.impossible) return out;
   if (!r.creature && !(c.valeur > 0) && r.nonComptes.some((k) => /^creature/.test(k))) out.impossible = `${NON_COMPTES[r.nonComptes.find((k) => /^creature/.test(k))]}.`;
@@ -723,8 +767,8 @@ export function ficheDegats(build, data, calcul, cle, options = {}) {
     s.Duration > 0 && !creature && s.TotalDot > 0 && { id: 'temps', nom: 'Durée', texte: secondes(s.Duration) },
     s.ProjectileCount > 1 && touches && { id: 'projectiles', nom: 'Projectiles', texte: nombre(s.ProjectileCount, 1) },
     s.TotemLife > 0 && !creature && { id: 'totem', nom: "Vie d'un Totem", texte: nombre(s.TotemLife) },
-    creature && { id: 'niveau', nom: 'Niveau de la Créature', texte: nombre(creature.niveau) },
-    creature?.vie > 0 && { id: 'vie', nom: 'Vie de la Créature', texte: nombre(creature.vie) },
+    creature && { id: 'niveau', nom: lui ? 'Niveau de votre Écuyer' : 'Niveau de la Créature', texte: nombre(creature.niveau) },
+    creature?.vie > 0 && { id: 'vie', nom: lui ? 'Vie de votre Écuyer' : 'Vie de la Créature', texte: nombre(creature.vie) },
     s.ManaCost > 0 && !creature && { id: 'mana', nom: 'Coût', texte: `${nombre(s.ManaCost)} Mana` },
   ].filter(Boolean);
   const recu = (touches
@@ -738,8 +782,8 @@ export function ficheDegats(build, data, calcul, cle, options = {}) {
   if (creature) {
     if (r.appel.nonComptes.includes('sansSource')) out.nonComptes.push("Rien dans ce build ne déclenche l'appel de ces Créatures pour l'instant");
     if (savoir.id === 'FireRuneFireDjinn' && savoir.jeu) out.nonComptes.push("L'ordre pose 8 Runes, et chacune peut faire une Tornade : le chiffre est celui d'une seule Tornade, sur un Ennemi qui y reste");
-    if (ordresDuJeu(data).get(savoir.effet.nom)?.ordreDe === gemme) out.nonComptes.push("Le temps que vous laissez passer entre deux ordres : le chiffre suppose que vous le redonnez dès que sa Recharge est finie");
-    else if (savoirsCreature(env, apt, creature.id).length > 1) out.nonComptes.push('Cette Créature utilise ses Aptitudes à tour de rôle : le chiffre est celui de cette Aptitude seule, comme si elle ne faisait rien d’autre');
+    if (ordresDuJeu(data).get(savoir.effet.nom)?.ordreDe === appelante) out.nonComptes.push("Le temps que vous laissez passer entre deux ordres : le chiffre suppose que vous le redonnez dès que sa Recharge est finie");
+    else if (lui) { if (creature.aptitudes > 1) out.nonComptes.push('Votre Écuyer utilise ses Aptitudes à tour de rôle : le chiffre est celui de cette Aptitude seule, comme s’il n’utilisait qu’elle'); } else if (savoirsCreature(env, apt, creature.id).length > 1) out.nonComptes.push('Cette Créature utilise ses Aptitudes à tour de rôle : le chiffre est celui de cette Aptitude seule, comme si elle ne faisait rien d’autre');
   }
   if (duree > 0) out.nonComptes.push('Les dégâts sur la durée : ils viennent en plus de ce chiffre, qui est celui d’une seule utilisation');
   if (s.ProjectileCount > 1 && touches) out.nonComptes.push("Plusieurs Projectiles qui touchent le même Ennemi : le chiffre en compte un seul");
@@ -762,7 +806,7 @@ const TOUJOURS_UTILES = ['ennemi:Shocked', 'ennemi:ArmourFullyBroken', 'Onslaugh
  */
 export function hypotheses(fiche, reglages, { lang = 'fr' } = {}) {
   const r = { ...REGLAGES_DEPART, ...reglages };
-  const { env, apt, lectures, impossible } = fiche;
+  const { env, apt, lui, savoir, lectures, impossible } = fiche;
   if (impossible) return [];
   const out = [];
   const stats = env.joueur.stats;
@@ -783,7 +827,7 @@ export function hypotheses(fiche, reglages, { lang = 'fr' } = {}) {
     const x = COMPTEURS[cle];
     const max = maxCompteur(x, stats);
     if (!(max > 0)) continue;
-    const valeur = r.compteurs[cle] ?? x.depart ?? 0;
+    const valeur = r.compteurs[cle] ?? (x.suppose ? env.joueur.mods.multiplicateurs[cle] : x.depart) ?? 0;
     const autre = valeur ? (x.min ?? 0) : Math.min(max, x.essai || max);
     out.push({ genre: 'compteur', cle, texte: x.texte, valeur, min: x.min ?? 0, max, pas: x.pas || 1, duBuild, essai: changerCompteur(r, cle, cle === 'enemyDistance' ? (valeur > 5 ? 2 : 7) : autre) });
   }
@@ -802,9 +846,10 @@ export function hypotheses(fiche, reglages, { lang = 'fr' } = {}) {
   // --- effets des autres aptitudes du build
   const coupees = new Set(r.sansEffets);
   const vues = new Set();
-  for (const a of env.aptitudes) {
+  const effets = [...env.effetsAptitudes, ...(lui?.effetsAptitudes || [])];
+  for (const a of [...env.aptitudes, ...(lui?.aptitudes || [])]) {
     const cle = cleEffets(a);
-    if (a === apt || !a.gemme?.gem || vues.has(cle) || !(coupees.has(cle) || env.effetsAptitudes.some((e) => e.cle === cle))) continue;
+    if (a === apt || a === savoir || !a.gemme?.gem || vues.has(cle) || !(coupees.has(cle) || effets.some((e) => e.cle === cle))) continue;
     vues.add(cle);
     const actif = !coupees.has(cle);
     out.push({ genre: 'aptitude', cle, texte: nomGemme(a.gemme.gem, lang), gemme: a.gemme.gem.id, actif, duBuild: true, essai: { ...r, sansEffets: actif ? [...coupees, cle] : [...coupees].filter((x) => x !== cle) } });
@@ -845,7 +890,7 @@ export function essaisAide(fiche, build) {
   if (fiche.chiffre.nombre?.genre === 'Totem') out.push({ id: 'totem', texte: '+1 au nombre maximum de Totems Invoqués', mods: [essai('ActiveTotemLimit', 'BASE', 1)] });
   const i = (build.skills || []).findIndex((g, n) => (g.id ?? String(n)) === apt.cleGroupe);
   const j = i < 0 ? -1 : build.skills[i].gems.findIndex((g) => g.gemId === fiche.gemme);
-  if (j >= 0 && !apt.gemme.conferee) out.push({ id: 'niveau', texte: "+1 au Niveau de l'Aptitude", build: { ...build, skills: build.skills.map((g, n) => (n !== i ? g : { ...g, gems: g.gems.map((x, k) => (k !== j ? x : { ...x, level: (x.level ?? 1) + 1 })) })) } });
+  if (j >= 0 && !(fiche.lui ? savoir : apt).gemme.conferee) out.push({ id: 'niveau', texte: "+1 au Niveau de l'Aptitude", build: { ...build, skills: build.skills.map((g, n) => (n !== i ? g : { ...g, gems: g.gems.map((x, k) => (k !== j ? x : { ...x, level: (x.level ?? 1) + 1 })) })) } });
   return out;
 }
 

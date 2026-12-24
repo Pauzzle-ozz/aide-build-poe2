@@ -233,8 +233,9 @@ Tout est affiché en français. Ordre de priorité : les textes officiels des fi
 
 ## Limites connues
 
-- Les dégâts sont théoriques : tout ce qui touche est supposé toucher la même cible. Les Spectres et les Compagnons apprivoisés ne
-  sont pas comptés (ils dépendent du monstre choisi), ni quelques aptitudes déclenchées dont la fréquence n'est pas connue. La page
+- Les dégâts sont théoriques : tout ce qui touche est supposé toucher la même cible. Les Spectres et
+  les Bêtes domptées demandent de choisir le monstre capturé (sans les modificateurs propres à une Bête rare). Quelques aptitudes
+  déclenchées dont la fréquence n'est pas connue ne sont pas comptées. L'Écuyer est supposé utiliser toutes ses aptitudes. La page
   Dégâts nomme ce qui manque à chaque chiffre. Les défenses sont calculées, joyaux compris (sauf les Joyaux intemporels), sans les
   Flacons, les Charmes ni les effets temporaires des aptitudes.
 - Environ 8 % des textes de la 1.0 ne sont pas encore traduits par le jeu (surtout le Maître d'armes, l'Ombre et les récompenses de quête) : l'outil en donne une traduction non officielle, signalée comme telle.

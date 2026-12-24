@@ -4,6 +4,7 @@ import { norm } from '@core/text.mjs';
 import { indexerPassifs } from '@core/data-index.mjs';
 import { indexerObjets10, profiteDesLies, vueObjets } from '@core/items-model.mjs';
 import { brancherJoyaux, slotJoyau } from '@core/joyaux.mjs';
+import { indexerMonstres } from '@core/monstres.mjs';
 import { ensembleDuSlot } from '@core/build-model.mjs';
 import { get, post, connectWs, WEB } from './api.js';
 import { ACCUEIL_WIKI, PAGES, PAGES_BUILD, pageParId, adresseDe, courtId, lireAdresse, nomDePage } from './adresse.js';
@@ -123,7 +124,7 @@ export default function App() {
   useEffect(() => {
     (async () => {
       try {
-        const [tree, gems, bases, mods, statTexts, socketables, uniques, artisanat, sprites, state, list, glossary] = await Promise.all([
+        const [tree, gems, bases, mods, statTexts, socketables, uniques, artisanat, monstres, sprites, state, list, glossary] = await Promise.all([
           get('/data/tree.json'),
           get('/data/gems.json'),
           get('/data/bases.json'),
@@ -132,6 +133,7 @@ export default function App() {
           get('/data/socketables.json'),
           get('/data/uniques.json'),
           get('/data/artisanat.json').catch(() => undefined),
+          get('/data/monstres.json').catch(() => []),
           get('/assets/sprites.json'),
           get('/api/state'),
           get('/api/builds'),
@@ -139,7 +141,7 @@ export default function App() {
         ]);
         const graph = new TreeGraph(tree);
         // objets 1.0 : index (modèle d'objet, infobulles, éditeur) et listes au format du wiki
-        const objets = indexerObjets10({ bases, mods, statTexts, socketables, uniques, artisanat });
+        const objets = indexerObjets10({ bases, mods, statTexts, socketables, uniques, artisanat, tree });
         brancherJoyaux(graph, objets);
         const items = vueObjets(objets);
         const gemsById = new Map(gems.map((g) => [g.id, g]));
@@ -149,7 +151,7 @@ export default function App() {
           basesByName.set(norm(b.name), b);
           if (b.nameEn) basesByName.set(norm(b.nameEn), b);
         }
-        setRaw({ tree, graph, gems, gemsById, basesByName, nodesByName: indexerPassifs(tree), items, objets, sprites, glossary });
+        setRaw({ tree, graph, gems, gemsById, basesByName, nodesByName: indexerPassifs(tree), items, objets, monstres: indexerMonstres(monstres), sprites, glossary });
         setBuilds(list);
         // page et build demandés par l'adresse ; sinon l'arbre du dernier build ouvert, ou l'accueil s'il n'y a aucun build
         const adresse = lireAdresse(window.location.hash);

@@ -232,7 +232,10 @@ export function reservationsAptitudes(env) {
     if (!(types.has(T.HasReservation) && !types.has(T.ReservationBecomesCost)) && !lien) continue;
     const n = apt.niveauDonnees;
     const mult = Math.floor(m.plus(cfg, 'ReservationMultiplier') * 10000) / 10000;
-    const valeur = (cle) => don[cle] ?? n[cle] ?? 0;
+    // Spectre ou Compagnon : l'Esprit que demande le monstre capturé
+    const monstre = env.catalogue.creatures[apt.gemme?.monstre];
+    const capture = monstre && (types.has(T.Companion) ? { spiritReservationPercent: monstre.espritCompagnon } : { spiritReservationFlat: monstre.esprit });
+    const valeur = (cle) => capture?.[cle] ?? don[cle] ?? n[cle] ?? 0;
     const pools = {
       Mana: { fixe: valeur('manaReservationFlat'), pourcent: valeur('manaReservationPercent') },
       Life: { fixe: valeur('lifeReservationFlat'), pourcent: valeur('lifeReservationPercent') },

@@ -1,14 +1,18 @@
 // Opérations de modification d'un build (utilisées par l'interface ET par Claude via MCP,
 // sur le serveur local comme dans le navigateur pour la version en ligne).
 // Chaque opération accepte des noms FR ou EN (ou des identifiants).
-import { accorderArmes, ensembleDuSlot, newId, nombreEnsembles, nomEmplacement, SLOT_IDS, SLOT_LABEL, slotEnsemble, WEAPON_SLOTS } from './build-model.mjs';
+import { accorderArmes, ensembleDuSlot, newId, nombreEnsembles, nomEmplacement, SLOT_IDS, SLOT_LABEL, slotEnsemble, unlockedSlots, WEAPON_SLOTS } from './build-model.mjs';
+import { avecMonstre, nomAvecMonstre } from './monstres.mjs';
+import { CHASSES_CORPS, effetTatouage, runesTatouables } from './tatouages.mjs';
 import { translateLines } from './items-text.mjs';
 import { armesParEnsemble, checkSkills } from './gems-logic.mjs';
 import { norm, matchScore } from './text.mjs';
 import { itemFromText } from './pob.mjs';
-import { creerObjet, trouverBase, trouverUnique, emplacementsBase, emplacementDeBase } from './items-model.mjs';
+import { casesEnPlus, restrictionSecondaire } from './combinaisons.mjs';
+import { talentDeLigne } from './instillation.mjs';
+import { creerObjet, instillablesMax, trouverBase, trouverUnique, emplacementsBase, emplacementDeBase } from './items-model.mjs';
 import { lireTexteObjet, modsDepuisLignes } from './items-copie.mjs';
-import { equipementVerrouille } from './equipement.mjs';
+import { equipementVerrouille, slotVerrouille } from './equipement.mjs';
 import { CLASSE_JOYAU, chasseDuSlot, chassesJoyaux, estSlotJoyau, genreChasse, noeudDuSlot, refusJoyau, slotJoyau } from './joyaux.mjs';
 
 const ATTR_ALIASES = {
@@ -31,6 +35,7 @@ const SLOT_ALIASES = {
   'arme principale ensemble 3': 'Weapon 1 Set 3', 'main secondaire ensemble 3': 'Weapon 2 Set 3',
   'piece de prospero': "Prospero's Coin 1", 'piece de prospero 1': "Prospero's Coin 1", 'piece de prospero 2': "Prospero's Coin 2",
   'bras transcendant': 'Arm 1', 'jambe transcendante': 'Leg 1',
+  "arme de l'ecuyer": 'Squire Weapon 1', "bouclier de l'ecuyer": 'Squire Weapon 2', "armure de l'ecuyer": 'Squire Body Armour',
 };
 
 export function resolveSlot(slot) {
@@ -154,7 +159,7 @@ export function resolveVariant(node, ref) {
 
 /** Avertissements sur les gemmes du build (armes équipées comprises). */
 export function skillWarnings(data, build) {
-  return checkSkills(build, data.gemsById, { weapons: armesParEnsemble(build, data.basesByName) });
+  return checkSkills(build, data.gemsById, { weapons: armesParEnsemble(build, data.basesByName), copiesLignage: unlockedSlots(build, data.graph).copiesLignage });
 }
 
 export function resolveGem(data, ref) {
@@ -194,13 +199,21 @@ export function applyOp(data, build, op) {
   return result;
 }
 
+// emplacement demandé, sans se plaindre s'il est mal écrit : l'opération elle-même le dira
+const slotDemande = (slot) => {
+  try {
+    return resolveSlot(slot);
+  } catch {
+    return null;
+  }
+};
 // ce qui change les objets portés
-const SUR_LES_OBJETS = new Set(['equip', 'unequip', 'lockWeapon']);
+const SUR_LES_OBJETS = new Set(['equip', 'unequip', 'lockWeapon', 'tattooRune']);
 
 function appliquer(data, build, op) {
   const { graph } = data;
   const result = {};
-  if (SUR_LES_OBJETS.has(op.op) && equipementVerrouille(build)) {
+  if (SUR_LES_OBJETS.has(op.op) && equipementVerrouille(build) && (op.op === 'tattooRune' || slotVerrouille(build, slotDemande(op.slot)))) {
     throw new Error("L'équipement de ce personnage vient du jeu : il ne se modifie pas. Pour essayer d'autres objets, copiez ce build dans le bac à sable.");
   }
   switch (op.op) {
@@ -318,14 +331,15 @@ function appliquer(data, build, op) {
       const gems = refs.map((r) => {
         const ref = typeof r === 'string' ? { name: r } : r;
         const gd = resolveGem(data, ref.gemId || ref.name);
-        return { gemId: gd.id, level: ref.level ?? op.level ?? gd.maxLevel ?? 20, quality: ref.quality ?? 0, enabled: true };
+        const g = { gemId: gd.id, level: ref.level ?? op.level ?? gd.maxLevel ?? 20, quality: ref.quality ?? 0, enabled: true };
+        return ref.monstre ? avecMonstre(data, g, ref.monstre) : g;
       });
       const group = { id: newId(), label: op.label || '', enabled: op.enabled !== false, gems };
       const ensembles = resolveEnsembles(graph, build, op.ensembles);
       if (ensembles) group.ensembles = ensembles;
       build.skills.push(group);
       result.skill = group;
-      result.gems = gems.map((g) => data.gemsById.get(g.gemId)?.name);
+      result.gems = gems.map((g) => nomAvecMonstre(data, g) || data.gemsById.get(g.gemId)?.name);
       result.warnings = skillWarnings(data, build).filter((w) => w.skill === build.skills.length - 1 || w.duplicate || w.lineage || w.kalguuran).map((w) => w.text);
       break;
     }
@@ -343,11 +357,22 @@ function appliquer(data, build, op) {
         s.gems = op.gems.map((r) => {
           const ref = typeof r === 'string' ? { name: r } : r;
           const gd = resolveGem(data, ref.gemId || ref.name);
-          return { gemId: gd.id, level: ref.level ?? gd.maxLevel ?? 20, quality: ref.quality ?? 0, enabled: ref.enabled !== false };
+          const g = { gemId: gd.id, level: ref.level ?? gd.maxLevel ?? 20, quality: ref.quality ?? 0, enabled: ref.enabled !== false };
+          return ref.monstre ? avecMonstre(data, g, ref.monstre) : g;
         });
       }
       result.skill = s;
       result.warnings = skillWarnings(data, build).map((w) => w.text);
+      break;
+    }
+    case 'chooseMonster': {
+      // monstre capturé par « Adjonction spectrale » ou « Domptage de bête » : { skillId, gem: rang (0), monster: nom ou identifiant ; absent : la gemme se vide }
+      const s = build.skills.find((x) => x.id === op.skillId) || build.skills[Number(op.index)];
+      const rang = op.gem || 0;
+      if (!s?.gems[rang]) throw new Error(`Groupe de gemmes introuvable : ${op.skillId ?? op.index}`);
+      s.gems[rang] = avecMonstre(data, s.gems[rang], op.monster);
+      result.skill = s;
+      result.gem = nomAvecMonstre(data, s.gems[rang]) || data.gemsById.get(s.gems[rang].gemId)?.name;
       break;
     }
     case 'moveSkill': {
@@ -396,6 +421,28 @@ function appliquer(data, build, op) {
         build.armesPartagees = [...autres, main].sort();
       }
       result.slot = slot;
+      break;
+    }
+    case 'tattooRune': {
+      // Artiste martial : { socket: une Châsse de CHASSES_CORPS, rune: nom ou identifiant ; absente : la Châsse se vide }
+      const id = norm(op.socket || '');
+      const chasse = CHASSES_CORPS.find((c) => norm(c.id) === id || norm(c.nom) === id);
+      if (!chasse) throw new Error(`Châsse inconnue « ${op.socket} ». Valides : ${CHASSES_CORPS.map((c) => `${c.id} (${c.nom})`).join(', ')}`);
+      const suite = { ...build.tatouages };
+      delete suite[chasse.id];
+      if (op.rune) {
+        const n = norm(op.rune);
+        const aug = data.objets.augmentations.get(op.rune) || data.objets.augmentationsListe.find((a) => norm(a.nom.fr) === n || norm(a.nom.en) === n);
+        if (!aug) throw new Error(`Rune inconnue : ${op.rune}`);
+        if (!effetTatouage(data.objets, aug, chasse.id)) throw new Error(`« ${aug.nom.fr} » ne se tatoue pas dans cette Châsse (${chasse.nom}).`);
+        if (!runesTatouables(data.objets, build, chasse.id).some((r) => r.aug === aug)) throw new Error(`« ${aug.nom.fr} » est limitée à ${aug.limite.nombre} : elle est déjà tatouée ailleurs.`);
+        suite[chasse.id] = aug.id;
+        result.rune = aug.nom.fr;
+        if (!unlockedSlots(build, graph).tatouages) result.warnings = ['Ce personnage ne peut pas se tatouer de Runes pour l\'instant : il faut le passif « Méridiens runiques » de l\'Artiste martial.'];
+      }
+      if (Object.keys(suite).length) build.tatouages = suite;
+      else delete build.tatouages;
+      result.socket = chasse.id;
       break;
     }
     case 'setNotes':
@@ -447,12 +494,14 @@ export function makeItem(data, op, { slot = null, warnings = [], build = null } 
   } else {
     const base = trouverBase(o, op.base) || (op.base ? bestNamed(o.basesListe.filter((b) => !b.cachee), op.base, "Objet de base inconnu") : null);
     if (!base) throw new Error("Indiquez un unique, une base ou un texte d'objet.");
+    const instilles = [];
     const lignes = (liste, section) => {
       const ids = [];
       const textes = [];
       for (const m of liste || []) {
         if (m && typeof m === 'object') ids.push({ id: m.id, valeurs: m.valeurs ?? m.values });
         else if (o.mods.has(m)) ids.push({ id: m });
+        else if (instillablesMax(o, { baseId: base.id }) && talentDeLigne(o, m)) instilles.push(talentDeLigne(o, m).id);
         else textes.push(String(m));
       }
       const r = textes.length ? modsDepuisLignes(o, base, textes, { section }) : { mods: [], inconnues: [] };
@@ -472,6 +521,7 @@ export function makeItem(data, op, { slot = null, warnings = [], build = null } 
       runes: (op.runes || []).map((r) => o.augmentations.get(r)?.id || o.augParNom.get(norm(r))?.id).filter(Boolean),
       inconnues: [...mods.inconnues, ...(implicites?.inconnues || [])],
       corrompu: op.corrupted,
+      instilles,
     });
   }
   const base = o.bases.get(item.baseId);
@@ -482,10 +532,14 @@ export function makeItem(data, op, { slot = null, warnings = [], build = null } 
     if (refus) throw new Error(refus);
     if (c && !c.ouverte) warnings.push(`« ${nomEmplacement(slot, { graph: data.graph, build })} » n'est pas attribuée dans l'arbre : ce joyau ne compte pas encore.`);
   } else if (slot) {
-    const ok = emplacementsBase(o, base);
+    const permis = build && data.graph ? unlockedSlots(build, data.graph) : {};
+    const ok = [...emplacementsBase(o, base), ...casesEnPlus(base, permis)];
     if (!ok.includes(slot) && !ok.map(emplacementDeBase).includes(emplacementDeBase(slot))) {
       throw new Error(`« ${item.name} » (${item.classFr}) ne va pas dans l'emplacement « ${SLOT_LABEL[slot] || slot} ». Emplacements possibles : ${ok.map((s) => SLOT_LABEL[s] || s).join(', ') || 'aucun'}.`);
     }
+    const principale = /^Weapon 2/.test(slot) ? build?.items?.[slot.replace('Weapon 2', 'Weapon 1')] : null;
+    const reste = principale && restrictionSecondaire(o.bases.get(principale.baseId), permis);
+    if (reste && (base.classe !== reste.seulement || (reste.sansUnique && item.uniqueId))) warnings.push(`« ${principale.name} » se tient à deux mains${reste.seulement ? `, et vos passifs ne permettent d'y ajouter qu'un objet de type ${o.classes.get(reste.seulement).singulier.fr}${reste.sansUnique ? ' non Unique' : ''}` : ''} : le jeu n'acceptera pas « ${item.name} » avec.`);
   }
   return item;
 }

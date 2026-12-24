@@ -3,8 +3,9 @@
 // soutiens), et limites d'enchâssement du jeu (textes du client, voir docs/plan-1.0/recherche/05-gemmes.md § 2.7).
 // Pas de module Node ici : ce fichier sert aussi au navigateur.
 import { norm } from './text.mjs';
+import { GEMME_ECUYER, SLOTS_ECUYER } from './ecuyer.mjs';
 
-const isSupportGem = (g) => g?.kind === 'support' || g?.kind === 'lineage';
+export const isSupportGem = (g) => g?.kind === 'support' || g?.kind === 'lineage';
 
 /**
  * Expression de types en notation polonaise inverse (types, AND, OR, NOT) : vraie si une valeur de la pile
@@ -73,6 +74,51 @@ export function canSupportInGroup(support, active, others = []) {
   return canSupport(support, active, { addedTypes: added });
 }
 
+/**
+ * Cette aptitude s'enchâsse-t-elle dans cette Gemme Méta (« Incantation sur Coup critique », « Invocation d'écuyer »…) ? La gemme
+ * dit elle-même ce qu'elle accepte (data/gems.json, `enchasse` : types exigés et exclus). Les types des Créatures ne comptent pas :
+ * un Zombie frappe au corps à corps, mais l'invoquer n'est pas une Attaque de Mêlée.
+ */
+export function peutEnchasser(meta, gem) {
+  if (!meta?.enchasse || !gem || isSupportGem(gem) || gem.id === meta.id || gem.cannotBeSupported) return false;
+  const types = new Set(gem.skillTypes || []);
+  const { exige, exclut } = meta.enchasse;
+  return !(exclut.length && matchExpr(exclut, types)) && (!exige.length || matchExpr(exige, types));
+}
+
+/** Une vraie gemme, qu'on tient dans son inventaire : l'aptitude que donne un objet ou une ascendance ne s'enchâsse nulle part. */
+const seTient = (g) => g.obtention === 'taillable' || g.obtention === 'kalguurienne';
+/** Les aptitudes à proposer pour cette Gemme Méta. */
+export const enchassables = (meta, gems) => gems.filter((g) => seTient(g) && peutEnchasser(meta, g));
+
+/**
+ * Tout ce qui va avec une gemme, parmi celles qu'on peut obtenir : { soutiens, aptitudes (enchâssées dedans), porteuses (Gemmes Méta
+ * où elle s'enchâsse) } pour une aptitude, { soutenues } pour un soutien.
+ */
+export function relationsGemme(gem, gems) {
+  const enJeu = gems.filter((g) => g.obtention !== 'indisponible');
+  const soutenable = (g) => !g.cannotBeSupported && !g.ordreDe;
+  if (isSupportGem(gem)) return { soutenues: enJeu.filter((g) => !isSupportGem(g) && soutenable(g) && canSupport(gem, g)) };
+  return {
+    soutiens: soutenable(gem) ? enJeu.filter((g) => isSupportGem(g) && canSupport(g, gem)) : [],
+    aptitudes: gem.enchasse ? enchassables(gem, gems) : [],
+    porteuses: seTient(gem) ? enJeu.filter((g) => peutEnchasser(g, gem)) : [],
+  };
+}
+
+/** Aptitudes d'un groupe de gemmes que des soutiens peuvent modifier : la première, puis celles que porte la Gemme Méta. */
+export const aptitudesDuGroupe = ([active, ...autres]) => (active && !isSupportGem(active) ? [active, ...autres.filter((g) => peutEnchasser(active, g))] : []);
+
+/**
+ * Ce soutien sert-il à une aptitude du groupe ? gems : les gemmes du groupe, l'aptitude d'abord. Les aptitudes enchâssées ont en plus
+ * les types que leur donne la Gemme Méta.
+ */
+export function peutSoutenirGroupe(support, gems) {
+  const [active, ...autres] = gems;
+  const soutiens = autres.filter((g) => isSupportGem(g) && g !== support);
+  return aptitudesDuGroupe(gems).some((a) => canSupportInGroup(support, a === active ? a : { ...a, skillTypes: [...(a.skillTypes || []), ...active.enchasse.ajoute] }, soutiens));
+}
+
 /** Catégories d'une gemme de soutien (« Une gemme par Catégorie de soutien et par aptitude »). */
 export function supportFamilies(gem) {
   if (Array.isArray(gem?.gemFamily)) return gem.gemFamily;
@@ -139,6 +185,9 @@ export function equippedWeaponClasses(build, basesByName, slots = [...ARMES[1], 
   return out;
 }
 
+/** Classes des armes que tient l'Écuyer du Chevalier : ce sont elles qui comptent pour les aptitudes enchâssées dans sa gemme. */
+export const armesDeLEcuyer = (build, basesByName) => equippedWeaponClasses(build, basesByName, SLOTS_ECUYER.slice(0, 2));
+
 /** Prérequis cumulés des Gemmes de soutien enchâssées (« généralement d'une valeur de cinq » par soutien). */
 export function supportRequirements(build, gemsById) {
   const req = { str: 0, dex: 0, int: 0 };
@@ -157,14 +206,16 @@ export function supportRequirements(build, gemsById) {
 
 /**
  * Analyse les groupes de gemmes d'un build. Avertissements { skill, gem, text, … } :
- * - 1re gemme qui n'est pas une aptitude, soutien qui ne peut pas modifier l'aptitude (types, arme) ;
+ * - 1re gemme qui n'est pas une aptitude, soutien qui ne peut modifier aucune aptitude du groupe (types, arme) ;
+ * - aptitude enchâssée dans une gemme qui ne la prend pas ;
  * - deux soutiens de la même Catégorie sur une aptitude (règle du jeu, par aptitude et non par personnage) ;
  * - plus de 5 soutiens ; un soutien de Lignage enchâssé deux fois dans le build ;
  * - trop de soutiens kalguuriens pour le niveau ; aptitude ou soutien qui exige une autre arme.
  * @param options level (niveau du personnage, défaut build.level), weapons (classes d'armes équipées : la liste de
- *   equippedWeaponClasses, ou celles de chaque ensemble d'armesParEnsemble ; sans elles, pas de contrôle d'arme)
+ *   equippedWeaponClasses, ou celles de chaque ensemble d'armesParEnsemble ; sans elles, pas de contrôle d'arme),
+ *   copiesLignage (copies permises d'un même soutien de Lignage, chacune sur une aptitude différente : unlockedSlots)
  */
-export function checkSkills(build, gemsById, { level = build.level, weapons = null } = {}) {
+export function checkSkills(build, gemsById, { level = build.level, weapons = null, copiesLignage = 1 } = {}) {
   const warnings = [];
   const lineage = new Map(); // gemId -> [groupes]
   let kalguuran = 0;
@@ -172,11 +223,12 @@ export function checkSkills(build, gemsById, { level = build.level, weapons = nu
   const convient = (armes, classes) => !toutes.length || !classes?.length || armes.some((w) => classes.includes(w));
 
   build.skills.forEach((s, si) => {
+    const deLEcuyer = s.gems[0]?.gemId === GEMME_ECUYER;
     // aptitude réservée à certains Ensembles d'armes : seules leurs armes comptent
     const reserves = !Array.isArray(weapons) && s.ensembles?.length ? s.ensembles : null;
-    const armes = reserves ? reserves.flatMap((n) => weapons?.[n] || []) : toutes;
-    const fitsWeapon = (classes) => convient(armes, classes);
-    const ailleurs = (classes) => (reserves && convient(toutes, classes) ? ` Elle est réservée à l'Ensemble d'armes ${reserves.map((n) => `n°${n}`).join(' et ')}, qui n'en a pas.` : '');
+    const armes = deLEcuyer ? armesDeLEcuyer(build) : reserves ? reserves.flatMap((n) => weapons?.[n] || []) : toutes;
+    const fitsWeapon = (classes) => (deLEcuyer ? !armes.length || !classes?.length || armes.some((w) => classes.includes(w)) : convient(armes, classes));
+    const ailleurs = (classes) => (reserves && !deLEcuyer && convient(toutes, classes) ? ` Elle est réservée à l'Ensemble d'armes ${reserves.map((n) => `n°${n}`).join(' et ')}, qui n'en a pas.` : '');
     const active = gemsById.get(s.gems[0]?.gemId);
     if (active && isSupportGem(active)) {
       warnings.push({ skill: si, gem: 0, text: `« ${active.name} » est une gemme de soutien : la première gemme d'un groupe doit être une aptitude.` });
@@ -184,17 +236,18 @@ export function checkSkills(build, gemsById, { level = build.level, weapons = nu
     if (active && !isSupportGem(active) && !fitsWeapon(active.weaponClasses)) {
       warnings.push({ skill: si, gem: 0, text: `« ${active.name} » demande une de ces armes : ${active.weaponRequirementsFr}.${ailleurs(active.weaponClasses)}`, weapon: true });
     }
-    const supports = s.gems.slice(1).map((g) => (g.enabled === false ? null : gemsById.get(g.gemId)));
-    const { added } = active && !isSupportGem(active) ? effectiveTypes(active, supports.filter(isSupportGem)) : { added: new Set() };
+    const groupe = [active, ...s.gems.slice(1).map((g) => (g.enabled === false ? null : gemsById.get(g.gemId))).filter(Boolean)];
     if (s.gems.length - 1 > MAX_SUPPORTS) {
-      warnings.push({ skill: si, gem: -1, text: `${s.gems.length - 1} gemmes de soutien sur une aptitude : ${MAX_SUPPORTS} au plus (2 châsses de base, jusqu'à 5 avec les Orbes de joaillier).`, tooMany: true });
+      warnings.push({ skill: si, gem: -1, text: `${s.gems.length - 1} gemmes ${active?.enchasse ? `enchâssées dans « ${active.name} »` : 'de soutien sur une aptitude'} : ${MAX_SUPPORTS} au plus (2 châsses de base, jusqu'à 5 avec les Orbes de joaillier).`, tooMany: true });
     }
     const seen = new Map(); // Catégorie -> nom du soutien, propre à ce groupe
     s.gems.slice(1).forEach((g, j) => {
       const sup = gemsById.get(g.gemId);
       if (!sup) return;
       if (!isSupportGem(sup)) {
-        warnings.push({ skill: si, gem: j + 1, text: `« ${sup.name} » n'est pas une gemme de soutien.` });
+        if (!active?.enchasse) warnings.push({ skill: si, gem: j + 1, text: `« ${sup.name} » n'est pas une gemme de soutien.` });
+        else if (!peutEnchasser(active, sup)) warnings.push({ skill: si, gem: j + 1, text: `« ${sup.name} » ne va pas dans « ${active.name} » : cette gemme ne prend pas ce genre d'aptitude.`, incompatible: true });
+        else if (!fitsWeapon(sup.weaponClasses)) warnings.push({ skill: si, gem: j + 1, text: `« ${sup.name} » demande une de ces armes${deLEcuyer ? ' à votre Écuyer' : ''} : ${sup.weaponRequirementsFr}.${ailleurs(sup.weaponClasses)}`, weapon: true });
         return;
       }
       if (g.enabled !== false && s.enabled !== false) {
@@ -204,8 +257,8 @@ export function checkSkills(build, gemsById, { level = build.level, weapons = nu
         }
         if (sup.kalguuran) kalguuran++;
       }
-      if (active && !isSupportGem(active) && !canSupport(sup, active, { addedTypes: added })) {
-        warnings.push({ skill: si, gem: j + 1, text: `« ${sup.name} » ne peut pas modifier « ${active.name} ».`, incompatible: true });
+      if (active && !isSupportGem(active) && !peutSoutenirGroupe(sup, groupe)) {
+        warnings.push({ skill: si, gem: j + 1, text: `« ${sup.name} » ne peut pas modifier « ${active.name} »${aptitudesDuGroupe(groupe).length > 1 ? ', ni les aptitudes que cette gemme porte' : ''}.`, incompatible: true });
       } else if (sup.weaponRestrictions?.length && !fitsWeapon(sup.weaponRestrictions)) {
         warnings.push({ skill: si, gem: j + 1, text: `« ${sup.name} » ne fonctionne qu'avec : ${sup.weaponRestrictionsFr}.${ailleurs(sup.weaponRestrictions)}`, weapon: true });
       }
@@ -224,10 +277,14 @@ export function checkSkills(build, gemsById, { level = build.level, weapons = nu
   });
 
   for (const [id, uses] of lineage) {
-    if (uses.length < 2) continue;
     const name = gemsById.get(id)?.name;
-    for (const u of uses.slice(1)) {
-      warnings.push({ ...u, text: `« ${name} » : vous ne pouvez Enchâsser qu'une seule copie d'une même Gemme de soutien de Lignage à travers l'ensemble de vos Aptitudes.`, lineage: true });
+    const vues = new Set();
+    for (const u of uses) {
+      if (vues.size < copiesLignage && !vues.has(u.skill)) {
+        vues.add(u.skill);
+        continue;
+      }
+      warnings.push({ ...u, text: `« ${name} » : vous ne pouvez Enchâsser ${copiesLignage > 1 ? `que ${copiesLignage} copies d'une même Gemme de soutien de Lignage, chacune sur une aptitude différente` : "qu'une seule copie d'une même Gemme de soutien de Lignage à travers l'ensemble de vos Aptitudes"}.`, lineage: true });
     }
   }
   const limit = kalguuranLimit(level);

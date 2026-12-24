@@ -533,6 +533,12 @@ export function buildGems({ tree }) {
       }
     } else {
       gem.kalguuran = kalguurienne;
+      // Gemme Méta : le soutien caché qui agit sur les aptitudes qu'on y enchâsse dit lesquelles elle accepte
+      const cache = (geRow.AdditionalGrantedEffects || []).map((i) => accordes[i]).find((x) => x?.IsSupport);
+      if (kind === 'meta' && cache) {
+        const types = (l) => (l || []).map(typeId).filter(Boolean);
+        gem.enchasse = { exige: types(cache.AllowedActiveSkillTypes), exclut: types(cache.ExcludedActiveSkillTypes), ajoute: types(cache.AddedActiveSkillTypes) };
+      }
       // SkillGems._c26 (colonne sans nom dans le schéma) : vrai pour les ordres (Djinns, Écuyer) et quelques aptitudes comme
       // « Détonation » : leur case n'a pas de châsse
       if (ge.CannotBeSupported || sg._c26) gem.cannotBeSupported = true;

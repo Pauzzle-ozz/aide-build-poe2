@@ -24,6 +24,12 @@
 /* ---------- Mannequin : cases carrées, à la largeur de la colonne */
 .mannequin > .ensembles { margin-bottom: 10px; }
 .mannequin-refus { margin: 0 0 10px; }
+/* Chevalier : son équipement, ou celui de son Écuyer */
+.porteurs { display: flex; margin-bottom: 14px; }
+.porteurs button { flex: 1 1 auto; }
+.etat-ecuyer { margin-top: 14px; }
+.etat-ecuyer p { margin: 0 0 8px; }
+.etat-ecuyer .objet-proprietes { margin-bottom: 12px; }
 .inventaire { container-type: inline-size; }
 .equip-grid { --ecart: 6px; display: grid; gap: var(--ecart); grid-template-columns: repeat(8, minmax(0, 1fr)); grid-auto-rows: calc((100cqw - 7 * var(--ecart)) / 8); }
 .equip-grid.membres { margin-top: 14px; }
@@ -92,6 +98,12 @@
 .affixe-haut { display: flex; align-items: center; gap: 8px; }
 .affixe-haut .affixe-texte { flex: 1; min-width: 0; }
 .affixe-texte { color: var(--magic); line-height: 1.3; }
+/* les trois Émotions liquides d'une instillation, dans l'ordre */
+.instillation-recette { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 6px 0 2px; padding: 0; list-style: none; counter-reset: ordre; }
+.instillation-recette li { display: flex; align-items: center; gap: 6px; counter-increment: ordre; }
+.instillation-recette li::before { content: counter(ordre) '.'; color: var(--muted); }
+.instillation-recette .lien { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; text-align: left; }
+.instillation-recette img { width: 28px; height: 28px; object-fit: contain; }
 /* un trait par Palier, du plus faible au plus fort : la barre se remplit jusqu'à celui de l'objet */
 .objet-octroi { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 6px 6px 2px 0; }
 .objet-octroi .input { flex: 1 1 220px; min-width: 0; }
@@ -222,3 +234,10 @@ button.recette-puce:hover { border-color: var(--gold); color: var(--gold-2); }
   .objet-reglages input[type='checkbox'] { width: 24px; height: 24px; }
   .choix-grille { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Artiste martial : les Gants deviennent des Poings de pierre */
+.poings { margin-top: 16px; padding: 12px; background: var(--panel); border-radius: var(--rayon); }
+.poings h3 { margin-top: 0; }
+.poings ul { margin: 8px 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.poings p { margin: 0; }
+.affixe-devient { margin-top: 2px; color: var(--gold-2); }

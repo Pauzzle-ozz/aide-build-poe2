@@ -9,6 +9,7 @@
 //     runes: [idAugmentation], chasses?, lignesRunes?: { fr, en } (texte copié quand les runes sont inconnues),
 //     proprietesCopiees?: { fr|en: [...] }, inconnues?: [lignes], corrompu?, reflete?, sanctifie?, nonIdentifie?,
 //     octroi? (gemme choisie quand la base peut octroyer plusieurs aptitudes, voir octroiDeBase),
+//     instilles?: [numéros des Talents éminents instillés] (instillation.mjs),
 //     fissure?,  + champs calculés (finaliserObjet) : name, nameEn, base, baseEn, classFr, classEn, iconUrl,
 //     properties, propertiesEn, requirements, requirementsEn, implicitsFr, implicits, explicitsFr, explicits,
 //     socketedFr, socketed }
@@ -18,6 +19,8 @@
 // Sans module Node : utilisé par le serveur local, le navigateur (version en ligne) et les outils MCP.
 import { affixesPossibles, paliers, nomAccorde, nomMagique, decrireStatsObjet, statsDuMod, niveauRequis, DOMAINES } from './items-logic.mjs';
 import { norm } from './text.mjs';
+import { ARMES_ECUYER } from './ecuyer.mjs';
+import { indexerInstillables, instillesDe, placesInstillation, talentDeLigne, texteInstille } from './instillation.mjs';
 
 export const VERSION_OBJET = 2;
 export const LANGUE = { fr: 'French', en: 'English' };
@@ -29,7 +32,7 @@ export const RARETES = Object.keys(RARETE_DONNEES);
 // ---------------------------------------------------------------------------------------------------------
 
 /** Index des fichiers d'objets 1.0 (une fois au chargement). */
-export function indexerObjets10({ bases, mods, statTexts, socketables, uniques, artisanat = { objets: [] }, obtention = null }) {
+export function indexerObjets10({ bases, mods, statTexts, socketables, uniques, artisanat = { objets: [] }, obtention = null, tree = null }) {
   const o = {
     classesListe: bases.classes,
     classes: new Map(bases.classes.map((c) => [c.id, c])),
@@ -49,6 +52,7 @@ export function indexerObjets10({ bases, mods, statTexts, socketables, uniques, 
     uniques: new Map(uniques.uniques.map((u) => [u.id, u])),
     artisanatListe: artisanat.objets,
     artisanat: new Map(artisanat.objets.map((a) => [a.id, a])),
+    instillables: indexerInstillables(tree, artisanat), // Talents éminents qu'on peut instiller (instillation.mjs)
     obtention, // comment obtenir chaque objet (obtention.mjs)
     basesParNom: new Map(),
     uniquesParNom: new Map(),
@@ -86,6 +90,8 @@ const PAR_INVENTAIRE = {
   Ring: ['Ring 1', 'Ring 2', 'Ring 3'], Belt: ['Belt'], Offhand: SECONDAIRES,
   IncursionArm: ['Arm 1', 'Arm 2'], IncursionLeg: ['Leg 1', 'Leg 2'], AssassinCoins: ["Prospero's Coin 1", "Prospero's Coin 2"],
 };
+// l'Écuyer du Chevalier : ses emplacements viennent toujours après ceux du personnage
+const SUR_ECUYER = { Helm: 'Squire Helmet', BodyArmour: 'Squire Body Armour', Gloves: 'Squire Gloves', Boots: 'Squire Boots', Offhand: 'Squire Weapon 2' };
 const CHARMES = ['Charm 1', 'Charm 2', 'Charm 3', 'Charm 4', 'Charm 5', 'Charm 6'];
 
 /** Emplacements où une base peut aller (identifiants des emplacements, comme Path of Building). */
@@ -95,8 +101,13 @@ export function emplacementsBase(o, base) {
   if (c.id === 'LifeFlask') return ['Flask 1'];
   if (c.id === 'ManaFlask') return ['Flask 2'];
   if (c.id === 'UtilityFlask') return CHARMES;
-  if (c.inventaire === 'Weapon') return base.etiquettes.includes('onehand') ? [...ARMES, ...SECONDAIRES] : ARMES;
-  return PAR_INVENTAIRE[c.inventaire] || [];
+  if (c.inventaire === 'Weapon') {
+    const uneMain = base.etiquettes.includes('onehand');
+    const ecuyer = ARMES_ECUYER.includes(c.id) ? ['Squire Weapon 1', ...(uneMain ? ['Squire Weapon 2'] : [])] : [];
+    return [...ARMES, ...(uneMain ? SECONDAIRES : []), ...ecuyer];
+  }
+  const ecuyer = c.id !== 'Quiver' && SUR_ECUYER[c.inventaire];
+  return [...(PAR_INVENTAIRE[c.inventaire] || []), ...(ecuyer ? [ecuyer] : [])];
 }
 
 /** Même emplacement pour les trois Ensembles d'armes (« Weapon 1 Swap » → « Weapon 1 »). */
@@ -137,6 +148,7 @@ export function creerObjet(o, spec) {
   for (const k of ['corrompu', 'reflete', 'sanctifie', 'nonIdentifie', 'fissure']) if (spec[k]) item[k] = true;
   for (const k of ['lignesRunes', 'proprietesCopiees', 'statsRunes']) if (spec[k]) item[k] = spec[k];
   if (spec.inconnues?.length) item.inconnues = spec.inconnues;
+  if (spec.instilles?.length) item.instilles = [...new Set(spec.instilles.map(Number))];
   if (!u && base.aptitudes?.length > 1 && base.aptitudes.includes(spec.octroi)) item.octroi = spec.octroi;
   return finaliserObjet(o, item);
 }
@@ -159,6 +171,7 @@ const normaliserLigne = (o, u = null) => (l) => {
 /** Recalcule les textes et champs d'affichage d'un objet 1.0 (à appeler après chaque modification). */
 export function finaliserObjet(o, item) {
   if (item?.v !== VERSION_OBJET) return item;
+  reconnaitreInstilles(o, item);
   const fr = decrireObjet(o, item, 'fr');
   const en = decrireObjet(o, item, 'en');
   if (!fr) return item;
@@ -191,6 +204,8 @@ export function finaliserObjet(o, item) {
   delete item.pob;
   if (fr.chasses !== (item.chasses || 0) || brutes.join() !== en.runes.join() || fr.chassesJoyau) item.pob = { chasses: fr.chasses, socketed: brutes, ...(fr.chassesJoyau ? { joyaux: fr.chassesJoyau } : {}) };
   if (fr.inconnues.length) item.explicitsFr.push(...fr.inconnues);
+  if (fr.instilles.length) Object.assign(item, { instillesFr: fr.instilles, instillesEn: en.instilles });
+  else for (const k of ['instillesFr', 'instillesEn']) delete item[k];
   if (item.corrompu) item.corrupted = true;
   return item;
 }
@@ -291,6 +306,8 @@ export function decrireObjet(o, item, lang = 'fr', { lies = false } = {}) {
   const versions = variantesDe(u, item.variante);
   const octroi = octroiDeBase(o, item);
   if (u) {
+    // base changée tant que l'objet est équipé (poings.mjs) : ses implicites s'ajoutent
+    if (base.id !== u.base) for (const id of base.implicites || []) implicites.push({ lignes: lignesMod(o, o.mods.get(id), null, lang), mod: id, maison: null });
     const valeursDe = new Map((item.mods || []).concat(item.implicites || []).filter((l) => l.valeurs).map((l) => [l.id, l.valeurs]));
     for (const [liste, sortie] of [[u.implicites, implicites], [u.mods, affixes]]) {
       for (const l of liste || []) {
@@ -435,13 +452,14 @@ export function decrireObjet(o, item, lang = 'fr', { lies = false } = {}) {
     prerequis,
     niveauRequis: niv,
     attributsRequis,
+    instilles: instillesDe(o, item).map((id) => o.instillables.get(id)).filter(Boolean).map((t) => texteInstille(t, lang)),
     implicites,
     affixes,
     runes,
     liees,
     etats,
     // objet copié avant que l'outil lise l'aptitude de la base : la ligne est déjà dans les implicites
-    inconnues: (item.inconnues || []).filter((l) => !octroi || !LIGNE_OCTROI.test(l)),
+    inconnues: (item.inconnues || []).filter((l) => (!octroi || !LIGNE_OCTROI.test(l)) && !talentDeLigne(o, l)),
     textes: T,
   };
 }
@@ -761,6 +779,24 @@ export function trouverUnique(o, ref, base = null) {
   const u = o.uniques.get(ref) || o.uniquesParNom.get(norm(ref)) || null;
   const b = u && !o.uniques.has(ref) && trouverBase(o, base);
   return (b && b.id !== u.base && o.uniquesListe.find((x) => x.base === b.id && x.nom.en === u.nom.en)) || u;
+}
+
+/** « Attribue Soif de pouvoir » lu dans un objet copié ou importé : la ligne devient un Talent éminent instillé. */
+function reconnaitreInstilles(o, item) {
+  const instilles = instillesDe(o, item);
+  if (instilles.length) item.instilles = instilles;
+  else delete item.instilles;
+  if (!item.inconnues?.some((l) => talentDeLigne(o, l))) return;
+  item.inconnues = item.inconnues.filter((l) => !talentDeLigne(o, l));
+  if (!item.inconnues.length) delete item.inconnues;
+}
+
+/** Combien de Talents éminents cet objet peut porter (0 : il ne s'instille pas). */
+export function instillablesMax(o, item) {
+  const u = item.uniqueId ? o.uniques.get(item.uniqueId) : null;
+  const versions = u && variantesDe(u, item.variante);
+  const propres = u ? [...(u.implicites || []), ...(u.mods || [])].filter((l) => l.stats?.length && ligneVisible(l, versions)).map((l) => [{ stats: l.stats }, null]) : [];
+  return placesInstillation(o.bases.get(item.baseId), (id) => statObjet(o, item, id) + sommeStat(propres, id));
 }
 
 /** Somme d'une stat sur les implicites et les affixes d'un objet (valeurs choisies, sinon le haut de la plage). */

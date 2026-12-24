@@ -2,8 +2,8 @@
 
 > ▶ **Prochaine session : S24 — Recherche du wiki** (Acte 3)
 >
-> ✅ **En ligne depuis le 24/12/2026** (S22, `main` = eca9b12) : l'Atelier, le bac à sable et le wiki (S18 à S23, E3, E4). L'utilisateur a
-> annoncé la suite : S24, S25, S26, S27 et S28, dans une autre conversation. Prochaine mise en ligne prévue : S28, avec son accord.
+> ✅ **En ligne depuis le 24/12/2026** : l'Atelier, le bac à sable et le wiki (S18 à S23, E3, E4), puis E5 (Écuyer, Gemmes Méta et les
+> autres manques trouvés). L'utilisateur a annoncé la suite : S24, S25, S26, S27 et S28, dans une autre conversation. Prochaine mise en ligne prévue : S28, avec son accord.
 >
 > ⚠ Le travail continue sur la branche **`passage-1.0`**, et ce fichier n'est à jour que là : `main` (= le site en
 > ligne) n'avance qu'aux mises en ligne, avec l'accord de l'utilisateur. Toujours changer
@@ -969,6 +969,31 @@ vérifiée contre PoB sur des builds de référence.
   - Sans source connue : 8 Augmentations (« Emergent… » et « Carved… » en anglais), 20 gemmes de Lignage, 4 bases runeforgées
     (Grand apparat, Grand visage, Grandes manchettes, Grandes cuissardes) et l'endroit précis de la Clavicule altérée.
   - Les Uniques aux effets tirés au sort (`ABSENTS`) ne sont toujours pas dans l'outil ; leur source est déjà notée.
+
+### E5 — Tout ce qu'on peut équiper et enchâsser (demandé le 24/12/2026, après la mise en ligne) ✅
+- **À faire** (mots de l'utilisateur, résumés)
+  - [x] **Écuyer** du Chevalier : pouvoir l'équiper, et calculer ses dégâts.
+  - [x] **Gemmes Méta** (exemple donné : « Bannière ézomyte ») : enchâsser des gemmes d'aptitude, pas seulement des soutiens ; passer en
+    revue **toutes** les aptitudes du jeu et ce qu'on peut y enchâsser.
+  - [x] **Enquête** : chercher les autres manques du même genre, et les corriger.
+- **Fait** :
+  - **Écuyer** : `src/core/ecuyer.mjs` (six emplacements `Squire …`, les noms sont les nôtres), `src/core/calc/ecuyer.mjs`, bascule « Votre
+    personnage / Votre Écuyer » dans Équipement (`EtatEcuyer.jsx`). Path of Building ne le connaît pas : rien à comparer.
+  - **Enchâsser** : champ `enchasse` dans `data/gems.json`, `enchassables` et `relationsGemme` (`gems-logic.mjs`), choix « Aptitudes /
+    Soutiens » dans Gemmes, liste dans la fiche du wiki (`Compatibles.jsx`). 322 428 paires aptitude-soutien et 18 249 paires Méta
+    comparées à Path of Building ; les écarts restants viennent de 7 aptitudes sans châsse dans le jeu. « Bannière ézomyte » porte 6
+    Malédictions ; les quatre autres bannières ne portent aucune aptitude, d'après les fichiers du jeu.
+  - **Manques trouvés et comblés** : Runes tatouées (`tatouages.mjs`) et Poings de pierre (`poings.mjs`) de l'Artiste martial ; monstre
+    choisi pour les Spectres et les Bêtes domptées (`monstres.mjs`, `data/monstres.json`, opération `chooseMonster`) ; instillation des
+    amulettes (`instillation.mjs`, `Instillation.jsx`, 963 recettes dans `data/artisanat.json`) ; combinaisons d'armes permises par un passif ou un
+    Unique, Flacons de Portaille, trois exemplaires d'un même soutien de Lignage avec Solus Ipse (`combinaisons.mjs`, repris par
+    `unlockedSlots`).
+  - **Vieux défaut corrigé** : une ligne d'objet encore en fourchette (« (2-4) … ») se perdait en passant par Path of Building.
+- **À transmettre** :
+  - L'arme de l'Écuyer compte pour tous ses dégâts ; il est supposé utiliser toutes ses aptitudes en 8 secondes (réglable).
+  - Non comptés : « Rempart renforcé », « Cri fervent », les modificateurs propres à une Bête rare, 5 monstres sans vitesse d'attaque.
+  - Avec « Voie du Poing-de-pierre », les modificateurs de Gants uniques sont gardés tels quels.
+  - `npm run donnees -- calcul` peut échouer une fois au chargement de Path of Building (`loadBuildFromXML`) : relancer suffit.
 
 ### B. Wiki
 

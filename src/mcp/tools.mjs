@@ -64,6 +64,8 @@ function formatSummary(s) {
   L.push(`\n## Équipement`);
   if (!s.items.length) L.push('(rien d\'équipé)');
   for (const it of s.items) L.push(`- ${it.slotLabel} : ${it.name}${it.base && it.base !== it.name ? ` (${it.base})` : ''} [${it.rarity}]${it.inactif ? ` — NE COMPTE PAS : ${it.inactif}` : ''}${it.mods.length ? `\n    ${it.mods.join('\n    ')}` : ''}`);
+  if (s.tatouages) L.push(`Runes tatouées sur le corps (Artiste martial, modifier_build avec l'opération tattooRune) : ${s.tatouages.map((t) => `${t.nom} : ${t.rune} (${t.mods.join(' / ')})`).join(' ; ') || 'aucune'}`);
+  if (s.poings) L.push(`Voie du Poing-de-pierre : une fois équipés, les Gants deviennent des Poings de pierre, avec : ${s.poings.join(' / ')}`);
   if (s.equipement) L.push("Équipement du jeu, tel qu'importé : il ne se modifie pas. Pour essayer d'autres objets, copie ce build dans le bac à sable (outil bac_a_sable, action « copier »).");
   if (s.armesPartagees?.length) L.push(`Verrouillé à tous les Ensembles d'armes (le même objet dans chacun) : ${s.armesPartagees.map((x) => (x === 'Weapon 1' ? 'arme principale' : 'main secondaire')).join(', ')}.`);
   if (s.chassesVides?.length) L.push(`Châsses de Joyau attribuées et vides (equiper_objet, emplacement = l'identifiant entre crochets) :\n${s.chassesVides.map((c) => `- [${c.slot}] ${c.label}`).join('\n')}`);
@@ -282,7 +284,7 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
 
   server.registerTool('details_passif', {
     title: "Détails d'un passif",
-    description: "Détails d'un nœud (par id ou nom) : effets FR/EN, voisins, chemin depuis l'arbre actuel.",
+    description: "Détails d'un nœud (par id ou nom) : effets FR/EN, voisins, chemin depuis l'arbre actuel, et les trois Émotions liquides pour l'instiller sur une amulette, quand c'est possible.",
     inputSchema: { passif: z.string().describe('Id ou nom'), build: z.string().optional() },
   }, tool(async ({ passif, build }) => api('GET', `/api/passives/${encodeURIComponent(passif)}${q({ build })}`)));
 
@@ -419,7 +421,7 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
 
   server.registerTool('soutiens_compatibles', {
     title: 'Soutiens compatibles',
-    description: "Liste les gemmes de soutien qui peuvent réellement modifier une aptitude donnée (types d'aptitude du jeu, types de Créatures compris), avec leur palier, leur catégorie de soutien (deux de la même catégorie sont interdites sur une aptitude) et l'arme exigée s'il y en a une. À utiliser AVANT de choisir des soutiens.",
+    description: "Liste les gemmes de soutien qui peuvent réellement modifier une aptitude donnée (types d'aptitude du jeu, types de Créatures compris), avec leur palier, leur catégorie de soutien (deux de la même catégorie sont interdites sur une aptitude) et l'arme exigée s'il y en a une. Pour une Gemme Méta (Déclenchement lors de Critiques, Blasphème, Invocation d'écuyer…), donne aussi les aptitudes qu'on peut enchâsser dedans (aptitudesAEnchasser) : elles s'ajoutent comme un soutien, dans les mêmes emplacements. À utiliser AVANT de choisir des soutiens.",
     inputSchema: {
       gemme: z.string().describe("Gemme d'aptitude (nom FR/EN)"),
       recherche: z.string().optional().describe('Filtre (ex : « foudre », « critique », « zone »)'),
@@ -437,11 +439,14 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
       libelle: z.string().optional(),
       active: z.boolean().optional(),
       ensembles: ENSEMBLES.optional().describe(`${ENSEMBLES_AIDE} ; [] = tous`),
+      monstre: z.string().optional().describe("Pour « Adjonction spectrale » (tous les monstres) et « Domptage de bête » (les Bêtes) : le monstre capturé, par son nom FR ou EN (soutiens_compatibles sur cette gemme en donne la liste) ; '' = aucun. Ses dégâts et l'Esprit réservé en dépendent."),
       build: z.string().optional(),
     },
-  }, tool(async ({ id, gemmes, libelle, active, ensembles, build }) => {
-    const r = await ops(build, [{ op: 'updateSkill', skillId: id, gems: gemmes, label: libelle, enabled: active, ensembles }]);
-    return { gemmes: r.results[0].skill.gems.map((g) => g.gemId), avertissements: r.results[0].warnings };
+  }, tool(async ({ id, gemmes, libelle, active, ensembles, monstre, build }) => {
+    const suite = [{ op: 'updateSkill', skillId: id, gems: gemmes, label: libelle, enabled: active, ensembles }];
+    if (monstre !== undefined) suite.push({ op: 'chooseMonster', skillId: id, monster: monstre });
+    const r = await ops(build, suite);
+    return { gemmes: r.results[0].skill.gems.map((g) => g.gemId), ...(monstre !== undefined ? { monstre: r.results[1].gem } : {}), avertissements: r.results[0].warnings };
   }));
 
   server.registerTool('retirer_competence', {
@@ -473,7 +478,7 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
 
   server.registerTool('equiper_objet', {
     title: 'Équiper un objet',
-    description: "Équipe un objet 1.0 dans un emplacement : un unique (par nom), un objet de base avec ses affixes (rare / magique : identifiants donnés par rechercher_objets type affixe, ou lignes de texte FR / EN avec leurs valeurs), ou le texte d'un objet copié en jeu (Ctrl+C, français ou anglais) ou de Path of Building. L'objet est enregistré en structure (base, affixes du jeu, valeurs, Palier). Refuse un objet qui ne va pas dans l'emplacement. Personnage importé du jeu : son équipement ne se modifie pas, l'outil refuse ; copie d'abord le build dans le bac à sable (outil bac_a_sable, action « copier »). Emplacements en plus selon le build : Bague 3, Charmes 4 à 6, Ensemble d'armes n°3, Pièces de Prospéro. ARMES : chaque Ensemble d'armes a les siennes ; « tous_les_ensembles » met le même objet dans tous (les passifs propres à chaque ensemble changent alors avec la même arme). JOYAUX : une Châsse de Joyau attribuée dans l'arbre (« Jewel » suivi de l'id du nœud), une Châsse d'un objet équipé (« Ring 1 Jewel Socket 1 »), ou « joyau » : la première Châsse libre. Bases : Rubis (Force), Émeraude (Dextérité), Saphir (Intelligence), Diamant, et les mêmes « perdus dans le temps », qui renforcent les passifs attribués de leur rayon. 2 préfixes et 2 suffixes au plus.",
+    description: "Équipe un objet 1.0 dans un emplacement : un unique (par nom), un objet de base avec ses affixes (rare / magique : identifiants donnés par rechercher_objets type affixe, ou lignes de texte FR / EN avec leurs valeurs), ou le texte d'un objet copié en jeu (Ctrl+C, français ou anglais) ou de Path of Building. L'objet est enregistré en structure (base, affixes du jeu, valeurs, Palier). Refuse un objet qui ne va pas dans l'emplacement. Personnage importé du jeu : son équipement ne se modifie pas, l'outil refuse ; copie d'abord le build dans le bac à sable (outil bac_a_sable, action « copier »). Emplacements en plus selon le build : Bague 3, Charmes 4 à 6, Ensemble d'armes n°3, Pièces de Prospéro. ÉCUYER (Chevalier, « Invocation d'écuyer ») : il a son équipement, qui n'agit que sur lui : « Squire Weapon 1 », « Squire Weapon 2 », « Squire Helmet », « Squire Body Armour », « Squire Gloves », « Squire Boots » ; sans arme, ses dégâts ne se calculent pas. AMULETTE : un Talent éminent instillé s'ajoute dans « mods » avec la ligne « Attribue <nom du talent> » (details_passif donne les trois Émotions liquides de la recette). ARMES : chaque Ensemble d'armes a les siennes ; « tous_les_ensembles » met le même objet dans tous (les passifs propres à chaque ensemble changent alors avec la même arme). JOYAUX : une Châsse de Joyau attribuée dans l'arbre (« Jewel » suivi de l'id du nœud), une Châsse d'un objet équipé (« Ring 1 Jewel Socket 1 »), ou « joyau » : la première Châsse libre. Bases : Rubis (Force), Émeraude (Dextérité), Saphir (Intelligence), Diamant, et les mêmes « perdus dans le temps », qui renforcent les passifs attribués de leur rayon. 2 préfixes et 2 suffixes au plus.",
     inputSchema: {
       emplacement: z.string().describe("Ex : « Casque », « Helmet », « Bague 2 », « Weapon 1 », « Arme principale (Ensemble d'armes n°2) », « joyau », « Jewel 11753 »"),
       unique: z.string().optional().describe("Nom d'un objet unique"),
@@ -499,7 +504,7 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
     const it = res.item;
     return {
       emplacement: res.slot,
-      objet: { nom: it.name, base: it.base, rarete: it.rarity, proprietes: it.properties, prerequis: it.requirements, implicites: it.implicitsFr, runes: it.socketedFr, mods: it.explicitsFr },
+      objet: { nom: it.name, base: it.base, rarete: it.rarity, proprietes: it.properties, prerequis: it.requirements, implicites: it.implicitsFr, ...(it.instillesFr ? { instilles: it.instillesFr } : {}), runes: it.socketedFr, mods: it.explicitsFr },
       ...(r.results[1]?.remplaces?.length ? { remplaceAussi: r.results[1].remplaces } : {}),
       ...(res.warnings?.length ? { avertissements: res.warnings } : {}),
     };

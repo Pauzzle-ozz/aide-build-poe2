@@ -5,13 +5,15 @@ import { EffetObjet } from '../../components/Ecarts.jsx';
 import Icone from '../../components/Icone.jsx';
 import { isTouchInput } from '../../mobile.js';
 import { lireTexteObjet } from '@core/items-copie.mjs';
-import { emplacementsBase } from '@core/items-model.mjs';
+import { casesDeBase } from '@core/items-editeur.mjs';
 import { CLASSE_JOYAU, refusJoyau } from '@core/joyaux.mjs';
-import { nomCase } from './commun.js';
+import { slotVerrouille } from '@core/equipement.mjs';
+import { estSlotEcuyer } from '@core/ecuyer.mjs';
+import { nomCase, permisDe } from './commun.js';
 import { nomObjet, useLang } from '../../lang.jsx';
 
 /** Lit un texte copié : { objet, cases, avertissements }, { erreur }, ou null s'il est vide. */
-export function lireColle(o, texte) {
+export function lireColle(o, texte, permis) {
   if (!texte.trim()) return null;
   try {
     const r = lireTexteObjet(o, texte);
@@ -19,7 +21,7 @@ export function lireColle(o, texte) {
     return {
       objet: r.objet,
       joyau: base?.classe === CLASSE_JOYAU,
-      cases: base ? emplacementsBase(o, base) : [],
+      cases: base ? casesDeBase(o, base, permis) : [],
       avertissements: [...r.avertissements, ...(r.inconnues.length ? [`Lignes non reconnues, gardées telles quelles et sans effet dans les calculs : ${r.inconnues.join(' | ')}`] : [])],
     };
   } catch (e) {
@@ -32,10 +34,11 @@ export default function ColleObjet({ data, build, slot, texte: texte0 = '', visi
   const { lang } = useLang();
   const [texte, setTexte] = useState(texte0);
   const [voulue, setVoulue] = useState(null);
-  const lu = useMemo(() => lireColle(data.objets, texte), [data, texte]);
-  const cases = lu?.joyau ? chasses.filter((c) => c.ouverte && !refusJoyau(data.objets, c, lu.objet)).map((c) => c.slot) : (lu?.cases || []).filter(visible);
-  // la case ouverte si l'objet y va, sinon la première libre
-  const cible = [voulue, slot].find((s) => cases.includes(s)) || cases.find((s) => !build.items[s]) || cases[0];
+  const lu = useMemo(() => lireColle(data.objets, texte, permisDe(data, build)), [data, texte, build]);
+  const cases = lu?.joyau ? chasses.filter((c) => c.ouverte && !refusJoyau(data.objets, c, lu.objet)).map((c) => c.slot) : (lu?.cases || []).filter((s) => visible(s) && !slotVerrouille(build, s));
+  // la case ouverte si l'objet y va, sinon la première libre de celui qu'on équipe (le personnage, ou son Écuyer)
+  const memePorteur = cases.filter((s) => estSlotEcuyer(s) === estSlotEcuyer(slot));
+  const cible = [voulue, slot].find((s) => cases.includes(s)) || memePorteur.find((s) => !build.items[s]) || memePorteur[0] || cases[0];
   return (
     <div className="choix-objet" data-bord="" data-saisie="">
       {mobile && <button className="btn ghost retour" onClick={annuler}><Icone nom="retour" taille={18} /> Annuler</button>}

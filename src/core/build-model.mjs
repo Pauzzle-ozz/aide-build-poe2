@@ -1,11 +1,16 @@
 // Modèle de build (format JSON stocké dans builds/) + résumé lisible.
 import { aggregateLines, computeAttributes } from './stats.mjs';
 import { armesParEnsemble, checkSkills, supportRequirements } from './gems-logic.mjs';
+import { nomAvecMonstre, normaliserMonstre } from './monstres.mjs';
 import { chassesJoyaux, estSlotJoyau, nomChasse } from './joyaux.mjs';
 import { normaliserEquipement } from './equipement.mjs';
+import { aUnEcuyer, estSlotEcuyer } from './ecuyer.mjs';
+import { donneTatouages, tatouagesDuBuild } from './tatouages.mjs';
+import { donnePoings, enPoingsDePierre } from './poings.mjs';
+import { combinaisonsPermises } from './combinaisons.mjs';
 
 // Emplacements d'équipement (identifiants de Path of Building). « debloque » : emplacement qui n'existe qu'avec un
-// passif (Bague 3, Ensemble d'armes n°3, Pièces de Prospéro) ou des emplacements de Charme en plus (Charmes 4 à 6) ;
+// passif (Bague 3, Ensemble d'armes n°3, Pièces de Prospéro, équipement de l'Écuyer) ou des emplacements de Charme en plus (Charmes 4 à 6) ;
 // « special » : Membres transcendants, affichés à la demande.
 export const SLOTS = [
   { id: 'Weapon 1', label: 'Arme principale' },
@@ -37,6 +42,12 @@ export const SLOTS = [
   { id: 'Leg 2', label: 'Jambe transcendante 2', special: true },
   { id: "Prospero's Coin 1", label: 'Pièce de Prospéro 1', debloque: 'pieces' },
   { id: "Prospero's Coin 2", label: 'Pièce de Prospéro 2', debloque: 'pieces' },
+  { id: 'Squire Weapon 1', label: "Arme principale de l'Écuyer", debloque: 'ecuyer' },
+  { id: 'Squire Weapon 2', label: "Main secondaire de l'Écuyer", debloque: 'ecuyer' },
+  { id: 'Squire Helmet', label: "Casque de l'Écuyer", debloque: 'ecuyer' },
+  { id: 'Squire Body Armour', label: "Armure de torse de l'Écuyer", debloque: 'ecuyer' },
+  { id: 'Squire Gloves', label: "Gants de l'Écuyer", debloque: 'ecuyer' },
+  { id: 'Squire Boots', label: "Bottes de l'Écuyer", debloque: 'ecuyer' },
 ];
 export const SLOT_IDS = SLOTS.map((s) => s.id);
 export const SLOT_LABEL = Object.fromEntries(SLOTS.map((s) => [s.id, s.label]));
@@ -95,7 +106,9 @@ export const MAX_CHARMS = 6;
 /**
  * Emplacements débloqués par l'arbre et l'équipement (textes anglais du jeu, comme Path of Building) :
  * « +1 Ring Slot » (Ritualiste), « Gain an additional Weapon Set » (Maître d'armes), « You can equip up to 2
- * Prospero's Coins » (Assassin), « +N Charm Slot(s) » / « Has N Charm Slot(s) » (passifs, ceintures ; 6 au plus).
+ * Prospero's Coins » (Assassin), « +N Charm Slot(s) » / « Has N Charm Slot(s) » (passifs, ceintures ; 6 au plus), « Grants Skill:
+ * Summon Squire » (Chevalier : l'équipement de l'Écuyer). Armes et Flacons que le personnage peut combiner en plus : voir
+ * restrictionSecondaire et placesFlacons (combinaisons.mjs). « Can tattoo Runes onto your body » (Artiste martial : tatouages.mjs). Ce que porte l'Écuyer ne débloque rien au personnage.
  */
 export function unlockedSlots(build, graph) {
   const lines = [];
@@ -103,7 +116,7 @@ export function unlockedSlots(build, graph) {
     const n = graph?.node(id);
     if (n) lines.push(...(graph.nodeStats(n, build, 'en') || []));
   }
-  for (const [slot, it] of Object.entries(build.items || {})) if (!estSlotJoyau(slot)) lines.push(...itemLines(it, 'en'));
+  for (const [slot, it] of Object.entries(build.items || {})) if (!estSlotJoyau(slot) && !estSlotEcuyer(slot)) lines.push(...itemLines(it, 'en'));
   let charmSlots = 0;
   for (const l of lines) {
     // « Has 2 Charm Slots », « +1 Charm Slot » ; unique sans valeur choisie : « Has (1-2) Charm Slot » → le haut
@@ -115,6 +128,10 @@ export function unlockedSlots(build, graph) {
     ensemble3: graph ? graph.weaponSetCount(build) >= 3 : false,
     pieces: lines.some((l) => /you can equip up to 2 prospero's coins/i.test(String(l))),
     charmes: Math.min(MAX_CHARMS, 3 + charmSlots),
+    ecuyer: aUnEcuyer(build, lines),
+    tatouages: donneTatouages(lines),
+    poings: donnePoings(lines),
+    ...combinaisonsPermises(lines),
   };
 }
 
@@ -177,6 +194,7 @@ export function normalizeBuild(b) {
   for (const s of out.skills) {
     s.id ||= newId();
     s.gems = Array.isArray(s.gems) ? s.gems : [];
+    s.gems.forEach(normaliserMonstre);
     if (s.enabled === undefined) s.enabled = true;
     // ensembles : Ensembles d'armes avec lesquels l'aptitude s'utilise ; absent = tous
     if (!s.ensembles?.length) delete s.ensembles;
@@ -185,6 +203,7 @@ export function normalizeBuild(b) {
   normaliserEquipement(out);
   for (const items of [out.items, out.equipement?.theorique?.items]) Object.values(items || {}).forEach(sansLignesTechniques);
   if (!b.armesPartagees?.length) delete out.armesPartagees;
+  if (!Object.keys(b.tatouages || {}).length) delete out.tatouages;
   out.level = Math.max(1, Math.min(100, Number(out.level) || 1));
   return out;
 }
@@ -193,7 +212,7 @@ export function normalizeBuild(b) {
 export function itemLines(item, lang = 'fr') {
   if (!item) return [];
   const pick = (fr, en) => (lang === 'fr' ? fr || en : en || fr) || [];
-  return [...pick(item.implicitsFr, item.implicits), ...pick(item.socketedFr, item.socketed), ...pick(item.explicitsFr, item.explicits)];
+  return [...pick(item.instillesFr, item.instillesEn), ...pick(item.implicitsFr, item.implicits), ...pick(item.socketedFr, item.socketed), ...pick(item.explicitsFr, item.explicits)];
 }
 
 /**
@@ -255,14 +274,21 @@ export function summarizeBuild(build, ctx) {
       continue;
     }
     const label = it.name || it.base || slot;
-    // les armes d'un autre ensemble sont listées, mais n'agissent pas
-    const autre = ensembleDuSlot(slot) && ensembleDuSlot(slot) !== tenu;
+    // les armes d'un autre ensemble et ce que porte l'Écuyer sont listés, mais n'agissent pas sur le personnage
+    const autre = estSlotEcuyer(slot) || (ensembleDuSlot(slot) && ensembleDuSlot(slot) !== tenu);
     if (!autre) {
       for (const l of itemLines(it, lang)) itemLinesAll.push({ text: l, source: label });
       for (const l of itemLines(it, 'en')) itemLinesEn.push(l);
     }
     items.push({ slot, slotLabel: nomEmplacement(slot, { graph, build, lang }), rarity: it.rarity, name: lang === 'fr' ? it.name : it.nameEn || it.name, base: lang === 'fr' ? it.base : it.baseEn || it.base, mods: itemLines(it, lang) });
   }
+
+  // Runes tatouées sur le corps (Artiste martial) : elles ne comptent que si un passif le permet
+  const tatouages = ctx.objets && donneTatouages(passiveLinesEn) ? tatouagesDuBuild(build, ctx.objets).map(({ chasse, aug, effet }) => {
+    for (const l of effet.texte[lang] || []) itemLinesAll.push({ text: l, source: aug.nom[lang] });
+    itemLinesEn.push(...effet.texte.en);
+    return { chasse: chasse.id, nom: chasse.nom, rune: aug.nom[lang], mods: effet.texte[lang] || [] };
+  }) : [];
 
   const attributes = cls ? computeAttributes(cls.base, [...passiveLinesEn, ...itemLinesEn]) : null;
 
@@ -275,7 +301,8 @@ export function summarizeBuild(build, ctx) {
       const gd = gemsById.get(g.gemId);
       return {
         gemId: g.gemId,
-        name: gd ? (lang === 'fr' ? gd.name : gd.nameEn) : g.nameSpec || g.gemId,
+        name: nomAvecMonstre(ctx, g, lang) || (gd ? (lang === 'fr' ? gd.name : gd.nameEn) : g.nameSpec || g.gemId),
+        ...(g.monstre ? { monstre: g.monstre } : {}),
         kind: gd?.kind || null,
         level: g.level ?? 20,
         quality: g.quality ?? 0,
@@ -313,9 +340,12 @@ export function summarizeBuild(build, ctx) {
     passiveStats: aggregateLines(passiveLines).map((l) => l.text),
     itemStats: aggregateLines(itemLinesAll).map((l) => l.text),
     skills,
-    skillWarnings: checkSkills(build, gemsById, { weapons: ctx.basesByName ? armesParEnsemble(build, ctx.basesByName) : null }).map((w) => w.text),
+    skillWarnings: checkSkills(build, gemsById, { weapons: ctx.basesByName ? armesParEnsemble(build, ctx.basesByName) : null, copiesLignage: unlockedSlots(build, graph).copiesLignage }).map((w) => w.text),
     supportRequirements: supportRequirements(build, gemsById),
     items,
+    tatouages: donneTatouages(passiveLinesEn) ? tatouages : null,
+    // Voie du Poing-de-pierre : ce que les Gants équipés deviennent
+    poings: (ctx.objets && donnePoings(passiveLinesEn) && enPoingsDePierre(ctx.objets, build.items.Gloves)?.item[lang === 'en' ? 'explicits' : 'explicitsFr']) || null,
     chassesVides: toutes.filter((c) => c.ouverte && !c.item).map((c) => ({ slot: c.slot, label: nomEmplacement(c.slot, { graph, build, lang }) })),
     notes: build.notes || '',
   };
@@ -340,7 +370,7 @@ export function diffBuilds(saved, draft) {
   const vars = (t) => JSON.stringify(Object.entries(t?.variants || {}).map(([k, v]) => [Number(k), Number(v)]).sort((x, y) => x[0] - y[0]));
   if (vars(saved.tree) !== vars(draft.tree)) out.push('variantes');
   if (JSON.stringify(saved.skills || []) !== JSON.stringify(draft.skills || [])) out.push('gemmes');
-  const equip = (b) => JSON.stringify([b.items || {}, b.armesPartagees || [], b.equipement?.actif || null]);
+  const equip = (b) => JSON.stringify([b.items || {}, b.armesPartagees || [], b.tatouages || {}, b.equipement?.actif || null]);
   if (equip(saved) !== equip(draft)) out.push('équipement');
   if ((saved.notes || '') !== (draft.notes || '')) out.push('notes');
   return out;

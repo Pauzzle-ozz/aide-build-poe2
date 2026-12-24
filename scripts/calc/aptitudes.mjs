@@ -1,5 +1,7 @@
 // Aptitudes et soutiens du moteur de calcul (data/calc/aptitudes.json), tirés de Path of Building par aptitudes.lua.
 import { table } from '../data/jeu/index.mjs';
+import { ajouterEcuyer, nomsDesOrdres } from './ecuyer.mjs';
+import { ATTAQUES_MAISON, listerMonstres } from './monstres.mjs';
 import { lancerPob } from './pob-natif.mjs';
 
 const net = (x) => (typeof x === 'number' ? Number(x.toPrecision(12)) : x);
@@ -34,11 +36,18 @@ export function nomsFrancais(effets, creatures = {}) {
       if (voulus.has(en) && !(en in out) && fr[i]?.[colonne]) out[en] = fr[i][colonne].trim();
     });
   }
-  for (const en of voulus) if (PARTIES_MAISON[en] && (out[en] || en) === en) out[en] = PARTIES_MAISON[en];
+  const maison = { ...ATTAQUES_MAISON, ...PARTIES_MAISON };
+  for (const en of voulus) if (maison[en] && (out[en] || en) === en) out[en] = maison[en];
   return out;
 }
 
+/** @returns { aptitudes: data/calc/aptitudes.json, monstres: data/monstres.json } */
 export function construireAptitudes() {
-  const r = lancerPob('aptitudes.lua', {});
-  return trier({ ...r, noms: nomsFrancais(r.effets, r.creatures) });
+  const { monstres, ...r } = lancerPob('aptitudes.lua', {});
+  ajouterEcuyer(r);
+  const liste = listerMonstres(monstres.creatures);
+  // ce que la liste dit déjà n'est pas répété avec leurs statistiques, sauf l'Esprit, dont le calcul a besoin
+  for (const c of Object.values(monstres.creatures)) for (const k of ['categorie', 'lieux', 'conseille']) delete c[k];
+  for (const quoi of ['creatures', 'effets', 'carte']) Object.assign(r[quoi], monstres[quoi]);
+  return { aptitudes: trier({ ...r, noms: { ...nomsFrancais(r.effets, r.creatures), ...nomsDesOrdres(r) } }), monstres: liste };
 }

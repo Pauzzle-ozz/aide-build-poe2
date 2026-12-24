@@ -372,6 +372,8 @@ function ItemTooltip10({ d, item, setRef, pos, floating, card, showEn, details, 
         {d.liees.map((m, i) => (
           <div key={`l${i}`} className="line rune-line"><Lk>{`${L.lie} ${m}`}</Lk></div>
         ))}
+        {d.instilles.length > 0 && <Sep kind={kind} />}
+        {d.instilles.map((m) => <div key={m} className="line rune-line"><Lk>{m}</Lk></div>)}
         {d.implicites.length > 0 && <Sep kind={kind} />}
         {d.implicites.map((a, i) =>
           a.lignes.map((m, j) => (

@@ -349,7 +349,8 @@ test('fichier .build : méta-gemmes décrites, gemmes et groupes désactivés la
 
 test('chaque emplacement de l\'outil est placé dans le jeu, ou signalé', () => {
   const sans = SLOTS.map((s) => s.id).filter((id) => !EMPLACEMENTS_JEU[id]);
-  assert.deepEqual(sans, ['Arm 1', 'Arm 2', 'Leg 1', 'Leg 2', "Prospero's Coin 1", "Prospero's Coin 2"]);
+  // le Planificateur du jeu ne connaît ni les membres transcendants, ni les Pièces, ni l'équipement de l'Écuyer
+  assert.deepEqual(sans, ['Arm 1', 'Arm 2', 'Leg 1', 'Leg 2', "Prospero's Coin 1", "Prospero's Coin 2", 'Squire Weapon 1', 'Squire Weapon 2', 'Squire Helmet', 'Squire Body Armour', 'Squire Gloves', 'Squire Boots']);
   const places = Object.values(EMPLACEMENTS_JEU).map((x) => x.join(':'));
   assert.equal(new Set(places).size, places.length, 'deux emplacements au même endroit');
 });

@@ -14,27 +14,30 @@ import { useIsMobile } from '../mobile.js';
 import { useCalcul } from '../calcul.js';
 import { useEnsemble } from '../ensemble.js';
 import { SLOT_LABEL, slotEnsemble, slotShown, unlockedSlots } from '@core/build-model.mjs';
-import { ensembleDe } from '@core/calc/fiche.mjs';
 import { decrireObjet, placesAffixes, VERSION_OBJET } from '@core/items-model.mjs';
-import { prerequisManquants, specDe } from '@core/items-editeur.mjs';
+import { specDe } from '@core/items-editeur.mjs';
 import { chassesJoyaux } from '@core/joyaux.mjs';
-import { equipementVerrouille } from '@core/equipement.mjs';
+import { equipementVerrouille, slotVerrouille } from '@core/equipement.mjs';
+import { estSlotEcuyer, SLOTS_ECUYER } from '@core/ecuyer.mjs';
+import { chasseCorps } from '@core/tatouages.mjs';
+import EtatEcuyer from './equipement/EtatEcuyer.jsx';
+import Tatouages, { ChoixTatouage } from './equipement/Tatouages.jsx';
+import { porteur, prerequisDuPorteur } from './equipement/commun.js';
 
-/** Cases dont l'objet demande plus que ce que le personnage a. */
+/** Cases dont l'objet demande plus que ce qu'a celui qui le porte (le personnage, ou son Écuyer). */
 function useAlertes(data, build) {
   const calcul = useCalcul();
   const { ensemble } = useEnsemble();
   return useMemo(() => {
     const cases = Object.entries(build.items).filter(([slot, item]) => {
       if (item?.v !== VERSION_OBJET) return false;
-      const stats = calcul?.stats(build, ensembleDe(slot, ensemble));
-      return prerequisManquants(decrireObjet(data.objets, item), { niveau: build.level, stats }).length > 0;
+      return prerequisDuPorteur(data, build, slot, decrireObjet(data.objets, item), porteur(calcul, build, slot, ensemble)).length > 0;
     });
     return new Set(cases.map(([slot]) => slot));
   }, [data.objets, build, calcul, ensemble]);
 }
 
-export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelectedSlot, showToast, montrer, aller, voirFiche, essayerEnBac }) {
+export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelectedSlot, showToast, montrer, aller, voirFiche, voirAptitude, essayerEnBac }) {
   const mobile = useIsMobile();
   const page = useRef(null);
   const { ensemble } = useEnsemble();
@@ -49,12 +52,18 @@ export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelect
   const chasses = useMemo(() => chassesJoyaux(build, data), [build, data]);
 
   // sur ordinateur une case est toujours ouverte ; sur téléphone on commence par le mannequin
-  const defaut = useMemo(() => Object.keys(SLOT_LABEL).find((s) => build.items[s]) || 'Weapon 1', [build.id]);
-  const voulue = SLOT_LABEL[selectedSlot] || chasses.some((c) => c.slot === selectedSlot) ? selectedSlot : null;
+  const defaut = useMemo(() => Object.keys(SLOT_LABEL).find((s) => build.items[s] && !estSlotEcuyer(s)) || 'Weapon 1', [build.id]);
+  const tatoue = debloques.tatouages || Object.keys(build.tatouages || {}).length > 0; // Artiste martial : des Runes sur le corps
+  const voulue = SLOT_LABEL[selectedSlot] || chasses.some((c) => c.slot === selectedSlot) || (tatoue && chasseCorps(selectedSlot)) ? selectedSlot : null;
   // une arme se montre toujours dans l'Ensemble d'armes tenu
   const slot = voulue || !mobile ? slotEnsemble(voulue || defaut, ensemble) : null;
   const item = slot ? build.items[slot] : null;
-  const verrouille = equipementVerrouille(build); // l'équipement du jeu se consulte, il ne se modifie pas
+  // l'Écuyer du Chevalier a ses propres cases : on regarde son équipement, ou celui du personnage
+  const [chezLui, setChezLui] = useState(false);
+  const ecuyer = debloques.ecuyer || SLOTS_ECUYER.some((s) => build.items[s]);
+  const lui = ecuyer && (slot ? estSlotEcuyer(slot) : chezLui);
+  const case_ = (!chasseCorps(slot) && slot) || (lui ? SLOTS_ECUYER[0] : 'Weapon 1');
+  const verrouille = slotVerrouille(build, case_); // l'équipement du jeu se consulte, il ne se modifie pas
   const etape = mode === 'coller' ? 'choix' : !slot ? 'mannequin' : cote ? 'cote' : 'objet';
 
   // case choisie ici ou ailleurs (Claude, un lien) : on montre l'objet d'abord
@@ -64,6 +73,7 @@ export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelect
     setMode(null);
     setCote(null);
     if (MEMBRES.includes(slot)) setMembres(true);
+    if (slot) setChezLui(estSlotEcuyer(slot));
   }
   // de retour du wiki : la recette qu'on suivait
   useEffect(() => {
@@ -89,7 +99,7 @@ export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelect
     const coller = (e) => {
       if (e.target?.closest?.('input, textarea, select') || document.querySelector('.modal-back')) return;
       const texte = e.clipboardData?.getData('text/plain') || '';
-      const lu = lireColle(data.objets, texte);
+      const lu = lireColle(data.objets, texte, unlockedSlots(build, data.graph));
       if (!lu) return;
       if (verrouille) return showToast("L'équipement de votre personnage vient du jeu. Pour essayer cet objet, collez-le dans le bac à sable.");
       if (lu.erreur && !texte.includes('\n')) return showToast("Ce texte n'est pas un objet copié dans le jeu.");
@@ -123,6 +133,10 @@ export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelect
     setCote(!mobile && places?.maxPrefixes ? 'prefixe' : !mobile && places?.maxSuffixes ? 'suffixe' : null);
   };
   const retour = () => setSelectedSlot(null);
+  const changerPorteur = (oui) => {
+    setChezLui(oui);
+    choisir(mobile ? null : oui ? SLOTS_ECUYER.find((s) => build.items[s]) || SLOTS_ECUYER[0] : defaut);
+  };
   const coller = () => {
     setColle('');
     setMode('coller');
@@ -130,7 +144,8 @@ export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelect
 
   let contenu = null;
   const commun = { data, build, slot, doOps, showToast, mobile, retour, chasses, choisir, montrer, voirFiche, essayerEnBac };
-  if (mode === 'coller') contenu = <ColleObjet key={`colle${serie}`} {...commun} texte={colle} visible={visible} equiper={equiper} annuler={() => setMode(null)} />;
+  if (mode === 'coller') contenu = <ColleObjet key={`colle${serie}`} {...commun} slot={case_} texte={colle} visible={visible} equiper={equiper} annuler={() => setMode(null)} />;
+  else if (chasseCorps(slot)) contenu = <ChoixTatouage key={`${build.id}|${slot}`} {...commun} verrouille={verrouille} />;
   else if (slot && verrouille) contenu = item ? <ObjetDuJeu {...commun} /> : <CaseVideDuJeu {...commun} />;
   else if (slot && (!item || mode === 'changer')) contenu = <ChoixObjet key={`${build.id}|${slot}`} {...commun} equiper={equiper} annuler={item ? () => setMode(null) : null} />;
   else if (slot) {
@@ -148,8 +163,10 @@ export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelect
   return (
     <Page titre={nomDePage('items', build.id)} className="equipement" actions={!verrouille && <button className="btn small" onClick={coller}>Coller un objet du jeu</button>}>
       <div className={`equipement-colonnes ${large ? 'large' : ''} etape-${etape}`} ref={page}>
-        <Mannequin data={data} build={build} slot={slot} choisir={choisir} membres={membres} setMembres={setMembres} visible={visible} alertes={alertes} chasses={chasses} montrer={montrer} tete={verrouille ? <TeteDuJeu build={build} essayerEnBac={essayerEnBac} /> : build.copiedFrom ? <CompareAuBuild build={build} /> : null}>
-          <ApportDegats data={data} build={build} slot={slot} choisir={choisir} aller={aller} />
+        <Mannequin data={data} build={build} slot={slot} choisir={choisir} membres={membres} setMembres={setMembres} visible={visible} alertes={alertes} chasses={chasses} montrer={montrer} lui={lui} changerPorteur={ecuyer ? changerPorteur : null} tete={verrouille ? <TeteDuJeu build={build} essayerEnBac={essayerEnBac} /> : lui && equipementVerrouille(build) && !SLOTS_ECUYER.some((s) => build.items[s]) ? <p className="muted">L'import du jeu ne donne pas l'équipement de votre Écuyer : choisissez-le ici vous-même.</p> : build.copiedFrom && !lui ? <CompareAuBuild build={build} /> : null}>
+          {lui && <EtatEcuyer build={build} data={data} voirAptitude={voirAptitude} aller={aller} />}
+          {!lui && tatoue && <Tatouages data={data} build={build} slot={slot} choisir={choisir} debloque={debloques.tatouages} />}
+          <ApportDegats data={data} build={build} slot={slot} choisir={choisir} aller={aller} lui={lui} />
         </Mannequin>
         {contenu}
       </div>

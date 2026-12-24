@@ -13,6 +13,8 @@ import { marquerEquipementDuJeu } from './equipement.mjs';
 import { creerObjet, lignesMod } from './items-model.mjs';
 import { baseSelonProprietes, lireTexteObjet } from './items-copie.mjs';
 import { genreChasse, slotJoyau } from './joyaux.mjs';
+import { gemmeAMonstre, trouverMonstre } from './monstres.mjs';
+import { CHASSES_CORPS, effetTatouage } from './tatouages.mjs';
 import { verifierImport } from './pob.mjs';
 import { norm } from './text.mjs';
 
@@ -23,6 +25,9 @@ const EMPLACEMENTS = {
   Amulet: 'Amulet', Ring: 'Ring 1', Ring2: 'Ring 2', Ring3: 'Ring 3',
   IncursionArmLeft: 'Arm 2', IncursionArmRight: 'Arm 1', IncursionLegLeft: 'Leg 2', IncursionLegRight: 'Leg 1',
   AssassinCoin1: "Prospero's Coin 1", AssassinCoin2: "Prospero's Coin 2",
+  // l'Écuyer du Chevalier (noms de la table Inventories du jeu)
+  MercenaryCompanionWeapon1: 'Squire Weapon 1', MercenaryCompanionOffhand1: 'Squire Weapon 2', MercenaryCompanionHelm1: 'Squire Helmet',
+  MercenaryCompanionBodyArmour1: 'Squire Body Armour', MercenaryCompanionGloves1: 'Squire Gloves', MercenaryCompanionBoots1: 'Squire Boots',
 };
 const CADRES = { 0: 'Normal', 1: 'Magic', 2: 'Rare', 3: 'Unique', 9: 'Unique', 10: 'Unique', 11: 'Normal', 12: 'Magic', 13: 'Rare', 14: 'Unique' };
 
@@ -245,6 +250,15 @@ function attaquesDesArmes(b, objets) {
   return [...sortes, '1HMace'].map((s) => (s.startsWith('Parry') ? `SkillGem${s}` : `SkillGemPlayerDefault${s}`));
 }
 
+/** { monstre } d'une gemme « Spectre: … » ou « Companion: … » : son nom, et l'Esprit réservé (« 42 [Spirit] », « 42.3% [Spirit] ») quand plusieurs monstres le portent. */
+function monstreCapture(data, gem, it) {
+  const nom = /^(?:Spectre|Companion): (.+)$/.exec(texteApi(it.typeLine || it.baseType))?.[1];
+  if (!nom || !gemmeAMonstre(gem.id)) return {};
+  const esprit = parseFloat(valeur((it.properties || []).find((x) => texteApi(x.name) === 'Reservation')));
+  const m = trouverMonstre(data, gem.id, nom, Number.isNaN(esprit) ? null : esprit);
+  return m ? { monstre: m.id } : {};
+}
+
 function trouverGemme(data, it, attaques) {
   let nom = texteApi(it.typeLine || it.baseType);
   if (/^Spectre:/.test(nom)) nom = 'Spectre';
@@ -297,7 +311,7 @@ export function personnageVersBuild(reponse, data) {
 
   // --- Objets : équipement, joyaux de l'arbre, joyaux enchâssés dans un objet
   const ignores = [];
-  let runesDuCorps = 0;
+  const runesIgnorees = [];
   const poser = (it, slot) => {
     const nom = [texteApi(it.name), texteApi(it.typeLine || it.baseType)].filter(Boolean).join(', ');
     if (!slot) return ignores.push(nom);
@@ -311,14 +325,21 @@ export function personnageVersBuild(reponse, data) {
     for (const j of it.socketedItems || []) if (estJoyau(o, j)) poser(j, `${slot} Jewel Socket ${rangs[j.socket] || 1}`);
   };
   for (const it of [...(c.equipment || []), ...(c.jewels || [])]) {
-    if (it.inventoryId === 'Chakra') runesDuCorps++;
+    if (it.inventoryId === 'Chakra') {
+      // Artiste martial : les Runes tatouées, une par colonne
+      const chasse = CHASSES_CORPS[it.x || 0];
+      const nom = texteApi(it.baseType || it.typeLine);
+      const aug = o.augmentationsListe.find((a) => norm(a.nom.en) === norm(nom));
+      if (chasse && effetTatouage(o, aug, chasse.id)) (b.tatouages ||= {})[chasse.id] = aug.id;
+      else runesIgnorees.push(nom);
+    }
     else {
       const slot = emplacement(it, graph);
       poser(it, slot && (it.inventoryId === 'PassiveJewels' || SLOT_IDS.includes(slot)) ? slot : null);
     }
   }
   if (ignores.length) warnings.push(`${ignores.length} objet(s) ignoré(s), base ou emplacement que l'outil ne connaît pas : ${ignores.join(' ; ')}.`);
-  if (runesDuCorps) warnings.push("Runes de l'Artiste martial ignorées (pas encore gérées).");
+  if (runesIgnorees.length) warnings.push(`Rune(s) tatouée(s) ignorée(s), inconnue(s) de l'outil : ${runesIgnorees.join(', ')}.`);
 
   // --- Gemmes
   const attaques = attaquesDesArmes(b, o);
@@ -328,7 +349,7 @@ export function personnageVersBuild(reponse, data) {
     for (const it of [s, ...(s.socketedItems || [])]) {
       const g = trouverGemme(data, it, attaques);
       const props = it.properties || [];
-      if (g) gems.push({ gemId: g.id, level: niveauGemme(props) || 1, quality: Number(/\d+/.exec(valeur(props.find((x) => texteApi(x.name) === 'Quality')))?.[0]) || 0, enabled: true });
+      if (g) gems.push({ gemId: g.id, level: niveauGemme(props) || 1, quality: Number(/\d+/.exec(valeur(props.find((x) => texteApi(x.name) === 'Quality')))?.[0]) || 0, enabled: true, ...monstreCapture(data, g, it) });
       else inconnues.push(texteApi(it.typeLine || it.baseType));
       if (!g && it === s) break; // sans son aptitude, un soutien n'a plus de sens
     }

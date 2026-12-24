@@ -26,7 +26,7 @@ export { TYPES };
 
 export const NON_COMPTES = {
   creatures: 'Dégâts de ces Créatures : leurs valeurs ne sont pas encore connues',
-  creatureAuChoix: 'Dégâts des Créatures : ils dépendent du monstre que vous avez choisi',
+  creatureAuChoix: 'Dégâts des Créatures : ils dépendent du monstre capturé, à choisir sur la page Gemmes',
   declenchement: "Aptitude déclenchée : l'outil ne sait pas à quelle fréquence, le chiffre est celui d'une utilisation",
   sansSource: "Aptitude déclenchée : rien dans ce build ne la déclenche pour l'instant",
   energie: "Les Aptitudes enchâssées demandent plus d'Énergie que la méta-gemme ne peut en garder",

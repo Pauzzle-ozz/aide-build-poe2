@@ -7,8 +7,11 @@
 import { creerAptitudes, RAISONS } from './aptitudes.mjs';
 import { rassembler, penaliteResistances } from './personnage.mjs';
 import { calculer } from './stats.mjs';
+import { statsEcuyer } from './creatures.mjs';
 import { survie } from './survie.mjs';
 import { armesEnsemble, ensembleDuSlot, nombreEnsembles, SLOT_LABEL, slotEnsemble, nomEmplacement } from '../build-model.mjs';
+import { estSlotEcuyer, placeEcuyer } from '../ecuyer.mjs';
+import { chasseCorps } from '../tatouages.mjs';
 import { chassesJoyaux, estSlotJoyau, genreJoyau } from '../joyaux.mjs';
 import { decrireObjet } from '../items-model.mjs';
 
@@ -272,6 +275,9 @@ function survivre(env) {
   stats.manaPourVie = Math.min(mods.somme('BASE', null, 'DamageTakenFromManaBeforeLife'), 100);
 }
 
+/** Les valeurs de l'Écuyer du Chevalier (les mêmes noms que celles du personnage), ou null si le personnage n'en a pas. */
+export const valeursEcuyer = (build, data, calcul, options) => (calcul.aptitudes ? statsEcuyer(calculerFiche(build, data, calcul, options)) : null);
+
 /** Ensemble d'armes à tenir pour voir l'effet d'un emplacement : le sien pour une arme, sinon celui qu'on regarde. */
 export const ensembleDe = (slot, actif = 1) => ensembleDuSlot(slot) || actif;
 
@@ -380,7 +386,7 @@ const RESERVE_FR = { Life: 'Vie', Mana: 'Mana', EnergyShield: "Bouclier d'énerg
 
 /** Gemme qui porte cet effet dans le build : l'aptitude elle-même, ou un de ses soutiens. */
 function gemmeDeLEffet(env, id) {
-  for (const a of env.aptitudes || []) {
+  for (const a of [...(env.aptitudes || []), ...(env.ecuyer?.aptitudes || [])]) {
     if (a.id === id && a.gemme?.gem) return a.gemme.gem;
     const s = a.soutiens.find((x) => x.effet.id === id && x.instance?.gem);
     if (s) return s.instance.gem;
@@ -401,12 +407,16 @@ export function lireSource(source, { graph, build, lang = 'fr', env, ligne = {} 
     const slot = slotEnsemble(reste, env.ensemble);
     const nomDe = (x) => (lang === 'en' && x?.nomEn) || x?.nom;
     if (estSlotJoyau(reste)) return { cle: `o:${reste}`, nom: nomDe(env.joueur.joyaux?.[reste]) || 'Joyau', precision: nomEmplacement(reste, { graph, build, lang }), slot: reste };
-    const objet = env.joueur.objets[reste];
+    const objet = estSlotEcuyer(reste) ? env.objetsEcuyer?.[placeEcuyer(reste)] : env.joueur.objets[reste];
     return { cle: `o:${reste}`, nom: nomDe(objet) || SLOT_LABEL[slot] || reste, precision: objet?.nom ? SLOT_LABEL[slot] : null, slot };
   }
   if (genre === 'Skill') {
     const gem = gemmeDeLEffet(env, reste);
     return gem ? { cle: `g:${gem.id}`, nom: nomGemme(gem, lang), gemme: gem.id } : { cle: 'aptitude', nom: 'Aptitude' };
+  }
+  if (genre === 'Rune') {
+    const aug = env.objetsDuJeu?.augmentations.get(build.tatouages?.[reste]);
+    return { cle: `r:${reste}`, nom: aug?.nom[lang] || 'Rune tatouée', precision: `tatouée (${chasseCorps(reste)?.nom})`, slot: reste };
   }
   if (genre === 'Creature') {
     const nom = env.catalogue?.creatures[reste]?.nom;

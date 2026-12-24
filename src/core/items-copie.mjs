@@ -6,6 +6,7 @@
 // Sans module Node : serveur local, navigateur (version en ligne), outils MCP.
 import { affixesPossibles, nomAccorde, decrireStatsObjet, DOMAINES } from './items-logic.mjs';
 import { LANGUE, trouverBase, trouverUnique, lignesMod, creerObjet, finaliserObjet, effetRune, decrireObjet, paliersBase, combinaisonsRunes, ligneVisible, nbVariantes, octroiDeBase, reglesChasses, variantesDe } from './items-model.mjs';
+import { talentDeLigne } from './instillation.mjs';
 import { norm } from './text.mjs';
 
 const pick = (v, lang) => (v ? (lang === 'en' ? v.en : (lang === 'client' && v.client) || (v.fr ?? v.en)) : null);
@@ -144,6 +145,11 @@ function associerDans(o, lignes, lang, { base, rangs, contexte = {}, section, pa
   for (const m of cands.sort((a, b) => score(a) - score(b))) {
     if (!aDesPlages(m)) {
       if (memesNombres(nombres(pick(m.texte, lang).join('\n')), nombres(lignes.join('\n')))) return { mod: m, valeurs: null };
+      continue;
+    }
+    // encore « à tirer » (« +(20-30) de Vie maximale », comme l'outil l'écrit sans valeur choisie) : la plage dit le Palier
+    if (lignes.some((l) => /\(-?\d+(?:\.\d+)?--?\d+(?:\.\d+)?\)/.test(l))) {
+      if (lignesMod(o, m, null, lang).join('\n') === lignes.join('\n')) return { mod: m, valeurs: null };
       continue;
     }
     const v = valeursDepuisLignes(o, m, lignes, lang);
@@ -443,6 +449,12 @@ export function lireTexteObjet(o, texte, { variante = null } = {}) {
     const t = sansPlagesCopiees(l.replace(MARQUES, '').replace(MARQUES, '').trim());
     if (!t) continue;
     if (octroi && squelette(t) === octroi.squelette) continue;
+    // Talent éminent instillé (« Attribue Soif de pouvoir »)
+    const instille = base.classe === 'Amulet' || marque === 'enchant' || balises.enchant ? talentDeLigne(o, t) : null;
+    if (instille) {
+      (spec.instilles ||= []).push(instille.id);
+      continue;
+    }
     if (marque === 'rune' || balises.rune) {
       // « Bonded: … » : modificateur Lié, donné par la Rune elle-même et compté seulement si le personnage en profite
       if (!/^(Bonded|Liée?s?)\s*:/i.test(t)) lignesRunes.push(t);

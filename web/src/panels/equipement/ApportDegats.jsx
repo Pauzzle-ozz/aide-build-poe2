@@ -6,18 +6,22 @@ import { nomObjet, useLang } from '../../lang.jsx';
 import { ensembleDuSlot } from '@core/build-model.mjs';
 import { nombre, signe } from '@core/calc/fiche.mjs';
 import { gain, texteGain, unite } from '@core/calc/fiche-degats.mjs';
+import { estSlotEcuyer, GEMME_ECUYER } from '@core/ecuyer.mjs';
 import { nomCase } from './commun.js';
 
 const TON = { UNIQUE: 'unique', RARE: 'rare', MAGIC: 'magic', NORMAL: 'normal' };
 
-export default function ApportDegats({ data, build, slot, choisir, aller }) {
+/** @param lui on regarde l'équipement de l'Écuyer : ce sont ses aptitudes à lui qui comptent */
+export default function ApportDegats({ data, build, slot, choisir, aller, lui }) {
   const calcul = useCalcul();
   const d = useDegats();
   const { lang } = useLang();
-  const { suivie, options } = d || {};
+  const { options } = d || {};
+  const suivie = lui ? d?.deLEcuyer() : d?.suivie;
+  const deLui = suivie?.par === GEMME_ECUYER;
   const total = calcul && suivie ? d.de(build, suivie.cle, suivie.ensemble) : null;
-  // les armes des autres ensembles ne servent pas à cette aptitude
-  const portes = useMemo(() => Object.entries(build.items).filter(([s, item]) => item && [0, suivie?.ensemble].includes(ensembleDuSlot(s) || 0)), [build.items, suivie?.ensemble]);
+  // les armes des autres ensembles ne servent pas à cette aptitude, ni ce que porte l'Écuyer si ce n'est pas la sienne
+  const portes = useMemo(() => Object.entries(build.items).filter(([s, item]) => item && (deLui || !estSlotEcuyer(s)) && [0, suivie?.ensemble].includes(ensembleDuSlot(s) || 0)), [build.items, suivie?.ensemble, deLui]);
   const taches = useMemo(() => (total?.valeur ? portes.map(([s]) => ({
     cle: s,
     faire: () => {
@@ -30,17 +34,18 @@ export default function ApportDegats({ data, build, slot, choisir, aller }) {
   })) : null), [calcul, build, portes, suivie?.cle, options]);
   const { mesures } = useParTranches(taches, `${build.id} ${suivie?.cle}`);
   if (!calcul || !d.liste?.length) return null;
-  const choix = d.liste.filter((c) => !c.impossible);
+  const choix = d.liste.filter((c) => !c.impossible && (!lui || c.par === GEMME_ECUYER));
+  if (lui && !choix.length) return null;
   const lignes = portes.filter(([s]) => mesures.get(s)).map(([s, item]) => ({ s, item, ...mesures.get(s) }));
   const utiles = lignes.filter((x) => x.indispensable || Math.abs(x.g ?? 0) >= 0.05).sort((a, b) => (b.indispensable || 0) - (a.indispensable || 0) || b.delta - a.delta);
   const sans = lignes.filter((x) => !utiles.includes(x));
   const max = Math.max(...utiles.map((x) => Math.abs(x.delta)));
   return (
     <section className="apport-degats">
-      <h3>Ce que vos objets apportent à vos dégâts</h3>
+      <h3>{deLui ? 'Ce que les objets apportent à ses dégâts' : 'Ce que vos objets apportent à vos dégâts'}</h3>
       {choix.length > 1 ? (
-        <select className="input" aria-label="Aptitude" value={d.cle || ''} onChange={(e) => d.choisir(e.target.value)}>
-          {!d.cle && <option value="">Choisir une aptitude</option>}
+        <select className="input" aria-label="Aptitude" value={suivie?.cle || ''} onChange={(e) => d.choisir(e.target.value)}>
+          {!suivie && <option value="">Choisir une aptitude</option>}
           {choix.map((c) => <option key={c.cle} value={c.cle}>{d.nomDe(c)}</option>)}
         </select>
       ) : suivie && <p>{d.nomDe(suivie)}</p>}
@@ -66,7 +71,7 @@ export default function ApportDegats({ data, build, slot, choisir, aller }) {
               {sans.length > 0 && <p className="muted">Sans effet sur ces dégâts : {sans.map((x) => nomCase(data, build, x.s)).join(', ')}.</p>}
             </>
           )}
-          <button className="btn small ghost" onClick={() => aller('degats')}>Voir tout le calcul</button>
+          <button className="btn small ghost" onClick={() => { d.choisir(suivie.cle); aller('degats'); }}>Voir tout le calcul</button>
         </>
       ) : (
         <p className="muted">{d.attente || !suivie ? 'Calcul des dégâts…' : "Cette aptitude n'inflige pas de dégâts avec cet équipement."}</p>
