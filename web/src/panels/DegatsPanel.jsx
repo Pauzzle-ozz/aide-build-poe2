@@ -290,7 +290,8 @@ export default function DegatsPanel({ data, build, aller, montrer, voirObjet, vo
 
   let contenu;
   if (!calcul) contenu = <p className={calculAbsent ? 'perso-alerte' : 'muted'} role="status">{calculAbsent ? 'Les données de calcul ne se chargent pas : rechargez la page. Le reste de l’outil marche normalement.' : 'Calcul des dégâts…'}</p>;
-  else if (!d.liste?.length) {
+  else if (!d.liste?.length || (!suivie && !d.attente && !d.liste.some((c) => c.impossible))) {
+    // rien qui inflige des dégâts : pas de liste à proposer. (Ce qu'on ne sait pas calculer, lui, y reste nommé.)
     contenu = (
       <Vide titre="Aucune aptitude à calculer" action={<button className="btn principal" onClick={() => aller('skills')}>Choisir une aptitude</button>}>
         Ajoutez à votre build une gemme qui inflige des dégâts : cette page dira combien, d'où ça vient, et comment faire mieux.

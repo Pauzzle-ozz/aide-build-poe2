@@ -176,8 +176,9 @@ export function gemSections(data, classId) {
         id: `${idBase}-t${t}`,
         depth: 2,
         common,
-        title: t === 0 ? `${label} — de base` : `${label} — palier ${t}`,
-        hint: [t === 0 ? 'toujours disponibles' : lvl ? `taillable dès le niveau ${lvl}` : '', hint].filter(Boolean).join(' · '),
+        groupe: label,
+        title: t === 0 ? 'De base' : `Palier ${t}`,
+        hint: [t === 0 ? 'toujours disponibles' : lvl ? `taillable dès le niveau ${lvl}` : '', hint].filter(Boolean).join(', '),
         items,
       });
     }
@@ -270,7 +271,7 @@ function itemSections(list, data, classId, { kind }) {
     for (const [slot, label] of ARMOUR_SLOTS) {
       for (const st of subOrder) {
         const items = take(list.filter((it) => it.itemClass === slot && fits(it) && normSub(sub(it)) === normSub(st)));
-        if (items.length) out.push({ id: `ca-${slot}-${st}`, depth: 2, title: `${label} — ${defenceLabel(st)}`, items });
+        if (items.length) out.push({ id: `ca-${slot}-${st}`, depth: 2, groupe: label, title: defenceLabel(st), items });
       }
     }
   }

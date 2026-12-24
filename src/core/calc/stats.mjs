@@ -226,7 +226,7 @@ function effets({ joueur, ennemi }) {
   // Vol qui continue une fois la réserve pleine : le personnage est toujours en train de voler
   if (m.drapeau(null, 'CanLeechLifeOnFullLife') && !m.drapeau(null, 'GhostReaver')) m.conditions.Leeching = m.conditions.LeechingLife = true;
   if (m.drapeau(null, 'CanLeechEnergyShieldOnFullEnergyShield')) m.conditions.Leeching = m.conditions.LeechingEnergyShield = true;
-  if (m.drapeau(null, 'Condition:OnConsecratedGround')) m.nouveau('LifeRegenPercent', 'BASE', 5 * (1 + m.somme('INC', null, 'ConsecratedGroundEffect') / 100), 'Effet:ConsecratedGround');
+  if (m.condition('OnConsecratedGround')) m.nouveau('LifeRegenPercent', 'BASE', 5 * (1 + m.somme('INC', null, 'ConsecratedGroundEffect') / 100), 'Effet:ConsecratedGround');
 }
 
 /** Ce que l'Électrocution, la Frigorification et l'Armure Brisée de l'ennemi changent aux dégâts qu'il subit. */
@@ -498,7 +498,7 @@ function evasionDeviation({ joueur: { mods: m, stats: s }, ennemi, constantes: {
 
 /** Régénération par seconde. L'ordre compte : la Régénération d'une réserve peut en nourrir une autre plus loin. */
 function regeneration({ joueur: { mods: m, stats: s } }) {
-  if (m.condition('AffectedByArcaneSurge') || m.drapeau(null, 'Condition:ArcaneSurge')) {
+  if (m.condition('AffectedByArcaneSurge') || m.condition('ArcaneSurge')) {
     m.conditions.AffectedByArcaneSurge = true;
     const e = 1 + m.somme('INC', null, 'ArcaneSurgeEffect', 'BuffEffectOnSelf') / 100;
     m.nouveau(m.drapeau(null, 'ArcaneSurgeLifeRegen') ? 'LifeRegen' : 'ManaRegen', 'MORE', (m.maximum(null, 'ArcaneSurgeManaRegen') ?? 20) * e, 'Effet:ArcaneSurge');

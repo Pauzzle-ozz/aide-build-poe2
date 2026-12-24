@@ -34,7 +34,8 @@ export function coutsParSeconde(etapes, m, { don, d }, s) {
 /** Écrit dans `s` les stats ManaCost, LifeCost, ManaPerSecondCost… et rend les étapes de chaque coût. */
 export function couts(m, cfg, apt, T, s) {
   const etapes = {};
-  if (m.drapeau(cfg, 'HasNoCost')) return etapes;
+  // sans coût de base, rien ne s'ajoute (Archimage…) ; un coût de base nul reste un coût
+  if (m.drapeau(cfg, 'HasNoCost') || !Object.keys(apt.effet.couts || {}).length) return etapes;
   const duNiveau = Object.fromEntries(Object.entries(apt.effet.couts || {}).map(([k, c]) => [k, Array.isArray(c) ? c[apt.rang] : c]));
   const part = (nom) => m.somme('BASE', cfg, nom) / 100;
   const enVieEnPlus = part('BaseManaCostAsLifeCost');

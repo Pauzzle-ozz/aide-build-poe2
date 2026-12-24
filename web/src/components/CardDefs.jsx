@@ -211,7 +211,7 @@ function DefPanel({ base, card, target: t, isPreview, depth, onEnter, onLeave, o
       </div>
       <TermsCtx.Provider value={api}>{body}</TermsCtx.Provider>
       {actions && <div className="row wrap" style={{ justifyContent: 'center', marginTop: 6 }}>{actions}</div>}
-      <div className="def-foot">{isPreview ? 'Aperçu · cliquez sur le mot pour le garder ouvert' : 'Définition officielle du jeu · cliquez sur un mot souligné pour ouvrir le sien en dessous'}</div>
+      <div className="def-foot">{isPreview ? 'Cliquez sur le mot pour garder sa définition ouverte.' : 'Définition officielle du jeu. Cliquez sur un mot souligné pour ouvrir la sienne en dessous.'}</div>
     </div>
   );
 }

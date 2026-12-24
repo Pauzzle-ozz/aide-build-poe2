@@ -125,7 +125,8 @@ export function itemToPobText(item) {
     if (item.classe === 'Jewel') L.push(...(item.propertiesEn || []).filter((l) => /^(Radius|Limited to): /.test(l)));
     for (const r of item.runesEn || []) L.push(`Rune: ${r}`);
     L.push(`Implicits: ${(item.implicits || []).length}`);
-    L.push(...(item.implicits || []));
+    // au plus haut niveau : PoB le baisse seul selon le personnage, mais lirait le milieu de la plage « (1-20) »
+    L.push(...(item.implicits || []).map((l) => l.replace(/^(Grants Skill: Level )\(\d+-(\d+)\)/, '$1$2')));
     L.push(...(item.pob?.socketed || item.socketed || []).map((l) => `{rune}${l}`));
     L.push(...(item.explicits || []));
     if (item.corrompu) L.push('Corrupted');

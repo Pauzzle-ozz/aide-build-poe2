@@ -69,15 +69,15 @@ export function gemClassLabel(gem, graph) {
     const color = COLOR_ATTR[gem.color];
     const aff = graph.classes.filter((c) => mainAttrs(c).includes(gem.color)).map((c) => c.name);
     const fam = familyText(gem, graph);
-    return `${gem.kind === 'lineage' ? 'Soutien de Lignage' : 'Soutien'} utilisable par toutes les classes${fam ? ` · famille ${fam}` : ''}${color ? ` · couleur ${color}${aff.length ? ` (affinité : ${aff.join(', ')})` : ''}` : ''}`;
+    return `${gem.kind === 'lineage' ? 'Soutien de Lignage' : 'Soutien'} utilisable par toutes les classes${fam ? `, famille ${fam}` : ''}${color ? `, couleur ${color}${aff.length ? ` (affinité : ${aff.join(', ')})` : ''}` : ''}`;
   }
-  if (gem.grantedBy) return `${gem.category} (${graph.classById[cl[0]]?.name || ''}) — conférée par l'ascendance`;
+  if (gem.grantedBy) return `${gem.category} (${graph.classById[cl[0]]?.name || ''}), conférée par l'ascendance`;
   if (gem.families?.length) {
     const classes = [...new Set(gem.families.map((f) => graph.classById[f.classId]?.name).filter(Boolean))];
-    return `Famille ${gem.families.map((f) => `« ${f.name} »`).join(', ')}${classes.length ? ` — classe associée : ${classes.join(', ')}` : ''}`;
+    return `Famille ${gem.families.map((f) => `« ${f.name} »`).join(', ')}${classes.length ? `, classe associée : ${classes.join(', ')}` : ''}`;
   }
   if (gem.obtention === 'objet' || gem.category === 'Conférée par un objet') return 'Aptitude conférée par un objet (toutes classes)';
-  if (gem.obtention === 'kalguurienne') return 'Gemme kalguurienne (ne se taille pas) — commune à toutes les classes';
+  if (gem.obtention === 'kalguurienne') return 'Gemme kalguurienne (ne se taille pas), commune à toutes les classes';
   if (gem.obtention === 'indisponible') return 'Ne se taille plus (retirée du jeu ou obtention inconnue)';
   return 'Commune à toutes les classes';
 }

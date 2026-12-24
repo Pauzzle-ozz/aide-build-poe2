@@ -13,6 +13,8 @@ import { classFilters, gemMatchesClass, classRank, obtainable, allFamilies } fro
 import { isTouchInput, useIsMobile } from '../mobile.js';
 import { avecSoutien, gain, sansGemme, texteGain, unite } from '@core/calc/fiche-degats.mjs';
 import { nombre } from '@core/calc/fiche.mjs';
+import { aptitudesOctroyees } from '@core/calc/octroyees.mjs';
+import { useLang } from '../lang.jsx';
 import { useCalcul } from '../calcul.js';
 import { useDegats, useParTranches } from '../degats.js';
 import { useEnsemble } from '../ensemble.js';
@@ -138,8 +140,25 @@ function EnsemblesAptitude({ aptitude, gemme, armes, doOps }) {
   );
 }
 
-export default function SkillsPanel({ data, build, doOps, showToast, aller, demande }) {
+/** Les aptitudes que donnent l'équipement et les passifs, dans tous les Ensembles d'armes qui ont une arme (voir octroyees.mjs). */
+function useOctroyees(build, data) {
+  const calcul = useCalcul();
+  const { nb } = useEnsemble();
+  const { lang } = useLang();
+  return useMemo(() => {
+    const armes = armesParEnsemble(build, data.basesByName);
+    const utiles = [1, 2, 3].slice(0, nb).filter((n) => n === 1 || armes[n]?.length);
+    return aptitudesOctroyees(build, { data, lang, envs: Object.fromEntries(utiles.map((n) => [n, calcul?.env(build, n)])) });
+  }, [calcul, build, data, nb, lang]);
+}
+
+export default function SkillsPanel({ data, build: enregistre, doOps, showToast, aller, demande }) {
   const hc = useHoverCard();
+  // le build, avec les aptitudes que donne l'équipement
+  const octroyees = useOctroyees(enregistre, data);
+  const build = octroyees.complet;
+  const octroi = (s) => octroyees.liste.find((c) => c.groupe === s || (!c.groupe && c.id === s?.id));
+  const provisoire = (s) => !enregistre.skills.includes(s);
   const mobile = useIsMobile();
   const [choisieId, setChoisie] = useState(null);
   const [ajout, setAjout] = useState(false); // on choisit une nouvelle aptitude
@@ -180,10 +199,23 @@ export default function SkillsPanel({ data, build, doOps, showToast, aller, dema
 
   const { plusieurs } = useEnsemble();
   const armes = armesParEnsemble(build, data.basesByName);
-  const warnings = checkSkills(build, gemsById, { weapons: armes }).map((w) => ({ ...w, text: w.text.replace(/« /g, '«\u00a0').replace(/ »/g, '\u00a0»') }));
+  const warnings = [
+    ...build.skills.flatMap((s, skill) => (octroyees.perdues.includes(s.id) ? [{ skill, gem: 0, text: "Aucun de vos objets ni de vos passifs ne donne cette aptitude." }] : [])),
+    ...checkSkills(build, gemsById, { weapons: armes }),
+  ];
   const sreq = supportRequirements(build, gemsById);
   const sreqText = ['str', 'dex', 'int'].filter((k) => sreq[k] > 0).map((k) => `${sreq[k]} ${ATTR_FR[k]}`).join(', ');
-  const changerGemmes = (s, gems) => doOps({ op: 'updateSkill', skillId: s.id, gems: gems.map((g) => ({ gemId: g.gemId, level: g.level, quality: g.quality, enabled: g.enabled })) });
+  const changer = async (s, champs) => {
+    if (!provisoire(s)) return doOps({ op: 'updateSkill', skillId: s.id, ...champs });
+    // aptitude donnée par l'équipement, modifiée pour la première fois : le build l'enregistre
+    const r = await doOps({ op: 'addSkill', gems: s.gems, ensembles: s.ensembles, enabled: s.enabled, ...champs });
+    const id = r?.results?.find((x) => x?.skill)?.skill.id;
+    if (!id) return r;
+    if (choisie === s) setChoisie(id);
+    if (degats?.suivie?.groupe === s.id) degats.choisir(degats.cle.replace(s.id, () => id));
+    return r;
+  };
+  const changerGemmes = (s, gems) => changer(s, { gems: gems.map((g) => ({ gemId: g.gemId, level: g.level, quality: g.quality, enabled: g.enabled })) });
   const survol = (key, gem, level, cote = 'right') => ({
     onMouseEnter: (e) => gem && hc.show(key, { gem, level }, bord(e, cote), e.clientY, { dock: cote, el: e.currentTarget }),
     onMouseMove: (e) => hc.follow(key, bord(e, cote), e.clientY),
@@ -211,6 +243,9 @@ export default function SkillsPanel({ data, build, doOps, showToast, aller, dema
         const g = gemsById.get(s.gems[0]?.gemId);
         const alertes = warnings.filter((w) => w.skill === i).length;
         const on = !nouvelle && s === choisie;
+        const par = octroi(s)?.source.nom;
+        const nb = s.gems.length - 1;
+        const suite = s.enabled === false ? 'désactivée' : nb || !par ? `${nb} soutien${nb > 1 ? 's' : ''}` : '';
         return (
           <div
             key={s.id}
@@ -221,7 +256,7 @@ export default function SkillsPanel({ data, build, doOps, showToast, aller, dema
             <div className="ligne-aptitude-texte">
               <div className={`gem-${g?.color || 'none'}`}>{g?.name || s.gems[0]?.gemId}</div>
               <div className="muted ligne-aptitude-sous">
-                {s.ensembles ? `n°${s.ensembles.join(' et n°')}, ` : ''}{s.label ? `${s.label}, ` : ''}{s.enabled === false ? 'désactivée' : `${s.gems.length - 1} soutien${s.gems.length > 2 ? 's' : ''}`}
+                {[s.ensembles && `n°${s.ensembles.join(' et n°')}`, par ? `${suite}${suite ? ', par' : 'Par'} ${par}` : [s.label, suite].filter(Boolean).join(', ')].filter(Boolean).join(', ')}
               </div>
             </div>
             {alertes > 0 && <span className="warn-badge" title={`${alertes} point${alertes > 1 ? 's' : ''} à revoir`}><Icone nom="alerte" taille={18} /></span>}
@@ -255,6 +290,7 @@ export default function SkillsPanel({ data, build, doOps, showToast, aller, dema
     const { cible, actuel } = gains;
     const sienne = cible?.groupe === choisie.id;
     const alertes = warnings.filter((w) => w.skill === index);
+    const don = octroi(choisie);
     const modifier = (gi, champs) => changerGemmes(choisie, choisie.gems.map((x, i) => (i === gi ? { ...x, ...champs } : x)));
     contenu = (
       <>
@@ -269,11 +305,19 @@ export default function SkillsPanel({ data, build, doOps, showToast, aller, dema
             {mobile && gd && <button className="btn small" onClick={voirCarte(`d${choisie.id}`, gd, main?.level)}>Voir la carte</button>}
           </header>
           <div className="aptitude-reglages">
-            <label>Niveau <ChampNombre value={main?.level ?? 1} min={1} max={40} onChange={(level) => modifier(0, { level })} /></label>
-            <label>Qualité <ChampNombre value={main?.quality ?? 0} min={0} max={40} onChange={(quality) => modifier(0, { quality })} /></label>
+            {don ? (
+              <p>
+                {don.source.slot ? 'Donnée par votre objet' : 'Donnée par votre passif'} « {don.source.nom} », au niveau <b>{don.niveau}</b>. <span className="muted">Son niveau suit celui de votre personnage{don.source.slot ? ' et ses Attributs' : ''}.</span>
+              </p>
+            ) : (
+              <>
+                <label>Niveau <ChampNombre value={main?.level ?? 1} min={1} max={40} onChange={(level) => modifier(0, { level })} /></label>
+                <label>Qualité <ChampNombre value={main?.quality ?? 0} min={0} max={40} onChange={(quality) => modifier(0, { quality })} /></label>
+              </>
+            )}
             <label className="aptitude-role">
               Rôle dans le build
-              <input className="input" key={choisie.label} placeholder="facultatif : dégâts sur les boss…" defaultValue={choisie.label} onBlur={(e) => e.target.value !== (choisie.label || '') && doOps({ op: 'updateSkill', skillId: choisie.id, label: e.target.value })} />
+              <input className="input" key={choisie.label} placeholder="facultatif : dégâts sur les boss…" defaultValue={choisie.label} onBlur={(e) => e.target.value !== (choisie.label || '') && changer(choisie, { label: e.target.value })} />
             </label>
           </div>
           {gains.utile && sienne && (
@@ -282,14 +326,14 @@ export default function SkillsPanel({ data, build, doOps, showToast, aller, dema
               <span className="muted">, valeur théorique</span>
             </p>
           )}
-          {(plusieurs || choisie.ensembles) && gd && <EnsemblesAptitude aptitude={choisie} gemme={gd} armes={armes} doOps={doOps} />}
+          {(plusieurs || choisie.ensembles) && gd && !provisoire(choisie) && <EnsemblesAptitude aptitude={choisie} gemme={gd} armes={armes} doOps={doOps} />}
           {alertes.length > 0 && (
             <ul className="aptitude-alertes">
               {alertes.map((w, i) => <li key={i}>{w.text}</li>)}
             </ul>
           )}
 
-          <h3>Soutiens <span className="muted">{soutiens.length} sur {NB_SOUTIENS}</span></h3>
+          {don?.sansSoutiens ? <p className="muted">Le jeu ne permet pas de lui ajouter de soutien.</p> : <h3>Soutiens <span className="muted">{soutiens.length} sur {NB_SOUTIENS}</span></h3>}
           <div className="soutiens">
             {soutiens.map((g, i) => {
               const s = gemsById.get(g.gemId);
@@ -308,7 +352,7 @@ export default function SkillsPanel({ data, build, doOps, showToast, aller, dema
                 </div>
               );
             })}
-            {!plein && (
+            {!plein && !don?.sansSoutiens && (
               <button className="soutien libre" onClick={() => (mobile ? setEtape('choix') : document.querySelector('.gemmes-choix input[type="search"]')?.focus())}>
                 <Icone nom="plus" taille={20} />
                 <span>{soutiens.length ? 'Ajouter un soutien' : 'Ajouter un premier soutien'}</span>
@@ -318,13 +362,15 @@ export default function SkillsPanel({ data, build, doOps, showToast, aller, dema
           </div>
 
           <div className="aptitude-actions">
-            {index > 0 && <button className="btn ghost" onClick={() => doOps({ op: 'moveSkill', skillId: choisie.id, delta: -1 })}>Monter dans la liste</button>}
-            {index < build.skills.length - 1 && <button className="btn ghost" onClick={() => doOps({ op: 'moveSkill', skillId: choisie.id, delta: 1 })}>Descendre</button>}
-            <button className="btn ghost" onClick={() => doOps({ op: 'updateSkill', skillId: choisie.id, enabled: choisie.enabled === false })}>{choisie.enabled === false ? "Activer l'aptitude" : 'Désactiver'}</button>
-            <button className="btn ghost danger" onClick={() => { doOps({ op: 'removeSkill', skillId: choisie.id }); setEtape('liste'); }}>Supprimer</button>
+            {index > 0 && !provisoire(choisie) && <button className="btn ghost" onClick={() => doOps({ op: 'moveSkill', skillId: choisie.id, delta: -1 })}>Monter dans la liste</button>}
+            {index < enregistre.skills.length - 1 && <button className="btn ghost" onClick={() => doOps({ op: 'moveSkill', skillId: choisie.id, delta: 1 })}>Descendre</button>}
+            <button className="btn ghost" onClick={() => changer(choisie, { enabled: choisie.enabled === false })}>{choisie.enabled === false ? "Activer l'aptitude" : 'Désactiver'}</button>
+            {!provisoire(choisie) && (!don || soutiens.length > 0) && (
+              <button className="btn ghost danger" onClick={() => { doOps({ op: 'removeSkill', skillId: choisie.id }); if (don) setChoisie(don.id); else setEtape('liste'); }}>{don ? 'Retirer tous ses soutiens' : 'Supprimer'}</button>
+            )}
           </div>
         </div>
-        <div className="gemmes-choix" data-bord="">
+        {!don?.sansSoutiens && <div className="gemmes-choix" data-bord="">
           {retour('detail', gd?.name || "L'aptitude")}
           <h2>Soutiens possibles</h2>
           {plein && (
@@ -359,7 +405,7 @@ export default function SkillsPanel({ data, build, doOps, showToast, aller, dema
               cote="left"
             />
           )}
-        </div>
+        </div>}
       </>
     );
   }

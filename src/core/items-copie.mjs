@@ -5,7 +5,7 @@
 //
 // Sans module Node : serveur local, navigateur (version en ligne), outils MCP.
 import { affixesPossibles, nomAccorde, decrireStatsObjet, DOMAINES } from './items-logic.mjs';
-import { LANGUE, trouverBase, trouverUnique, lignesMod, creerObjet, finaliserObjet, effetRune, decrireObjet, paliersBase, combinaisonsRunes, ligneVisible, nbVariantes, reglesChasses, variantesDe } from './items-model.mjs';
+import { LANGUE, trouverBase, trouverUnique, lignesMod, creerObjet, finaliserObjet, effetRune, decrireObjet, paliersBase, combinaisonsRunes, ligneVisible, nbVariantes, octroiDeBase, reglesChasses, variantesDe } from './items-model.mjs';
 import { norm } from './text.mjs';
 
 const pick = (v, lang) => (v ? (lang === 'en' ? v.en : (lang === 'client' && v.client) || (v.fr ?? v.en)) : null);
@@ -290,6 +290,23 @@ export function baseSelonProprietes(o, candidates, spec, proprietes, lang) {
 }
 
 /**
+ * « Octroie l'Aptitude : Niveau 12 Trait de chaos » dans un texte d'objet : la base du même nom qui l'octroie et sa gemme,
+ * { base, aptitude, squelette }, ou null.
+ */
+function octroiDuTexte(o, base, lignes) {
+  if (!base.octroie) return null;
+  const lus = new Set(lignes.map((l) => squelette(sansPlagesCopiees(l.replace(/^(\{[^}]*\})+/, '').replace(MARQUES, '')))));
+  const memes = o.basesListe.filter((b) => b !== base && b.octroie && b.nom.en === base.nom.en && b.classe === base.classe);
+  for (const b of [base, ...memes]) {
+    for (const [i, aptitude] of b.aptitudes.entries()) {
+      const trouve = [b.octroie.fr[i], b.octroie.en[i]].map(squelette).find((x) => lus.has(x));
+      if (trouve) return { base: b, aptitude, squelette: trouve };
+    }
+  }
+  return null;
+}
+
+/**
  * Lit un texte d'objet (copie du jeu ou Path of Building) et renvoie l'objet 1.0 en structure.
  * @returns { objet, langue, inconnues: [lignes non reconnues], avertissements }
  * Lève une erreur si la base n'est pas reconnue.
@@ -353,9 +370,14 @@ export function lireTexteObjet(o, texte, { variante = null } = {}) {
   }
   if (!base) throw new Error(`Base d'objet non reconnue dans « ${noms.join(' / ') || String(texte).slice(0, 60)} ».`);
   if (rarete === 'UNIQUE' && !u) rarete = 'RARE';
+  // aptitude de la base : elle dit laquelle est tombée quand plusieurs sont possibles (Amulette prophétique), et départage les
+  // bases de même nom (les quatre « Sceptre sanctuaire »)
+  const octroi = u ? null : octroiDuTexte(o, base, corps.map((l) => l.t));
+  if (octroi) base = octroi.base;
 
   const spec = { rarity: rarete, baseId: base.id };
   if (u) spec.uniqueId = u.id;
+  if (octroi) spec.octroi = octroi.aptitude;
   if (rarete === 'RARE' && noms[0] && ![base.nom.fr, base.nom.en].some((n) => norm(n) === norm(noms[0]))) spec.nom = noms[0];
 
   // corps : propriétés, niveau, châsses, en-têtes d'affixes, lignes de mods, runes, états
@@ -420,6 +442,7 @@ export function lireTexteObjet(o, texte, { variante = null } = {}) {
     const marque = (MARQUES.exec(l) || [])[1]?.toLowerCase() || null;
     const t = sansPlagesCopiees(l.replace(MARQUES, '').replace(MARQUES, '').trim());
     if (!t) continue;
+    if (octroi && squelette(t) === octroi.squelette) continue;
     if (marque === 'rune' || balises.rune) { lignesRunes.push(t); continue; }
     const sec = marque === 'implicit' || balises.implicit || (comptee && !balises.enchant) ? 'implicite' : section || 'mod';
     lignesMods.push({
@@ -521,7 +544,7 @@ export function lireTexteObjet(o, texte, { variante = null } = {}) {
   }
   if (inconnues.length) spec.inconnues = inconnues;
   if (!u && !parId) {
-    const memes = o.basesListe.filter((b) => b !== base && b.nom.en === base.nom.en && b.classe === base.classe && !b.cachee && String(b.implicites) === String(base.implicites));
+    const memes = o.basesListe.filter((b) => b !== base && !base.octroie && b.nom.en === base.nom.en && b.classe === base.classe && !b.cachee && String(b.implicites) === String(base.implicites));
     spec.baseId = baseSelonProprietes(o, [base, ...memes], spec, [...proprietes, ...entetes], lang).id;
   }
 

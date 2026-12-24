@@ -3,7 +3,7 @@
 // structure (1.0), ce sont les stats du jeu qui le disent (identifiants « local_… ») ; pour un ancien objet en lignes de
 // texte, on suit la règle de Path of Building (Classes/Item.lua : effet sans condition, du type que porte l'objet).
 import { decrireStatsObjet, statsDuMod } from '../items-logic.mjs';
-import { ligneRayon, ligneVisible, modsAjoutes, reglesChasses, statsRunes, valeursMax, variantesDe } from '../items-model.mjs';
+import { ligneRayon, ligneVisible, modsAjoutes, octroiDeBase, reglesChasses, statsRunes, valeursMax, variantesDe } from '../items-model.mjs';
 import { norm } from '../text.mjs';
 import { KeywordFlag, ModFlag } from './drapeaux.mjs';
 import { arrondir, creerMod, mettreAEchelle } from './mods.mjs';
@@ -36,7 +36,7 @@ const STATS_JOYAU = /^(local_jewel_(effect_base_radius|display_radius_change|sma
 
 /**
  * Lignes anglaises d'un objet : [{ lignes: [texte…], locales: [bool…], origine, passifs?, aptitude? }] par effet.
- * aptitude : gemme de l'aptitude qu'un unique octroie (son nom seul ne suffit pas : deux gemmes s'appellent « Conjurateur de tempête »).
+ * aptitude : gemme de l'aptitude que l'objet octroie (son nom seul ne suffit pas : deux gemmes s'appellent « Conjurateur de tempête »).
  * passifs ('mineurs' ou 'eminents') : effet qu'un joyau « perdu dans le temps » donne aux passifs de son rayon.
  */
 export function lignesObjet(o, item) {
@@ -70,6 +70,8 @@ export function lignesObjet(o, item) {
     }
     for (const l of modsAjoutes(o, u, item)) ajouter(o.mods.get(l.id), l.valeurs, 'affixe', o.mods.get(l.id).texte?.en);
   } else {
+    const octroi = octroiDeBase(o, item);
+    if (octroi?.aptitude) ajouter({ stats: [], aptitude: octroi.aptitude }, null, 'implicite', octroi.texte.en);
     for (const l of item.implicites || []) if (o.mods.has(l.id)) ajouter(o.mods.get(l.id), l.valeurs, 'implicite', o.mods.get(l.id).texte?.en);
     for (const l of item.mods || []) if (o.mods.has(l.id)) ajouter(o.mods.get(l.id), l.valeurs, 'affixe', o.mods.get(l.id).texte?.en);
   }
@@ -166,7 +168,7 @@ export function lireObjetCalcul(data, table, item, slot, niveau) {
 
   const qualite = (item.qualite ?? item.quality ?? 0) + retirerLocal(mods, 'Quality', 'BASE');
   const lu = {
-    slot, type: typeObjet(base?.classe || item.itemClass), classe: base?.classe || null, base, nom: item.name || base?.nom.fr || slot, rarete: item.rarity,
+    slot, type: typeObjet(base?.classe || item.itemClass), classe: base?.classe || null, base, nom: item.name || base?.nom.fr || slot, nomEn: item.nameEn || base?.nom.en || null, rarete: item.rarity,
     corrompu: !!(item.corrompu || item.corrupted), qualite, lignes: toutes, inconnues, mods, resistances, etiquettes: etiquettesObjet(o, item),
     ...(Object.keys(rayon).length ? { rayon } : {}),
   };

@@ -154,7 +154,7 @@ async function main() {
     const { finaliserObjet } = await import('../src/core/items-model.mjs');
     const lire = (n) => JSON.parse(fs.readFileSync(path.join(DATA_DIR, `${n}.json`), 'utf8'));
     const v = versionPob();
-    const r = construireLignes({ tree: lire('tree'), mods: lire('mods'), statTexts: lire('stat-texts'), uniques: lire('uniques'), socketables: lire('socketables') });
+    const r = construireLignes({ tree: lire('tree'), mods: lire('mods'), statTexts: lire('stat-texts'), uniques: lire('uniques'), socketables: lire('socketables'), bases: lire('bases') });
     const provenance = { pob: v.version, commit: v.commit, empreinte: empreinteLignes(r.collecte) };
     fs.mkdirSync(path.join(DATA_DIR, 'calc'), { recursive: true });
     enregistrer('calc/lignes.json', { provenance, lignes: r.lignes });

@@ -8,6 +8,7 @@
 //     niveauObjet?, qualite?, implicites: [{ id, valeurs? }], mods: [{ id, valeurs?, genre?, fracture?, profane? }],
 //     runes: [idAugmentation], chasses?, lignesRunes?: { fr, en } (texte copié quand les runes sont inconnues),
 //     proprietesCopiees?: { fr|en: [...] }, inconnues?: [lignes], corrompu?, reflete?, sanctifie?, nonIdentifie?,
+//     octroi? (gemme choisie quand la base peut octroyer plusieurs aptitudes, voir octroiDeBase),
 //     fissure?,  + champs calculés (finaliserObjet) : name, nameEn, base, baseEn, classFr, classEn, iconUrl,
 //     properties, propertiesEn, requirements, requirementsEn, implicitsFr, implicits, explicitsFr, explicits,
 //     socketedFr, socketed }
@@ -133,6 +134,7 @@ export function creerObjet(o, spec) {
   for (const k of ['corrompu', 'reflete', 'sanctifie', 'nonIdentifie', 'fissure']) if (spec[k]) item[k] = true;
   for (const k of ['lignesRunes', 'proprietesCopiees', 'statsRunes']) if (spec[k]) item[k] = spec[k];
   if (spec.inconnues?.length) item.inconnues = spec.inconnues;
+  if (!u && base.aptitudes?.length > 1 && base.aptitudes.includes(spec.octroi)) item.octroi = spec.octroi;
   return finaliserObjet(o, item);
 }
 
@@ -172,7 +174,7 @@ export function finaliserObjet(o, item) {
     requirements: fr.prerequis ? [fr.prerequis] : [],
     requirementsEn: en.prerequis ? [en.prerequis] : [],
     implicitsFr: lignes(fr, 'implicites'),
-    implicits: lignes(en, 'implicites'),
+    implicits: lignes({ implicites: en.implicites.filter((x) => !x.aChoisir) }, 'implicites'), // Path of Building lit ces lignes
     explicitsFr: lignes(fr, 'affixes'),
     explicits: lignes(en, 'affixes'),
     socketedFr: fr.runes,
@@ -199,6 +201,23 @@ export function ligneRayon(o, passifs, texte, lang = 'fr') {
   const T = txt(o, lang);
   return (passifs === 'eminents' ? T.rayonEminents : T.rayonMineurs).replace('{0}', () => texte);
 }
+
+/**
+ * Aptitude qu'octroie la base d'un objet (baguette, bâton, sceptre…) : { aptitude: gemme, texte: { fr, en }, maison }, ou null.
+ * Trois amulettes en proposent plusieurs : item.octroi dit laquelle est tombée ; tant qu'on ne le sait pas, aptitude vaut null.
+ * Un unique a la sienne dans ses propres lignes.
+ */
+export function octroiDeBase(o, item) {
+  const base = item.uniqueId ? null : o.bases.get(item.baseId);
+  if (!base?.octroie) return null;
+  const nb = base.aptitudes.length;
+  const i = nb > 1 ? base.aptitudes.indexOf(item.octroi) : 0;
+  if (i < 0) return { aptitude: null, texte: { fr: [`Octroie une Aptitude, parmi ${nb} possibles`], en: [`Grants one of ${nb} possible Skills`] }, maison: false };
+  return { aptitude: base.aptitudes[i], texte: { fr: [base.octroie.fr[i]], en: [base.octroie.en[i]] }, maison: !!base.octroie.maison };
+}
+/** Nom de l'aptitude dans « Octroie l'Aptitude : Niveau (1-20) Trait de chaos ». */
+export const nomOctroi = (ligne) => ligne.replace(/^[^:]*:\s*((Niveau|Level) \S+\s+)?/, '');
+const LIGNE_OCTROI = /^(Octroie l'Aptitude|Grants Skill)\s*:/i;
 
 /** Lignes affichées d'un mod (valeurs choisies, sinon plages) ; texte du jeu gardé quand rien ne change. */
 export function lignesMod(o, mod, valeurs, lang = 'fr') {
@@ -267,6 +286,7 @@ export function decrireObjet(o, item, lang = 'fr') {
   const affixes = [];
   const modsCalcul = []; // [mod, valeurs] pour les propriétés locales et le niveau requis
   const versions = variantesDe(u, item.variante);
+  const octroi = octroiDeBase(o, item);
   if (u) {
     const valeursDe = new Map((item.mods || []).concat(item.implicites || []).filter((l) => l.valeurs).map((l) => [l.id, l.valeurs]));
     for (const [liste, sortie] of [[u.implicites, implicites], [u.mods, affixes]]) {
@@ -290,6 +310,8 @@ export function decrireObjet(o, item, lang = 'fr') {
       implicites.push({ lignes: lignesMod(o, mod, l.valeurs, lang), mod: mod.id, maison: mod.maison || null });
       modsCalcul.push([mod, l.valeurs]);
     }
+    // aptitude de la base : avant les autres implicites, après celles qui s'affichent par un implicite (Piège à éclats)
+    if (octroi) implicites.splice(implicites.findLastIndex((x) => o.mods.get(x.mod)?.aptitude) + 1, 0, { lignes: [...pick(octroi.texte, lang)], mod: null, aptitude: octroi.aptitude, aChoisir: !octroi.aptitude, maison: octroi.maison ? ['effets'] : null });
     const pal = item.mods?.length ? paliersBase(o, base) : new Map();
     const ordre = { prefixe: 0, suffixe: 1, corruption: 2 };
     const tries = [...(item.mods || [])].map((l, i) => [l, i]).sort(([a, i], [b, j]) => {
@@ -407,7 +429,8 @@ export function decrireObjet(o, item, lang = 'fr') {
     affixes,
     runes,
     etats,
-    inconnues: item.inconnues || [],
+    // objet copié avant que l'outil lise l'aptitude de la base : la ligne est déjà dans les implicites
+    inconnues: (item.inconnues || []).filter((l) => !octroi || !LIGNE_OCTROI.test(l)),
     textes: T,
   };
 }
@@ -778,6 +801,8 @@ export function vueObjets(o) {
       requirementsEn: en.prerequis ? [en.prerequis] : [`${en.textes.niveau} 1`],
       implicits: fr.implicites.flatMap((x) => x.lignes),
       implicitsEn: en.implicites.flatMap((x) => x.lignes),
+      octroi: b.octroie && (b.octroie.fr.length > 1 ? `${b.octroie.fr.length} aptitudes possibles` : nomOctroi(b.octroie.fr[0])),
+      octroiEn: b.octroie && (b.octroie.en.length > 1 ? `${b.octroie.en.length} possible skills` : nomOctroi(b.octroie.en[0])),
       level: b.niveauRequis || 1,
       pob: { subType: typeDefense(b), req: { level: b.niveauRequis || 1 } },
       maison: fr.maison.length ? fr.maison : undefined,

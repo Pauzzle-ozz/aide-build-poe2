@@ -26,6 +26,12 @@ export default function HelpPanel({ connected, aller }) {
           <li><b>Joyaux</b> : attribuez une Châsse de Joyau, puis cliquez dessus pour choisir le joyau. Vos Châsses sont aussi listées sous l'équipement. Un cercle montre le rayon d'un joyau qui agit sur les passifs autour de lui.</li>
         </ul>
 
+        <h2>Les aptitudes données par un objet</h2>
+        <ul>
+          <li>Certains objets et passifs donnent une aptitude : c'est le cas des baguettes, des bâtons et des sceptres. Elle apparaît toute seule dans <button className="lien" onClick={() => aller('skills')}>Gemmes</button>, avec le nom de l'objet qui la donne, et disparaît avec lui.</li>
+          <li>Vous pouvez lui ajouter des soutiens quand le jeu le permet, ou la désactiver pour voir vos valeurs sans elle.</li>
+        </ul>
+
         <h2>Les valeurs du personnage</h2>
         <ul>
           <li>Dégâts, Vie, Mana et Résistances restent en haut de l'écran. Pointez un passif ou un objet : ce qu'il changerait s'affiche sous le chiffre et dans sa carte.</li>

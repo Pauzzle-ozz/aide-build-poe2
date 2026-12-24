@@ -207,7 +207,7 @@ function TermPopup({ pop, data, nested, onEnter, onLeave, go, back, close, onLib
           dangerouslySetInnerHTML={{ __html: e.d }}
         />
         <NonOfficiel maison={e.maison} anglais={e.frManquant} />
-        <div className="kw-foot">{e.maison?.includes('definition') ? 'Définition du jeu, traduite par le projet' : 'Définition officielle du jeu'}{e.d.includes('class="kw"') ? ' · cliquez sur un mot souligné pour sa définition' : ''}</div>
+        <div className="kw-foot">{e.maison?.includes('definition') ? 'Définition du jeu, traduite par le projet' : 'Définition officielle du jeu'}{e.d.includes('class="kw"') ? '. Cliquez sur un mot souligné pour sa définition.' : ''}</div>
       </div>
     ) : (
       <div className="kw-pop">Terme inconnu.</div>

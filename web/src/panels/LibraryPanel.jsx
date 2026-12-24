@@ -5,7 +5,7 @@ import { NonOfficiel } from '../components/NonOfficiel.jsx';
 import { GemIcon } from './SkillsPanel.jsx';
 import { img } from '../api.js';
 import { gemClassLabel } from '../gem-classes.js';
-import { SLOT_LABEL } from '@core/build-model.mjs';
+import { SLOT_LABEL, ensembleDuSlot, nombreEnsembles } from '@core/build-model.mjs';
 import { pressable } from '../a11y.js';
 import { passiveSections, gemSections, uniqueSections, baseSections, glossarySections, THEMES, itemLevel, defenceLabel } from '../library-sections.js';
 import { useLang } from '../lang.jsx';
@@ -121,7 +121,7 @@ export default function LibraryPanel({ data, build, doOps, aller, montrer, query
             {THEMES.map(([k]) => <option key={k} value={k}>{k === 'all' ? 'Tous les thèmes' : k}</option>)}
           </select>
         )}
-        <span className="small muted">{total} élément(s)</span>
+        <span className="small muted">{total} élément{total > 1 ? 's' : ''}</span>
       </div>
 
       <div className="lib-body">
@@ -133,20 +133,20 @@ export default function LibraryPanel({ data, build, doOps, aller, montrer, query
                 <div key={s.id}>
                   {s.id === firstCommon && <div className="lib-nav-sep">Communs à toutes les classes</div>}
                   <div className={`lib-nav-h ${s.common ? 'common' : ''}`} {...pressable(() => goTo(s.id))}>
-                    {s.title} <span className="cnt">{s.total}</span>
+                    {s.title} <span className="cnt">({s.total})</span>
                   </div>
                 </div>
               );
             }
             // intertitre quand le groupe change (« Gemmes d'aptitude », « Gemmes d'esprit », « Soutiens rouges »…)
-            const group = s.title.includes(' — ') ? s.title.split(' — ')[0] : null;
+            const group = s.groupe;
             const prev = sections[i - 1];
-            const prevGroup = prev && prev.depth === 2 && prev.title.includes(' — ') ? prev.title.split(' — ')[0] : null;
+            const prevGroup = prev?.depth === 2 ? prev.groupe : null;
             return (
               <div key={s.id}>
                 {group && group !== prevGroup && <div className="lib-nav-g">{group}</div>}
                 <div className={`lib-nav-i ${group ? 'sub' : ''}`} {...pressable(() => goTo(s.id))}>
-                  {group ? s.title.split(' — ')[1] : s.title} <span className="cnt">{s.items.length}</span>
+                  {s.title} <span className="cnt">({s.items.length})</span>
                 </div>
               </div>
             );
@@ -166,8 +166,8 @@ export default function LibraryPanel({ data, build, doOps, aller, montrer, query
             ) : (
               <div key={s.id} id={`lib-${s.id}`} className="lib-sec">
                 <div className="lib-h2" {...pressable(() => setClosed((c) => ({ ...c, [s.id]: !c[s.id] })), { 'aria-expanded': !closed[s.id] })}>
-                  <span className="arrow" aria-hidden="true">{closed[s.id] ? '▸' : '▾'}</span> {s.title}
-                  <span className="cnt">{s.items.length}</span>
+                  <span className="arrow" aria-hidden="true">{closed[s.id] ? '▸' : '▾'}</span> {s.groupe ? `${s.groupe} : ${s.title[0].toLowerCase()}${s.title.slice(1)}` : s.title}
+                  <span className="cnt">({s.items.length})</span>
                   {s.hint && <span className="h">{s.hint}</span>}
                 </div>
                 {!closed[s.id] && (
@@ -217,7 +217,7 @@ function Entry({ tab, it, graph, dist, on, onClick }) {
           {it.name}
           {it.copies > 1 && <span className="muted small"> ×{it.copies}</span>}
         </div>
-        <div className="sub">{it.stats.slice(0, 2).join(' · ') || TYPE_FR[it.type]}</div>
+        <div className="sub">{it.stats.slice(0, 2).join(', ') || TYPE_FR[it.type]}</div>
         {d != null && !it.ascendancy && <span className="pts">{d} pt{d > 1 ? 's' : ''}</span>}
       </div>
     );
@@ -250,7 +250,7 @@ function Entry({ tab, it, graph, dist, on, onClick }) {
       <div style={{ minWidth: 0 }}>
         <div className="title" style={{ color: unique ? '#cf8a4a' : undefined }}>{it.name}</div>
         <div className="sub">
-          {unique ? it.base : defenceLabel(it.pob?.subType) || it.classFr} · niv. {itemLevel(it)}
+          {unique ? it.base : defenceLabel(it.pob?.subType) || it.classFr}, niveau {itemLevel(it)}
         </div>
       </div>
     </div>
@@ -275,7 +275,7 @@ function Detail({ tab, sel, data, build, cls, dist, doOps, openPanel, showInTree
           dangerouslySetInnerHTML={{ __html: it.d }}
         />
         <NonOfficiel maison={it.maison} anglais={it.frManquant} />
-        <div className="kw-foot">{it.maison?.includes('definition') ? 'Définition du jeu, traduite par le projet' : 'Définition officielle du jeu'}{it.d.includes('class="kw"') ? ' · cliquez sur un mot souligné pour sa définition' : ''}</div>
+        <div className="kw-foot">{it.maison?.includes('definition') ? 'Définition du jeu, traduite par le projet' : 'Définition officielle du jeu'}{it.d.includes('class="kw"') ? '. Cliquez sur un mot souligné pour sa définition.' : ''}</div>
       </div>
     );
   }
@@ -285,7 +285,7 @@ function Detail({ tab, sel, data, build, cls, dist, doOps, openPanel, showInTree
     const d = dist?.get(it.id);
     return (
       <>
-        <div className="lib-where">{it.ascendancy ? `Ascendance ${graph.ascById[it.ascendancy]?.name} (${graph.classById[graph.ascById[it.ascendancy]?.classId]?.name})` : it.isQuestReward ? `Récompense de quête${it.quest?.name ? ` : ${it.quest.name}` : ''}` : `Arbre commun${d != null ? ` · à ${d} point(s) du départ` : ''}`}{it.copies > 1 ? ` · présent ${it.copies} fois dans l'arbre` : ''}</div>
+        <div className="lib-where">{it.ascendancy ? `Ascendance ${graph.ascById[it.ascendancy]?.name} (${graph.classById[graph.ascById[it.ascendancy]?.classId]?.name})` : it.isQuestReward ? `Récompense de quête${it.quest?.name ? ` : ${it.quest.name}` : ''}` : `Arbre commun${d != null ? `, à ${d} point${d > 1 ? 's' : ''} du départ` : ''}`}{it.copies > 1 ? `, présent ${it.copies} fois` : ''}</div>
         <PassiveTooltip node={it} graph={graph} build={build} floating={false} />
         <div className="row wrap" style={{ marginTop: 8, justifyContent: 'center' }}>
           <button className="btn small" onClick={() => showInTree(it)}>{it.copies > 1 ? `Voir les ${it.copies} dans l'arbre` : "Voir dans l'arbre"}</button>
@@ -298,7 +298,7 @@ function Detail({ tab, sel, data, build, cls, dist, doOps, openPanel, showInTree
   if (tab === 'gems') {
     return (
       <>
-        <div className="lib-where">{gemClassLabel(it, graph)}{it.tier ? ` · palier ${it.tier}` : ''}</div>
+        <div className="lib-where">{gemClassLabel(it, graph)}{it.tier ? `, Palier ${it.tier}` : ''}</div>
         <GemTooltip gem={it} floating={false} />
         <div className="row" style={{ marginTop: 8, justifyContent: 'center' }}>
           {it.kind !== 'support' && it.kind !== 'lineage' && (
@@ -315,13 +315,13 @@ function Detail({ tab, sel, data, build, cls, dist, doOps, openPanel, showInTree
     <>
       <div className="lib-where">
         {it.classFr}
-        {sub ? ` · défense : ${defenceLabel(sub)}` : ''} · niveau {itemLevel(it)}
+        {sub ? `, défense : ${defenceLabel(sub)}` : ''}, niveau {itemLevel(it)}
       </div>
       <ItemTooltip item={unique ? { ...it, rarity: 'UNIQUE', implicitsFr: it.implicits, explicitsFr: it.explicits } : { ...it, rarity: 'NORMAL' }} floating={false} showEn />
       {unique && (
         <div className="row wrap" style={{ marginTop: 8, justifyContent: 'center' }}>
           {it.itemClass === 'Jewel' && <button className="btn small" onClick={async () => (await doOps({ op: 'equip', slot: 'joyau', unique: it.id })) && openPanel('items')}>Enchâsser dans une Châsse libre</button>}
-          {it.slots.map((slot) => (
+          {it.slots.filter((slot) => ensembleDuSlot(slot) <= nombreEnsembles(build, graph)).map((slot) => (
             <button key={slot} className="btn small" onClick={() => { doOps({ op: 'equip', slot, unique: it.id }); openPanel('items'); }}>Équiper : {SLOT_LABEL[slot] || slot}</button>
           ))}
         </div>

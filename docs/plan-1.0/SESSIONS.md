@@ -1,6 +1,6 @@
 # Sessions de travail — passage à la 1.0
 
-> ▶ **Prochaine session : S21 — Finitions de l'Atelier** (Acte 3, A6)
+> ▶ **Prochaine session : S22 — Recette et mise en ligne de l'Atelier** (Acte 3)
 >
 > ⚠ Le travail continue sur la branche **`passage-1.0`**, et ce fichier n'est à jour que là : `main` (= le site en
 > ligne, en 1.0 depuis le 22/12/2026) n'avance qu'aux mises en ligne, avec l'accord de l'utilisateur. Toujours changer
@@ -863,13 +863,26 @@ vérifiée contre PoB sur des builds de référence.
   - Sans source de déclenchement trouvée, on fait comme Path of Building : l'aptitude est comptée comme lancée à la main.
 - **Ce que tu vérifies** : une aptitude qui inflige une Altération, une Créature, et « Ce que vous encaissez ».
 
-### S21 — Finitions de l'Atelier (A6)
-- **À faire** : toutes tes corrections en attente ; cohérence entre les pages ; fluidité mesurée ; clavier, doigt et
-  contrastes contrôlés avec la liste « C'est réussi quand » de [refonte-interface.md](refonte-interface.md).
-- **Relevé en S20** : l'aptitude qu'octroie la **base** d'une baguette, d'un bâton ou d'un sceptre (`base.octroie`, 57 bases) n'est
-  ni dans l'infobulle de l'objet, ni dans l'envoi à Path of Building, ni dans la page Dégâts (celles des uniques y sont) :
-  `decrireObjet` (items-model.mjs), `lignesObjet` (calc/objets.mjs), la lecture d'une copie (items-copie.mjs) ; trois
-  amulettes en proposent plusieurs au choix.
+### S21 — ✅ Finitions de l'Atelier (A6)
+- **Fait (24/12/2026)**
+  - [x] Aptitude donnée par la **base** d'un objet (baguettes, bâtons, sceptres, pièges, trois amulettes où on la choisit) : sur la
+    carte de l'objet, dans Gemmes sans rien ajouter soi-même (soutiens possibles, désactivable), dans Dégâts et Personnage,
+    dans une copie du jeu, dans l'import du personnage et dans l'échange avec Path of Building.
+  - [x] Cohérence entre les pages : espaces insécables et guillemets posés à la construction, phrases à la place des tirets,
+    mêmes boutons partout, noms d'objets et de Catégories en anglais quand on choisit EN.
+  - [x] Liste « C'est réussi quand » de [refonte-interface.md](refonte-interface.md) contrôlée : parcours d'un débutant (build,
+    passifs, aptitude, arme) joué sur ordinateur et téléphone ; « retour » ; clavier ; 360, 390, 800, 1280 et 1600 px ; aucun
+    texte sous 14 px, aucun contraste sous 4,5:1, zones de toucher de 44 px.
+  - [x] Fluidité mesurée : changement de page en 11 à 26 ms sur ordinateur (77 ms à la première ouverture d'Équipement) ; sur un
+    téléphone ralenti 4 fois, 25 à 80 ms, et 60 à 317 ms à la première visite.
+- **Comment c'est fait**
+  - `src/core/calc/octroyees.mjs` : les aptitudes données ne sont pas enregistrées dans le build. Un groupe provisoire les montre,
+    et n'entre dans le build que si on lui ajoute un soutien ou si on la désactive.
+  - `scripts/typographie.mjs`, branché dans `vite.config.mjs` : écrire « mot » avec des espaces normales dans le code suffit.
+  - Cinq builds de référence `octrois-1` à `octrois-5` (52 en tout). Ils ont révélé trois erreurs du moteur, corrigées : le niveau
+    de l'aptitude envoyé à Path of Building, le coût en Mana ajouté à tort à une aptitude gratuite, et Éruption arcanique et Sol
+    consacré, sans effet une fois cochés.
+- **Ce que tu vérifies** : une baguette, un bâton ou un sceptre, puis son aptitude dans Gemmes et dans Dégâts.
 
 ### S22 — Recette et mise en ligne de l'Atelier
 - **À faire** : tests, comparaison PoB finale, mise en ligne avec ton accord.

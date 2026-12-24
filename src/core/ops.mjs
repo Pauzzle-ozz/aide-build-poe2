@@ -312,7 +312,7 @@ function appliquer(data, build, op) {
         const gd = resolveGem(data, ref.gemId || ref.name);
         return { gemId: gd.id, level: ref.level ?? op.level ?? gd.maxLevel ?? 20, quality: ref.quality ?? 0, enabled: true };
       });
-      const group = { id: newId(), label: op.label || '', enabled: true, gems };
+      const group = { id: newId(), label: op.label || '', enabled: op.enabled !== false, gems };
       const ensembles = resolveEnsembles(graph, build, op.ensembles);
       if (ensembles) group.ensembles = ensembles;
       build.skills.push(group);

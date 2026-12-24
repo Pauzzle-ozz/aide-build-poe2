@@ -12,9 +12,10 @@ lignes non comprises sont listées plus bas : l’outil doit les signaler, jamai
 | Affixes qu’on peut avoir | 3491 | 94,6 % | 199 |
 | Tous les affixes des données | 5193 | 93,0 % | 220 |
 | Objets uniques | 3070 | 85,5 % | 28 |
+| Aptitudes octroyées par une base | 57 | 98,2 % | 0 |
 | Runes et autres Augmentations | 620 | 83,7 % | 24 |
 
-## Lignes non comprises (1052 textes différents)
+## Lignes non comprises (1053 textes différents)
 
 « # » remplace les nombres. Fréquence = nombre de passifs, d’affixes possibles, d’uniques et d’Augmentations.
 
@@ -644,6 +645,7 @@ lignes non comprises sont listées plus bas : l’outil doit les signaler, jamai
 | 1 | Grants Sands of Time | passif |
 | 1 | Grants Skill: Kelari's Deception | passif |
 | 1 | Grants Skill: Kelari's Judgement | passif |
+| 1 | Grants Skill: Level # Dark Pact | base |
 | 1 | Grants Skill: Level # His Grave Command | unique |
 | 1 | Grants Skill: Level # Untether | unique |
 | 1 | Grants Skill: Navira's Fracturing | passif |

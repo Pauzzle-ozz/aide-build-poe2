@@ -1,7 +1,7 @@
 /* Page Équipement : le mannequin, l'objet choisi, et à côté sa carte ou ce qu'on peut lui ajouter.
    Les trois colonnes défilent chacune de leur côté. */
 .equipement .page-corps { overflow: hidden; padding-bottom: 0; }
-.equipement-colonnes { height: 100%; display: grid; grid-template-columns: minmax(330px, 430px) minmax(350px, 1fr) minmax(320px, 440px); gap: 28px; }
+.equipement-colonnes { height: 100%; display: grid; grid-template-columns: minmax(300px, 430px) minmax(320px, 1fr) minmax(300px, 440px); gap: clamp(20px, 2vw, 28px); }
 .equipement-colonnes.large { grid-template-columns: minmax(330px, 430px) minmax(0, 1fr); }
 .equipement-colonnes > * { min-width: 0; min-height: 0; overflow-y: auto; padding: 2px 8px 32px 2px; }
 .equipement-colonnes h2 { margin: 0; font-size: 21px; font-weight: 700; line-height: 1.2; color: var(--white); }
@@ -70,6 +70,8 @@
 .affixe-haut .affixe-texte { flex: 1; min-width: 0; }
 .affixe-texte { color: var(--magic); line-height: 1.3; }
 /* un trait par Palier, du plus faible au plus fort : la barre se remplit jusqu'à celui de l'objet */
+.objet-octroi { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 6px 6px 2px 0; }
+.objet-octroi .input { flex: 1 1 220px; min-width: 0; }
 .affixe-palier { display: flex; align-items: center; gap: 12px; margin-right: 6px; }
 .affixe-palier .muted { flex: none; min-width: 9em; font-size: 15px; font-variant-numeric: lining-nums tabular-nums; }
 .paliers { flex: 1; display: flex; max-width: 340px; }
@@ -155,8 +157,11 @@
   .equipement-colonnes:not(.large) > :is(.objet-carte, .objet-cote) { position: static; max-height: none; overflow: visible; }
   .equipement-colonnes:not(.etape-mannequin) > .mannequin { display: none; }
   .equip-grid { --ecart: 5px; }
+  /* les petites cases se touchent un peu au-delà de leur bord */
+  .slot { overflow: visible; }
+  .slot::after { content: ''; position: absolute; inset: -4px; }
   .objet-carte { margin-top: 24px; }
-  .segments button { min-height: 44px; }
+  .segments button { min-width: 44px; min-height: 44px; }
   .paliers button { height: 44px; padding: 17px 1.5px; }
   .paliers button::before { height: 10px; }
   .affixe-palier .muted { min-width: 0; }

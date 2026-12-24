@@ -399,9 +399,10 @@ export function lireSource(source, { graph, build, lang = 'fr', env, ligne = {} 
   }
   if (genre === 'Item') {
     const slot = slotEnsemble(reste, env.ensemble);
-    if (estSlotJoyau(reste)) return { cle: `o:${reste}`, nom: env.joueur.joyaux?.[reste]?.nom || 'Joyau', precision: nomEmplacement(reste, { graph, build, lang }), slot: reste };
+    const nomDe = (x) => (lang === 'en' && x?.nomEn) || x?.nom;
+    if (estSlotJoyau(reste)) return { cle: `o:${reste}`, nom: nomDe(env.joueur.joyaux?.[reste]) || 'Joyau', precision: nomEmplacement(reste, { graph, build, lang }), slot: reste };
     const objet = env.joueur.objets[reste];
-    return { cle: `o:${reste}`, nom: objet?.nom || SLOT_LABEL[slot] || reste, precision: objet?.nom ? SLOT_LABEL[slot] : null, slot };
+    return { cle: `o:${reste}`, nom: nomDe(objet) || SLOT_LABEL[slot] || reste, precision: objet?.nom ? SLOT_LABEL[slot] : null, slot };
   }
   if (genre === 'Skill') {
     const gem = gemmeDeLEffet(env, reste);

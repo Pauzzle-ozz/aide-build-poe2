@@ -3,9 +3,22 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { guillemets, ponctuation } from './scripts/typographie.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const API = `http://127.0.0.1:${process.env.POE2_PORT || 4747}`;
+
+/** Les textes de l'interface gardent leurs « guillemets » et leur ponctuation sur la ligne du mot (scripts/typographie.mjs). */
+const typographie = {
+  name: 'espaces-insecables',
+  enforce: 'pre',
+  transform(code, id) {
+    const dossier = /[\\/](web[\\/]src|src[\\/]core)[\\/][^?]*\.(jsx?|mjs)$/.exec(id)?.[1];
+    if (!dossier) return null;
+    // src/core compare aussi des textes copiés du jeu (« Rareté : … ») : sa ponctuation ne change pas
+    return { code: dossier.startsWith('web') ? ponctuation(guillemets(code)) : guillemets(code), map: null };
+  },
+};
 
 /** Version en ligne : les données du jeu (data/*.json, data/calc/*.json) et le skill à télécharger sont publiés avec l'interface */
 function copyGameData(outDir) {
@@ -32,7 +45,7 @@ export default defineConfig(({ mode }) => {
   const outDir = path.join(ROOT, 'web', web ? 'dist-web' : 'dist');
   return {
     root: path.join(ROOT, 'web'),
-    plugins: [react(), web && copyGameData(outDir)].filter(Boolean),
+    plugins: [typographie, react(), web && copyGameData(outDir)].filter(Boolean),
     resolve: { alias: { '@core': path.join(ROOT, 'src', 'core') } },
     server: {
       port: 5173,

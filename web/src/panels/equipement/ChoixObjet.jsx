@@ -47,7 +47,7 @@ function Ligne({ it, choisir, hc, mobile }) {
   const versions = it.variantes?.length > 1 && `${it.variantes.length} versions`;
   const detail = it.itemClass === CLASSE_JOYAU
     ? (unique ? [it.base, versions || it.explicits[0]] : [it.properties[0] || 'Agit sur tout le personnage'])
-    : [it.requirements?.[0], unique ? it.base : (it.properties[0] || it.implicits[0]), versions];
+    : [it.requirements?.[0], unique ? it.base : it.octroi || it.properties[0] || it.implicits[0], versions];
   return (
     <div
       className="result"
@@ -62,7 +62,7 @@ function Ligne({ it, choisir, hc, mobile }) {
         <div className="sub">{detail.filter(Boolean).join(', ')}</div>
       </div>
       {mobile && (
-        <button className="btn small ghost info-btn" aria-label={`Voir la carte de ${it.name}`} onClick={(e) => { e.stopPropagation(); hc.open(it.id, carte); }}>Voir</button>
+        <button className="btn small info-btn" aria-label={`Voir la carte de ${it.name}`} onClick={(e) => { e.stopPropagation(); hc.open(it.id, carte); }}>Voir</button>
       )}
     </div>
   );
@@ -159,16 +159,16 @@ export default function ChoixObjet({ data, build, slot, doOps, equiper, annuler,
     const va = accepte(data, build, slot);
     return { bases: data.items.bases.filter(va), uniques: data.items.uniques.filter(va) };
   }, [data, build.items, slot]);
-  const { conseillees, chercher, classes } = useMemo(() => {
+  const { conseillees, chercher, classes, attributs } = useMemo(() => {
     // joyaux : huit bases seulement, on les montre toutes
-    if (joyau) return { conseillees: ici.bases, chercher: [], classes: null };
+    if (joyau) return { conseillees: ici.bases, chercher: [], classes: null, attributs: null };
     const stats = calcul?.stats(build, ensembleDe(slot, ensemble)) || null;
     const cls = data.tree.classes.find((c) => c.id === build.class);
     const options = { niveau, stats, classes: classesVoulues(data, build, slot), defenses: cls ? classDefences(cls) : null };
     let liste = basesConseillees(o, slot, options);
     if (!liste.length) liste = basesConseillees(o, slot, { ...options, defenses: null });
     const ligne = new Map(ici.bases.map((b) => [b.id, b]));
-    return { conseillees: liste.map((b) => ligne.get(b.id)).filter(Boolean), chercher: liste[0] ? aChercher(o, liste[0], { niveau, stats }) : [], classes: options.classes };
+    return { conseillees: liste.map((b) => ligne.get(b.id)).filter(Boolean), chercher: liste[0] ? aChercher(o, liste[0], { niveau, stats }) : [], classes: options.classes, attributs: stats };
   }, [o, data, build, slot, calcul, niveau, ici, joyau, ensemble]);
   const prise = deuxMains(o, build, slot);
   // case d'arme vide : reprendre celle d'un autre ensemble, verrouillée à tous comme en jeu
@@ -222,7 +222,7 @@ export default function ChoixObjet({ data, build, slot, doOps, equiper, annuler,
               <p className="muted">
                 {joyau
                   ? "Un joyau « perdu dans le temps » renforce les passifs attribués autour de sa Châsse ; les autres agissent sur tout le personnage. Vous ajoutez ensuite les affixes."
-                  : `Des bases que votre personnage peut porter au niveau ${niveau}. Vous ajoutez ensuite les affixes.`}
+                  : `Choisies pour votre niveau (${niveau})${attributs ? ` et vos attributs (Force ${attributs.Str}, Dextérité ${attributs.Dex}, Intelligence ${attributs.Int})` : ''}. Vous ajoutez ensuite les affixes.`}
               </p>
               <div className="choix-grille">{conseillees.map((it) => <Ligne key={it.id} it={it} choisir={prendreBase} {...ligne} />)}</div>
             </section>

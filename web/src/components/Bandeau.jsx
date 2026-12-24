@@ -30,9 +30,10 @@ export function ChoixClasse({ graph, build, onChange, className = '' }) {
     >
       {graph.classes.map((c) => (
         <optgroup key={c.id} label={c.name}>
-          <option value={`${c.id}|`}>{c.name} (sans ascendance)</option>
+          {/* comme en jeu : un personnage porte le nom de sa classe jusqu'à son ascendance */}
+          <option value={`${c.id}|`}>{c.name}</option>
           {c.ascendancies.map((a) => (
-            <option key={a.id} value={`${c.id}|${a.id}`}>{c.name}, {a.name}</option>
+            <option key={a.id} value={`${c.id}|${a.id}`}>{a.name}</option>
           ))}
         </optgroup>
       ))}
@@ -44,7 +45,7 @@ function Chiffre({ label, titre, valeur, sur, trop }) {
   return (
     <span className={`chiffre ${trop ? 'trop' : ''}`} title={titre}>
       <span className="chiffre-mot">{label}</span> <b>{valeur}</b>
-      {sur != null && <span className="chiffre-sur">/ {sur}</span>}
+      {sur != null && <span className="chiffre-sur">/{sur}</span>}
     </span>
   );
 }
@@ -155,7 +156,7 @@ export default function Bandeau({ data, build, builds, doOps, showToast, refresh
         ) : (
           <span className="bandeau-info enregistre" title="Le build enregistré correspond à ce que vous voyez">
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
-            <span className={mobile ? 'cache-lecteur' : ''}>Enregistré</span>
+            <span className={mobile ? 'cache-lecteur' : 'bandeau-enregistre'}>Enregistré</span>
           </span>
         )}
       </div>

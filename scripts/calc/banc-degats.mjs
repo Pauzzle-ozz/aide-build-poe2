@@ -7,7 +7,6 @@ import { buildToPobXml } from '../../src/core/pob.mjs';
 import { armesDemandees, creerAptitudes } from '../../src/core/calc/aptitudes.mjs';
 import { calculerDegats } from '../../src/core/calc/degats.mjs';
 import { savoirsCreature } from '../../src/core/calc/creatures.mjs';
-import { ModFlag } from '../../src/core/calc/drapeaux.mjs';
 import { DECLENCHEES } from '../../src/core/calc/declenchements.mjs';
 import { COMPTEURS, COMPTEUR_LU, CONDITIONS, changerCompteur, changerCondition, optionsCalcul, reglagesPob } from '../../src/core/calc/hypotheses.mjs';
 import { penaliteResistances, rassembler } from '../../src/core/calc/personnage.mjs';
@@ -283,8 +282,6 @@ export const ECARTS_VOULUS = {
   cumuls: { cause: 'deux armes et Poison qui se cumule : PoB montre la main la plus faible, puis compte la moyenne dans son total', vaut: ({ r }) => r.mains.length > 1 && r.stats.PoisonStacked, stats: ['PoisonDPS'] },
   recharge: { cause: 'Attaque sans temps d’utilisation : PoB oublie sa Recharge en comptant les altérations déjà posées', vaut: ({ r, apt }) => apt.drapeaux.attack && r.stats.Cooldown && !r.stats.Speed, stats: ['IgniteDPS', 'PoisonDPS', 'BleedDPS', 'TotalDotDPS', 'CombinedDPS'] },
   bifurcation: { cause: 'deux armes et Touches critiques dédoublées : PoB donne aussi à la seconde main le bonus de la première', vaut: ({ r, apt }) => r.mains.length > 1 && apt.mods.drapeau(apt.cfg, 'BifurcateCrit'), stats: ['IgniteDPS', 'TotalDotDPS'] },
-  immobilisation: { cause: 'seules les Touches critiques immobilisent : PoB compte aussi les coups ordinaires', vaut: ({ apt }) => apt.mods.detail('FLAG', { ...apt.cfg, skillCond: { CriticalStrike: true } }, 'CanPin').some((x) => x.mod.g?.some((t) => t.var === 'CriticalStrike')), stats: ['PinBuildupAvg'] },
-  epines: { cause: 'rien ne déclenche l’aptitude : PoB compte les Épines, qui ne partent que si l’ennemi frappe', vaut: ({ env, r }) => !!r.declenchement?.sansSource && ['Physical', 'Fire', 'Cold', 'Lightning', 'Chaos'].some((t) => env.joueur.mods.detail('BASE', { flags: ModFlag.Thorns }, `${t}Min`, `${t}Max`).some((x) => x.mod.f & ModFlag.Thorns)), stats: ['Speed', 'TotalDPS', 'ManaPerSecondCost', 'IgniteChancePerHit', 'IgniteDPS', 'TotalDotDPS', 'CombinedDPS'] },
   temporaire: { cause: 'aptitude ajoutée par un soutien : PoB lit les étiquettes du soutien, et oublie que ces Créatures sont temporaires', vaut: ({ apt, cas, effets }) => !!cas.creature && !!apt.cfg.baseFlags.duration && !!effets[apt.gemme?.cat?.principal]?.soutien, stats: ['limite'] },
   conferee: { cause: 'le build porte l’objet qui donne l’aptitude : nous prenons le niveau de l’objet, PoB celui du cas', vaut: ({ apt }) => !!apt.gemme?.conferee, stats: [...STATS_DEGATS, 'Life', 'Armour', 'Evasion', 'niveau'] },
 };

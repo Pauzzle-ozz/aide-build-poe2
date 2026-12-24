@@ -840,7 +840,7 @@ function WeaponSetBar({ mode, setMode, count, used, available }) {
           title={`${weaponSetLabel(m)} : ${used[m - 1]} point${used[m - 1] > 1 ? 's' : ''} d'Ensemble d'armes utilisé${used[m - 1] > 1 ? 's' : ''} sur ${available}. Les passifs attribués à cet ensemble n'agissent que quand il est équipé. Chaque Point de Talent d'Ensemble d'armes paie un passif dans chaque ensemble.`}
         >
           <i className="set-dot" aria-hidden="true" />
-          <span className="m-hide">Ensemble d'armes </span>n°{m} <b>{used[m - 1]}</b>/{available}
+          <span className="m-hide">Ensemble d'armes </span>n°{m} <span><b>{used[m - 1]}</b>/{available}</span>
         </button>
       ))}
     </div>

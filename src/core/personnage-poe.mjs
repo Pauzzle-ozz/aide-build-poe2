@@ -109,8 +109,9 @@ function basesDe(o, it, nom, implicites) {
   if (memes.length < 2) return memes;
   const ids = modsExacts(it).filter((m) => m.groupe === 'implicit').map((m) => m.id);
   const lignes = implicites.map(gabarit);
+  const octrois = (b) => (b.octroie?.en || []).map(gabarit).filter((l) => lignes.includes(l)).length;
   const texte = (b) => (b.implicites || []).flatMap((id) => o.mods.get(id)?.texte?.en || []).map(gabarit);
-  const note = (b) => (ids.length ? (b.implicites || []).filter((id) => ids.includes(id)).length : texte(b).filter((l) => lignes.includes(l)).length) * 10 - (b.cachee ? 5 : 0);
+  const note = (b) => (ids.length ? (b.implicites || []).filter((id) => ids.includes(id)).length : texte(b).filter((l) => lignes.includes(l)).length) * 10 + octrois(b) * 10 - (b.cachee ? 5 : 0);
   const mieux = Math.max(...memes.map(note));
   return memes.filter((b) => note(b) === mieux);
 }
@@ -129,15 +130,19 @@ const lignesDe = (liste) => (liste || []).flatMap((m) => {
 export function objetDeApi(o, it) {
   const implicites = lignesDe(it.implicitMods);
   const nomBase = texteApi(it.baseType || it.typeLine).replace(/^Superior /, '');
-  const bases = basesDe(o, it, nomBase, implicites);
+  const octrois = (it.grantedSkills || []).map((g) => `${texteApi(g.name)}: ${valeur(g)}`);
+  const bases = basesDe(o, it, nomBase, [...implicites, ...octrois]);
   const base = bases[0];
   if (!base) return null;
   const rarete = it.rarity || CADRES[it.frameType] || 'Normal';
   const nom = texteApi(it.name);
-  // aptitudes octroyées : celles de la base (bâton, bouclier…) viennent avec elle, on n'écrit que les autres
+  // aptitudes octroyées : celles qui viennent avec la base ou l'unique (bouclier, lance…) ne s'écrivent pas ; celle d'un bâton ou
+  // d'une amulette, si : elle peut changer d'un exemplaire à l'autre
   const deLaBase = (base.implicites || []).filter((id) => o.mods.get(id)?.aptitude);
-  const connues = [...(base.octroie?.en || []), ...deLaBase.flatMap((id) => o.mods.get(id).texte?.en || [])].map(gabarit);
-  const octroyees = (it.grantedSkills || []).map((g) => `${texteApi(g.name)}: ${valeur(g)}`).filter((l) => !connues.includes(gabarit(l)));
+  const connues = [...((rarete === 'Unique' && base.octroie?.en) || []), ...deLaBase.flatMap((id) => o.mods.get(id).texte?.en || [])].map(gabarit);
+  const gabarits = (base.octroie?.en || []).map(gabarit);
+  const deBase = octrois.filter((l) => gabarits.includes(gabarit(l)));
+  const octroyees = octrois.filter((l) => !connues.includes(gabarit(l)) && !deBase.includes(l));
   const exacts = modsExacts(it);
   const affixes = exacts.filter((m) => m.groupe !== 'enchant');
   // objet unique : ses lignes viennent de l'unique lui-même, les identifiants ne servent qu'aux valeurs tirées
@@ -161,6 +166,7 @@ export function objetDeApi(o, it) {
     ...bloc(runesConnues ? enchasses.map((n) => `Rune: ${n}`) : lignesDe(it.runeMods).map((l) => `${l} (rune)`)),
     ...bloc(lignesDe(it.enchantMods).map((l) => `${l} (enchant)`)),
     ...bloc(sur ? [] : implicites.map((l) => `${l} (implicit)`)),
+    ...bloc(deBase.filter((l) => !connues.includes(gabarit(l)))),
     ...bloc(sur ? [] : [...octroyees, ...lignesDe(it.explicitMods)]),
     ...bloc(it.identified === false && 'Unidentified'),
     ...bloc(it.corrupted && 'Corrupted', (it.mirrored || it.duplicated) && 'Mirrored', it.sanctified && 'Sanctified', it.fractured && 'Fractured Item'),

@@ -179,12 +179,12 @@ export function CardChrome({ card }) {
       </button>
       <div className="card-hint locked">
         {isTouchInput()
-          ? 'Touchez un mot souligné pour sa définition · touchez en dehors ou ✕ pour fermer'
-          : "Carte bloquée · clic sur un mot souligné : sa définition s'ouvre à côté · clic en dehors ou Échap pour fermer"}
+          ? 'Touchez un mot souligné pour sa définition. Touchez en dehors ou ✕ pour fermer.'
+          : "Carte bloquée. Cliquez sur un mot souligné pour sa définition, en dehors pour fermer."}
       </div>
     </>
   ) : (
-    <div className="card-hint">Clic sur la carte : la bloquer · clic sur un mot souligné : sa définition à côté</div>
+    <div className="card-hint">Cliquez sur la carte pour la bloquer, sur un mot souligné pour sa définition.</div>
   );
 }
 

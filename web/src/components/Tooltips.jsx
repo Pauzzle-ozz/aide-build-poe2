@@ -181,7 +181,7 @@ export function PassiveTooltip({ node, graph, build, mode = 0, x, y, allocated, 
         <span>{label}</span>
       </Header>
       <div className="tt-body">
-        {typeFr !== label && <div className="prop">{asc ? `${typeFr} — ${asc.name}` : typeFr}</div>}
+        {typeFr !== label && <div className="prop">{asc ? `${typeFr}, ${asc.name}` : typeFr}</div>}
         {set > 0 && (
           <div className="prop tt-set" style={{ '--set': WEAPON_SET_COLOR[set] }}>
             <i className="set-dot" aria-hidden="true" /> Attribué à l'{weaponSetLabel(set)} : n'agit que quand cet ensemble est équipé
@@ -253,7 +253,7 @@ export function ItemTooltip({ item: raw, x, y, floating = true, showEn = false, 
   if (!raw) return null;
   // objet 1.0 (structure) : textes refaits depuis les données du jeu, dans la langue choisie
   const d10 = raw.v === 2 && data?.objets ? decrireObjet(data.objets, raw, lang) : null;
-  if (d10) return <ItemTooltip10 d={d10} item={raw} setRef={ref} pos={pos} floating={floating} card={card} showEn={showEn} details={details} L={L} effet={effet} />;
+  if (d10) return <ItemTooltip10 lang={lang} d={d10} item={raw} setRef={ref} pos={pos} floating={floating} card={card} showEn={showEn} details={details} L={L} effet={effet} />;
   const item = buildItem && lang === 'en' ? englishItem(raw, view) : raw;
   const rarity = item.rarity || 'NORMAL';
   const double = rarity === 'RARE' || rarity === 'UNIQUE';
@@ -305,7 +305,7 @@ export function ItemTooltip({ item: raw, x, y, floating = true, showEn = false, 
 }
 
 /** Infobulle d'un objet 1.0 (decrireObjet) : même ordre que le jeu ; details = nom, Palier et étiquettes des affixes */
-function ItemTooltip10({ d, item, setRef, pos, floating, card, showEn, details, L, effet }) {
+function ItemTooltip10({ d, item, setRef, pos, floating, card, showEn, details, L, lang, effet }) {
   const rarity = d.rarete || 'NORMAL';
   // un objet rare sans nom ne répète pas celui de sa base
   const double = (rarity === 'RARE' || rarity === 'UNIQUE') && d.nom !== d.base;
@@ -316,7 +316,7 @@ function ItemTooltip10({ d, item, setRef, pos, floating, card, showEn, details, 
     const modele = a.genre === 'prefixe' ? T.modPrefixe : T.modSuffixe;
     const nom = modele.replace('{0}', a.nom || '?');
     const pal = a.palier ? ` (${T.palier} : ${a.palier}${a.paliers ? ` / ${a.paliers}` : ''})` : '';
-    const etq = a.etiquettes?.length ? ` — ${a.etiquettes.join(', ')}` : '';
+    const etq = a.etiquettes?.length ? `, ${a.etiquettes.join(', ')}` : '';
     return <div className="affix-info">{a.profane ? T.modProfane.replace('{0}', nom) : a.fracture ? T.modFissure.replace('{0}', nom) : nom}{pal}{etq}</div>;
   };
   const props = d.proprietes || [];
@@ -356,7 +356,7 @@ function ItemTooltip10({ d, item, setRef, pos, floating, card, showEn, details, 
         {d.chasses > 0 && (
           <div className="prop">
             {T.chasses}: <b>{d.chasses}</b>
-            {d.runesConnues.length ? <span className="en"> — {d.runesConnues.map((r) => r.nom).join(', ')}</span> : null}
+            {d.runesConnues.length ? <span className="en"> ({d.runesConnues.map((r) => r.nom).join(', ')})</span> : null}
           </div>
         )}
         {d.runes.length > 0 && <Sep kind={kind} />}
@@ -393,7 +393,7 @@ function ItemTooltip10({ d, item, setRef, pos, floating, card, showEn, details, 
           <div key={i} style={{ color: '#d20000', marginTop: 4 }}>{e}</div>
         ))}
         {effet}
-        {(showEn || d.maison.includes('nom') || d.maison.includes('base')) && item.nameEn && item.nameEn !== item.name && <div className="en" style={{ marginTop: 6 }}>{L.otherName} : {item.nameEn}</div>}
+        {(showEn || d.maison.includes('nom') || d.maison.includes('base')) && item.nameEn && item.nameEn !== item.name && <div className="en" style={{ marginTop: 6 }}>{L.otherName} : {lang === 'en' ? item.name : item.nameEn}</div>}
         <NonOfficiel maison={details && d.affixesMaison ? [...d.maison, 'affixes'] : d.maison} anglais={d.anglais} />
         {!floating ? null : <div className="hint">{RARITY_FR[rarity]}</div>}
       </div>

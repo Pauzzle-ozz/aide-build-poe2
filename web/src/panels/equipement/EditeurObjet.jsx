@@ -11,7 +11,7 @@ import { useCalcul } from '../../calcul.js';
 import { useEnsemble } from '../../ensemble.js';
 import { img } from '../../api.js';
 import { ensembleDe, nombre } from '@core/calc/fiche.mjs';
-import { combinaisonsRunes, creerObjet, decrireObjet, effetRune, lignesMod, nbVariantes, placesAffixes, qualiteMaxObjet, reglesChasses, valeursMax, variantesDe } from '@core/items-model.mjs';
+import { combinaisonsRunes, creerObjet, decrireObjet, effetRune, lignesMod, nbVariantes, nomOctroi, octroiDeBase, placesAffixes, qualiteMaxObjet, reglesChasses, valeursMax, variantesDe } from '@core/items-model.mjs';
 import { affixesEnTrop, ajouterAffixe, changerBase, changerChasses, changerCorrompu, changerPalier, changerRarete, chassesMaxObjet, chassesObjet, corruptionsPossibles, famillesAffixes, lignesReglables, NIVEAU_OBJET_MAX, niveauManquant, poserCorruption, poserRune, prerequisManquants, raretesDeBase, reglerLigne, specDe } from '@core/items-editeur.mjs';
 import ChoixAffixe from './ChoixAffixe.jsx';
 import ChoixRune from './ChoixRune.jsx';
@@ -84,6 +84,7 @@ export default function EditeurObjet({ data, build, slot, doOps, showToast, cote
   );
   // sans ceux que le jeu n'écrit pas (rayon d'un joyau, Dégâts de Foudre de base d'une arme) : ils sont dans les propriétés
   const implicites = (d.implicites || []).map((l, i) => ({ l, i })).filter(({ l }) => o.mods.get(l.id)?.texte?.fr?.length);
+  const octroi = octroiDeBase(o, d);
   const corruptions = d.mods.map((l, i) => ({ l, i })).filter(({ l }) => o.mods.get(l.id)?.genre === 'corruption');
   const autres = unique ? [] : affixesDe(null).filter((x) => !corruptions.some((c) => c.i === x.i));
   const toutesVersions = variantesDe(unique, d.variante) || [];
@@ -190,10 +191,13 @@ export default function EditeurObjet({ data, build, slot, doOps, showToast, cote
         <>
           {groupe('prefixe', 'Préfixes', places.prefixes, places.maxPrefixes)}
           {groupe('suffixe', 'Suffixes', places.suffixes, places.maxSuffixes)}
-          {implicites.length > 0 && (
+          {(implicites.length > 0 || octroi) && (
             <section>
               <h3>Implicites de la base</h3>
-              <div className="affixes">{implicites.map(une('implicites'))}</div>
+              <div className="affixes">
+                {octroi && <Octroi base={base} octroi={octroi} lang={lang} choisir={(id) => changer({ octroi: id })} />}
+                {implicites.map(une('implicites'))}
+              </div>
             </section>
           )}
         </>
@@ -363,6 +367,28 @@ function Affixe({ o, l, lang, familles, niveau, changer, fixe }) {
       </div>
       {place >= 0 && paliers.length > 1 && <EchellePaliers o={o} paliers={paliers} place={place} niveau={niveau} lang={lang} choisir={(m) => changer(changerPalier(o, l, m))} />}
       <Curseurs stats={mod.stats} valeurs={l.valeurs} texte={lignesMod(o, mod, null, lang)} regler={(valeurs, options) => changer({ ...l, valeurs }, options)} />
+    </div>
+  );
+}
+
+/** L'aptitude qu'octroie la base ; sur une amulette qui peut en avoir plusieurs, on choisit celle de son exemplaire. */
+function Octroi({ base, octroi, lang, choisir }) {
+  const possibles = useMemo(() => base.aptitudes.map((id, i) => ({ id, nom: nomOctroi(dans(base.octroie, lang)[i]) })).sort((a, b) => a.nom.localeCompare(b.nom, lang)), [base, lang]);
+  return (
+    <div className="affixe">
+      <div className="affixe-texte">
+        {(octroi.aptitude || possibles.length < 2) && <div>{dans(octroi.texte, lang)}</div>}
+        <MarqueNonOfficiel si={octroi.maison} />
+      </div>
+      {possibles.length > 1 && (
+        <label className="objet-octroi">
+          Aptitude de votre amulette
+          <select className="input" value={octroi.aptitude || ''} onChange={(e) => choisir(e.target.value)}>
+            {!octroi.aptitude && <option value="">À choisir : {possibles.length} possibles</option>}
+            {possibles.map((x) => <option key={x.id} value={x.id}>{x.nom}</option>)}
+          </select>
+        </label>
+      )}
     </div>
   );
 }

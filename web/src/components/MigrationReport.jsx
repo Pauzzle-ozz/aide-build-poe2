@@ -171,7 +171,7 @@ export default function MigrationReport({ build, onClose, onNode, onShowAll }) {
                     {g.etat === 'remplacee' && <>« {g.avant} » a été retirée du jeu : remplacée par <b>« {g.apres} »</b></>}
                     {g.etat === 'supprimee' && <>« {g.avant} » a été retirée du jeu{g.proche && <> (la plus proche : « {g.proche} »)</>} : enlevée du groupe</>}
                     {g.etat === 'plusObtenable' && <>« {g.avant} » ne se taille plus en 1.0 (gardée dans le groupe)</>}
-                    {g.groupes.length > 0 && <span className="muted small"> — {g.groupes.join(' ; ')}</span>}
+                    {g.groupes.length > 0 && <span className="muted small"> ({g.groupes.join(' ; ')})</span>}
                   </li>
                 ))}
               </ul>

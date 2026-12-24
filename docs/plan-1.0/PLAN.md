@@ -1,6 +1,6 @@
 # Plan « Aide Build PoE2 » — passage à la 1.0
 
-> **Prochaine étape : S21** (finitions de l'Atelier)
+> **Prochaine étape : S22** (recette et mise en ligne de l'Atelier)
 > **[plan de sessions](SESSIONS.md)**, qui dit quoi faire à chaque session. Acte 1 terminé le 21/12/2026
 > ([synthèse](recherche/09-synthese.md)) ; décisions D1, D2, D3 prises ; S1 à S7 (pipeline du jeu, arbre, gemmes,
 > objets, glossaire, outils MCP, Path of Building) faites le 21/12, S8 (skill expert en 1.0), S9 (migration des
@@ -146,7 +146,7 @@ Moteur et interface avancent ensemble. Choix d'interface : [refonte-interface.md
 - [x] **A4 Ensembles d'armes** n°1 / n°2 (et **n°3** pour le Maître d'armes) et leurs points de passif.
 - [x] **A5 Page Dégâts** : dégâts théoriques par aptitude, d'où vient chaque chiffre, hypothèses visibles (ennemi, charges,
       conditions), comparaison.
-- [ ] **A6 Refonte de l'interface** : des pages entières à la place des panneaux, nouveau menu, bandeau du personnage,
+- [x] **A6 Refonte de l'interface** : des pages entières à la place des panneaux, nouveau menu, bandeau du personnage,
       arbre qui se range en miniature. Structure en U1 et U2, puis chaque page avec sa fonction (S14, S15, S19),
       finitions en S21. L'arbre passif lui-même ne change pas.
 - [x] **A7 Échanges avec le jeu** (session E1) : importer son personnage par Path of Building presque sans copier-coller, et
@@ -212,3 +212,4 @@ Moteur et interface avancent ensemble. Choix d'interface : [refonte-interface.md
 | 24/12/2026 | Données 1.0.1 | **Jeu relu en 1.0.1** (build 27643583, avec l'accord de l'utilisateur) et Path of Building 0.28.0 : 17 passifs en plus, 41 modifiés, 2 gemmes de soutien, 8 armes runeforgées, 49 textes traduits par le projet, 275 traductions retirées car le jeu les a maintenant. Moteur accordé : types d'armes et de boucliers renommés par PoB, Héritages de mage, niveau donné par un soutien à toute la gemme, Seuils d'Altération et d'Étourdissement ; bases de même nom départagées par leurs défenses. 42 builds et 817 aptitudes sans écart. 403 tests |
 | 24/12/2026 | S. S19 | **Page Dégâts** : dégâts théoriques de chaque aptitude, étapes ouvertes sur leurs passifs, objets et gemmes, ennemi et conditions modifiables, « Ce qui aiderait le plus », repère pour comparer deux états ; dégâts dans le bandeau et dans les cartes ; gain de chaque soutien dans Gemmes, remplacement compris. Conditions et compteurs comparés à Path of Building (295 cas, `reglages.json`). 418 tests. A5 terminé pour les Touches |
 | 24/12/2026 | S. S20 | **Altérations et le reste du moteur**, en une session : Altérations, dégâts sur la durée, Étourdissement, Créatures, Totems, Pièges, aptitudes déclenchées et aptitudes conférées par les uniques dans la page Dégâts ; points de vie effectifs et coup maximal dans Personnage (« Ce que vous encaissez »). Comparé à Path of Building sans écart non expliqué : 817 aptitudes, 300 réglages, 87 cas liés, 78 Créatures, 2 679 valeurs de survie. Non calculés, et nommés à l'écran : Spectres, Compagnons apprivoisés, quelques aptitudes déclenchées. 445 tests. A1 et A2 terminés |
+| 24/12/2026 | S. S21 | **Finitions de l'Atelier**, A6 terminé : aptitude donnée par la base des baguettes, bâtons, sceptres, pièges et de trois amulettes, présente partout (carte, Gemmes, Dégâts, Personnage, copie du jeu, Path of Building) ; typographie posée à la construction (`scripts/typographie.mjs`) ; page Dégâts sans aptitude à calculer, liste des bases expliquée par les attributs, noms anglais complets ; parcours d'un débutant, tailles, contrastes, clavier, « retour » et vitesse contrôlés de 360 à 1600 px. Trois erreurs du moteur corrigées grâce à cinq nouveaux builds de référence (52 en tout). 466 tests |

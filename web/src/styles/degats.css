@@ -118,5 +118,5 @@
   .degats-alteration-texte { grid-column: 1 / -1; grid-row: 2; }
   .degats-reglage { padding-block: 10px; }
   .degats-reglage input[type='checkbox'] { width: 24px; height: 24px; }
-  .degats-curseur input { height: 32px; }
+  .degats-curseur input { height: 44px; }
 }

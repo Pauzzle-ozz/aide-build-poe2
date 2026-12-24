@@ -11,7 +11,7 @@ const RARETE_BASE = { NORMAL: 'normal', MAGIC: 'magic', RARE: 'rare' };
 export const RARETES_FABRICABLES = Object.keys(RARETE_BASE);
 export const NIVEAU_OBJET_MAX = 100;
 
-const CHAMPS = ['baseId', 'uniqueId', 'variante', 'rarity', 'nom', 'niveauObjet', 'qualite', 'chasses', 'implicites', 'mods', 'runes', 'corrompu', 'fissure', 'sanctifie', 'reflete', 'inconnues'];
+const CHAMPS = ['baseId', 'uniqueId', 'variante', 'rarity', 'nom', 'niveauObjet', 'qualite', 'chasses', 'implicites', 'mods', 'runes', 'corrompu', 'fissure', 'sanctifie', 'reflete', 'inconnues', 'octroi'];
 
 /** Objet équipé → description modifiable (les propriétés copiées du jeu sont recalculées). */
 export function specDe(item) {

@@ -12,7 +12,7 @@ import { decouperLigne, modsLigne } from '../src/core/calc/lignes.mjs';
 const lire = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, 'data', `${f}.json`), 'utf8'));
 const { provenance, lignes } = lire('calc/lignes');
 const base = lire('calc/base');
-const collecte = collecterLignes({ tree: lire('tree'), mods: lire('mods'), statTexts: lire('stat-texts'), uniques: lire('uniques'), socketables: lire('socketables') });
+const collecte = collecterLignes({ tree: lire('tree'), mods: lire('mods'), statTexts: lire('stat-texts'), uniques: lire('uniques'), socketables: lire('socketables'), bases: lire('bases') });
 
 test('la table vient des textes actuels du jeu et de la même version de Path of Building', () => {
   assert.equal(empreinteLignes(collecte), provenance.empreinte, 'les textes ont changé : lancer « npm run donnees -- calcul »');

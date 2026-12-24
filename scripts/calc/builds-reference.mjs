@@ -192,6 +192,33 @@ export function fabriquerBuildsEnsembles(data) {
   });
 }
 
+/** Builds dont l'arme, le sceptre ou l'amulette octroie une aptitude par sa base : aura, bannière, sort… */
+export function fabriquerBuildsOctrois(data) {
+  const { graph, objets: o } = data;
+  const THEMES = [
+    { class: 'Witch', armes: ['Stoic Sceptre', 'Focus'], amulette: ['Lament Amulet', 'IronWard'] },
+    { class: 'Sorceress', armes: ['Ashen Staff'], amulette: ['Absent Amulet', 'Archmage'] },
+    { class: 'Witch', armes: ['Shrine Sceptre', 'Focus'], amulette: ['Lament Amulet', 'ArcticArmour'] },
+    { class: 'Sorceress', armes: ['Acrid Wand', 'Focus'], amulette: ['Portent Amulet', 'ElementalConflux'] },
+    { class: 'Druid', armes: ['Rending Staff'], amulette: ['Lament Amulet', 'Barkskin'] },
+  ];
+  return THEMES.map((theme, i) => {
+    const alea = hasard(15000 + i);
+    const b = createBuild({ name: `Octrois ${i + 1}`, class: theme.class, ascendancy: null, level: [88, 74, 91, 66, 80][i] });
+    b.createdAt = b.updatedAt = '2026-01-01T00:00:00.000Z';
+    passifs(b, graph, alea);
+    equipement(b, o, alea, [null, theme.armes[1]], 1);
+    const poser = (slot, nom, gemme) => {
+      const base = o.basesListe.find((x) => x.nom.en === nom && !x.cachee);
+      b.items[slot] = creerObjet(o, { baseId: base.id, rarity: 'NORMAL', niveauObjet: 80, octroi: gemme && base.aptitudes.find((a) => a.endsWith(`Gem${gemme}`)) });
+    };
+    poser('Weapon 1', theme.armes[0]);
+    poser('Amulet', ...theme.amulette);
+    b.id = `octrois-${i + 1}`;
+    return b;
+  });
+}
+
 /** Le joyau compterait-il dans cette Châsse ? */
 const accepte = (data, b, slot, it) => !!chassesJoyaux({ ...b, items: { ...b.items, [slot]: it } }, data).find((x) => x.slot === slot)?.actif;
 
@@ -283,7 +310,7 @@ function tirer(stats, alea) {
 
 /** Build réduit à l'essentiel pour le fichier de test : objets en structure, sans les textes recalculables. */
 export function reduireBuild(b) {
-  const garder = ['v', 'rarity', 'baseId', 'uniqueId', 'variante', 'nom', 'niveauObjet', 'qualite', 'implicites', 'mods', 'runes', 'chasses', 'corrompu'];
+  const garder = ['v', 'rarity', 'baseId', 'uniqueId', 'variante', 'nom', 'niveauObjet', 'qualite', 'implicites', 'mods', 'runes', 'chasses', 'corrompu', 'octroi'];
   return {
     ...b,
     items: Object.fromEntries(Object.entries(b.items).map(([s, it]) => [s, Object.fromEntries(garder.filter((k) => it[k] !== undefined).map((k) => [k, it[k]]))])),

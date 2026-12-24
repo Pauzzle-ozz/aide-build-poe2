@@ -162,7 +162,7 @@ test('ce qu’apporte un soutien, et la comparaison de deux états', () => {
 });
 
 test('une aptitude à altérations : ce que ses Touches provoquent, et leurs dégâts dans le chiffre', () => {
-  const cas = utiles.find((c) => c.pob.stats.IgniteDPS > 0.05 * c.pob.stats.TotalDPS && c.jeu === 0 && !c.pob.stats.TotemsSummoned);
+  const cas = utiles.find((c) => c.pob.stats.IgniteDPS > 0.05 * c.pob.stats.TotalDPS && c.jeu === 0 && !c.pob.stats.TotemsSummoned && fiche(c).chiffre?.parSeconde);
   const f = fiche(cas);
   const embrasement = f.alterations.liste.find((x) => x.id === 'Ignite');
   assert.equal(embrasement.nom, 'Embrasement');

@@ -117,6 +117,8 @@
 .bandeau-menu-pied { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line-2); }
 .bandeau-menu-perso { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
 @media (max-width: 1560px) { .bandeau-modifs { display: none; } }
+/* la coche suffit : la place va au nom du build */
+@media (max-width: 1420px) { .bandeau-enregistre { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
 @media (max-width: 1400px) { .valeur { min-width: 50px; padding-inline: 5px; } .valeurs-trait { margin: 0 4px; } .bandeau { gap: 10px; } }
 /* étroit : les valeurs passent sous le nom */
 @media (min-width: 821px) and (max-width: 1140px) { .bandeau { flex-wrap: wrap; } .bandeau .valeurs { order: 3; width: 100%; padding: 0 0 8px 60px; } }
@@ -236,6 +238,8 @@ button.mig-nom:hover { background: #3a3e49; }
   .bandeau-etat { gap: 2px; flex: none; }
   .bandeau-etat .btn { padding: 4px 10px; }
   .bandeau-menu { left: 0; right: 0; top: 100%; width: auto; max-height: calc(100dvh - 130px); border-width: 0 0 1px; border-radius: 0 0 10px 10px; }
+  .bandeau-menu-perso .valeurs { flex-wrap: wrap; gap: 4px 2px; width: 100%; }
+  .bandeau-menu-perso .valeurs-trait { display: none; }
   .bandeau-menu-perso .bandeau-classe { flex: 1; min-height: 44px; background: var(--creux); border-color: var(--line-2); }
   .bandeau-menu-perso .bandeau-niveau .input { min-height: 44px; background: var(--creux); border-color: var(--line-2); }
   .page-tete { padding: 14px 14px 8px; }

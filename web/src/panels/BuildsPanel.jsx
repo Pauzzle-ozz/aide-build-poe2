@@ -48,7 +48,7 @@ export default function BuildsPanel({ data, build, builds, aller, switchBuild, r
 
   return (
     <Page
-      titre="Mes builds"
+      titre={creation ? 'Nouveau build' : 'Mes builds'}
       className="mes-builds"
       actions={
         !creation && (
@@ -128,7 +128,7 @@ function Reprendre({ data, build, bac, actions, aller, showReport, onJeu }) {
           {!bac && build.pending && <span className="tag pending">non validé</span>}
         </p>
         <p>
-          {used.passive} passifs sur {points.passive}{cles.length > 0 && <>, dont {cles.length > 1 ? 'les Clés de voûte' : 'la Clé de voûte'} {cles.join(', ')}</>}. {objets ? `${objets} objet${objets > 1 ? 's' : ''} équipé${objets > 1 ? 's' : ''}.` : "Pas encore d'équipement."}
+          {used.passive} passifs sur {points.passive}{cles.length > 0 && <>, dont {cles.length > 1 ? 'les Clés de voûte' : 'la Clé de voûte'} {cles.join(', ')}</>}. {objets ? `${objets}\u00a0objet${objets > 1 ? 's' : ''} équipé${objets > 1 ? 's' : ''}.` : "Pas encore d'équipement."}
         </p>
         {aptitudes.length > 0 && (
           <div className="reprendre-aptitudes">
@@ -173,7 +173,7 @@ function MenuBuild({ b, actions, aller, showReport, onJeu }) {
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>
       </button>
       {menu && (
-        <div className="menu-build-liste">
+        <div className="menu-build-liste" ref={(e) => e?.scrollIntoView({ block: 'nearest' })}>
           {b.pob && <button className="btn ghost" onClick={puis(() => aller('import'))}>Mettre à jour mon personnage</button>}
           {onJeu && <button className="btn ghost" onClick={puis(() => onJeu(b))}>Envoyer dans le jeu</button>}
           <button className="btn ghost" onClick={puis(() => actions.dupliquer(b))}>Dupliquer</button>

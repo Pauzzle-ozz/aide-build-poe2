@@ -17,6 +17,7 @@ import { armesEnsemble, createBuild, ensembleDuSlot, newId, nombreEnsembles, nom
 import { chassesJoyaux, estSlotJoyau, genreChasse, noeudDuSlot, slotJoyau } from './joyaux.mjs';
 import { parseItemText, itemToPobText, translateLines } from './items-text.mjs';
 import { lireTexteObjet } from './items-copie.mjs';
+import { finaliserObjet } from './items-model.mjs';
 import { norm } from './text.mjs';
 
 export { pobSourceUrl } from './pob-source.mjs';
@@ -284,7 +285,8 @@ export function buildToPobXml(build, data, { ensemble = 1 } = {}) {
   const slots = [];
   const ecrits = new Set();
   for (const [slot, n] of numeros) {
-    if (!ecrits.has(n)) out.push(`    <Item id="${n}">${esc(itemToPobText(build.items[slot]))}</Item>`);
+    // textes refaits : ceux enregistrés avec le build datent parfois d'une ancienne version de l'outil
+    if (!ecrits.has(n)) out.push(`    <Item id="${n}">${esc(itemToPobText(data.objets ? finaliserObjet(data.objets, { ...build.items[slot] }) : build.items[slot]))}</Item>`);
     ecrits.add(n);
     // les joyaux de l'arbre sont dans <Sockets>
     if (!noeudDuSlot(slot)) slots.push(`      <Slot name="${esc(slot)}" itemId="${n}"/>`);

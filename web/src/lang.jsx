@@ -70,10 +70,11 @@ export function englishView(data) {
   const gems = data.gems.map((g) => ({
     ...swap(g, [['name', 'nameEn'], ['tags', 'tagsEn'], ['description', 'descriptionEn'], ['tooltip', 'tooltipEn'], ['flavour', 'flavourEn'], ['tooltipHtml', 'tooltipHtmlEn']]),
     name: nomGemme(g, 'en'),
+    ...(g.supportCategories && { supportCategories: g.supportCategories.map((c) => swap(c, NAME)) }),
   }));
 
   const ITEM = [['name', 'nameEn'], ['properties', 'propertiesEn'], ['requirements', 'requirementsEn'], ['implicits', 'implicitsEn']];
-  const bases = data.items.bases.map((b) => ({ ...swap(b, ITEM), classFr: b.classEn || b.itemClass, classPluralFr: null }));
+  const bases = data.items.bases.map((b) => ({ ...swap(b, [...ITEM, ['octroi', 'octroiEn']]), classFr: b.classEn || b.itemClass, classPluralFr: null }));
   const uniques = data.items.uniques.map((u) => ({
     ...swap(u, [...ITEM, ['base', 'baseEn'], ['explicits', 'explicitsEn'], ['variantes', 'variantesEn']]),
     classFr: u.classEn || u.itemClass,

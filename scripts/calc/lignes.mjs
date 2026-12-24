@@ -21,7 +21,7 @@ export function bornesLigne(ligne) {
 }
 
 /** Toutes les lignes du jeu, par source : { source, id, possible?, groupes: [[lignes d'un effet, dans l'ordre]…] }. */
-export function collecterLignes({ tree, mods, statTexts, uniques, socketables }) {
+export function collecterLignes({ tree, mods, statTexts, uniques, socketables, bases }) {
   const out = [];
   const decrire = (stats) => decrireStatsObjet(statTexts, stats, { langue: 'English' }).lignes.map((l) => l.texte);
   const effets = (mod) => {
@@ -43,6 +43,8 @@ export function collecterLignes({ tree, mods, statTexts, uniques, socketables })
     const groupes = [n.statsEn, ...Object.values(n.classOptions || {}).map((o) => o.statsEn), ...(n.options || []).map((o) => o.statsEn), ...(n.variants || []).map((o) => o.statsEn)].filter((l) => l?.length);
     if (groupes.length) out.push({ source: 'passif', id: n.id, nom: n.nameEn, groupes });
   }
+  // aptitude qu'octroie une base (baguette, bâton, sceptre…) ; une par ligne
+  for (const b of bases.bases) if (b.octroie) out.push({ source: 'base', id: b.id, groupes: b.octroie.en.flatMap((l) => texteSeul([l])) });
   for (const m of mods.mods) out.push({ source: 'affixe', id: m.id, possible: !!m.possible, groupes: effets(m) });
   for (const u of uniques.uniques) {
     for (const l of [...(u.implicites || []), ...(u.mods || [])]) {
@@ -95,7 +97,7 @@ export function construireLignes(donnees) {
   return { lignes, collecte, etats, avertissements };
 }
 
-const NOMS_SOURCES = { passif: 'Passifs de l’arbre', 'affixe possible': 'Affixes qu’on peut avoir', affixe: 'Tous les affixes des données', unique: 'Objets uniques', augmentation: 'Runes et autres Augmentations' };
+const NOMS_SOURCES = { passif: 'Passifs de l’arbre', 'affixe possible': 'Affixes qu’on peut avoir', affixe: 'Tous les affixes des données', unique: 'Objets uniques', base: 'Aptitudes octroyées par une base', augmentation: 'Runes et autres Augmentations' };
 /** Part des lignes comprises, par source : { source: { total, comprises, maison, pct } } (chaque ligne d'un passif ou d'un affixe). */
 export function bilanCouverture({ collecte, etats }) {
   const out = {};

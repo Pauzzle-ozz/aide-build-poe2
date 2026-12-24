@@ -68,7 +68,7 @@ export function useActionsBuild({ build, setBuild, refreshList, showToast, doOps
       return ouvert(await resetSandbox(build.class));
     }),
     enregistrerBac: essayer(async (b = build) => {
-      const propose = b.copiedFrom ? b.name.replace(/^Bac à sable \(copie de « (.*) »\)$/, '$1 (variante)') : 'Nouveau build';
+      const propose = b.copiedFrom ? b.name.replace(/^Bac à sable \(copie de «\s(.*)\s»\)$/, '$1 (variante)') : 'Nouveau build';
       const name = await dialog.prompt('Nom du nouveau build :', propose, { title: 'Enregistrer comme build', okLabel: 'Enregistrer' });
       if (!name) return null;
       const w = ouvert(await saveSandbox(name));
