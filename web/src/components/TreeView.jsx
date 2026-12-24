@@ -3,12 +3,13 @@ import { PassiveTooltip, blockedHint } from './Tooltips.jsx';
 import { useHoverCard } from './HoverCard.jsx';
 import { EffetObjet, EffetPassif } from './Ecarts.jsx';
 import Icone from './Icone.jsx';
+import Deblocage from './Deblocage.jsx';
 import { useCalcul } from '../calcul.js';
 import { useEnsemble } from '../ensemble.js';
 import { nomObjet, useLang } from '../lang.jsx';
 import { chassesJoyaux, genreChasse } from '@core/joyaux.mjs';
 import { useIsMobile, isTouchInput } from '../mobile.js';
-import { COULEUR_RAYON, WEAPON_SET_COLOR, weaponSetLabel, weaponSetBanner, jewelRadiiShown } from '../tree-style.js';
+import { COULEUR_RAYON, TYPE_OVERLAY, WEAPON_SET_COLOR, weaponSetLabel, weaponSetBanner, jewelRadiiShown } from '../tree-style.js';
 
 // Taille des sprites dans le repère de l'arbre (PoB dessine 2 × la taille de texture)
 const NODE_SCALE = 0.62;
@@ -23,7 +24,6 @@ const ATTRS = [
   ['Intelligence', 'Intelligence', 'int'],
 ];
 
-const TYPE_OVERLAY = { normal: 'Normal', notable: 'Notable', keystone: 'Keystone', jewel: 'Socket' };
 // rayon (repère de l'arbre) de la zone cliquable et de l'anneau d'Ensemble d'armes
 const nodeRadius = (n) => (n.isQuestReward ? 100 : n.type === 'keystone' ? 140 : n.type === 'notable' || n.type === 'jewel' ? 95 : n.type === 'ascendancyStart' ? 60 : 70);
 
@@ -39,7 +39,7 @@ export function pathCost(graph, path) {
   return path ? path.filter((id) => !graph.node(id)?.isFreeAllocate).length : null;
 }
 
-function TreeView({ tree, graph, sprites, build, onAllocate, onDeallocate, onSetAttribute, onChooseVariant, objets, onJoyau, focusCmd, search, highlight, actif = true, outils }) {
+function TreeView({ tree, graph, sprites, build, onAscendance, onAllocate, onDeallocate, onSetAttribute, onChooseVariant, objets, onJoyau, focusCmd, search, highlight, actif = true, outils }) {
   const { lang } = useLang();
   const canvasRef = useRef(null);
   const wrapRef = useRef(null);
@@ -53,6 +53,7 @@ function TreeView({ tree, graph, sprites, build, onAllocate, onDeallocate, onSet
   const hc = useHoverCard(); // infobulle du passif survolé (bloquable d'un clic)
   const [attrPick, setAttrPick] = useState(null);
   const [variantPick, setVariantPick] = useState(null);
+  const [cache, setCache] = useState(null); // passif caché dont on montre la marche à suivre
   const [joyauPick, setJoyauPick] = useState(null); // Châsse de Joyau attribuée qu'on vient de cliquer
   const calcul = useCalcul();
   const [cursor, setCursor] = useState('');
@@ -143,7 +144,12 @@ function TreeView({ tree, graph, sprites, build, onAllocate, onDeallocate, onSet
   const focusNode = hover?.node || pickedNode; // survolé à la souris, ou touché au doigt
   const focusMode = focusNode ? graph.modeFor(focusNode, build, mode) : 0;
   const hoverPath = focusNode && !alloc.has(focusNode.id) ? graph.findPath(build, focusNode.id, focusMode) : null;
-  state.current = { alloc, modes, hidden, searchSet, hoverPath: new Set(hoverPath || []), hoverMode: focusMode, hoverId: focusNode?.id, highlight, build, cls, mode, chasses, voix, rayons };
+  // passif caché survolé, touché ou choisi : la marche à suivre, et son chemin dans l'arbre
+  const cacheNode = cache && !alloc.has(cache.id) && tree.nodes[cache.id] ? tree.nodes[cache.id] : null;
+  const marche = useMemo(() => (focusNode && !hoverPath ? graph.marcheASuivre(build, focusNode.id, { mode: focusMode }) : null), [graph, build, focusNode, focusMode, !hoverPath]);
+  const marcheCache = useMemo(() => cacheNode && graph.marcheASuivre(build, cacheNode.id, { mode: graph.modeFor(cacheNode, build, mode) }), [graph, build, cacheNode, mode]);
+  const cheminMontre = hoverPath || (marche || (!focusNode && marcheCache) || null)?.etapes.flatMap((e) => e.chemin || []);
+  state.current = { alloc, modes, hidden, searchSet, hoverPath: new Set(cheminMontre || []), hoverMode: focusMode, hoverId: focusNode?.id, highlight, build, cls, mode, chasses, voix, rayons };
   useEffect(() => {
     dirty.current = true;
   });
@@ -161,8 +167,13 @@ function TreeView({ tree, graph, sprites, build, onAllocate, onDeallocate, onSet
     else if (focusCmd.highlight?.length) target = tree.nodes[focusCmd.highlight[focusCmd.highlight.length - 1]];
     if (!target) return;
     const s1 = focusCmd.zoom ?? Math.max(view.current.s, 0.22);
+    if (focusCmd.deblocage) (mobile ? setPicked : setCache)(target);
+    glisser({ s: s1, ox: W / 2 - target.x * s1, oy: H / 2 - target.y * s1 });
+  }, [focusCmd, tree]);
+
+  /** Amène la vue à { s, ox, oy } en douceur. */
+  function glisser(to) {
     const from = { ...view.current };
-    const to = { s: s1, ox: W / 2 - target.x * s1, oy: H / 2 - target.y * s1 };
     const t0 = performance.now();
     anim.current = (now) => {
       const t = Math.min(1, (now - t0) / 650);
@@ -173,7 +184,21 @@ function TreeView({ tree, graph, sprites, build, onAllocate, onDeallocate, onSet
       if (t >= 1) anim.current = null;
       dirty.current = true;
     };
-  }, [focusCmd, tree]);
+  }
+
+  /** Montre des passifs : un seul au centre, plusieurs dans un cadre qui les contient tous. */
+  function cadrer(ids) {
+    const c = canvasRef.current;
+    const l = ids.map((id) => tree.nodes[id]).filter(Boolean);
+    if (!c || !l.length) return;
+    const [x0, x1] = [Math.min(...l.map((n) => n.x)), Math.max(...l.map((n) => n.x))];
+    const [y0, y1] = [Math.min(...l.map((n) => n.y)), Math.max(...l.map((n) => n.y))];
+    // la marche à suivre occupe la droite de l'écran (ordinateur) ou le bas (téléphone)
+    const W = c.clientWidth - (mobile ? 0 : 400);
+    const H = c.clientHeight * (mobile ? 0.45 : 1);
+    const s = Math.max(MIN_S, Math.min(0.22, W / (x1 - x0 + 1600), H / (y1 - y0 + 1600)));
+    glisser({ s, ox: W / 2 - ((x0 + x1) / 2) * s, oy: H / 2 - ((y0 + y1) / 2) * s });
+  }
 
   // --- Centre sur le départ de classe au premier affichage / changement de classe
   function centerView() {
@@ -192,6 +217,7 @@ function TreeView({ tree, graph, sprites, build, onAllocate, onDeallocate, onSet
   useEffect(() => {
     centerView();
     setPicked(null);
+    setCache(null);
   }, [build.class, cls, tree]);
 
   // --- Boucle de rendu (arrêtée quand une autre page est ouverte)
@@ -345,7 +371,8 @@ function TreeView({ tree, graph, sprites, build, onAllocate, onDeallocate, onSet
       const otherAsc = asc && asc !== st.build.ascendancy;
       const on = st.alloc.has(n.id);
       const state2 = on || st.hoverId === n.id ? 'alloc' : st.hoverPath.has(n.id) ? 'path' : 'unalloc';
-      if (otherAsc) ctx.globalAlpha = 0.45;
+      // d'une autre ascendance, ou caché en jeu tant que d'autres passifs ne sont pas pris : en retrait
+      if (otherAsc || (n.unlockConstraint && state2 === 'unalloc' && !graph.isUnlocked(n, st.alloc))) ctx.globalAlpha = 0.45;
       if (n.type === 'ascendancyStart') {
         drawSprite(ctx, 'group-background:AscendancyMiddle', n.x, n.y, 0.9);
         ctx.globalAlpha = 1;
@@ -575,6 +602,7 @@ function TreeView({ tree, graph, sprites, build, onAllocate, onDeallocate, onSet
     const n = hitTest(w.x, w.y);
     if (!n || n.type === 'ascendancyStart') return;
     if (state.current.chasses.has(n.id)) setJoyauPick({ node: n, x: ev.clientX, y: ev.clientY });
+    else if (graph.marcheASuivre(build, n.id)) setCache(n);
     else if (state.current.alloc.has(n.id)) {
       if (n.isAttribute && ev.shiftKey) setAttrPick({ node: n, x: ev.clientX, y: ev.clientY });
       else onDeallocate(n.id);
@@ -767,6 +795,23 @@ function TreeView({ tree, graph, sprites, build, onAllocate, onDeallocate, onSet
           rayons={calcul?.env(build, ensemble)?.joueur.rayons}
           objets={objets}
           onJoyau={onJoyau}
+          marche={focusNode === pickedNode ? marche : null}
+          sprites={sprites}
+          onVoir={cadrer}
+          onAscendance={onAscendance}
+        />
+      )}
+      {marcheCache && !mobile && (
+        <Deblocage
+          node={cacheNode}
+          marche={marcheCache}
+          graph={graph}
+          build={build}
+          sprites={sprites}
+          onVoir={cadrer}
+          onAscendance={onAscendance}
+          onTout={() => { setCache(null); onAllocate(cacheNode.id, { mode: graph.modeFor(cacheNode, build, mode), debloquer: true }); }}
+          onClose={() => setCache(null)}
         />
       )}
       {hc.card && !attrPick && !variantPick && !pickChasse && tree.nodes[hc.card.key] && (() => {
@@ -886,7 +931,7 @@ function VariantPick({ pick, graph, build, onPick, onClose }) {
 }
 
 /** Fiche d'un passif touché au doigt : sa carte et les actions (rien n'est alloué sans appui sur un bouton) */
-function NodeSheet({ node, graph, build, mode, allocated, path, onClose, onAllocate, onDeallocate, onSetAttribute, onChooseVariant, chasse, rayons, objets, onJoyau }) {
+function NodeSheet({ node, graph, build, mode, allocated, path, onClose, onAllocate, onDeallocate, onSetAttribute, onChooseVariant, chasse, rayons, objets, onJoyau, marche, sprites, onVoir, onAscendance }) {
   const { lang } = useLang();
   const asc = graph.ascendancyOf(node, build);
   const ascInfo = asc ? graph.ascById[asc] : null;
@@ -939,6 +984,8 @@ function NodeSheet({ node, graph, build, mode, allocated, path, onClose, onAlloc
     } else {
       actions = <button className="btn validate" onClick={() => onAllocate(node.id, { mode: m })}>Allouer ({pts}{where})</button>;
     }
+  } else if (marche) {
+    actions = <Deblocage titre={false} node={node} marche={marche} graph={graph} build={build} sprites={sprites} onVoir={onVoir} onAscendance={onAscendance} onTout={() => onAllocate(node.id, { mode: m, debloquer: true })} />;
   } else {
     actions = <span className="small muted">{blockedHint(node, graph, build, mode, ascInfo)}</span>;
   }
@@ -946,7 +993,7 @@ function NodeSheet({ node, graph, build, mode, allocated, path, onClose, onAlloc
     <div className="node-sheet" role="dialog" aria-label={graph.nodeLabel(node, build)}>
       <button className="sheet-close" aria-label="Fermer la fiche" onClick={onClose}>✕</button>
       <div className="node-sheet-body">
-        <PassiveTooltip node={node} graph={graph} build={build} mode={mode} allocated={allocated} floating={false} chasse={chasse} rayons={rayons} objets={objets} effet={chasse?.actif ? <EffetObjet build={build} slot={chasse.slot} /> : allocated === !!chasse && <EffetPassif node={node} graph={graph} build={build} mode={mode} />} />
+        <PassiveTooltip node={node} graph={graph} build={build} mode={mode} allocated={allocated} floating={false} chasse={chasse} rayons={rayons} objets={objets} effet={chasse?.actif ? <EffetObjet build={build} slot={chasse.slot} /> : allocated === !!chasse && !marche && <EffetPassif node={node} graph={graph} build={build} mode={mode} />} />
       </div>
       <div className="node-sheet-actions">{actions}</div>
     </div>

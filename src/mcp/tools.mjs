@@ -294,10 +294,11 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
       ensemble: z.number().int().min(1).max(3).optional().describe("Ensemble d'armes n°1, 2 ou 3 (le n°3 seulement pour le Maître d'armes avec « Maître polyvalent ») ; absent = arbre commun"),
       variante: z.union([z.string(), z.number()]).optional().describe("Pour un nœud à variantes : variante à choisir (numéro, identifiant ou nom) ; sinon la première est choisie"),
       build: z.string().optional(),
+      debloquer: z.boolean().optional().describe("Passif caché (details_passif le dit dans « passifCache ») : allouer aussi les passifs qu'il faut prendre avant lui. L'ascendance demandée doit déjà être celle du build"),
       montrer: z.boolean().optional().describe("Centrer l'interface sur le dernier passif (défaut : oui)"),
     },
-  }, tool(async ({ passifs, attribut, ensemble, variante, build, montrer }) => {
-    const r = await ops(build, [{ op: 'allocate', nodes: passifs, attribute: attribut, weaponSet: ensemble, variant: variante }, ...(attribut ? [{ op: 'setAllAttributes', attribute: attribut }] : [])]);
+  }, tool(async ({ passifs, attribut, ensemble, variante, debloquer, build, montrer }) => {
+    const r = await ops(build, [{ op: 'allocate', nodes: passifs, attribute: attribut, weaponSet: ensemble, variant: variante, debloquer }, ...(attribut ? [{ op: 'setAllAttributes', attribute: attribut }] : [])]);
     const res = r.results[0];
     const added = res.added.flatMap((a) => a.path.map((p) => p.id));
     if (montrer !== false && res.added.length) {
@@ -353,7 +354,7 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
   }, tool(async ({ passif, build }) => {
     const d = await api('GET', `/api/passives/${encodeURIComponent(passif)}${q({ build })}`);
     if (d.pathFromTree) await ui({ action: 'focus', panel: 'tree', node: d.id, preview: d.pathFromTree.map((p) => p.id) });
-    return { passif: { id: d.id, nom: d.name, effets: d.stats }, dejaAlloue: d.allocated, coutEnPoints: d.pathFromTree ? d.pathFromTree.length : null, chemin: d.pathFromTree?.map((p) => p.name) };
+    return { passif: { id: d.id, nom: d.name, effets: d.stats }, dejaAlloue: d.allocated, coutEnPoints: d.pathFromTree ? d.pathFromTree.length : null, chemin: d.pathFromTree?.map((p) => p.name), ...(d.passifCache ? { passifCache: d.passifCache } : {}) };
   }));
 
   server.registerTool('choisir_attributs', {

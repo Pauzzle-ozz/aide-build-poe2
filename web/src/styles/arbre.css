@@ -38,6 +38,29 @@
 .variant-opt:hover { background: #343842; }
 .variant-opt.on { border-color: var(--gold); }
 
+/* Image d'un passif hors de l'arbre */
+.passif-icone { position: relative; display: inline-block; flex: none; }
+.passif-icone.rond { overflow: hidden; border-radius: 50%; }
+.passif-sprite { position: absolute; left: 50%; top: 50%; background-repeat: no-repeat; }
+
+/* Passif caché : la marche à suivre pour l'atteindre */
+.tt-cache { margin-top: 6px; color: var(--gold-2); }
+.deblocage p { margin: 0; }
+.deblocage.flottant { position: absolute; z-index: 16; top: 72px; right: 12px; width: 370px; max-height: calc(100% - 110px); overflow-y: auto; padding: 14px; background: var(--panel-2); border: 1px solid var(--gold); border-radius: var(--rayon); box-shadow: var(--ombre); }
+.deblocage header { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.deblocage h3 { flex: 1; margin: 0; font-size: 19px; line-height: 1.2; color: var(--white); }
+.deblocage ol { display: flex; flex-direction: column; gap: 10px; margin: 10px 0; padding: 0; list-style: none; counter-reset: etape; }
+.deblocage li { position: relative; padding-left: 36px; counter-increment: etape; }
+.deblocage li::before { content: counter(etape); position: absolute; left: 0; top: 3px; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: var(--or-voile); color: var(--gold-2); font-weight: 700; }
+.deblocage li .btn { margin-top: 6px; }
+.deblocage-passif { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.deblocage-passif b { color: var(--white); }
+.deblocage-passif:hover b { color: var(--gold-2); }
+.deblocage-cout { color: var(--text-dim); font-size: var(--t-petit); }
+.deblocage-total { padding-top: 8px; border-top: 1px solid var(--line-2); }
+.deblocage > .row { margin-top: 10px; }
+.node-sheet-actions .deblocage { max-height: 40dvh; overflow-y: auto; width: 100%; }
+
 /* Fiche d'un passif touché au doigt */
 .sheet-close { width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: var(--rayon); background: var(--panel-3); color: var(--white); cursor: pointer; }
 .node-sheet {

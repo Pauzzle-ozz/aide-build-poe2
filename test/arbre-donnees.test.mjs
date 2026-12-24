@@ -131,6 +131,43 @@ test('Oracle : les passifs cachés attendent « La Voie invisible »', () => {
   assert.ok(chemin && chemin.at(-1) === cache.id);
 });
 
+test('passifs cachés : la marche à suivre mène à chacun d\'eux, au coût annoncé', () => {
+  const caches = Object.values(tree.nodes).filter((n) => n.unlockConstraint && n.type !== 'image');
+  assert.ok(caches.length > 150);
+  const oracle = build('Druid', 'Oracle');
+  const moine = build('Monk');
+  for (const n of caches) {
+    for (const base of [oracle, moine]) {
+      const marche = g.marcheASuivre(base, n.id);
+      if (!marche.possible) {
+        // le seul empêchement : une ascendance d'une autre classe
+        assert.ok(marche.autreClasse, `${n.name} : ${JSON.stringify(marche.etapes)}`);
+        assert.notEqual(g.ascById[n.unlockConstraint.ascendancy || n.ascendancy].classId, base.class);
+        continue;
+      }
+      const b = structuredClone(base);
+      g.debloquer(b, n.id);
+      assert.ok(b.tree.nodes.includes(n.id), n.name);
+      assert.equal(g.sanitize(b).dropped.length, 0, n.name);
+      const { passive, ascendancy } = g.pointsUsed(b);
+      assert.deepEqual({ passif: passive, ascendance: ascendancy }, marche.points, n.name);
+      assert.equal(g.marcheASuivre(b, n.id), null);
+    }
+  }
+});
+
+test('passifs cachés : ceux de l\'Oracle demandent son ascendance, une paire demande ses deux passifs', () => {
+  const cache = parNom('Hidden Forms');
+  const chaman = g.marcheASuivre(build('Druid', 'Shaman'), cache.id);
+  assert.deepEqual(chaman.etapes.map((e) => e.genre), ['ascendance', 'passif', 'cible']);
+  assert.equal(chaman.etapes[0].remplace, 'Shaman');
+  assert.throws(() => g.debloquer(build('Druid', 'Shaman'), cache.id), /Oracle/);
+  const viridi = parNom("Viridi's Boon") || Object.values(tree.nodes).find((n) => n.name === 'Bienfait de Viridi');
+  const b = build('Monk');
+  assert.match(g.raisonCache(b, viridi.id), /passif caché.*À attribuer d'abord : « .+ », « .+ »/);
+  assert.throws(() => g.allocate(b, viridi.id), /passif caché/);
+});
+
 test('nœuds commutables : effet propre à la classe', () => {
   const commutables = Object.values(tree.nodes).filter((n) => n.classOptions && !n.ascendancy);
   assert.ok(commutables.length > 100);

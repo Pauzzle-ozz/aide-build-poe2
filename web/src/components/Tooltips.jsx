@@ -159,8 +159,10 @@ export function PassiveTooltip({ node, graph, build, mode = 0, x, y, allocated, 
   const set = allocated ? graph.modeOf(build, node.id) : 0;
   const m = graph.modeFor(node, build, mode);
   const radii = genreChasse(node) === 'arbre' && !chasse?.item ? jewelRadiiShown(graph.tree) : null;
+  // passif caché : ce qu'il faut prendre avant lui (la marche complète s'ouvre au clic)
+  const cache = useMemo(() => (allocated ? null : graph.raisonCache(build, node.id)), [allocated, graph, build, node]);
   let reveal = null;
-  if (node.variantRequirement) {
+  if (node.variantRequirement && !cache) {
     const parent = graph.node(node.variantRequirement.nodeId);
     const v = parent?.variants?.find((x) => x.effectId === node.variantRequirement.effectId);
     if (parent && v) reveal = `Révélé par la variante « ${lang === 'fr' ? v.name : v.nameEn || v.name} » de « ${graph.baseLabel(parent, build, lang)} »`;
@@ -174,7 +176,8 @@ export function PassiveTooltip({ node, graph, build, mode = 0, x, y, allocated, 
     } else if (pathLen != null) {
       const cost = pathLen ? `${pathLen} point${pathLen > 1 ? 's' : ''}` : 'gratuit';
       hint = `Clic : allouer (${cost}${m ? ` · ${weaponSetLabel(m)}` : ''})${variants ? ', puis choisir la variante' : ''}`;
-    } else if (node.type !== 'ascendancyStart') hint = blockedHint(node, graph, build, mode, asc);
+    } else if (cache) hint = 'Clic : voir comment le débloquer';
+    else if (node.type !== 'ascendancyStart') hint = blockedHint(node, graph, build, mode, asc);
   }
   return (
     <Frame floating={floating} card={card} setRef={ref} pos={pos} className={`tt-${node.type === 'keystone' ? 'keystone' : node.type === 'notable' ? 'notable' : 'passive'}`}>
@@ -223,6 +226,7 @@ export function PassiveTooltip({ node, graph, build, mode = 0, x, y, allocated, 
         )}
         {effet}
         {node.isQuestReward && node.quest?.name && <div className="prop" style={{ marginTop: 4 }}>Quête : {node.quest.name}</div>}
+        {cache && <div className="tt-cache">{cache}</div>}
         {reveal && <div className="prop" style={{ marginTop: 4 }}>{reveal}</div>}
         {node.flavour && <div className="flavour">{node.flavour}</div>}
         {labelOther && labelOther !== label && <div className="en" style={{ marginTop: 6 }}>{L.otherName} : {labelOther}</div>}

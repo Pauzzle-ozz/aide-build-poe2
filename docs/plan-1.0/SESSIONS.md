@@ -902,6 +902,19 @@ vérifiée contre PoB sur des builds de référence.
   - Claude en ligne (Pages et Worker en local, vrai navigateur, vrai client MCP) : 36 outils sur 36, message clair page fermée.
   - Refaire ces contrôles : `test/outils-mcp.test.mjs` accepte n'importe quel client MCP à la place de `ouvrirOutils()`.
 
+### E3 — Corrections après essai (demandées le 24/12/2026, avant la mise en ligne)
+- **À faire** (mots de l'utilisateur, résumés)
+  - [ ] **Bibliothèque** : quand on ouvre un élément, voir son image en grand, puis dessous ses effets.
+  - [ ] **Arbre** : un passif caché (affiché mais pas disponible) dit la marche à suivre pour l'atteindre, avec les passifs exacts
+    à prendre.
+  - [ ] **Personnage** : plus de valeurs « par acte » ; tout se calcule pour le personnage tel qu'il est (niveau, passifs, ascendance).
+  - [ ] **Équipement** : ce que chaque objet apporte aux dégâts.
+  - [ ] **Gemmes** : choisir une gemme montre ses dégâts comme sur la page Dégâts ; chaque soutien dit aussi combien de dégâts il
+    ajoute, pas seulement le pourcentage.
+  - [ ] **Équipement du jeu** : après l'import du personnage, son équipement ne se modifie plus ; un équipement « théorique » à côté
+    se modifie librement.
+  - [ ] **Artisanat** : pour un objet théorique, les objets d'artisanat nécessaires (avec leur fiche) et l'ordre pour les utiliser.
+
 ### B. Wiki
 
 ### S23 — Deux espaces : Atelier et Wiki (B1)

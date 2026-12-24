@@ -290,3 +290,21 @@ test('mode d\'allocation réel : ascendance et quêtes toujours communes, Maîtr
   assert.equal(g.modeFor(g.node(12), b, 2), 2, 'Maîtrise d\'arme');
   assert.equal(g.modeFor(g.node(20), b, 3), 0, 'récompense de quête');
 });
+
+test('marche à suivre : passif débloqué par un autre, passif révélé par une variante', () => {
+  const g = new TreeGraph(arbre());
+  const b = normalizeBuild(createBuild({ class: 'Warrior', ascendancy: 'Titan' }));
+  b.class = 'Warrior';
+  b.ascendancy = 'Titan';
+  assert.equal(g.marcheASuivre(b, 3), null);
+  const m = g.marcheASuivre(b, 30);
+  assert.deepEqual(m.etapes.map((e) => [e.genre, e.id, e.chemin]), [['passif', 11, [11]], ['cible', 30, [2, 30]]]);
+  assert.deepEqual(m.points, { passif: 2, ascendance: 1 });
+  assert.deepEqual(b.tree.nodes, []);
+  const v = g.marcheASuivre(b, 15);
+  assert.deepEqual(v.etapes.map((e) => [e.genre, e.id]), [['passif', 14], ['variante', 14], ['cible', 15]]);
+  g.debloquer(b, 15);
+  assert.ok(b.tree.nodes.includes(15));
+  assert.equal(b.tree.variants[14], 200);
+  assert.equal(g.marcheASuivre(b, 16).possible, false);
+});

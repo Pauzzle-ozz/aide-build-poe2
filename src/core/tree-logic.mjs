@@ -198,6 +198,121 @@ export class TreeGraph {
     return !node.unlockConstraint || node.unlockConstraint.nodes.every((id) => alloc.has(id));
   }
 
+  /**
+   * Passif caché à ce build (condition de déblocage ou de variante non remplie) : la marche à suivre pour l'atteindre,
+   * dans l'ordre, au moindre coût. null s'il n'est pas caché, ou s'il est déjà alloué.
+   *   { possible, autreClasse, etapes, points: { passif, ascendance } }
+   * étapes : { genre: 'ascendance', ascendance, classe, remplace } (à choisir), { genre: 'passif' | 'cible', id, chemin,
+   * points } (à allouer, chemin compris) et { genre: 'variante', id, effectId } (à choisir). Si le passif est réservé à une
+   * autre classe, les étapes suivantes n'ont ni chemin ni points : ils dépendraient d'un autre personnage.
+   */
+  marcheASuivre(build, targetId, { mode = 0 } = {}) {
+    const cible = this.node(targetId);
+    if (!cible || cible.type === 'image') return null;
+    const alloc = this.allocatedSet(build);
+    if (alloc.has(cible.id) || (this.isUnlocked(cible, alloc) && this.isRevealed(cible, build, alloc))) return null;
+    const essai = { ...build, tree: structuredClone(build.tree) };
+    const etapes = [];
+    const parent = cible.variantRequirement && this.node(cible.variantRequirement.nodeId);
+    const voulue = cible.unlockConstraint?.ascendancy || this.ascendancyOf(cible, build) || (parent && this.ascendancyOf(parent, build));
+    if (voulue && voulue !== build.ascendancy) {
+      const classe = this.ascById[voulue].classId;
+      etapes.push({ genre: 'ascendance', ascendance: voulue, classe, remplace: build.ascendancy || null });
+      if (classe !== build.class) {
+        const ids = [...(cible.unlockConstraint?.nodes || []), ...(parent ? [parent.id] : [])];
+        etapes.push(...ids.map((id) => ({ genre: 'passif', id })), { genre: 'cible', id: cible.id });
+        return { possible: false, autreClasse: true, etapes, points: null };
+      }
+      essai.ascendancy = voulue;
+      this.sanitize(essai);
+    }
+    const prendre = (b, id, liste, genre, m = 0) => {
+      const avant = this.pointsUsed(b);
+      const { added } = this.allocate(b, id, { mode: m });
+      const apres = this.pointsUsed(b);
+      if (added.length) liste.push({ genre, id, chemin: added, points: { passif: apres.passive - avant.passive, ascendance: apres.ascendancy - avant.ascendancy } });
+    };
+    // ce qu'il faut allouer avant `id` (qui peut lui-même attendre un passif caché) ; l'ordre le moins cher l'emporte
+    const ouvrir = (b, id, liste, vus = new Set()) => {
+      if (vus.has(id)) throw new Error('condition circulaire');
+      const n = this.node(id);
+      const suite = new Set(vus).add(id);
+      const manquants = (n.unlockConstraint?.nodes || []).filter((x) => !this.allocatedSet(b).has(x));
+      let meilleur = null;
+      for (const ordre of manquants.length ? permutations(manquants) : []) {
+        const b2 = { ...b, tree: structuredClone(b.tree) };
+        const l2 = [];
+        try {
+          for (const x of ordre) {
+            ouvrir(b2, x, l2, suite);
+            prendre(b2, x, l2, 'passif');
+          }
+        } catch {
+          continue;
+        }
+        const cout = l2.reduce((s, e) => s + (e.points ? e.points.passif + e.points.ascendance : 0), 0);
+        if (!meilleur || cout < meilleur.cout) meilleur = { cout, b: b2, liste: l2 };
+      }
+      if (manquants.length && !meilleur) throw new Error('inaccessible');
+      if (meilleur) {
+        b.tree = meilleur.b.tree;
+        liste.push(...meilleur.liste);
+      }
+      const r = n.variantRequirement;
+      if (r && !this.isRevealed(n, b)) {
+        if (r.effectId == null) throw new Error('jamais révélé');
+        if (!this.allocatedSet(b).has(r.nodeId)) {
+          ouvrir(b, r.nodeId, liste, suite);
+          prendre(b, r.nodeId, liste, 'passif');
+        }
+        if (Number(b.tree.variants?.[r.nodeId]) !== r.effectId) this.chooseVariant(b, r.nodeId, r.effectId);
+        liste.push({ genre: 'variante', id: r.nodeId, effectId: r.effectId });
+      }
+    };
+    try {
+      ouvrir(essai, cible.id, etapes);
+      const m = this.modeFor(cible, essai, mode);
+      prendre(essai, cible.id, etapes, 'cible', this.isAllocatable(cible, essai, m) ? m : 0);
+    } catch {
+      return { possible: false, autreClasse: false, etapes: [...etapes.filter((e) => e.genre === 'ascendance'), ...(cible.unlockConstraint?.nodes || []).map((id) => ({ genre: 'passif', id })), { genre: 'cible', id: cible.id }], points: null };
+    }
+    const points = { passif: 0, ascendance: 0 };
+    for (const e of etapes) for (const k of ['passif', 'ascendance']) points[k] += e.points?.[k] || 0;
+    return { possible: true, autreClasse: false, etapes, points };
+  }
+
+  /** Suit la marche à suivre d'un passif caché : alloue tout ce qu'il faut, puis lui. Comme `allocate`, en renvoyant tout. */
+  debloquer(build, targetId, { mode = 0 } = {}) {
+    const marche = this.marcheASuivre(build, targetId, { mode });
+    if (!marche) return this.allocate(build, targetId, { mode });
+    const nom = this.nodeLabel(this.node(targetId), build);
+    const asc = marche.etapes.find((e) => e.genre === 'ascendance');
+    if (!marche.possible || asc) throw new Error(asc ? `« ${nom} » est réservé à l'ascendance ${this.ascById[asc.ascendance].name} : choisissez-la d'abord.` : `Aucun chemin vers « ${nom} » depuis l'arbre actuel.`);
+    const added = [];
+    const removed = [];
+    for (const e of marche.etapes) {
+      if (e.genre === 'variante') removed.push(...this.chooseVariant(build, e.id, e.effectId).removed);
+      else {
+        const r = this.allocate(build, e.id, { mode: e.genre === 'cible' ? this.modeFor(this.node(e.id), build, mode) : 0 });
+        added.push(...r.added);
+        removed.push(...r.removed);
+      }
+    }
+    return { added, removed, mode: this.modeOf(build, targetId) };
+  }
+
+  /** La condition d'un passif caché en une phrase (refus, réponses à Claude). null s'il n'est pas caché. */
+  raisonCache(build, targetId) {
+    const marche = this.marcheASuivre(build, targetId);
+    if (!marche) return null;
+    const nom = (id) => `« ${this.nodeLabel(this.node(id), build)} »`;
+    const asc = marche.etapes.find((e) => e.genre === 'ascendance');
+    const avant = marche.etapes.filter((e) => e.genre === 'passif').map((e) => nom(e.id));
+    const variante = marche.etapes.filter((e) => e.genre === 'variante').map((e) => `la variante « ${this.node(e.id).variants.find((v) => v.effectId === e.effectId)?.name} » de ${nom(e.id)}`);
+    const suite = [...avant, ...variante];
+    return `${nom(targetId)} est un passif caché.${asc ? ` Il faut l'ascendance ${this.ascById[asc.ascendance].name} (${this.classById[asc.classe].name}).` : ''}${suite.length ? ` À attribuer d'abord : ${suite.join(', ')}.` : ''}`;
+  }
+
   /** Nœud commun à tous les ensembles (jamais alloué en mode ensemble). */
   isGlobal(node, build) {
     if (node.isOnlyWeaponSet) return false;
@@ -414,7 +529,7 @@ export class TreeGraph {
       throw new Error(`« ${target.name} » ne peut pas être alloué.`);
     }
     const path = this.findPath(build, targetId, mode);
-    if (path === null) throw new Error(`Aucun chemin vers « ${target.name} » depuis l'arbre actuel.`);
+    if (path === null) throw new Error(this.raisonCache(build, targetId) || `Aucun chemin vers « ${target.name} » depuis l'arbre actuel.`);
     const removed = [];
     const nodes = this.allocatedSet(build);
     const modes = this.modes(build);
@@ -565,6 +680,12 @@ export class TreeGraph {
       weaponSetCount: this.weaponSetCount(build),
     };
   }
+}
+
+/** Tous les ordres possibles d'une courte liste (3 passifs au plus dans les conditions du jeu). */
+function permutations(l) {
+  if (l.length < 2) return [l];
+  return l.flatMap((x, i) => permutations([...l.slice(0, i), ...l.slice(i + 1)]).map((r) => [x, ...r]));
 }
 
 // Récompenses de quête qui donnent des Points de Talent d'Ensemble d'armes (comptés aussi comme points de passif) :

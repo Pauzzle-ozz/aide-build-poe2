@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Page from '../components/Page.jsx';
 import { PassiveTooltip, ItemTooltip, GemTooltip } from '../components/Tooltips.jsx';
+import PassiveIcon from '../components/PassiveIcon.jsx';
 import { NonOfficiel } from '../components/NonOfficiel.jsx';
 import { GemIcon } from './SkillsPanel.jsx';
 import { img } from '../api.js';
@@ -19,7 +20,7 @@ const TABS = [
 ];
 const TYPE_FR = { notable: 'Notable', keystone: 'Clé de voûte', normal: 'Petit passif', jewel: 'Châsse de joyau' };
 const KIND_FR = { skill: 'Aptitude', support: 'Soutien', spirit: 'Esprit', meta: 'Méta', lineage: 'Lignage' };
-const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/œ/g, 'oe');
 
 export default function LibraryPanel({ data, build, doOps, aller, montrer, query }) {
   const { graph } = data;
@@ -173,7 +174,7 @@ export default function LibraryPanel({ data, build, doOps, aller, montrer, query
                 {!closed[s.id] && (
                   <div className={`lib-grid ${tab}`}>
                     {s.items.map((it) => (
-                      <Entry key={`${s.id}-${it.id}`} tab={tab} it={it} graph={graph} dist={dist} on={sel?.it?.id === it.id} onClick={() => setSel({ it, sec: s })} />
+                      <Entry key={`${s.id}-${it.id}`} tab={tab} it={it} graph={graph} build={build} sprites={data.sprites} dist={dist} on={sel?.it?.id === it.id} onClick={() => setSel({ it, sec: s })} />
                     ))}
                   </div>
                 )}
@@ -197,7 +198,7 @@ export default function LibraryPanel({ data, build, doOps, aller, montrer, query
               </p>
             </div>
           ) : (
-            <Detail tab={tab} sel={sel} data={data} build={build} cls={cls} dist={dist} doOps={doOps} openPanel={aller} showInTree={showInTree} lib={lib} selectTerm={(id) => {
+            <Detail tab={tab} sel={sel} data={data} build={build} cls={cls} dist={dist} doOps={doOps} openPanel={aller} montrer={montrer} showInTree={showInTree} lib={lib} selectTerm={(id) => {
               const it = sections.flatMap((x) => x.items).find((x) => x.id === id) || glossarySections(lib).flatMap((x) => x.items).find((x) => x.id === id);
               if (it) setSel({ it, sec: null });
             }} />
@@ -208,16 +209,19 @@ export default function LibraryPanel({ data, build, doOps, aller, montrer, query
   );
 }
 
-function Entry({ tab, it, graph, dist, on, onClick }) {
+function Entry({ tab, it, graph, build, sprites, dist, on, onClick }) {
   if (tab === 'passives') {
     const d = dist?.get(it.id);
     return (
       <div className={`lib-entry ${on ? 'on' : ''} t-${it.type}`} {...pressable(onClick, { 'aria-pressed': on })}>
-        <div className="title">
-          {it.name}
-          {it.copies > 1 && <span className="muted small"> ×{it.copies}</span>}
+        <PassiveIcon node={it} graph={graph} build={build} sprites={sprites} taille={38} />
+        <div style={{ minWidth: 0 }}>
+          <div className="title">
+            {it.name}
+            {it.copies > 1 && <span className="muted small"> ×{it.copies}</span>}
+          </div>
+          <div className="sub">{it.stats.slice(0, 2).join(', ') || TYPE_FR[it.type]}</div>
         </div>
-        <div className="sub">{it.stats.slice(0, 2).join(', ') || TYPE_FR[it.type]}</div>
         {d != null && !it.ascendancy && <span className="pts">{d} pt{d > 1 ? 's' : ''}</span>}
       </div>
     );
@@ -257,7 +261,7 @@ function Entry({ tab, it, graph, dist, on, onClick }) {
   );
 }
 
-function Detail({ tab, sel, data, build, cls, dist, doOps, openPanel, showInTree, lib, selectTerm }) {
+function Detail({ tab, sel, data, build, cls, dist, doOps, openPanel, montrer, showInTree, lib, selectTerm }) {
   const { graph } = data;
   const { L } = useLang();
   const it = sel.it;
@@ -281,13 +285,16 @@ function Detail({ tab, sel, data, build, cls, dist, doOps, openPanel, showInTree
   }
   if (tab === 'passives') {
     const sameClass = cls === build.class || cls === 'all';
-    const canAlloc = sameClass && !build.tree.nodes.includes(it.id) && graph.isAllocatable(it, build);
+    const cache = !build.tree.nodes.includes(it.id) && !!graph.raisonCache(build, it.id);
+    const canAlloc = !cache && sameClass && !build.tree.nodes.includes(it.id) && graph.isAllocatable(it, build);
     const d = dist?.get(it.id);
     return (
       <>
         <div className="lib-where">{it.ascendancy ? `Ascendance ${graph.ascById[it.ascendancy]?.name} (${graph.classById[graph.ascById[it.ascendancy]?.classId]?.name})` : it.isQuestReward ? `Récompense de quête${it.quest?.name ? ` : ${it.quest.name}` : ''}` : `Arbre commun${d != null ? `, à ${d} point${d > 1 ? 's' : ''} du départ` : ''}`}{it.copies > 1 ? `, présent ${it.copies} fois` : ''}</div>
+        <div className="lib-image"><PassiveIcon node={it} graph={graph} build={build} sprites={data.sprites} taille={112} cadre /></div>
         <PassiveTooltip node={it} graph={graph} build={build} floating={false} />
         <div className="row wrap" style={{ marginTop: 8, justifyContent: 'center' }}>
+          {cache && <button className="btn small" onClick={() => montrer([it.id], { deblocage: true })}>Comment le débloquer</button>}
           <button className="btn small" onClick={() => showInTree(it)}>{it.copies > 1 ? `Voir les ${it.copies} dans l'arbre` : "Voir dans l'arbre"}</button>
           {canAlloc && <button className="btn small" onClick={() => doOps({ op: 'allocate', nodes: [it.id] })}>Allouer (avec chemin)</button>}
         </div>
@@ -299,6 +306,7 @@ function Detail({ tab, sel, data, build, cls, dist, doOps, openPanel, showInTree
     return (
       <>
         <div className="lib-where">{gemClassLabel(it, graph)}{it.tier ? `, Palier ${it.tier}` : ''}</div>
+        {it.iconUrl && <div className="lib-image"><img className="gemme" src={img(it.iconUrl)} alt="" /></div>}
         <GemTooltip gem={it} floating={false} />
         <div className="row" style={{ marginTop: 8, justifyContent: 'center' }}>
           {it.kind !== 'support' && it.kind !== 'lineage' && (
@@ -317,6 +325,7 @@ function Detail({ tab, sel, data, build, cls, dist, doOps, openPanel, showInTree
         {it.classFr}
         {sub ? `, défense : ${defenceLabel(sub)}` : ''}, niveau {itemLevel(it)}
       </div>
+      {it.iconUrl && <div className="lib-image"><img src={img(it.iconUrl)} alt="" /></div>}
       <ItemTooltip item={unique ? { ...it, rarity: 'UNIQUE', implicitsFr: it.implicits, explicitsFr: it.explicits } : { ...it, rarity: 'NORMAL' }} floating={false} showEn />
       {unique && (
         <div className="row wrap" style={{ marginTop: 8, justifyContent: 'center' }}>

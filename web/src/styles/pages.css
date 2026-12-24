@@ -260,7 +260,7 @@ textarea.notes { width: 100%; min-height: 60vh; resize: vertical; line-height: 1
 .lib-h2 .arrow { color: var(--text-dim); display: inline-block; width: 14px; }
 .lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 6px; padding: 8px 0; }
 .lib-entry { position: relative; display: flex; gap: 10px; align-items: center; min-height: 52px; padding: 7px 10px; background: var(--panel); border: 1px solid transparent; border-radius: var(--rayon); cursor: pointer; }
-.lib-grid.passives .lib-entry { display: block; padding-right: 52px; }
+.lib-grid.passives .lib-entry { padding-right: 52px; }
 .lib-entry:hover { background: var(--panel-2); }
 .lib-entry.on { border-color: var(--gold); }
 .lib-entry .title { color: var(--white); line-height: 1.2; }
@@ -271,6 +271,10 @@ textarea.notes { width: 100%; min-height: 60vh; resize: vertical; line-height: 1
 .lib-detail { overflow: auto; padding: 0 4px 24px 0; }
 .lib-detail-close { display: none; }
 .lib-where { text-align: center; color: var(--text-dim); margin-bottom: 6px; }
+/* l'élément choisi, en grand, au-dessus de sa carte */
+.lib-image { display: grid; place-items: center; height: 148px; margin-bottom: 8px; border-radius: var(--rayon); background: radial-gradient(closest-side, #2b2f39, transparent); }
+.lib-image img { max-width: 60%; max-height: 132px; object-fit: contain; }
+.lib-image img.gemme { width: 96px; height: 96px; }
 /* écran moyen : liste en haut, détail en dessous */
 @media (max-width: 1240px) {
   .lib-body { grid-template-columns: minmax(280px, 1fr) minmax(300px, 380px); }

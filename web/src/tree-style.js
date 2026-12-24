@@ -14,6 +14,9 @@ export const JEWEL_RADII_SHOWN = [
   ['VeryLarge', '#c94dff'],
 ];
 
+/** Cadre du jeu selon le genre de passif (tree.nodeOverlay). */
+export const TYPE_OVERLAY = { normal: 'Normal', notable: 'Notable', keystone: 'Keystone', jewel: 'Socket' };
+
 export const COULEUR_RAYON = Object.fromEntries(JEWEL_RADII_SHOWN);
 
 /** Rayons à dessiner : [{ id, name, radius, color }] d'après tree.jewelRadii (fichiers du jeu). */

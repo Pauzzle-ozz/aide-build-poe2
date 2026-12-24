@@ -98,6 +98,21 @@ function passiveFlags(g, b, n) {
   return out;
 }
 
+/** Passif caché (« La Voie invisible » de l'Oracle, paires de passifs…) : ce qu'il faut prendre avant, dans l'ordre. */
+function passifCache(g, b, n) {
+  const marche = g.marcheASuivre(b, n.id, { mode: g.modeFor(n, b, n.isOnlyWeaponSet ? 1 : 0) });
+  if (!marche) return {};
+  return {
+    passifCache: {
+      explication: g.raisonCache(b, n.id),
+      ...(marche.points ? { pointsDePassif: marche.points.passif, pointsDAscendance: marche.points.ascendance } : {}),
+      etapes: marche.etapes.map((e) => (e.genre === 'ascendance'
+        ? { choisirAscendance: g.ascById[e.ascendance].name }
+        : { [e.genre === 'variante' ? 'choisirVarianteDe' : 'attribuer']: g.nodeLabel(g.node(e.id), b), id: e.id, ...(e.effectId ? { variante: e.effectId } : {}), ...(e.chemin ? { chemin: e.chemin.map((id) => g.nodeLabel(g.node(id), b)) } : {}) })),
+    },
+  };
+}
+
 export function searchRoutes({ store, data, glossary }) {
   const query = (req) => req.query || {};
   return [
@@ -161,6 +176,7 @@ export function searchRoutes({ store, data, glossary }) {
         ...passiveFlags(g, b, n),
         allocated: b.tree.nodes.includes(n.id),
         pathFromTree: path ? path.map((id) => ({ id, name: g.nodeLabel(g.node(id), b) })) : null,
+        ...(path ? {} : passifCache(g, b, n)),
         neighbors: n.links.map((id) => ({ id, name: g.node(id) ? g.nodeLabel(g.node(id), b) : null, type: g.node(id)?.type })),
       };
     }],

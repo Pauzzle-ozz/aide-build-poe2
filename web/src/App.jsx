@@ -219,10 +219,10 @@ export default function App() {
   }, [showToast]);
 
   /** Montre des passifs dans l'arbre : on y va, ils brillent quelques secondes, la vue se centre dessus. */
-  const montrer = useCallback((ids, { zoom, duree = 8000 } = {}) => {
+  const montrer = useCallback((ids, { zoom, duree = 8000, deblocage } = {}) => {
     setPage('tree');
     setHighlight({ ids, until: Date.now() + duree });
-    setFocusCmd({ node: ids[0], highlight: ids, zoom, t: Date.now() });
+    setFocusCmd({ node: ids[0], highlight: ids, zoom, deblocage, t: Date.now() });
   }, []);
 
   /** Montre d'où vient une valeur du personnage (ou ses dégâts), une aptitude, ou un objet équipé. */
@@ -420,9 +420,10 @@ export default function App() {
             focusCmd={focusCmd}
             search={search}
             highlight={highlight}
-            onAllocate={(id, { attribute, variant, mode } = {}) =>
-              doOps([{ op: 'allocate', nodes: [id], weaponSet: mode || 0, variant }, ...(attribute ? [{ op: 'setAttribute', node: id, attribute }] : [])])
+            onAllocate={(id, { attribute, variant, mode, debloquer } = {}) =>
+              doOps([{ op: 'allocate', nodes: [id], weaponSet: mode || 0, variant, debloquer }, ...(attribute ? [{ op: 'setAttribute', node: id, attribute }] : [])])
             }
+            onAscendance={(ascendancy) => doOps({ op: 'setAscendancy', ascendancy })}
             onDeallocate={(id) => doOps({ op: 'deallocate', nodes: [id] })}
             onSetAttribute={(id, attribute) => doOps({ op: 'setAttribute', node: id, attribute })}
             objets={data.objets}

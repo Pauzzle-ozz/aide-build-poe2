@@ -238,7 +238,8 @@ function appliquer(data, build, op) {
       for (const ref of refs) {
         try {
           const n = resolveNode(data, build, ref, mode);
-          const r = graph.allocate(build, n.id, { mode });
+          // debloquer : passif caché, avec tous ceux qu'il faut prendre avant lui
+          const r = op.debloquer ? graph.debloquer(build, n.id, { mode }) : graph.allocate(build, n.id, { mode });
           if (n.isMultipleChoiceVariant && op.variant != null) graph.chooseVariant(build, n.id, resolveVariant(n, op.variant).effectId);
           result.added.push({
             target: nodeInfo(graph, build, n.id),
