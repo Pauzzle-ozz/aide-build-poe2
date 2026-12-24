@@ -885,7 +885,22 @@ vérifiée contre PoB sur des builds de référence.
 - **Ce que tu vérifies** : une baguette, un bâton ou un sceptre, puis son aptitude dans Gemmes et dans Dégâts.
 
 ### S22 — Recette et mise en ligne de l'Atelier
-- **À faire** : tests, comparaison PoB finale, mise en ligne avec ton accord.
+- **À faire**
+  - [x] Tests, comparaison PoB finale, recette dans un clone neuf.
+  - [ ] Avec ton accord : avance rapide de `main` sur `passage-1.0` et push des deux, puis rejouer les contrôles sur le site.
+- **Recette faite le 24/12/2026** (jeu inchangé : build 27643583) :
+  - **Comparaison finale avec Path of Building** sur des builds et des aptitudes tirés avec d'autres graines que celles du banc
+    (six tirages, plus de 800 aptitudes chacun) : elle a trouvé des règles rares que le moteur ne connaissait pas, corrigées et
+    testées (`test/calcul-regles.test.mjs`) : modificateurs Liés des Runes et des Idoles (Chamane, Idole du Renard), Talisman
+    nécromantique, « Équilibre de la Mórrígan », Prérequis convertis, « Efficience intégrée », « Héritage du couard », dégâts de
+    Chaos ajoutés par l'ennemi. Quatre builds `regles-1` à `regles-4` rejoignent le banc (56 en tout, 842 aptitudes).
+  - Écart voulu de plus : Path of Building calcule le Boost ancestral de « Poing de guerre » sans l'appliquer aux Attaques.
+  - 485 tests ; dans le clone, les 23 qui demandent l'export du jeu sont sautés. Site de 36 Mo, 249 fichiers, le plus gros 4,4 Mo.
+  - **Builds de la version en ligne** : 56 builds enregistrés par la version S11 et les 16 builds 0.5, ouverts à la même adresse
+    dans la nouvelle : rien de perdu, brouillon compris, toutes les pages sans erreur (ordinateur et téléphone, FR et EN). Les
+    lignes « Base Type Id » que l'ancienne version gardait sur les objets importés disparaissent à l'ouverture.
+  - Claude en ligne (Pages et Worker en local, vrai navigateur, vrai client MCP) : 36 outils sur 36, message clair page fermée.
+  - Refaire ces contrôles : `test/outils-mcp.test.mjs` accepte n'importe quel client MCP à la place de `ouvrirOutils()`.
 
 ### B. Wiki
 
