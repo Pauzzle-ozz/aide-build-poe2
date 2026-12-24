@@ -363,15 +363,15 @@ function utiliteImplicite(o, base, manque) {
  *   Flacons : les trois meilleurs ; bijoux, ceintures, Charmes : d'abord ceux dont l'implicite comble un manque.
  * Les bases runeforgées et les objets de récompense n'y sont pas (on ne les trouve pas en jouant).
  * @param options niveau, stats (moteur, ou null), classes (classes d'objets voulues, ou null : toutes),
- *   defenses (['Armour', 'Evasion', 'Energy Shield'] voulues, ou null)
+ *   defenses (['Armour', 'Evasion', 'Energy Shield'] voulues, ou null), libre (vrai : sans tenir compte des attributs)
  * @returns bases, dans l'ordre à montrer
  */
-export function basesConseillees(o, slot, { niveau = 1, stats = null, classes = null, defenses = null, max = 8 } = {}) {
+export function basesConseillees(o, slot, { niveau = 1, stats = null, classes = null, defenses = null, libre = false, max = 8 } = {}) {
   const voulue = (b) => {
     const t = typeDefense(b)?.split('/');
     return !t || !defenses?.length || t.every((d) => defenses.includes(d));
   };
-  const portable = (b) => !stats || Object.entries(b.attributs || {}).every(([k, v]) => !v || v <= stats[ATTRIBUTS[k]]);
+  const portable = (b) => libre || !stats || Object.entries(b.attributs || {}).every(([k, v]) => !v || v <= stats[ATTRIBUTS[k]]);
   const niveauOk = o.basesListe.filter((b) => !b.cachee && !b.runeforgee && !introuvable(b) && (b.niveauRequis || 1) <= niveau && (!classes || classes.includes(b.classe)) && voulue(b) && emplacementsBase(o, b).includes(slot));
   let liste = niveauOk.filter(portable);
   if (!liste.length) liste = niveauOk; // attributs trop bas pour tout : on propose quand même, la page dit ce qui manque

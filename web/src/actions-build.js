@@ -2,7 +2,7 @@
 // bandeau du personnage et page « Mes builds ». Chacune renvoie le build ouvert ensuite, ou null si on a renoncé.
 import { api, get, post } from './api.js';
 import { useDialog } from './components/Dialog.jsx';
-import { isSandbox, openSandbox, resetSandbox, saveSandbox, leaveSandbox, SANDBOX_ID } from './sandbox.js';
+import { bacVide, isSandbox, openSandbox, resetSandbox, saveSandbox, SANDBOX_ID } from './sandbox.js';
 
 export function useActionsBuild({ build, setBuild, refreshList, showToast, doOps }) {
   const dialog = useDialog();
@@ -49,18 +49,15 @@ export function useActionsBuild({ build, setBuild, refreshList, showToast, doOps
     }),
 
     // --- bac à sable : espace libre, hors des builds enregistrés
-    ouvrirBac: essayer(async () => {
-      if (isSandbox(build)) return build;
-      const b = ouvert(await openSandbox());
-      showToast('Bac à sable : vos builds enregistrés ne seront pas modifiés.');
-      return b;
-    }),
-    copierEnBac: essayer(async (b = build) => {
+    ouvrirBac: essayer(async () => (isSandbox(build) ? build : ouvert(await openSandbox()))),
+    // garder : le bac à sable est déjà une copie de ce build, on reprend les essais où ils en étaient
+    // commence : la copie porte l'équipement théorique commencé dans ce build avant le bac à sable
+    copierEnBac: essayer(async (b = build, { garder, commence } = {}) => {
       const sb = await get(`/api/builds/${SANDBOX_ID}`).catch(() => null);
-      const plein = sb && (sb.tree.nodes.length || sb.skills.length || Object.keys(sb.items).length);
-      if (plein && !(await dialog.confirm('Le bac à sable contient déjà des essais : les remplacer par une copie de ce build ?', { title: 'Bac à sable', okLabel: 'Remplacer', danger: true }))) return null;
-      const copie = ouvert(await openSandbox({ fromBuild: b.id }));
-      showToast(`Copie de « ${b.name} » dans le bac à sable : l'original reste intact.`);
+      if (garder && sb?.copiedFrom === b.id && !bacVide(sb)) return ouvert(await openSandbox());
+      if (sb && !bacVide(sb) && !(await dialog.confirm(`Remplacer ce que contient le bac à sable par une copie de « ${b.name} » ?`, { title: 'Bac à sable', okLabel: 'Remplacer', danger: true, detail: "Vos essais actuels seront perdus. Pour les garder, enregistrez-les d'abord comme build." }))) return null;
+      const copie = ouvert(await openSandbox({ fromBuild: b.id, commence }));
+      showToast(`Copie de « ${b.name} » dans le bac à sable : l'original ne change pas.`);
       return copie;
     }),
     viderBac: essayer(async () => {
@@ -75,7 +72,6 @@ export function useActionsBuild({ build, setBuild, refreshList, showToast, doOps
       showToast(`Build « ${name} » enregistré.`);
       return w;
     }),
-    quitterBac: essayer(async () => ouvert(await leaveSandbox())),
 
     // --- brouillon
     valider: essayer(async () => {

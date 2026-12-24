@@ -6,6 +6,7 @@ import { useHoverCard } from '../../components/HoverCard.jsx';
 import { EffetObjet } from '../../components/Ecarts.jsx';
 import Icone from '../../components/Icone.jsx';
 import { useIsMobile } from '../../mobile.js';
+import { SANDBOX_ID } from '../../adresse.js';
 import { pressable } from '../../a11y.js';
 import { useCalcul } from '../../calcul.js';
 import { useEnsemble } from '../../ensemble.js';
@@ -26,7 +27,7 @@ const LISTE_MAX = 120;
 function classesVoulues(data, build, slot) {
   if (!/^Weapon/.test(slot)) return null;
   const aptitudes = armesDesAptitudes(data.objets, build, data.gemsById, slot);
-  if (aptitudes) return aptitudes;
+  if (aptitudes || build.id === SANDBOX_ID) return aptitudes; // bac à sable sans aptitude : toutes les armes
   const armes = CLASS_WEAPONS[build.class];
   const liste = /^Weapon 2/.test(slot) ? armes?.offhand : armes?.weapons;
   return liste?.length ? liste : null;
@@ -154,6 +155,7 @@ export default function ChoixObjet({ data, build, slot, doOps, equiper, annuler,
   const [versions, setVersions] = useState(null); // unique à plusieurs versions : on choisit la sienne
   const niveau = build.level;
   const joyau = estSlotJoyau(slot);
+  const libre = build.id === SANDBOX_ID; // bac à sable : on essaie ce qu'on veut, même ce que le personnage ne peut pas porter
 
   const ici = useMemo(() => {
     const va = accepte(data, build, slot);
@@ -164,7 +166,7 @@ export default function ChoixObjet({ data, build, slot, doOps, equiper, annuler,
     if (joyau) return { conseillees: ici.bases, chercher: [], classes: null, attributs: null };
     const stats = calcul?.stats(build, ensembleDe(slot, ensemble)) || null;
     const cls = data.tree.classes.find((c) => c.id === build.class);
-    const options = { niveau, stats, classes: classesVoulues(data, build, slot), defenses: cls ? classDefences(cls) : null };
+    const options = { niveau, stats, classes: classesVoulues(data, build, slot), defenses: cls && !libre ? classDefences(cls) : null, ...(libre ? { libre, max: 24 } : {}) };
     let liste = basesConseillees(o, slot, options);
     if (!liste.length) liste = basesConseillees(o, slot, { ...options, defenses: null });
     const ligne = new Map(ici.bases.map((b) => [b.id, b]));
@@ -222,7 +224,9 @@ export default function ChoixObjet({ data, build, slot, doOps, equiper, annuler,
               <p className="muted">
                 {joyau
                   ? "Un joyau « perdu dans le temps » renforce les passifs attribués autour de sa Châsse ; les autres agissent sur tout le personnage. Vous ajoutez ensuite les affixes."
-                  : `Choisies pour votre niveau (${niveau})${attributs ? ` et vos attributs (Force ${attributs.Str}, Dextérité ${attributs.Dex}, Intelligence ${attributs.Int})` : ''}. Vous ajoutez ensuite les affixes.`}
+                  : libre
+                    ? `Les meilleures bases de chaque type au niveau ${niveau}, sans tenir compte des attributs. Choisissez-en une, puis ses affixes : l'outil dira comment la fabriquer.`
+                    : `Choisies pour votre niveau (${niveau})${attributs ? ` et vos attributs (Force ${attributs.Str}, Dextérité ${attributs.Dex}, Intelligence ${attributs.Int})` : ''}. Vous ajoutez ensuite les affixes.`}
               </p>
               <div className="choix-grille">{conseillees.map((it) => <Ligne key={it.id} it={it} choisir={prendreBase} {...ligne} />)}</div>
             </section>

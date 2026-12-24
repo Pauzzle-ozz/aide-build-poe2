@@ -72,19 +72,26 @@ bibliothèques Steam ; sinon, indiquez le dossier avec la variable `POE2_DIR` (P
 
 ## Ce que fait l'interface
 
-Chaque partie de l'outil est une page, avec sa propre adresse (« retour » du navigateur marche) ; hors de l'arbre, celui-ci se
-range en miniature dans le menu.
+L'outil a trois espaces, séparés dans le menu :
+
+- **Votre build** : le personnage importé du jeu, ou le build qu'on crée. Votre arbre passif, votre équipement, vos gemmes, votre
+  personnage, vos dégâts, vos notes.
+- **Bac à sable** : les mêmes pages, libres : n'importe quelle classe, n'importe quel équipement, à fabriquer comme on veut. Rien n'y
+  touche à un build.
+- **Wiki** : tous les passifs, gemmes, uniques, bases et objets d'artisanat, avec la façon de les obtenir.
+
+Chaque page a sa propre adresse (« retour » du navigateur marche) ; hors de l'arbre, celui-ci se range en miniature dans le menu.
 
 | Raccourci | Page |
 |---|---|
 | `M` | Mes builds, l'accueil : reprendre le build ouvert, en ouvrir un autre, en créer un en trois choix (classe, ascendance, niveau), importer, sauvegarder |
 | `P` / `Échap` | Arbre passif : glisser pour se déplacer, molette pour zoomer, survol = aperçu du chemin et du coût, clic = allouer / retirer, clic droit sur un nœud d'attribut = Force / Dextérité / Intelligence, passif caché = les étapes exactes pour le débloquer, barre de recherche (anneaux jaunes comme en jeu) |
-| `I` | Équipement, disposé comme l'inventaire du jeu : une case vide propose quoi y mettre ; éditeur d'objets avec seulement les affixes, les Paliers, les runes et les effets de corruption possibles ; « Comment le fabriquer » : les objets d'artisanat qu'il faut pour obtenir l'objet voulu, et dans quel ordre ; ce que chaque objet apporte aux dégâts ; objet copié dans le jeu (Ctrl+C) à coller avec Ctrl+V ; joyaux de l'arbre et des objets. Après l'import d'un personnage, son équipement du jeu ne se modifie pas : les essais se font dans un équipement théorique à côté, comparé au vrai |
+| `I` | Équipement, disposé comme l'inventaire du jeu : une case vide propose quoi y mettre ; éditeur d'objets avec seulement les affixes, les Paliers, les runes et les effets de corruption possibles ; « Comment le fabriquer » : les objets d'artisanat qu'il faut pour obtenir l'objet voulu, et dans quel ordre ; ce que chaque objet apporte aux dégâts ; objet copié dans le jeu (Ctrl+C) à coller avec Ctrl+V ; joyaux de l'arbre et des objets. Après l'import d'un personnage, son équipement du jeu ne se modifie pas : les essais se font dans le bac à sable, comparés au vrai |
 | `G` | Gemmes : les aptitudes du build, celle qu'on a choisie avec ses soutiens (5 au plus), ses dégâts comme sur la page Dégâts, et les soutiens possibles avec les dégâts que chacun ajoute, côte à côte. Aptitudes filtrées par classe (familles officielles du jeu), soutiens selon leur compatibilité réelle. L'aptitude que donne un objet ou un passif (baguettes, bâtons, sceptres, certains uniques…) y apparaît toute seule, et peut recevoir des soutiens |
 | `C` | Personnage : attributs, Vie, Mana, Esprit, Bouclier d'énergie, Armure, Évasion, Blocage, Résistances, et ce que vous encaissez avant de mourir, calculés en direct ; un clic sur une valeur montre d'où elle vient (niveau, passifs, objets). Avec plusieurs Ensembles d'armes, celui qu'on tient se choisit en haut de l'écran et vaut sur toutes les pages. Tout part du personnage tel qu'il est : classe, ascendance, niveau, passifs, objets et aptitudes |
 | `D` | Dégâts théoriques de chaque aptitude, Créatures et Totems compris : le chiffre, ce que vos Touches provoquent (Embrasement, Poison, Gel…), « D'où ça vient » étape par étape avec les passifs, objets et gemmes de chacune, ce que le calcul suppose (ennemi, conditions, Charges : tout se change), « Ce qui aiderait le plus », et un repère pour comparer deux états |
 | `N` | Notes du build (Markdown), modifiées sur place ; le texte est gardé dans le brouillon dès qu'on quitte la page |
-| `B` | Bibliothèque rangée par personnage : choisissez une classe (portraits en haut) et tout est trié pour elle, avec un sommaire cliquable. **Passifs** : ses ascendances, puis l'arbre commun trié par distance depuis son départ (et par thème). **Gemmes** : sa famille officielle par palier (aptitudes 1→13, esprit 4→14), ses aptitudes d'ascendance, puis les soutiens communs par couleur et palier. **Artisanat** : orbes, Essences, Présages, os, Catalyseurs…, ce que chacun fait et ce qu'il garantit selon l'objet. **Uniques / Bases** : ses armes, les armures adaptées à ses attributs (par emplacement et type de défense, triées par niveau), puis bijoux, flacons et charmes communs, et enfin les autres armes |
+| `W` | Wiki rangé par personnage : choisissez une classe (portraits en haut) et tout est trié pour elle, avec un sommaire cliquable. **Passifs** : ses ascendances, puis l'arbre commun trié par distance depuis son départ (et par thème). **Gemmes** : sa famille officielle par palier (aptitudes 1→13, esprit 4→14), ses aptitudes d'ascendance, puis les soutiens communs par couleur et palier. **Artisanat** : orbes, Essences, Présages, os, Catalyseurs…, ce que chacun fait, ce qu'il garantit selon l'objet et comment l'obtenir. **Uniques / Bases** : ses armes, les armures adaptées à ses attributs (par emplacement et type de défense, triées par niveau), puis bijoux, flacons et charmes communs, et enfin les autres armes |
 | `H` | Aide + configuration de Claude |
 
 **Importer mon personnage** (page Mes builds) : l'outil ouvre [Path of Building PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases),
@@ -105,7 +112,7 @@ Les builds sont de simples fichiers JSON dans `builds/`.
 (`builds/_brouillon-<id>.json`) et non dans le build lui-même. On peut quitter le build et revenir sans rien perdre ni rien changer :
 « Valider » enregistre le brouillon, « Annuler » le supprime. La liste des builds signale ceux qui ont des modifications non validées.
 
-**Termes soulignés** : partout où un texte du jeu s'affiche (notes, arbre, gemmes, équipement, personnage, bibliothèque),
+**Termes soulignés** : partout où un texte du jeu s'affiche (notes, arbre, gemmes, équipement, personnage, wiki),
 les termes officiels sont soulignés comme en jeu, avec leur définition officielle au survol (glossaire `data/glossary.json`,
 tiré des fichiers du jeu). Les noms de gemmes, passifs et uniques ouvrent leur fiche. Dans une
 définition, un clic sur un mot souligné ouvre le sien (avec « ← retour »).
@@ -120,7 +127,7 @@ carte. Un clic dans une définition ouvre la suivante en dessous ; un clic sur u
 **FR / EN** (en bas du menu) : bascule les textes du jeu en anglais officiel (passifs, gemmes, objets, définitions, noms de
 classes) ; l'interface de l'outil reste en français. Les textes anglais viennent aussi des fichiers du jeu.
 
-**Bac à sable** (dans Mes builds) : un mode libre où aucun build n'est sélectionné. On y teste l'arbre, les gemmes et l'équipement sans jamais modifier un build enregistré. Il est conservé à part (`builds/_bac-a-sable.json`), n'apparaît pas dans la liste des builds, peut recevoir une copie d'un build (« Essayer dans le bac à sable ») et peut être enregistré comme nouveau build.
+**Bac à sable** : un espace à part, avec ses propres pages. On y essaie l'arbre, les gemmes et l'équipement sans jamais modifier un build enregistré. Il est conservé à part (`builds/_bac-a-sable.json`), n'apparaît pas dans la liste des builds, peut recevoir une copie d'un build (« Copier un build ici ») ou une gemme, un unique ou une base du wiki, et peut être enregistré comme nouveau build.
 
 ## Brancher Claude (MCP)
 
@@ -170,7 +177,7 @@ src/core/           logique partagée navigateur / serveur : arbre, stats, modè
                     items-logic (affixes, Paliers), items-model (objet en structure, infobulle, emplacements),
                     items-copie (lecture d'un objet copié en jeu ou depuis PoB),
                     items-editeur (rareté, base, affixes et Paliers modifiables, bases conseillées),
-                    joyaux (Châsses de Joyau, rayon, passifs touchés), equipement (équipement du jeu et théorique),
+                    joyaux (Châsses de Joyau, rayon, passifs touchés), equipement (équipement du jeu, qui ne se modifie pas), ordres (attaques qu'on commande à une Créature),
                     artisanat (recette d'un objet : ce qu'il faut et dans quel ordre) ;
                     calc/ = moteur de calcul (modificateurs avec leur provenance, objets, personnage, défenses ;
                     fiche.mjs = valeurs affichées, écarts, « D'où ça vient » ; degats.mjs = dégâts au Toucher,

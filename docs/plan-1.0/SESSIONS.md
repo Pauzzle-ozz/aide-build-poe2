@@ -929,6 +929,24 @@ vérifiée contre PoB sur des builds de référence.
     Présages actifs dans la ligue sont gardés (table `CurrencyExchange`).
   - Pas fait : partir de l'objet qu'on porte déjà ; Marques de sang ; bonus des Catalyseurs dans le calcul.
 
+### E4 — Trois espaces, ordres des djinns, comment obtenir chaque objet (demandé le 24/12/2026)
+- **À faire** (mots de l'utilisateur, résumés)
+  - [x] **Trois espaces** séparés : « votre… » (arbre, équipement, gemmes, personnage, dégâts du build), un **bac à sable** indépendant
+    avec les mêmes pages, où tout se choisit et se fabrique, et le **Wiki**. L'équipement théorique d'E3 y laisse sa place au bac à sable.
+  - [x] **Ordres des djinns** (« Manœuvre de Ruzhan », « Tromperie de Kélari ») : leurs dégâts, et aucun soutien proposé, puisqu'ils
+    prennent ceux de la gemme du djinn.
+  - [ ] **Comment l'obtenir** : pour chaque objet d'artisanat, gemme de soutien de Lignage, objet unique et base, la façon particulière
+    de l'obtenir ; sinon, dire qu'il tombe au hasard.
+- **Fait** :
+  - **Espaces** : `ESPACES` et `PAGES` dans `web/src/adresse.js` (`#/build/…`, `#/bac-a-sable/…`, `#/wiki`) ; le build est verrouillé
+    s'il vient du jeu, et `essayerEnBac` l'emporte dans le bac à sable. `build.equipement.theorique` n'est plus lu que pour y ouvrir
+    un équipement commencé avec E3. Dans le bac à sable, les bases proposées ne tiennent pas compte des attributs.
+  - **Ordres** : `cannotBeSupported` et `ordreDe` dans `data/gems.json` (table `SkillGems` : pas de châsse ; `GrantedEffects` : quelle
+    Créature) ; `src/core/ordres.mjs`. L'attaque commandée est rangée avec l'ordre (`par` : la gemme du djinn).
+  - **Attaques de Créature en plusieurs parties** : le calcul ne prenait que la première ; elles sont toutes proposées
+    (`partiesSavoir`, sixième champ de la clé d'une aptitude). La Tornade de « Manœuvre de Ruzhan » compte ses Touches répétées
+    (`TOUCHES_REPETEES`), que Path of Building compte pour une seule.
+
 ### B. Wiki
 
 ### S23 — Deux espaces : Atelier et Wiki (B1)

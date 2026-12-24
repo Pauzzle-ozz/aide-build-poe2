@@ -1,6 +1,7 @@
 // Page « Dégâts » : combien l'aptitude inflige (chiffre théorique), d'où ça vient étape par étape, ce qui aiderait le plus,
 // et à côté ce que le calcul suppose : l'ennemi, les conditions, les effets des autres aptitudes. Tout se change ici.
 import { Fragment, useMemo } from 'react';
+import { nomDePage } from '../adresse.js';
 import Page, { Vide } from '../components/Page.jsx';
 import { Aide, Alterations, ChiffreDegats, Etapes, Gain, Hypotheses, NonComptes } from '../components/FicheDegats.jsx';
 import { insecables } from '../components/Markdown.jsx';
@@ -100,7 +101,12 @@ export default function DegatsPanel({ data, build, aller, montrer, voirObjet, vo
       <div className="degats-colonnes">
         <ListeAptitudes build={build} gemsById={data.gemsById} />
         <div className="degats-principal">
-          {!fiche ? (
+          {!fiche && suivie?.impossible ? (
+            <>
+              <h2>{d.nomDe(suivie)}</h2>
+              <p className="perso-alerte">{insecables(suivie.impossible)}</p>
+            </>
+          ) : !fiche ? (
             <p className="muted" role="status">{d.attente ? 'Calcul des dégâts…' : "Aucune aptitude de ce build n'inflige de dégâts que l'on sache calculer."}</p>
           ) : fiche.impossible ? (
             <>
@@ -126,5 +132,5 @@ export default function DegatsPanel({ data, build, aller, montrer, voirObjet, vo
       </div>
     );
   }
-  return <Page titre="Dégâts" className="degats">{contenu}</Page>;
+  return <Page titre={nomDePage('degats', build.id)} className="degats">{contenu}</Page>;
 }

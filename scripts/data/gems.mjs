@@ -307,6 +307,9 @@ export function buildGems({ tree }) {
 
   const sortie = [];
   const parId = new Map(); // id -> indice dans sortie
+  // Créature appelée par une gemme (maitres) ou commandée par un ordre (ordres) : id -> rang de MonsterVarieties
+  const maitres = new Map();
+  const ordres = new Map();
   const niveaux = {};
 
   for (const sg of gemmes) {
@@ -530,7 +533,10 @@ export function buildGems({ tree }) {
       }
     } else {
       gem.kalguuran = kalguurienne;
-      if (ge.CannotBeSupported) gem.cannotBeSupported = true;
+      // SkillGems._c26 (colonne sans nom dans le schéma) : vrai pour les ordres (Djinns, Écuyer) et quelques aptitudes comme
+      // « Détonation » : leur case n'a pas de châsse
+      if (ge.CannotBeSupported || sg._c26) gem.cannotBeSupported = true;
+      if (ge.MinionType != null) (gem.skillTypes.includes('CommandsMinions') ? ordres : gem.skillTypes.includes('CreatesMinion') ? maitres : new Map()).set(id, ge.MinionType);
     }
     if (asc) gem.grantedBy = asc.asc.id;
     if (sg._c33) gem.spiritGem = true;
@@ -593,6 +599,13 @@ export function buildGems({ tree }) {
     };
   }
 
+  // un ordre prend les soutiens de la gemme qui appelle sa Créature : les deux désignent la même (GrantedEffects.MinionType)
+  for (const [id, creature] of ordres) {
+    const ordre = sortie[parId.get(id)];
+    const possibles = [...maitres].filter(([, c]) => c === creature).map(([m]) => sortie[parId.get(m)]);
+    const maitre = possibles.find((m) => m.grantedBy === ordre.grantedBy) || possibles[0];
+    if (maitre) ordre.ordreDe = maitre.id;
+  }
   sortie.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
   for (const g of sortie) {
     bilan.parType[g.kind] = (bilan.parType[g.kind] || 0) + 1;

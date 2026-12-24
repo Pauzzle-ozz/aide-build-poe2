@@ -6,6 +6,7 @@
 // build comme un autre ; le calcul reconnaît que c'est l'aptitude octroyée à sa gemme, et suit le niveau de l'objet.
 // Sans module Node : utilisé par le navigateur, et prêt pour les outils MCP.
 import { lireSource } from './fiche.mjs';
+import { idOrdre, ordresDesPassifs } from '../ordres.mjs';
 
 /** Gemmes qu'on ne trouve pas : seul un objet ou un passif les donne. */
 const DONNEES = ['objet', 'ascendance'];
@@ -33,6 +34,13 @@ export function aptitudesOctroyees(build, { data, envs, lang = 'fr' }) {
       else parId.set(id, { id, gemId: c.gemId, niveau: c.niveau, sansSoutiens: !!c.sansSoutiens, source: lireSource(c.source, { graph: data.graph, build, lang, env }), ici: [n] });
     }
     for (const x of env.gemmesInconnues || []) donnees.add(x.gemme);
+  }
+  // les ordres d'un djinn : le calcul ne les reçoit pas de l'arbre, il les compte avec la Créature qui les exécute
+  if (numeros.length) for (const o of ordresDesPassifs(build, data)) {
+    if (donnees.has(o.gem.id)) continue;
+    donnees.add(o.gem.id);
+    const maitre = [...parId.values()].find((c) => c.gemId === o.gem.ordreDe);
+    parId.set(idOrdre(o), { id: idOrdre(o), gemId: o.gem.id, niveau: maitre?.niveau || 1, sansSoutiens: true, source: lireSource(`Tree:${o.noeud}`, { graph: data.graph, build, lang, env: envs[numeros[0]] }), ici: numeros });
   }
   const pris = new Set();
   const liste = [...parId.values()].map(({ ici, ...c }) => {

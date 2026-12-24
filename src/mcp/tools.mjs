@@ -64,7 +64,7 @@ function formatSummary(s) {
   L.push(`\n## Équipement`);
   if (!s.items.length) L.push('(rien d\'équipé)');
   for (const it of s.items) L.push(`- ${it.slotLabel} : ${it.name}${it.base && it.base !== it.name ? ` (${it.base})` : ''} [${it.rarity}]${it.inactif ? ` — NE COMPTE PAS : ${it.inactif}` : ''}${it.mods.length ? `\n    ${it.mods.join('\n    ')}` : ''}`);
-  if (s.equipement) L.push(s.equipement === 'jeu' ? "Équipement montré : celui du jeu, tel qu'importé (il ne se modifie pas ; un changement va dans l'équipement théorique)." : "Équipement montré : le théorique (celui du jeu, importé, est gardé à part).");
+  if (s.equipement) L.push("Équipement du jeu, tel qu'importé : il ne se modifie pas. Pour essayer d'autres objets, copie ce build dans le bac à sable (outil bac_a_sable, action « copier »).");
   if (s.armesPartagees?.length) L.push(`Verrouillé à tous les Ensembles d'armes (le même objet dans chacun) : ${s.armesPartagees.map((x) => (x === 'Weapon 1' ? 'arme principale' : 'main secondaire')).join(', ')}.`);
   if (s.chassesVides?.length) L.push(`Châsses de Joyau attribuées et vides (equiper_objet, emplacement = l'identifiant entre crochets) :\n${s.chassesVides.map((c) => `- [${c.slot}] ${c.label}`).join('\n')}`);
   L.push(`\n## Statistiques cumulées de l'arbre passif\n${s.passiveStats.join('\n') || '(aucune)'}`);
@@ -88,7 +88,7 @@ function instructions({ interfaceUrl, enLigne }) {
     "Les données (arbre passif, gemmes, objets, glossaire) viennent des fichiers du jeu, en anglais et en français officiels (les textes que le jeu n'a pas encore traduits sont traduits par le projet et signalés « traductionNonOfficielle » : le joueur les voit encore en anglais dans son jeu, donne alors aussi le nom anglais), complétés par Path of Building PoE2 (positions de l'arbre, liste des uniques). " +
     ouverte +
     onglet +
-    "Réponds toujours en français et utilise les noms FR du jeu. Avant de recommander un passif, une gemme ou un objet, vérifie qu'il existe avec les outils de recherche. Utilise naviguer_interface pour montrer à l'utilisateur ce dont tu parles (centrer l'arbre sur un passif, ouvrir une page, surligner des nœuds) et afficher_message pour laisser une explication visible dans l'interface. Pour un exemple de build, crée un nouveau build (creer_build) plutôt que d'écraser celui de l'utilisateur, sauf demande explicite. VOCABULAIRE : dans tout texte destiné à l'utilisateur (notes, messages), utilise UNIQUEMENT les termes officiels du client français : ceux du glossaire du jeu (outil glossaire) et les noms FR des gemmes, passifs et objets (outils de recherche). Pas de jargon ni d'anglais (crit, shock, AoE, leech, buff, DPS, minion, skill…). Les termes officiels sont soulignés dans l'interface avec leur définition officielle au survol ; ecrire_notes et verifier_texte te signalent les termes à corriger : corrige-les avant de terminer. Les modifications d'un build enregistré restent en BROUILLON tant que l'utilisateur n'a pas cliqué sur « Valider » dans l'interface : ne valide pas à sa place, sauf s'il te le demande (outil valider_modifications) ou si tu viens de créer ce build à sa demande et que tu as fini de le remplir. Pour tester une idée ou montrer une variante sans rien enregistrer, utilise le bac à sable (outil bac_a_sable, id « bac-a-sable ») : c'est un espace libre qui ne modifie aucun build ; « copier » y met une copie d'un build existant."
+    "Réponds toujours en français et utilise les noms FR du jeu. Avant de recommander un passif, une gemme ou un objet, vérifie qu'il existe avec les outils de recherche. Utilise naviguer_interface pour montrer à l'utilisateur ce dont tu parles (centrer l'arbre sur un passif, ouvrir une page, surligner des nœuds) et afficher_message pour laisser une explication visible dans l'interface. Pour un exemple de build, crée un nouveau build (creer_build) plutôt que d'écraser celui de l'utilisateur, sauf demande explicite. VOCABULAIRE : dans tout texte destiné à l'utilisateur (notes, messages), utilise UNIQUEMENT les termes officiels du client français : ceux du glossaire du jeu (outil glossaire) et les noms FR des gemmes, passifs et objets (outils de recherche). Pas de jargon ni d'anglais (crit, shock, AoE, leech, buff, DPS, minion, skill…). Les termes officiels sont soulignés dans l'interface avec leur définition officielle au survol ; ecrire_notes et verifier_texte te signalent les termes à corriger : corrige-les avant de terminer. Les modifications d'un build enregistré restent en BROUILLON tant que l'utilisateur n'a pas cliqué sur « Valider » dans l'interface : ne valide pas à sa place, sauf s'il te le demande (outil valider_modifications) ou si tu viens de créer ce build à sa demande et que tu as fini de le remplir. L'interface a trois espaces : « Votre build » (le build ouvert), le « Bac à sable » et le « Wiki ». Pour tester une idée ou montrer une variante sans rien enregistrer, utilise le bac à sable (outil bac_a_sable, id « bac-a-sable ») : il a ses propres pages (arbre, équipement, gemmes, personnage, dégâts) et ne modifie aucun build ; « copier » y met une copie d'un build existant. L'équipement d'un personnage importé du jeu ne se modifie pas : essaie d'autres objets dans le bac à sable."
   );
 }
 
@@ -200,7 +200,7 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
 
   server.registerTool('bac_a_sable', {
     title: 'Bac à sable',
-    description: "Mode libre, hors des builds enregistrés : ouvrir, copier un build dedans (l'original reste intact), vider, enregistrer comme nouveau build, ou quitter (retour au dernier build). Une fois ouvert, les autres outils (allouer_passifs, ajouter_competence…) agissent sur le bac à sable, qui est le build actif.",
+    description: "Mode libre, hors des builds enregistrés : ouvrir, copier un build dedans (l'original reste intact), vider, enregistrer comme nouveau build, ou quitter (retour au dernier build). C'est là qu'on essaie d'autres objets pour un personnage importé du jeu, dont l'équipement ne se modifie pas. Une fois ouvert, les autres outils (allouer_passifs, ajouter_competence…) agissent sur le bac à sable, qui est le build actif.",
     inputSchema: {
       action: z.enum(['ouvrir', 'copier', 'vider', 'enregistrer', 'quitter']),
       build: z.string().optional().describe("Pour « copier » : id ou nom du build à copier (défaut : build actif)"),
@@ -473,7 +473,7 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
 
   server.registerTool('equiper_objet', {
     title: 'Équiper un objet',
-    description: "Équipe un objet 1.0 dans un emplacement : un unique (par nom), un objet de base avec ses affixes (rare / magique : identifiants donnés par rechercher_objets type affixe, ou lignes de texte FR / EN avec leurs valeurs), ou le texte d'un objet copié en jeu (Ctrl+C, français ou anglais) ou de Path of Building. L'objet est enregistré en structure (base, affixes du jeu, valeurs, Palier). Refuse un objet qui ne va pas dans l'emplacement. Personnage importé du jeu : son équipement ne se modifie pas, l'objet va dans l'équipement théorique (une copie, commencée au besoin). Emplacements en plus selon le build : Bague 3, Charmes 4 à 6, Ensemble d'armes n°3, Pièces de Prospéro. ARMES : chaque Ensemble d'armes a les siennes ; « tous_les_ensembles » met le même objet dans tous (les passifs propres à chaque ensemble changent alors avec la même arme). JOYAUX : une Châsse de Joyau attribuée dans l'arbre (« Jewel » suivi de l'id du nœud), une Châsse d'un objet équipé (« Ring 1 Jewel Socket 1 »), ou « joyau » : la première Châsse libre. Bases : Rubis (Force), Émeraude (Dextérité), Saphir (Intelligence), Diamant, et les mêmes « perdus dans le temps », qui renforcent les passifs attribués de leur rayon. 2 préfixes et 2 suffixes au plus.",
+    description: "Équipe un objet 1.0 dans un emplacement : un unique (par nom), un objet de base avec ses affixes (rare / magique : identifiants donnés par rechercher_objets type affixe, ou lignes de texte FR / EN avec leurs valeurs), ou le texte d'un objet copié en jeu (Ctrl+C, français ou anglais) ou de Path of Building. L'objet est enregistré en structure (base, affixes du jeu, valeurs, Palier). Refuse un objet qui ne va pas dans l'emplacement. Personnage importé du jeu : son équipement ne se modifie pas, l'outil refuse ; copie d'abord le build dans le bac à sable (outil bac_a_sable, action « copier »). Emplacements en plus selon le build : Bague 3, Charmes 4 à 6, Ensemble d'armes n°3, Pièces de Prospéro. ARMES : chaque Ensemble d'armes a les siennes ; « tous_les_ensembles » met le même objet dans tous (les passifs propres à chaque ensemble changent alors avec la même arme). JOYAUX : une Châsse de Joyau attribuée dans l'arbre (« Jewel » suivi de l'id du nœud), une Châsse d'un objet équipé (« Ring 1 Jewel Socket 1 »), ou « joyau » : la première Châsse libre. Bases : Rubis (Force), Émeraude (Dextérité), Saphir (Intelligence), Diamant, et les mêmes « perdus dans le temps », qui renforcent les passifs attribués de leur rayon. 2 préfixes et 2 suffixes au plus.",
     inputSchema: {
       emplacement: z.string().describe("Ex : « Casque », « Helmet », « Bague 2 », « Weapon 1 », « Arme principale (Ensemble d'armes n°2) », « joyau », « Jewel 11753 »"),
       unique: z.string().optional().describe("Nom d'un objet unique"),
@@ -492,14 +492,13 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
     },
   }, tool(async ({ emplacement, unique, variante, base, nom, rarete, mods, implicites, runes, niveau_objet, qualite, texte, tous_les_ensembles, build }) => {
     // déverrouiller d'abord : l'objet ne va alors que dans cet emplacement
-    if (tous_les_ensembles === false) await ops(build, [{ op: 'lockWeapon', slot: emplacement, lock: false, theorique: true }]);
-    const r = await ops(build, [{ op: 'equip', slot: emplacement, unique, variante, base, name: nom, rarity: rarete, mods, implicits: implicites, runes, itemLevel: niveau_objet, quality: qualite, text: texte, theorique: true }, ...(tous_les_ensembles ? [{ op: 'lockWeapon', slot: emplacement }] : [])]);
+    if (tous_les_ensembles === false) await ops(build, [{ op: 'lockWeapon', slot: emplacement, lock: false }]);
+    const r = await ops(build, [{ op: 'equip', slot: emplacement, unique, variante, base, name: nom, rarity: rarete, mods, implicits: implicites, runes, itemLevel: niveau_objet, quality: qualite, text: texte }, ...(tous_les_ensembles ? [{ op: 'lockWeapon', slot: emplacement }] : [])]);
     await ui({ action: 'focus', panel: 'items', slot: r.results[0].slot });
     const res = r.results[0];
     const it = res.item;
     return {
       emplacement: res.slot,
-      ...(r.build.equipement ? { equipement: "théorique (celui du jeu, importé, ne se modifie pas)" } : {}),
       objet: { nom: it.name, base: it.base, rarete: it.rarity, proprietes: it.properties, prerequis: it.requirements, implicites: it.implicitsFr, runes: it.socketedFr, mods: it.explicitsFr },
       ...(r.results[1]?.remplaces?.length ? { remplaceAussi: r.results[1].remplaces } : {}),
       ...(res.warnings?.length ? { avertissements: res.warnings } : {}),
@@ -508,10 +507,10 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
 
   server.registerTool('retirer_objet', {
     title: 'Retirer un objet',
-    description: "Vide un emplacement d'équipement ou une Châsse de Joyau.",
+    description: "Vide un emplacement d'équipement ou une Châsse de Joyau. Impossible sur l'équipement importé du jeu : copie d'abord le build dans le bac à sable.",
     inputSchema: { emplacement: z.string().describe('Ex : « Casque », « Bague 2 », « Jewel 11753 »'), build: z.string().optional() },
   }, tool(async ({ emplacement, build }) => {
-    await ops(build, [{ op: 'unequip', slot: emplacement, theorique: true }]);
+    await ops(build, [{ op: 'unequip', slot: emplacement }]);
     return 'Objet retiré.';
   }));
 
@@ -577,19 +576,19 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
     title: "Naviguer dans l'interface",
     description: "Pilote l'interface graphique : ouvrir une page, centrer l'arbre sur un passif, surligner des nœuds, ouvrir une fiche de gemme/objet.",
     inputSchema: {
-      panneau: z.enum(['arbre', 'equipement', 'gemmes', 'stats', 'degats', 'notes', 'bibliotheque', 'mes_builds']).optional().describe("Page à ouvrir (« stats » = page Personnage, « degats » = dégâts théoriques des aptitudes). Si l'utilisateur est en train d'écrire, il reçoit un message avec un bouton « Voir » à la place"),
+      panneau: z.enum(['arbre', 'equipement', 'gemmes', 'stats', 'degats', 'notes', 'wiki', 'mes_builds']).optional().describe("Page à ouvrir (« stats » = page Personnage, « degats » = dégâts théoriques des aptitudes, « wiki » = tous les passifs, gemmes, uniques, bases et objets d'artisanat). Celles du build ouvert, ou du bac à sable s'il est actif. Si l'utilisateur est en train d'écrire, il reçoit un message avec un bouton « Voir » à la place"),
       centrer_sur: z.union([z.string(), z.number()]).optional().describe('Id ou nom de passif à centrer'),
       surligner: z.array(z.union([z.string(), z.number()])).optional().describe('Passifs à surligner (ids ou noms)'),
       zoom: z.number().min(0.05).max(2).optional(),
-      recherche_bibliotheque: z.string().optional().describe('Texte à rechercher dans la bibliothèque'),
+      recherche_wiki: z.string().optional().describe('Texte à rechercher dans le wiki'),
       ensemble: z.number().int().min(1).max(3).optional().describe("Ensemble d'armes à montrer : toutes les valeurs affichées deviennent celles de cet ensemble"),
     },
-  }, tool(async ({ panneau, centrer_sur, surligner, zoom, recherche_bibliotheque, ensemble }) => {
-    const panelMap = { arbre: 'tree', equipement: 'items', gemmes: 'skills', stats: 'stats', degats: 'degats', notes: 'notes', bibliotheque: 'library', mes_builds: 'builds' };
+  }, tool(async ({ panneau, centrer_sur, surligner, zoom, recherche_wiki, ensemble }) => {
+    const panelMap = { arbre: 'tree', equipement: 'items', gemmes: 'skills', stats: 'stats', degats: 'degats', notes: 'notes', wiki: 'library', mes_builds: 'builds' };
     const resolveId = async (ref) => (/^\d+$/.test(String(ref)) ? Number(ref) : (await api('GET', `/api/passives/${encodeURIComponent(ref)}`)).id);
     const node = centrer_sur !== undefined ? await resolveId(centrer_sur) : undefined;
     const highlight = surligner ? await Promise.all(surligner.map(resolveId)) : undefined;
-    const r = await ui({ action: 'focus', panel: panneau ? panelMap[panneau] : node ? 'tree' : undefined, node, highlight, zoom, search: recherche_bibliotheque, ensemble });
+    const r = await ui({ action: 'focus', panel: panneau ? panelMap[panneau] : node ? 'tree' : undefined, node, highlight, zoom, search: recherche_wiki, ensemble });
     if (!r?.uiClients) return `Commande envoyée, mais l'interface n'est pas ouverte${openInterface ? ' (utilise ouvrir_interface)' : ''}.`;
     return 'Interface mise à jour.';
   }));

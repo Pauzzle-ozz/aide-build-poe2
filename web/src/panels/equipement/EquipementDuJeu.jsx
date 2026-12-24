@@ -1,69 +1,67 @@
-// Personnage importé du jeu : deux équipements côte à côte. Celui du jeu se consulte (le personnage le porte déjà, rien à y
-// changer ici) ; le théorique se modifie librement, et se compare à celui du jeu.
-import { useMemo } from 'react';
+// Personnage importé du jeu : son équipement se consulte (il le porte déjà, rien à y changer ici). Pour chercher mieux, on
+// l'emporte dans le bac à sable, où tout se modifie et se compare au build d'origine.
+import { useEffect, useMemo, useState } from 'react';
 import { ItemTooltip } from '../../components/Tooltips.jsx';
 import { Ecart, EffetObjet, useComparer } from '../../components/Ecarts.jsx';
-import { useDialog } from '../../components/Dialog.jsx';
 import Icone from '../../components/Icone.jsx';
 import { useEnsemble } from '../../ensemble.js';
 import { nomObjet, useLang } from '../../lang.jsx';
-import { img } from '../../api.js';
-import { avecEquipement, equipementActif } from '@core/equipement.mjs';
+import { get, img } from '../../api.js';
+import { equipementCommence } from '@core/equipement.mjs';
 import { noeudDuSlot } from '@core/joyaux.mjs';
 import { nomCase } from './commun.js';
 
 const TON_RARETE = { NORMAL: 'normal', MAGIC: 'magic', RARE: 'rare', UNIQUE: 'unique' };
-const NOMS = { jeu: 'Équipement du jeu', theorique: 'Équipement théorique' };
 
-/** Ce que l'équipement théorique change, comparé à celui du jeu. */
-function Comparaison({ build }) {
-  const comparer = useComparer();
-  const { ensemble } = useEnsemble();
-  const jeu = useMemo(() => avecEquipement(build, 'jeu'), [build]);
-  const liste = useMemo(() => (comparer && jeu && comparer(jeu, build, ensemble)) || null, [comparer, jeu, build, ensemble]);
-  if (!liste) return null;
-  const principaux = liste.filter((e) => e.principale);
-  const vus = (principaux.length ? principaux : liste).slice(0, 6);
-  if (!vus.length) return <p className="muted">Pour l'instant, il donne les mêmes valeurs que votre équipement du jeu. Choisissez une case pour y mettre un autre objet.</p>;
+/** En haut de « Votre équipement » : pourquoi il ne se modifie pas, et où chercher mieux. */
+export function TeteDuJeu({ build, essayerEnBac }) {
   return (
-    <div className="objet-changement">
-      <span className="muted">Comparé à votre équipement du jeu :</span>
-      {vus.map((e) => <span key={e.id}><Ecart e={e} /></span>)}
-    </div>
-  );
-}
-
-/** Le choix entre les deux, en haut de la page. Rien pour un build qui n'a qu'un équipement. */
-export function ChoixEquipement({ build, doOps }) {
-  const dialog = useDialog();
-  const actif = equipementActif(build);
-  if (!actif) return null;
-  const repartir = async () => {
-    if (await dialog.confirm("Remplacer votre équipement théorique par une copie de celui du jeu ?", { okLabel: 'Remplacer', danger: true, detail: "Les objets que vous avez changés dans l'équipement théorique seront perdus." })) doOps({ op: 'choisirEquipement', equipement: 'theorique', recopier: true });
-  };
-  return (
-    <div className="deux-equipements">
-      <div className="segments" role="radiogroup" aria-label="Équipement montré">
-        {Object.entries(NOMS).map(([id, nom]) => (
-          <button key={id} role="radio" aria-checked={actif === id} onClick={() => actif !== id && doOps({ op: 'choisirEquipement', equipement: id })}>
-            {id === 'jeu' && <Icone nom="cadenas" taille={16} />} {nom}
-          </button>
-        ))}
-      </div>
-      {actif === 'jeu' ? (
-        <p className="muted">Ce que votre personnage portait au dernier import. Il ne se modifie pas : pour chercher mieux, passez à l'équipement théorique.</p>
-      ) : (
+    <div className="equipement-note">
+      <p className="muted"><Icone nom="cadenas" taille={16} /> Ce que votre personnage porte dans le jeu, au dernier import. Il ne se modifie pas ici.</p>
+      <button className="btn" onClick={() => essayerEnBac({})}><Icone nom="fiole" taille={18} /> Chercher mieux dans le bac à sable</button>
+      {equipementCommence(build) && (
         <>
-          <Comparaison build={build} />
-          <button className="btn small ghost" onClick={repartir}>Repartir de l'équipement du jeu</button>
+          <p>Vous aviez commencé un équipement théorique pour ce personnage.</p>
+          <button className="btn" onClick={() => essayerEnBac({ commence: true })}>L'ouvrir dans le bac à sable</button>
         </>
       )}
     </div>
   );
 }
 
+/** Dans le bac à sable : ce que les essais changent, comparés au build qu'on y a copié. */
+export function CompareAuBuild({ build }) {
+  const comparer = useComparer();
+  const { ensemble } = useEnsemble();
+  const [source, setSource] = useState(null);
+  useEffect(() => {
+    let parti = false;
+    setSource(null);
+    if (build.copiedFrom) get(`/api/builds/${build.copiedFrom}`).then((b) => !parti && setSource(b), () => {}); // supprimé depuis : rien à comparer
+    return () => {
+      parti = true;
+    };
+  }, [build.copiedFrom]);
+  const liste = useMemo(() => (comparer && source && comparer(source, build, ensemble)) || null, [comparer, source, build, ensemble]);
+  if (!liste) return null;
+  const principaux = liste.filter((e) => e.principale);
+  const vus = (principaux.length ? principaux : liste).slice(0, 6);
+  return (
+    <div className="equipement-note">
+      {vus.length ? (
+        <div className="objet-changement">
+          <span className="muted">Comparé à « {source.name} » :</span>
+          {vus.map((e) => <span key={e.id}><Ecart e={e} /></span>)}
+        </div>
+      ) : (
+        <p className="muted">Mêmes valeurs que « {source.name} » pour l'instant. Choisissez une case, puis changez son objet.</p>
+      )}
+    </div>
+  );
+}
+
 /** Un objet porté dans le jeu : son image, ce qu'il fait, ce qu'il apporte. */
-export function ObjetDuJeu({ data, build, slot, doOps, retour, mobile, montrer }) {
+export function ObjetDuJeu({ data, build, slot, essayerEnBac, retour, mobile, montrer }) {
   const { lang } = useLang();
   const item = build.items[slot];
   const noeud = noeudDuSlot(slot);
@@ -78,7 +76,7 @@ export function ObjetDuJeu({ data, build, slot, doOps, retour, mobile, montrer }
         </div>
       </header>
       <div className="objet-actions">
-        <button className="btn" onClick={() => doOps({ op: 'choisirEquipement', equipement: 'theorique' })}>Chercher mieux dans l'équipement théorique</button>
+        <button className="btn" onClick={() => essayerEnBac({ slot })}>Chercher mieux dans le bac à sable</button>
         {noeud && <button className="btn ghost" onClick={() => montrer([noeud], { zoom: 0.16 })}>Voir dans l'arbre</button>}
       </div>
       <ItemTooltip item={item} floating={false} showEn buildItem details effet={<EffetObjet build={build} slot={slot} />} />
@@ -87,13 +85,13 @@ export function ObjetDuJeu({ data, build, slot, doOps, retour, mobile, montrer }
 }
 
 /** Une case que le personnage laisse vide dans le jeu. */
-export function CaseVideDuJeu({ data, build, slot, doOps, retour, mobile }) {
+export function CaseVideDuJeu({ data, build, slot, essayerEnBac, retour, mobile }) {
   return (
     <div className="objet" data-bord="">
       {mobile && <button className="btn ghost retour" onClick={retour}><Icone nom="retour" taille={18} /> Tout l'équipement</button>}
       <h2>{nomCase(data, build, slot)}</h2>
       <p>Votre personnage n'y porte rien dans le jeu.</p>
-      <button className="btn" onClick={() => doOps({ op: 'choisirEquipement', equipement: 'theorique' })}>Y chercher un objet dans l'équipement théorique</button>
+      <button className="btn" onClick={() => essayerEnBac({ slot })}>Y essayer un objet dans le bac à sable</button>
     </div>
   );
 }

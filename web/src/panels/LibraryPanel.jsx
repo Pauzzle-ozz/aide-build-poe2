@@ -4,6 +4,10 @@ import { PassiveTooltip, ItemTooltip, GemTooltip, ArtisanatTooltip } from '../co
 import PassiveIcon from '../components/PassiveIcon.jsx';
 import { NonOfficiel } from '../components/NonOfficiel.jsx';
 import { GemIcon } from './SkillsPanel.jsx';
+import Icone from '../components/Icone.jsx';
+import { isSandbox } from '../sandbox.js';
+import { nouvelObjet } from '@core/items-editeur.mjs';
+import { equipementVerrouille } from '@core/equipement.mjs';
 import { img } from '../api.js';
 import { gemClassLabel } from '../gem-classes.js';
 import { SLOT_LABEL, ensembleDuSlot, nombreEnsembles } from '@core/build-model.mjs';
@@ -26,7 +30,8 @@ const TYPE_FR = { notable: 'Notable', keystone: 'Clé de voûte', normal: 'Petit
 const KIND_FR = { skill: 'Aptitude', support: 'Soutien', spirit: 'Esprit', meta: 'Méta', lineage: 'Lignage' };
 const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/œ/g, 'oe');
 
-export default function LibraryPanel({ data, build, doOps, aller, montrer, query }) {
+/** Le wiki : tout ce que contient le jeu, sans lien avec un build ; un bouton permet d'essayer dans le bac à sable. */
+export default function LibraryPanel({ data, build, doOps, aller, montrer, query, essayerEnBac }) {
   const { graph } = data;
   const [cls, setCls] = useState(build.class);
   const [tab, setTab] = useState(query?.artisanat ? 'artisanat' : 'gems');
@@ -104,7 +109,7 @@ export default function LibraryPanel({ data, build, doOps, aller, montrer, query
   };
 
   return (
-    <Page titre="Bibliothèque" className="library">
+    <Page titre="Wiki" className="library">
       {/* Choix du personnage (inutile pour l'artisanat et le glossaire, communs à tous) */}
       {!COMMUNS.includes(tab) && <div className="lib-classes">
         <span className="lib-label">Personnage</span>
@@ -112,7 +117,7 @@ export default function LibraryPanel({ data, build, doOps, aller, montrer, query
           <button key={c.id} className={`lib-class ${cls === c.id ? 'on' : ''}`} onClick={() => setCls(c.id)} title={`${c.name} : ${c.ascendancies.map((a) => a.name).join(', ')}`}>
             <span className="portrait" style={{ backgroundImage: c.background ? `url(/assets/${c.background.image})` : undefined }} />
             <span className="nm">{c.name}</span>
-            {c.id === build.class && <span className="mine">votre build</span>}
+            {c.id === build.class && <span className="mine">{isSandbox(build) ? 'bac à sable' : 'votre build'}</span>}
           </button>
         ))}
         <button className={`lib-class all ${cls === 'all' ? 'on' : ''}`} onClick={() => setCls('all')}>
@@ -135,7 +140,7 @@ export default function LibraryPanel({ data, build, doOps, aller, montrer, query
             {label}
           </button>
         ))}
-        <input className="input grow" style={{ minWidth: 180 }} aria-label="Filtrer la bibliothèque" placeholder="Filtrer (nom, effet, mot-clé…)" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input className="input grow" style={{ minWidth: 180 }} aria-label="Filtrer le wiki" placeholder="Filtrer (nom, effet, mot-clé…)" value={q} onChange={(e) => setQ(e.target.value)} />
         {tab === 'passives' && (
           <select className="input" value={theme} onChange={(e) => setTheme(e.target.value)} title="Thème des passifs">
             {THEMES.map(([k]) => <option key={k} value={k}>{k === 'all' ? 'Tous les thèmes' : k}</option>)}
@@ -217,7 +222,7 @@ export default function LibraryPanel({ data, build, doOps, aller, montrer, query
               </p>
             </div>
           ) : (
-            <Detail tab={tab} sel={sel} data={data} build={build} cls={cls} dist={dist} doOps={doOps} openPanel={aller} montrer={montrer} showInTree={showInTree} lib={lib} selectTerm={(id) => {
+            <Detail tab={tab} sel={sel} data={data} build={build} cls={cls} dist={dist} doOps={doOps} openPanel={aller} essayerEnBac={essayerEnBac} montrer={montrer} showInTree={showInTree} lib={lib} selectTerm={(id) => {
               const it = sections.flatMap((x) => x.items).find((x) => x.id === id) || glossarySections(lib).flatMap((x) => x.items).find((x) => x.id === id);
               if (it) setSel({ it, sec: null });
             }} />
@@ -291,10 +296,12 @@ function Entry({ tab, it, graph, build, sprites, dist, on, onClick }) {
   );
 }
 
-function Detail({ tab, sel, data, build, cls, dist, doOps, openPanel, montrer, showInTree, lib, selectTerm }) {
+function Detail({ tab, sel, data, build, cls, dist, doOps, openPanel, essayerEnBac, montrer, showInTree, lib, selectTerm }) {
   const { graph } = data;
   const { L, lang } = useLang();
   const it = sel.it;
+  const bac = isSandbox(build);
+  const enBac = (ops, vers) => <button className="btn small" onClick={() => essayerEnBac({ ops, vers, copie: false })}><Icone nom="fiole" taille={16} /> Essayer dans le bac à sable</button>;
   if (tab === 'glossary') {
     return (
       <div className="kw-pop">
@@ -348,7 +355,7 @@ function Detail({ tab, sel, data, build, cls, dist, doOps, openPanel, montrer, s
         <div className="lib-where">{sel.sec?.title || "Objet d'artisanat"}</div>
         {it.iconUrl && <div className="lib-image"><img className="artisanat" src={img(it.iconUrl)} alt="" /></div>}
         <ArtisanatTooltip objet={it} donne={donne} conditions={conditions} />
-        <p className="small muted" style={{ textAlign: 'center' }}>Pour savoir quand l'utiliser : page Équipement, ouvrez un objet, puis « Comment le fabriquer ».</p>
+        <p className="small muted" style={{ textAlign: 'center' }}>Pour savoir quand l'utiliser : dans le bac à sable, page Équipement, choisissez un objet et ses affixes, puis « Comment le fabriquer ».</p>
       </>
     );
   }
@@ -358,12 +365,13 @@ function Detail({ tab, sel, data, build, cls, dist, doOps, openPanel, montrer, s
         <div className="lib-where">{gemClassLabel(it, graph)}{it.tier ? `, Palier ${it.tier}` : ''}</div>
         {it.iconUrl && <div className="lib-image"><img className="gemme" src={img(it.iconUrl)} alt="" /></div>}
         <GemTooltip gem={it} floating={false} />
-        <div className="row" style={{ marginTop: 8, justifyContent: 'center' }}>
-          {it.kind !== 'support' && it.kind !== 'lineage' && (
-            <button className="btn small" onClick={() => { doOps({ op: 'addSkill', gems: [it.id] }); openPanel('skills'); }}>Ajouter au build</button>
-          )}
-        </div>
-        {(it.kind === 'support' || it.kind === 'lineage') && <p className="small muted" style={{ textAlign: 'center' }}>Ajoutez-la depuis la page Gemmes : seuls les soutiens compatibles avec chaque aptitude y sont proposés.</p>}
+        {it.kind !== 'support' && it.kind !== 'lineage' && (
+          <div className="row wrap" style={{ marginTop: 8, justifyContent: 'center' }}>
+            {enBac([{ op: 'addSkill', gems: [it.id] }], 'skills')}
+            {!bac && <button className="btn small" onClick={() => { doOps({ op: 'addSkill', gems: [it.id] }); openPanel('skills'); }}>Ajouter à votre build</button>}
+          </div>
+        )}
+        {(it.kind === 'support' || it.kind === 'lineage') && <p className="small muted" style={{ textAlign: 'center' }}>Elle s'ajoute depuis la page Gemmes, sous l'aptitude à soutenir : seuls les soutiens compatibles avec chaque aptitude y sont proposés.</p>}
       </>
     );
   }
@@ -379,10 +387,16 @@ function Detail({ tab, sel, data, build, cls, dist, doOps, openPanel, montrer, s
       <ItemTooltip item={unique ? { ...it, rarity: 'UNIQUE', implicitsFr: it.implicits, explicitsFr: it.explicits } : { ...it, rarity: 'NORMAL' }} floating={false} showEn />
       {unique && (
         <div className="row wrap" style={{ marginTop: 8, justifyContent: 'center' }}>
-          {it.itemClass === 'Jewel' && <button className="btn small" onClick={async () => (await doOps({ op: 'equip', slot: 'joyau', unique: it.id, theorique: true })) && openPanel('items')}>Enchâsser dans une Châsse libre</button>}
-          {it.slots.filter((slot) => ensembleDuSlot(slot) <= nombreEnsembles(build, graph)).map((slot) => (
-            <button key={slot} className="btn small" onClick={() => { doOps({ op: 'equip', slot, unique: it.id, theorique: true }); openPanel('items'); }}>Équiper : {SLOT_LABEL[slot] || slot}</button>
+          {!bac && enBac([{ op: 'equip', slot: it.itemClass === 'Jewel' ? 'joyau' : it.slots[0], unique: it.id }], 'items')}
+          {!equipementVerrouille(build) && it.itemClass === 'Jewel' && <button className="btn small" onClick={async () => (await doOps({ op: 'equip', slot: 'joyau', unique: it.id })) && openPanel('items')}>Enchâsser dans une Châsse libre</button>}
+          {!equipementVerrouille(build) && it.slots.filter((slot) => ensembleDuSlot(slot) <= nombreEnsembles(build, graph)).map((slot) => (
+            <button key={slot} className="btn small" onClick={() => { doOps({ op: 'equip', slot, unique: it.id }); openPanel('items'); }}>{bac ? 'Équiper' : 'Équiper sur votre build'} : {SLOT_LABEL[slot] || slot}</button>
           ))}
+        </div>
+      )}
+      {!unique && (it.slots?.length > 0 || it.itemClass === 'Jewel') && (
+        <div className="row wrap" style={{ marginTop: 8, justifyContent: 'center' }}>
+          <button className="btn small" onClick={() => essayerEnBac({ ops: [{ op: 'equip', slot: it.itemClass === 'Jewel' ? 'joyau' : it.slots[0], item: nouvelObjet(data.objets.bases.get(it.id), { niveau: 100 }) }], copie: false })}><Icone nom="fiole" taille={16} /> Le fabriquer dans le bac à sable</button>
         </div>
       )}
     </>

@@ -1,5 +1,5 @@
 // Mots soulignés comme dans le jeu : termes du glossaire officiel (définition au survol)
-// et noms de gemmes / passifs / uniques (infobulle du jeu + lien vers la bibliothèque ou l'arbre).
+// et noms de gemmes / passifs / uniques (infobulle du jeu + lien vers le wiki ou l'arbre).
 // Les deux langues sont reconnues (notes en français, infobulles en anglais avec le bouton FR / EN) ;
 // la définition s'affiche dans la langue choisie, avec le terme dans l'autre langue.
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -215,20 +215,20 @@ function TermPopup({ pop, data, nested, onEnter, onLeave, go, back, close, onLib
   } else if (t.kind === 'gem') {
     const g = data.gemsById.get(t.id);
     body = <GemTooltip gem={g} floating={false} />;
-    actions = <button className="btn small" onClick={() => { onLibrary(g.name); close(); }}>Voir dans la bibliothèque</button>;
+    actions = <button className="btn small" onClick={() => { onLibrary(g.name); close(); }}>Voir dans le wiki</button>;
   } else if (t.kind === 'node') {
     const n = data.tree.nodes[t.id];
     body = <PassiveTooltip node={n} graph={data.graph} build={{ tree: { nodes: [], attributes: {} } }} floating={false} />;
     actions = (
       <>
         <button className="btn small" onClick={() => { onNode(n.id); close(); }}>Voir dans l'arbre</button>
-        <button className="btn small" onClick={() => { onLibrary(n.name); close(); }}>Bibliothèque</button>
+        <button className="btn small" onClick={() => { onLibrary(n.name); close(); }}>Wiki</button>
       </>
     );
   } else if (t.kind === 'unique') {
     const u = data.items.uniques.find((x) => x.id === t.id);
     body = <ItemTooltip item={{ ...u, rarity: 'UNIQUE', implicitsFr: u.implicits, explicitsFr: u.explicits }} floating={false} />;
-    actions = <button className="btn small" onClick={() => { onLibrary(u.name); close(); }}>Voir dans la bibliothèque</button>;
+    actions = <button className="btn small" onClick={() => { onLibrary(u.name); close(); }}>Voir dans le wiki</button>;
   }
 
   return (

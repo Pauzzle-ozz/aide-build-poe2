@@ -1,4 +1,4 @@
-// Rangement de la bibliothèque par personnage (classe) : sections hiérarchiques pour
+// Rangement du wiki par personnage (classe) : sections hiérarchiques pour
 // les passifs, gemmes, uniques et bases. Les éléments communs à toutes les classes sont en bas.
 import { classFamilies, obtainable } from './gem-classes.js';
 import { lignesMod } from '@core/items-model.mjs';

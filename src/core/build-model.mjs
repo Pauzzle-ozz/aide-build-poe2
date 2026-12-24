@@ -183,7 +183,7 @@ export function normalizeBuild(b) {
   }
   out.items = b.items && typeof b.items === 'object' ? b.items : {};
   normaliserEquipement(out);
-  for (const items of [out.items, out.equipement?.jeu?.items, out.equipement?.theorique?.items]) Object.values(items || {}).forEach(sansLignesTechniques);
+  for (const items of [out.items, out.equipement?.theorique?.items]) Object.values(items || {}).forEach(sansLignesTechniques);
   if (!b.armesPartagees?.length) delete out.armesPartagees;
   out.level = Math.max(1, Math.min(100, Number(out.level) || 1));
   return out;
@@ -301,7 +301,7 @@ export function summarizeBuild(build, ctx) {
     },
     ensembleTenu: plusieursEnsembles(build) ? tenu : null,
     armesPartagees: build.armesPartagees || [],
-    // personnage importé : l'équipement montré est-il celui du jeu, ou le théorique ?
+    // 'jeu' : personnage importé, son équipement ne se modifie pas
     equipement: build.equipement?.actif || null,
     attributes,
     keystones,
@@ -340,7 +340,7 @@ export function diffBuilds(saved, draft) {
   const vars = (t) => JSON.stringify(Object.entries(t?.variants || {}).map(([k, v]) => [Number(k), Number(v)]).sort((x, y) => x[0] - y[0]));
   if (vars(saved.tree) !== vars(draft.tree)) out.push('variantes');
   if (JSON.stringify(saved.skills || []) !== JSON.stringify(draft.skills || [])) out.push('gemmes');
-  const equip = (b) => JSON.stringify([b.items || {}, b.armesPartagees || [], b.equipement || null]);
+  const equip = (b) => JSON.stringify([b.items || {}, b.armesPartagees || [], b.equipement?.actif || null]);
   if (equip(saved) !== equip(draft)) out.push('équipement');
   if ((saved.notes || '') !== (draft.notes || '')) out.push('notes');
   return out;

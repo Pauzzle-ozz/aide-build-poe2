@@ -9,13 +9,14 @@
 import { creerAptitudes, RAISONS } from './aptitudes.mjs';
 import { cleEffets } from './aptitudes-effets.mjs';
 import { calculerDegats, NON_COMPTES, TYPES } from './degats.mjs';
-import { creatureAuChoix, creaturesDe, savoirsCreature } from './creatures.mjs';
+import { creatureAuChoix, creaturesDe, partiesSavoir, savoirsCreature } from './creatures.mjs';
 import { lireSource, nombre, nomGemme, signe } from './fiche.mjs';
 import { changerCompteur, changerCondition, COMPTEUR_LU, COMPTEURS, CONDITIONS, ENNEMI_PAR_ID, maxCompteur, niveauEnnemi, optionsCalcul, REGLAGES_DEPART } from './hypotheses.mjs';
 import { suivreLectures } from './mods.mjs';
 import { rassembler } from './personnage.mjs';
 import { calculer } from './stats.mjs';
 import { nombreEnsembles } from '../build-model.mjs';
+import { ordresDuBuild, ordresDuJeu } from '../ordres.mjs';
 
 const INSECABLE = '\u00a0';
 const pct = (v, d = 1) => `${nombre(v, d)}${INSECABLE}%`;
@@ -38,8 +39,8 @@ const NOM_MOD = { Damage: 'Dégâts', ElementalDamage: 'Dégâts élémentaires'
 // groupe | aptitude | partie, puis pour une Créature : | Créature | son aptitude
 const cleDe = (apt, jeu = apt.jeu) => `${apt.cleGroupe}|${apt.id}|${jeu}`;
 const lireCle = (cle) => {
-  const [groupe, effet, jeu, id, savoir] = String(cle).split('|');
-  return { groupe, effet, jeu: Number(jeu) || 0, creature: id ? { id, savoir } : undefined };
+  const [groupe, effet, jeu, id, savoir, partie] = String(cle).split('|');
+  return { groupe, effet, jeu: Number(jeu) || 0, creature: id ? { id, savoir, partie: Number(partie) || 0 } : undefined };
 };
 
 /** Prépare un build : personnage, ennemi, aptitudes. Une seule aptitude se calcule par préparation. */
@@ -126,21 +127,30 @@ const nomCreature = (catalogue, id, lang) => {
   const vu = lang === 'en' ? nom : enFrancais(catalogue, nom);
   return vu && !vu.startsWith('[DNT]') ? vu : null;
 };
-/** Partie d'une aptitude qui appelle des Créatures : quelle Créature et quelle attaque, quand il y en a plusieurs. */
-function nommerSavoir(env, apt, { id, savoir }, catalogue, lang) {
+const nomAttaque = (catalogue, savoir, lang) => (lang === 'en' ? catalogue.effets[savoir].nom : enFrancais(catalogue, catalogue.effets[savoir].nom));
+/** Nom de la partie d'une attaque de Créature (« Explosion »), quand cette attaque en a plusieurs. */
+function nommerPartie(catalogue, { savoir, partie }, lang) {
   const effet = catalogue.effets[savoir];
+  if (partiesSavoir(effet).length < 2) return null;
+  const { nom } = effet.jeux[partie] || {};
+  return lang === 'en' ? nom : enFrancais(catalogue, nom);
+}
+/** Partie d'une aptitude qui appelle des Créatures : quelle Créature, quelle attaque et quelle partie, quand il y en a plusieurs. */
+function nommerSavoir(env, apt, { id, savoir, partie }, catalogue, lang) {
   const plusieurs = [creaturesDe(apt, catalogue).length > 1, savoirsCreature(env, apt, id).length > 1];
-  return [plusieurs[0] && nomCreature(catalogue, id, lang), plusieurs[1] && (lang === 'en' ? effet.nom : enFrancais(catalogue, effet.nom))].filter(Boolean).join(', ') || null;
+  return [plusieurs[0] && nomCreature(catalogue, id, lang), plusieurs[1] && nomAttaque(catalogue, savoir, lang), nommerPartie(catalogue, { savoir, partie }, lang)].filter(Boolean).join(', ') || null;
 }
 
 /**
  * Aptitudes du build qui peuvent infliger des dégâts, une entrée par partie, et une par attaque de Créature. Celles qui ne servent
- * qu'avec un autre Ensemble d'armes sont calculées avec le leur.
+ * qu'avec un autre Ensemble d'armes sont calculées avec le leur. L'attaque qu'un ordre commande à une Créature est rangée avec cet
+ * ordre ; sans lui, la Créature ne la fait pas.
  * @returns [{ cle, groupe, gemme, nom, partie, ensemble, impossible (phrase ou null), inconnue (vrai : l'outil ne sait pas la calculer) }]
  */
 export function candidats(build, data, calcul, { ensemble = 1, reglages, lang = 'fr' } = {}) {
   const T = calcul.aptitudes.types;
   const vues = new Map();
+  const ordres = ordresDuBuild(build, data);
   const autres = [1, 2, 3].slice(0, nombreEnsembles(build, data.graph)).filter((n) => n !== ensemble);
   for (const n of [ensemble, ...autres]) {
     const env = monter(build, data, calcul, { ensemble: n, reglages });
@@ -155,10 +165,21 @@ export function candidats(build, data, calcul, { ensemble = 1, reglages, lang = 
       if (d.attack || d.spell || apt.types.has(T.Damage)) apt.effet.jeux.forEach((_, jeu) => poser(cleDe(apt, jeu)));
       if (!d.minion) continue;
       const ids = creaturesDe(apt, calcul.aptitudes);
-      for (const id of ids) for (const savoir of savoirsCreature(env, apt, id)) poser(`${cleDe(apt, 0)}|${id}|${savoir}`, { partie: nommerSavoir(env, apt, { id, savoir }, calcul.aptitudes, lang) });
+      for (const id of ids) for (const savoir of savoirsCreature(env, apt, id)) for (const partie of partiesSavoir(calcul.aptitudes.effets[savoir])) {
+        const cle = `${cleDe(apt, 0)}|${id}|${savoir}${partie ? `|${partie}` : ''}`;
+        const commande = ordresDuJeu(data).get(calcul.aptitudes.effets[savoir].nom);
+        if (commande?.ordreDe !== apt.gemme.gem.id) poser(cle, { partie: nommerSavoir(env, apt, { id, savoir, partie }, calcul.aptitudes, lang) });
+        else for (const o of ordres) if (o.gem.id === commande.id && o.actif) poser(cle, { groupe: o.groupe, gemme: o.gem.id, nom: nomGemme(o.gem, lang), partie: nommerPartie(calcul.aptitudes, { savoir, partie }, lang), par: apt.gemme.gem.id });
+      }
       // Spectres et Compagnons capturés : ils dépendent du monstre choisi, on le dit au lieu de les taire
       if (!ids.length && !apt.impossible && creatureAuChoix(apt)) poser(cleDe(apt, 0), { impossible: `${NON_COMPTES.creatureAuChoix}.`, inconnue: true });
     }
+  }
+  // un ordre dont la Créature n'est pas là : on dit laquelle il faut
+  for (const o of ordres) {
+    if (!o.actif || calcul.aptitudes.gemmes[o.gem.id] || [...vues.values()].some((c) => c.groupe === o.groupe)) continue;
+    const cle = `${o.groupe}|${o.gem.skillId}|0`;
+    vues.set(cle, { cle, groupe: o.groupe, gemme: o.gem.id, nom: nomGemme(o.gem, lang), partie: null, ensemble, impossible: `Cet ordre s'adresse à « ${nomGemme(data.gemsById.get(o.gem.ordreDe), lang)} », qui n'est pas dans ce build ou y est désactivé.` });
   }
   // dans l'ordre des aptitudes du build, puis celles que donnent les objets et les passifs
   const rang = new Map((build.skills || []).map((s, i) => [s.id ?? String(i), i]));
@@ -170,7 +191,7 @@ export function candidats(build, data, calcul, { ensemble = 1, reglages, lang = 
 const SOURCES = {
   'Tree:PointBlank': "Distance de l'Ennemi", 'Tree:FarShot': "Distance de l'Ennemi", 'Keystone:HollowPalm': ['Hollow Palm Technique', 'Technique de la Paume vide'],
   Transfiguration: 'Transfiguration', Barrage: 'Projectiles en rafale', Grenade: 'Grenades qui explosent deux fois', 'Réarmement': 'Périls réarmés', 'Deux armes': 'Frappe avec les deux armes',
-  Sceaux: 'Sceaux', 'Répétitions': 'Répétitions', 'Précision': 'Précision en surplus', 'Attaques renforcées': 'Attaques améliorées', 'Boost ancestral': 'Boost ancestral', Impitoyable: 'Impitoyable',
+  Sceaux: 'Sceaux', 'Répétitions': 'Répétitions', 'Touches répétées': 'Touches répétées pendant sa Durée', 'Précision': 'Précision en surplus', 'Attaques renforcées': 'Attaques améliorées', 'Boost ancestral': 'Boost ancestral', Impitoyable: 'Impitoyable',
   'Faerie Fire': 'Feu féérique', 'Critical Weakness': 'Sensibilité aux critiques', Gem: 'Niveau de la gemme', Config: 'Vos réglages', Essai: 'Essai',
   'Effet:Shock': 'Électrocution', 'Effet:Chill': 'Frigorification', 'Effet:Freeze': 'Gel', 'Effet:ArmourBreak': 'Armure complètement Brisée', 'Effet:SacrificialZeal': 'Zèle sacrificiel',
 };
@@ -716,7 +737,9 @@ export function ficheDegats(build, data, calcul, cle, options = {}) {
   out.nonComptes = r.nonComptes.map((k) => NON_COMPTES[k]).filter(Boolean);
   if (creature) {
     if (r.appel.nonComptes.includes('sansSource')) out.nonComptes.push("Rien dans ce build ne déclenche l'appel de ces Créatures pour l'instant");
-    if (savoirsCreature(env, apt, creature.id).length > 1) out.nonComptes.push('Cette Créature utilise ses Aptitudes à tour de rôle : le chiffre est celui de cette Aptitude seule, comme si elle ne faisait rien d’autre');
+    if (savoir.id === 'FireRuneFireDjinn' && savoir.jeu) out.nonComptes.push("L'ordre pose 8 Runes, et chacune peut faire une Tornade : le chiffre est celui d'une seule Tornade, sur un Ennemi qui y reste");
+    if (ordresDuJeu(data).get(savoir.effet.nom)?.ordreDe === gemme) out.nonComptes.push("Le temps que vous laissez passer entre deux ordres : le chiffre suppose que vous le redonnez dès que sa Recharge est finie");
+    else if (savoirsCreature(env, apt, creature.id).length > 1) out.nonComptes.push('Cette Créature utilise ses Aptitudes à tour de rôle : le chiffre est celui de cette Aptitude seule, comme si elle ne faisait rien d’autre');
   }
   if (duree > 0) out.nonComptes.push('Les dégâts sur la durée : ils viennent en plus de ce chiffre, qui est celui d’une seule utilisation');
   if (s.ProjectileCount > 1 && touches) out.nonComptes.push("Plusieurs Projectiles qui touchent le même Ennemi : le chiffre en compte un seul");

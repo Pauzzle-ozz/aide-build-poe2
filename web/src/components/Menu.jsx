@@ -1,6 +1,7 @@
-// Menu de gauche (ordinateur) : une icône et un mot par page, la miniature de l'arbre, puis l'aide, la langue et Claude.
+// Menu de gauche (ordinateur) : les trois espaces (votre build, le bac à sable, le wiki), les pages de celui qu'on regarde, la
+// miniature de l'arbre, puis l'aide, la langue et Claude.
 import { useEffect, useState } from 'react';
-import { PAGES, pageParId } from '../adresse.js';
+import { ESPACES, espaceDe, nomDePage, PAGES_BUILD, pageParId, SANDBOX_ID } from '../adresse.js';
 import { WEB } from '../api.js';
 import { useLang } from '../lang.jsx';
 import Icone from './Icone.jsx';
@@ -27,7 +28,7 @@ export function LangueBouton() {
   );
 }
 
-export default function Menu({ page, aller, data, build, connected, showToast }) {
+export default function Menu({ page, aller, allerEspace, data, build, connected, showToast }) {
   // replié par choix, ou tout seul sur un écran étroit tant qu'on n'a rien choisi
   const [choix, setChoix] = useState(lire);
   const [etroit, setEtroit] = useState(() => window.matchMedia(ETROIT).matches);
@@ -47,21 +48,23 @@ export default function Menu({ page, aller, data, build, connected, showToast })
   };
 
   const ici = pageParId.get(page)?.sous || page;
-  const entree = (p) => (
+  const espace = espaceDe(page, build.id);
+  // depuis le wiki ou l'aide, les pages du build ouvert restent à portée
+  const deplie = espace === 'build' || espace === 'bac' ? espace : build.id === SANDBOX_ID ? 'bac' : 'build';
+  const entree = (p, nom, ouvrir) => (
     <button
       key={p.id}
       className={`menu-entree ${ici === p.id ? 'on' : ''}`}
       aria-current={page === p.id ? 'page' : undefined}
-      aria-label={p.label}
-      title={replie ? p.label : `Raccourci : ${p.touche}`}
-      onClick={() => aller(p.id)}
+      aria-label={nom}
+      title={replie ? nom : `Raccourci : ${p.touche}`}
+      onClick={ouvrir}
     >
       <Icone nom={p.icone} />
-      <span className="menu-mot">{p.label}</span>
+      <span className="menu-mot">{nom}</span>
     </button>
   );
-  const duBuild = PAGES.filter((p) => !p.libre && !p.sous);
-  const par = (id) => PAGES.find((p) => p.id === id);
+  const pages = { build: [pageParId.get('builds'), ...PAGES_BUILD], bac: PAGES_BUILD };
 
   return (
     <nav className={`menu ${replie ? 'replie' : ''}`} aria-label="Pages">
@@ -71,11 +74,18 @@ export default function Menu({ page, aller, data, build, connected, showToast })
           <Icone nom={replie ? 'deplier' : 'replier'} taille={18} />
         </button>
       </div>
-      <div className="menu-groupe">
-        {entree(par('builds'))}
-      </div>
-      <div className="menu-groupe">{duBuild.map(entree)}</div>
-      <div className="menu-groupe">{entree(par('library'))}</div>
+      {ESPACES.map((e) => {
+        const liste = deplie === e.id && pages[e.id];
+        return (
+          <div key={e.id} className={`menu-espace ${e.id} ${espace === e.id ? 'ici' : ''}`}>
+            <button className="menu-espace-tete" aria-expanded={pages[e.id] ? !!liste : undefined} aria-current={e.id === 'wiki' && espace === 'wiki' ? 'page' : undefined} aria-label={e.nom} title={replie ? e.nom : undefined} onClick={() => allerEspace(e.id)}>
+              <Icone nom={e.icone} />
+              <span className="menu-mot">{e.nom}</span>
+            </button>
+            {liste && <div className="menu-pages">{liste.map((p) => entree(p, nomDePage(p.id, e.id === 'bac' ? SANDBOX_ID : null), () => allerEspace(e.id, p.id)))}</div>}
+          </div>
+        );
+      })}
       <div className="menu-vide" />
       <button
         className={`mini-arbre ${page === 'tree' ? 'on' : ''}`}
@@ -86,7 +96,7 @@ export default function Menu({ page, aller, data, build, connected, showToast })
       >
         <MiniArbre tree={data.tree} graph={data.graph} build={build} taille={replie ? 44 : 148} />
       </button>
-      <div className="menu-groupe">{entree(par('help'))}</div>
+      <div className="menu-groupe">{entree(pageParId.get('help'), 'Aide', () => aller('help'))}</div>
       <div className="menu-pied">
         <LangueBouton />
         {WEB ? (

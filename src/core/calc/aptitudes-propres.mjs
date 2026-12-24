@@ -24,6 +24,15 @@ function rafale(m, source, coups, plusVite) {
   m.nouveau('Speed', 'MORE', (coups / temps - 1) * 100, source, ModFlag.Attack);
 }
 
+/**
+ * Zones qui frappent plusieurs fois pendant leur Durée, que Path of Building compte pour une seule Touche : par aptitude, puis par
+ * partie, le temps entre deux Touches (en secondes, selon le niveau). Valeurs des données d'aptitudes du jeu.
+ */
+export const TOUCHES_REPETEES = {
+  // « Les Tornades touchent les Ennemis toutes les {0} secondes » : 0,7 s au niveau 1, 0,51 s au niveau 100
+  FireRuneFireDjinn: { 2: (niveau) => 0.7 - (0.19 * (Math.min(niveau, 100) - 1)) / 99 },
+};
+
 export const AVANT_DEGATS = {
   DetonatingArrowPlayer(m, cfg, don, s, apt) {
     // l'explosion n'a lieu qu'à la dernière phase : elle les compte toutes

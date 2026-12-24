@@ -1,16 +1,24 @@
-// Les deux équipements d'un personnage importé : celui du jeu (verrouillé) et le théorique (libre). Voir src/core/equipement.mjs.
+// L'équipement d'un personnage importé du jeu ne se modifie pas ; on essaie dans le bac à sable. Voir src/core/equipement.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadData } from '../src/server/data.mjs';
 import { applyOp } from '../src/core/ops.mjs';
-import { createBuild, normalizeBuild, summarizeBuild } from '../src/core/build-model.mjs';
+import { BuildStore, SANDBOX_ID } from '../src/core/build-store.mjs';
+import { createBuild, diffBuilds, normalizeBuild, summarizeBuild } from '../src/core/build-model.mjs';
 import { garderBuild } from '../src/core/echanges.mjs';
-import { avecEquipement, equipementActif, equipementVerrouille, marquerEquipementDuJeu } from '../src/core/equipement.mjs';
+import { equipementCommence, equipementVerrouille, marquerEquipementDuJeu } from '../src/core/equipement.mjs';
 
 const data = loadData();
 const op = (b, o) => applyOp(data, b, o);
 const base = (b, slot) => b.items[slot]?.baseEn || null;
+const copie = (o) => JSON.parse(JSON.stringify(o));
 const [EPEE, HACHE] = ['Wooden Club', 'Warpick'];
+
+/** Support de stockage en mémoire. */
+function disque() {
+  const m = new Map();
+  return { read: (n) => (m.has(n) ? copie(m.get(n)) : null), write: (n, o) => m.set(n, copie(o)), remove: (n) => m.delete(n), has: (n) => m.has(n), names: () => [...m.keys()] };
+}
 
 /** Un personnage tel qu'il arrive du jeu, avec une arme et un casque. */
 function importe(arme = EPEE) {
@@ -21,65 +29,76 @@ function importe(arme = EPEE) {
   return marquerEquipementDuJeu(b);
 }
 
-test("l'équipement du jeu ne se modifie pas ; le théorique part d'une copie", () => {
+/** Le même, tel que l'outil l'enregistrait quand il gardait deux équipements et que le théorique était affiché. */
+function avecTheorique() {
+  const b = importe();
+  const jeu = { items: b.items };
+  const autre = createBuild({ class: 'Warrior', level: 30 });
+  op(autre, { op: 'equip', slot: 'Weapon 1', base: HACHE });
+  return { ...b, items: autre.items, equipement: { actif: 'theorique', jeu } };
+}
+
+test("l'équipement du jeu ne se modifie pas, et le refus dit où essayer", () => {
   const b = importe();
   assert.equal(equipementVerrouille(b), true);
-  for (const o of [{ op: 'equip', slot: 'Weapon 1', base: HACHE }, { op: 'unequip', slot: 'Helmet' }, { op: 'lockWeapon', slot: 'Weapon 1' }]) assert.throws(() => op(b, o), /vient du jeu/);
+  for (const o of [{ op: 'equip', slot: 'Weapon 1', base: HACHE }, { op: 'unequip', slot: 'Helmet' }, { op: 'lockWeapon', slot: 'Weapon 1' }]) assert.throws(() => op(b, o), /vient du jeu.*bac à sable/);
   assert.equal(base(b, 'Weapon 1'), EPEE);
-  op(b, { op: 'choisirEquipement', equipement: 'theorique' });
-  assert.equal(equipementActif(b), 'theorique');
-  assert.equal(base(b, 'Weapon 1'), EPEE, 'une copie au départ');
-  op(b, { op: 'equip', slot: 'Weapon 1', base: HACHE });
-  op(b, { op: 'unequip', slot: 'Helmet' });
-  assert.equal(base(avecEquipement(b, 'jeu'), 'Weapon 1'), EPEE, 'celui du jeu ne bouge pas');
-  op(b, { op: 'choisirEquipement', equipement: 'jeu' });
-  assert.deepEqual([base(b, 'Weapon 1'), !!b.items.Helmet], [EPEE, true]);
-  op(b, { op: 'choisirEquipement', equipement: 'theorique' });
-  assert.deepEqual([base(b, 'Weapon 1'), !!b.items.Helmet], [HACHE, false], 'le théorique est retrouvé tel quel');
-  op(b, { op: 'choisirEquipement', equipement: 'theorique', recopier: true });
-  assert.deepEqual([base(b, 'Weapon 1'), !!b.items.Helmet], [EPEE, true], 'on peut repartir de celui du jeu');
+  assert.equal(summarizeBuild(b, data).equipement, 'jeu');
 });
 
-test("un objet équipé depuis une autre page va dans l'équipement théorique", () => {
-  const b = importe();
-  op(b, { op: 'equip', slot: 'Weapon 1', base: HACHE, theorique: true });
-  assert.equal(equipementActif(b), 'theorique');
-  assert.equal(base(b, 'Weapon 1'), HACHE);
-  assert.equal(base(avecEquipement(b, 'jeu'), 'Weapon 1'), EPEE);
-});
-
-test("un build créé dans l'outil n'a qu'un équipement, qui se modifie", () => {
+test("un build créé dans l'outil se modifie directement", () => {
   const b = createBuild({ class: 'Warrior' });
   op(b, { op: 'equip', slot: 'Weapon 1', base: EPEE });
-  assert.equal(equipementActif(b), null);
-  assert.equal(avecEquipement(b, 'jeu'), null);
-  assert.throws(() => op(b, { op: 'choisirEquipement', equipement: 'theorique' }), /qu'un équipement/);
+  assert.equal(equipementVerrouille(b), false);
+  assert.equal(base(b, 'Weapon 1'), EPEE);
 });
 
-test('personnage réimporté : son équipement du jeu est remplacé, le théorique reste', () => {
+test('personnage réimporté : son équipement est remplacé et reste verrouillé', () => {
   const b = importe();
-  op(b, { op: 'equip', slot: 'Weapon 1', base: HACHE, theorique: true });
-  const suite = { ...b, ...garderBuild(b, importe('Warpick')) };
-  assert.equal(equipementActif(suite), 'jeu');
-  assert.equal(base(suite, 'Weapon 1'), 'Warpick');
-  assert.equal(base(avecEquipement(suite, 'theorique'), 'Weapon 1'), HACHE);
-  // sans équipement théorique commencé : rien de plus
-  const seul = { ...importe(), ...garderBuild(importe(), importe('Warpick')) };
-  assert.equal(avecEquipement(seul, 'theorique'), null);
+  const suite = { ...b, ...garderBuild(b, importe(HACHE)) };
+  assert.equal(equipementVerrouille(suite), true);
+  assert.equal(base(suite, 'Weapon 1'), HACHE);
 });
 
-test('relecture du disque : ancien import marqué, champ abîmé réparé, résumé parlant', () => {
-  const ancien = JSON.parse(JSON.stringify(importe()));
+test('relecture du disque : ancien import marqué, bac à sable libre, équipement théorique mis de côté', () => {
+  const ancien = copie(importe());
   delete ancien.equipement;
-  assert.equal(equipementActif(normalizeBuild(ancien, data)), 'jeu');
-  const bac = { ...JSON.parse(JSON.stringify(importe())), sandbox: true };
-  delete bac.equipement;
-  assert.equal(equipementActif(normalizeBuild(bac, data)), null, 'le bac à sable reste libre');
-  const abime = { ...JSON.parse(JSON.stringify(importe())), equipement: { actif: 'theorique' } };
-  assert.equal(normalizeBuild(abime, data).equipement, undefined, "sans équipement du jeu à retrouver, c'est un build ordinaire");
-  const b = importe();
-  op(b, { op: 'equip', slot: 'Weapon 1', base: HACHE, theorique: true });
-  const relu = normalizeBuild(JSON.parse(JSON.stringify(b)), data);
-  assert.equal(base(avecEquipement(relu, 'jeu'), 'Weapon 1'), EPEE);
-  assert.ok(summarizeBuild(relu, data).equipement);
+  assert.equal(equipementVerrouille(normalizeBuild(ancien)), true);
+  assert.equal(equipementVerrouille(normalizeBuild({ ...copie(importe()), sandbox: true })), false, 'le bac à sable reste libre');
+  const abime = { ...copie(importe()), equipement: { actif: 'theorique' } };
+  assert.equal(normalizeBuild(abime).equipement, undefined, "sans équipement du jeu à retrouver, c'est un build ordinaire");
+
+  const b = normalizeBuild(copie(avecTheorique()));
+  assert.equal(base(b, 'Weapon 1'), EPEE, "c'est celui du jeu qui se montre");
+  assert.equal(equipementCommence(b).items['Weapon 1'].baseEn, HACHE, "l'autre n'est pas perdu");
+  assert.deepEqual(diffBuilds(normalizeBuild(copie(importe())), b), [], "rien à valider de ce fait");
+  assert.deepEqual(normalizeBuild(copie(b)), b, 'relu une seconde fois : identique');
+});
+
+test('copié dans le bac à sable : tout se modifie, le build ne bouge pas', () => {
+  const store = new BuildStore(data, disque());
+  const { id } = store.add(importe());
+  store.resetSandbox({ fromBuild: id });
+  const bac = store.get(SANDBOX_ID);
+  assert.deepEqual([bac.copiedFrom, equipementVerrouille(bac), base(bac, 'Weapon 1')], [id, false, EPEE]);
+  op(bac, { op: 'equip', slot: 'Weapon 1', base: HACHE });
+  store.commit(bac);
+  assert.equal(base(store.get(SANDBOX_ID), 'Weapon 1'), HACHE);
+  assert.equal(base(store.working(id), 'Weapon 1'), EPEE);
+  assert.equal(equipementVerrouille(store.working(id)), true);
+});
+
+test("l'équipement théorique commencé s'ouvre dans le bac à sable, puis quitte le build", () => {
+  const d = disque();
+  const store = new BuildStore(data, d);
+  const { id } = store.add(importe());
+  d.write(`_brouillon-${id}`, { ...avecTheorique(), id });
+  assert.ok(equipementCommence(store.working(id)));
+  store.resetSandbox({ fromBuild: id, commence: true });
+  assert.equal(base(store.get(SANDBOX_ID), 'Weapon 1'), HACHE);
+  const apres = store.working(id);
+  assert.deepEqual([base(apres, 'Weapon 1'), equipementCommence(apres), !!apres.pending], [EPEE, null, false]);
+  // sans rien de commencé : une copie ordinaire
+  store.resetSandbox({ fromBuild: id, commence: true });
+  assert.equal(base(store.get(SANDBOX_ID), 'Weapon 1'), EPEE);
 });

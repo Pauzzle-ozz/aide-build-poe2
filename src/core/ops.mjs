@@ -8,7 +8,7 @@ import { norm, matchScore } from './text.mjs';
 import { itemFromText } from './pob.mjs';
 import { creerObjet, trouverBase, trouverUnique, emplacementsBase, emplacementDeBase } from './items-model.mjs';
 import { lireTexteObjet, modsDepuisLignes } from './items-copie.mjs';
-import { choisirEquipement, equipementActif, equipementVerrouille } from './equipement.mjs';
+import { equipementVerrouille } from './equipement.mjs';
 import { CLASSE_JOYAU, chasseDuSlot, chassesJoyaux, estSlotJoyau, genreChasse, noeudDuSlot, refusJoyau, slotJoyau } from './joyaux.mjs';
 
 const ATTR_ALIASES = {
@@ -194,13 +194,6 @@ export function applyOp(data, build, op) {
   return result;
 }
 
-/** Change d'équipement (du jeu, théorique) ; les passifs que tenait un joyau de l'autre tombent, et c'est dit. */
-function passerA(data, build, lequel, result, recopier) {
-  const avant = { ...build.items };
-  choisirEquipement(build, lequel, { recopier });
-  verifierArbre(data, build, avant, result);
-}
-
 // ce qui change les objets portés
 const SUR_LES_OBJETS = new Set(['equip', 'unequip', 'lockWeapon']);
 
@@ -208,9 +201,7 @@ function appliquer(data, build, op) {
   const { graph } = data;
   const result = {};
   if (SUR_LES_OBJETS.has(op.op) && equipementVerrouille(build)) {
-    // theorique : le changement va dans l'équipement théorique, commencé au besoin
-    if (!op.theorique) throw new Error("L'équipement de votre personnage vient du jeu : il ne se modifie pas ici. Passez à l'équipement théorique pour essayer d'autres objets.");
-    passerA(data, build, 'theorique', result);
+    throw new Error("L'équipement de ce personnage vient du jeu : il ne se modifie pas. Pour essayer d'autres objets, copiez ce build dans le bac à sable.");
   }
   switch (op.op) {
     case 'rename':
@@ -389,11 +380,6 @@ function appliquer(data, build, op) {
       delete build.items[slot];
       result.slot = slot;
       if (noeudDuSlot(slot)) verifierArbre(data, build, avant, result);
-      break;
-    }
-    case 'choisirEquipement': {
-      passerA(data, build, op.equipement, result, !!op.recopier);
-      result.equipement = equipementActif(build);
       break;
     }
     case 'lockWeapon': {

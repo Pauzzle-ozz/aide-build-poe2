@@ -6,7 +6,9 @@ import { indexerObjets10, profiteDesLies, vueObjets } from '@core/items-model.mj
 import { brancherJoyaux, slotJoyau } from '@core/joyaux.mjs';
 import { ensembleDuSlot } from '@core/build-model.mjs';
 import { get, post, connectWs, WEB } from './api.js';
-import { PAGES, pageParId, adresseDe, lireAdresse } from './adresse.js';
+import { PAGES, PAGES_BUILD, pageParId, adresseDe, lireAdresse, nomDePage } from './adresse.js';
+import { useActionsBuild } from './actions-build.js';
+import { isSandbox, leaveSandbox, SANDBOX_ID } from './sandbox.js';
 import { CalculCtx, creerCalcul, LiesCtx } from './calcul.js';
 import { EnsembleCtx, useChoixEnsemble } from './ensemble.js';
 import { DegatsCtx, useChoixDegats } from './degats.js';
@@ -31,7 +33,7 @@ import { TermsProvider } from './components/Terms.jsx';
 import { LangCtx, readLang, saveLang, englishView, labelsFor } from './lang.jsx';
 import { useIsMobile } from './mobile.js';
 
-const PAGE_DU_BUILD = new Set(PAGES.filter((p) => !p.libre).map((p) => p.id));
+const PAGE_DU_BUILD = new Set(PAGES_BUILD.map((p) => p.id));
 
 /** L'utilisateur est-il en train d'écrire ou de répondre à une fenêtre ? Claude ne change alors pas sa page. */
 function enSaisie() {
@@ -135,7 +137,7 @@ export default function App() {
           get('/data/glossary.json').catch(() => ({ entries: {}, forms: {} })),
         ]);
         const graph = new TreeGraph(tree);
-        // objets 1.0 : index (modèle d'objet, infobulles, éditeur) et listes au format de la bibliothèque
+        // objets 1.0 : index (modèle d'objet, infobulles, éditeur) et listes au format du wiki
         const objets = indexerObjets10({ bases, mods, statTexts, socketables, uniques, artisanat });
         brancherJoyaux(graph, objets);
         const items = vueObjets(objets);
@@ -182,7 +184,7 @@ export default function App() {
 
   // --- Pages : aller à une page, et tenir l'adresse à jour (« retour » du navigateur, rechargement au même endroit)
   const aller = useCallback((id) => {
-    if (id === 'library') setLibraryQuery(null); // par le menu : la Bibliothèque entière
+    if (id === 'library') setLibraryQuery(null); // par le menu : le wiki entier
     if (pageParId.has(id)) setPage(id);
   }, []);
   useEffect(() => {
@@ -193,9 +195,9 @@ export default function App() {
   }, [page, build?.id]);
   useEffect(() => {
     if (!page || !build) return;
-    const p = pageParId.get(page);
-    document.title = p.libre ? `${p.label} - Aide Build PoE2` : `${p.label}, ${build.name} - Aide Build PoE2`;
-  }, [page, build?.name]);
+    const nom = nomDePage(page, build.id);
+    document.title = pageParId.get(page).libre ? `${nom} - Aide Build PoE2` : `${nom}, ${isSandbox(build) ? 'bac à sable' : build.name} - Aide Build PoE2`;
+  }, [page, build?.id, build?.name]);
   useEffect(() => {
     const versAdresse = async () => {
       const adresse = lireAdresse(window.location.hash);
@@ -283,7 +285,7 @@ export default function App() {
       // on ne coupe pas quelqu'un qui écrit : il ira voir quand il voudra
       setMessages((m) => [
         ...m.filter((x) => x.id !== 'voir').slice(-4),
-        { id: 'voir', title: 'Claude', text: `J'ai quelque chose à vous montrer : **${pageParId.get(voulue).label}**.`, voir: montrerPage },
+        { id: 'voir', title: 'Claude', text: `J'ai quelque chose à vous montrer : **${nomDePage(voulue, buildRef.current?.id)}**.`, voir: montrerPage },
       ]);
     }
   }
@@ -323,6 +325,44 @@ export default function App() {
   }, [rapport]);
   const switchBuild = useCallback(async (id) => setBuild(await ouvrirBuild(id)), []);
 
+  // --- Trois espaces : votre build, le bac à sable, le wiki
+  const actions = useActionsBuild({ build, setBuild, refreshList, showToast, doOps });
+  const derniere = useRef('tree'); // dernière page d'un build : on la retrouve en changeant d'espace
+  if (PAGE_DU_BUILD.has(page)) derniere.current = page;
+  const allerEspace = async (espace, id = derniere.current) => {
+    if (espace === 'wiki') return aller('library');
+    if (PAGE_DU_BUILD.has(id)) {
+      const bac = isSandbox(buildRef.current);
+      if (espace === 'bac' && !bac && !(await actions.ouvrirBac())) return;
+      if (espace === 'build' && bac) {
+        if (!builds.length) {
+          showToast("Vous n'avez pas encore de build : importez votre personnage, ou créez-en un.");
+          return aller('builds');
+        }
+        try {
+          setBuild(await leaveSandbox());
+        } catch (e) {
+          return showToast(e.message, 'error');
+        }
+      }
+    }
+    aller(id);
+  };
+  /**
+   * Essayer quelque chose dans le bac à sable, puis y aller.
+   * copie : partir d'une copie du build ouvert (ou reprendre celle qui y est) ; sinon, du bac à sable tel qu'il est
+   */
+  const essayerEnBac = async ({ ops, slot, vers = 'items', copie = true, commence }) => {
+    const b = buildRef.current;
+    if (!isSandbox(b) && !(await (copie ? actions.copierEnBac(b, { garder: !commence, commence }) : actions.ouvrirBac()))) return;
+    const r = ops && (await doOps(ops, { pour: SANDBOX_ID }));
+    if (ops && !r) return aller(vers);
+    if (r) setBuild(r.build);
+    const la = slot || r?.results?.find((x) => x?.slot)?.slot;
+    if (la) ouvrirCase(la);
+    aller(vers);
+  };
+
   // --- Raccourcis clavier (comme en jeu)
   useEffect(() => {
     const onKey = (e) => {
@@ -330,7 +370,7 @@ export default function App() {
       const k = e.key.toUpperCase();
       if (document.querySelector('.modal-back')) return;
       if (k === 'ESCAPE') return aller('tree');
-      const p = PAGES.find((x) => x.touche === k || (k === 'L' && x.id === 'library') || (k === '?' && x.id === 'help'));
+      const p = PAGES.find((x) => x.touche === k || ((k === 'L' || k === 'B') && x.id === 'library') || (k === '?' && x.id === 'help'));
       if (p) {
         e.preventDefault(); // évite que la lettre du raccourci s'écrive dans le champ de recherche de la page
         aller(p.id === pageRef.current ? 'tree' : p.id);
@@ -363,7 +403,7 @@ export default function App() {
 
   visitees.current.add(page);
   const duBuild = PAGE_DU_BUILD.has(page);
-  const ctx = { data, build, doOps, showToast, aller, montrer, switchBuild, builds, refreshList, setBuild, showReport: setRapport, prevenir, expliquer, voirAptitude, voirArtisanat };
+  const ctx = { data, build, doOps, showToast, aller, montrer, switchBuild, builds, refreshList, setBuild, showReport: setRapport, prevenir, expliquer, voirAptitude, voirArtisanat, essayerEnBac, allerEspace };
   const contenu = {
     builds: () => <BuildsPanel {...ctx} premiereVisite={premiereVisite} />,
     items: () => <ItemsPanel {...ctx} selectedSlot={itemsSlot} setSelectedSlot={ouvrirCase} />,
@@ -406,8 +446,8 @@ export default function App() {
     <DegatsCtx.Provider value={degats}>
     <TermsProvider data={data} page={page} onLibrary={termLibrary} onNode={termNode}>
     <div className="app">
-      {!mobile && <Menu page={page} aller={aller} data={data} build={build} connected={connected} showToast={showToast} />}
-      <div className="contenu">
+      {!mobile && <Menu page={page} aller={aller} allerEspace={allerEspace} data={data} build={build} connected={connected} showToast={showToast} />}
+      <div className={`contenu ${duBuild && isSandbox(build) ? 'bac' : ''}`}>
       {duBuild && <Bandeau {...ctx} />}
       <div className="main">
         <Scene actif={page === 'tree'}>
@@ -473,7 +513,7 @@ export default function App() {
         {toast && <div key={toast.id} className={`toast ${toast.kind}`} role={toast.kind === 'error' ? 'alert' : 'status'}>{toast.text}</div>}
       </div>
       </div>
-      {mobile && <MobileNav page={page} aller={aller} showToast={showToast} />}
+      {mobile && <MobileNav page={page} build={build} aller={aller} allerEspace={allerEspace} showToast={showToast} />}
     </div>
     </TermsProvider>
     </DegatsCtx.Provider>

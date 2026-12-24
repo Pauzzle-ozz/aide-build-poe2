@@ -1,4 +1,4 @@
-// Image d'un passif hors de l'arbre (Bibliothèque, marche à suivre…) : son icône et son cadre, pris dans les planches du jeu.
+// Image d'un passif hors de l'arbre (wiki, marche à suivre…) : son icône et son cadre, pris dans les planches du jeu.
 import { TYPE_OVERLAY } from '../tree-style.js';
 
 function Sprite({ sprites, cle, echelle }) {

@@ -1,6 +1,7 @@
 // Page « Personnage » : les valeurs calculées, dans les rubriques et avec les mots de l'écran du jeu. Un clic sur une
 // valeur montre d'où elle vient. Ce que le calcul suppose, et ce qu'il ne compte pas, est dit sur la page.
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { nomDePage } from '../adresse.js';
 import Page from '../components/Page.jsx';
 import { slotEnsemble, summarizeBuild } from '@core/build-model.mjs';
 import { autresEnsembles, ficheDe, LIGNE_PAR_ID, nonComptes, origines, texteValeur } from '@core/calc/fiche.mjs';
@@ -169,7 +170,7 @@ export default function StatsPanel({ data, build, montrer, voirObjet, voirAptitu
   const provenance = ouverte && <Provenance {...voir} ligne={LIGNE_PAR_ID.get(ouverte)} />;
 
   return (
-    <Page titre="Personnage" className="personnage">
+    <Page titre={nomDePage('stats', build.id)} className="personnage">
       <div ref={corps}>
         {sansChoix.length > 0 && (
           <p className="perso-alerte">

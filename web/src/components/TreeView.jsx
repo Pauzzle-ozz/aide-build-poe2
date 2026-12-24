@@ -154,7 +154,7 @@ function TreeView({ tree, graph, sprites, build, onAscendance, onAllocate, onDea
     dirty.current = true;
   });
 
-  // --- Commandes de focus (Claude / bibliothèque)
+  // --- Commandes de focus (Claude / wiki)
   useEffect(() => {
     if (!focusCmd) return;
     if (focusCmd.weaponSet != null) choisirMode(Number(focusCmd.weaponSet) || 0);

@@ -19,6 +19,13 @@ export default function HelpPanel({ connected, aller }) {
           <li>En haut de l'écran, « Valider » enregistre vos changements.</li>
         </ol>
 
+        <h2>Les trois espaces</h2>
+        <ul>
+          <li><b>Votre build</b> : votre personnage, importé du jeu ou créé ici. Son arbre, son équipement, ses gemmes, ses valeurs et ses dégâts.</li>
+          <li><b>Bac à sable</b> : les mêmes pages, pour essayer tout ce que vous voulez. Rien de ce que vous y faites ne touche à votre build.</li>
+          <li><b>Wiki</b> : tous les passifs, les gemmes, les objets et l'artisanat du jeu, avec la façon d'obtenir chacun. Un bouton permet de les essayer dans le bac à sable.</li>
+        </ul>
+
         <h2>L'arbre</h2>
         <ul>
           <li><b>À la souris</b> : glissez pour vous déplacer, molette pour zoomer. Survoler un passif montre le chemin et son coût, cliquer le prend ou le retire. Un clic droit sur un passif d'attribut choisit Force, Dextérité ou Intelligence.</li>
@@ -31,7 +38,7 @@ export default function HelpPanel({ connected, aller }) {
         <ul>
           <li><b>Fabriquer un objet</b> : dans <button className="lien" onClick={() => aller('items')}>Équipement</button>, choisissez les affixes que vous cherchez, puis « Comment le fabriquer ». L'outil donne les objets qu'il vous faut et l'ordre pour les utiliser. Touchez un orbe ou une Essence pour ouvrir sa fiche.</li>
           <li>Le jeu ne dit pas quelles sont les chances de chaque affixe. L'outil dit donc combien d'affixes différents peuvent tomber, sans inventer de pourcentage.</li>
-          <li><b>Personnage importé du jeu</b> : son équipement reste tel quel. Passez à « Équipement théorique » pour essayer d'autres objets sans toucher aux vrais.</li>
+          <li><b>Personnage importé du jeu</b> : son équipement reste tel quel. Pour essayer d'autres objets, ouvrez-le dans le bac à sable : les vrais ne bougent pas.</li>
           <li>Sous les cases, l'outil montre ce que chaque objet apporte à vos dégâts.</li>
         </ul>
 
@@ -70,7 +77,7 @@ export default function HelpPanel({ connected, aller }) {
         <h2>Valider, annuler, essayer</h2>
         <ul>
           <li>Tout changement reste un brouillon jusqu'à « Valider ». Vous pouvez changer de build ou fermer la page : le brouillon vous attend. « Annuler » revient à la dernière version validée.</li>
-          <li>Le <b>bac à sable</b> est un espace libre. Copiez-y un build pour essayer une idée : l'original ne bouge pas.</li>
+          <li>Le <b>bac à sable</b> est un espace libre. Partez de rien, ou copiez-y un build : l'original ne bouge pas. Une idée vous plaît ? « Enregistrer » en fait un nouveau build.</li>
         </ul>
 
         <h2>Avec le jeu</h2>

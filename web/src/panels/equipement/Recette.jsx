@@ -1,5 +1,5 @@
 // « Comment le fabriquer » : ce qu'il faut réunir pour arriver à l'objet réglé dans l'éditeur, et dans quel ordre.
-// Chaque objet d'artisanat s'ouvre dans la Bibliothèque. Calcul : src/core/artisanat.mjs.
+// Chaque objet d'artisanat s'ouvre dans le wiki. Calcul : src/core/artisanat.mjs.
 import { useMemo } from 'react';
 import { img } from '../../api.js';
 import { lignesMod, paliersBase } from '@core/items-model.mjs';
@@ -9,7 +9,7 @@ import { dans } from './commun.js';
 
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 
-// La recette d'où l'on est parti voir la Bibliothèque : en revenant à l'Équipement, on la retrouve ouverte.
+// La recette d'où l'on est parti voir le wiki : en revenant à l'Équipement, on la retrouve ouverte.
 let quittee = null;
 export const reprendreRecette = (idBuild, slot) => quittee === `${idBuild}|${slot || ''}`;
 export const oublierRecette = () => { quittee = null; };
@@ -17,7 +17,7 @@ export const oublierRecette = () => { quittee = null; };
 function Petit({ x, o, lang, voir }) {
   const a = o.artisanat.get(x.id);
   return (
-    <button className="recette-puce" onClick={() => voir(x.id)} title={`${dans(a.texte, lang)}\nVoir dans la Bibliothèque`}>
+    <button className="recette-puce" onClick={() => voir(x.id)} title={`${dans(a.texte, lang)}\nVoir dans le wiki`}>
       <img src={img(a.icone)} alt="" loading="lazy" />
       <span>{x.nb > 1 ? `${x.nb} × ` : ''}{dans(a.nom, lang)}</span>
       {x.option && <span className="muted">facultatif</span>}
@@ -87,7 +87,7 @@ export default function Recette({ data, build, slot, d, lang, voirArtisanat, ajo
               const a = o.artisanat.get(x.id);
               return (
                 <li key={x.id}>
-                  <button onClick={() => voir(x.id)} title="Voir dans la Bibliothèque">
+                  <button onClick={() => voir(x.id)} title="Voir dans le wiki">
                     <img src={img(a.icone)} alt="" loading="lazy" />
                     <span className="recette-objet-texte">
                       <span className="nom">{dans(a.nom, lang)} <span className="muted">{x.option ? 'facultatif' : x.plusieurs ? 'plusieurs' : `× ${x.nb}`}</span></span>

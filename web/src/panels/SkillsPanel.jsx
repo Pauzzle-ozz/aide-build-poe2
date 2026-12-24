@@ -1,6 +1,7 @@
 // Page « Gemmes » : les compétences du build ; celle qu'on a choisie, avec ses dégâts, ses soutiens et d'où vient le chiffre ;
 // et les soutiens possibles, avec ce qu'ils apporteraient. Sur téléphone, les trois s'affichent l'un après l'autre.
 import { useEffect, useMemo, useState } from 'react';
+import { nomDePage } from '../adresse.js';
 import Page from '../components/Page.jsx';
 import Icone from '../components/Icone.jsx';
 import ChampNombre from '../components/ChampNombre.jsx';
@@ -15,6 +16,7 @@ import { isTouchInput, useIsMobile } from '../mobile.js';
 import { avecSoutien, comparerFiches, gain, sansGemme, texteGain, unite } from '@core/calc/fiche-degats.mjs';
 import { nombre, signe } from '@core/calc/fiche.mjs';
 import { aptitudesOctroyees } from '@core/calc/octroyees.mjs';
+import { rangDuMaitre } from '@core/ordres.mjs';
 import { useLang } from '../lang.jsx';
 import { useCalcul } from '../calcul.js';
 import { useDegats, useParTranches } from '../degats.js';
@@ -65,36 +67,40 @@ const ecartDe = (avant, apres) => (avant?.valeur && apres?.valeur && avant.parSe
  * Ce que chaque soutien change aux dégâts : { delta, g (en %) }, et pour ses soutiens actuels les étapes du calcul sur
  * lesquelles ils agissent. L'aptitude qui n'inflige rien elle-même (une aura…) est jugée sur ce qu'elle
  * apporte à l'aptitude suivie. gemmes : soutiens à essayer (null : aucun), à la place du soutien n° `place` s'il est donné ; ses
- * soutiens actuels sont toujours mesurés.
+ * soutiens actuels sont toujours mesurés. porteur : rang de l'aptitude qui porte ces soutiens, si ce n'est pas elle (l'ordre donné
+ * à une Créature prend ceux de la gemme qui l'appelle).
  */
-function useGains(build, index, gemmes, place) {
+function useGains(build, index, gemmes, place, porteur = index) {
   const calcul = useCalcul();
   const { lang } = useLang();
   const degats = useDegats();
   const groupe = build.skills[index];
-  const cible = (groupe && groupe.enabled !== false && degats?.duGroupe(groupe.id)) || degats?.suivie || null;
+  const siens = build.skills[porteur];
+  // sur la gemme d'une Créature, on peut aussi regarder les ordres qu'elle exécute : ils prennent ses soutiens
+  const ordre = !!degats?.suivie?.par && degats.suivie.par === groupe?.gems[0]?.gemId;
+  const cible = (groupe && groupe.enabled !== false && !ordre && degats?.duGroupe(groupe.id)) || degats?.suivie || null;
   const actuel = cible && degats.de(build, cible.cle);
   const options = degats?.options;
   const mesurer = (nom, b) => calcul.essai(build, `${nom}|${cible.cle}`, options, () => calcul.degats(b, cible.cle, options));
   const utile = !!groupe && groupe.enabled !== false && !!actuel?.valeur;
-  const sienne = !!cible && cible.groupe === groupe?.id;
+  const sienne = !!cible && (cible.groupe === groupe?.id || ordre);
   // tout ce que montre la page Dégâts, pour cette aptitude
   const fiche = useMemo(() => (calcul && sienne ? calcul.fiche(build, cible.cle, { ...options, ensemble: cible.ensemble, lang }) : null), [calcul, build, sienne, cible?.cle, cible?.ensemble, options, lang]);
   // elle n'inflige rien elle-même : ce qu'elle entière apporte à l'aptitude suivie
   const apport = useMemo(() => (utile && !sienne ? ecartDe(degats.de({ ...build, skills: build.skills.filter((s) => s !== groupe) }, cible.cle), actuel) : null), [calcul, build, index, cible?.cle, options, utile, sienne]);
   const places = useMemo(() => {
-    if (!utile) return null;
-    return groupe.gems.slice(1).map((g, k) => ({ k: k + 1, g })).filter(({ g }) => g.enabled !== false).map(({ k, g }) => ({
+    if (!utile || !siens) return null;
+    return siens.gems.slice(1).map((g, k) => ({ k: k + 1, g })).filter(({ g }) => g.enabled !== false).map(({ k, g }) => ({
       cle: k,
       faire: () => {
         if (actuel.inconnues.includes(g.gemId)) return null;
-        const sans = sansGemme(build, index, k);
-        const x = ecartDe(mesurer(`sans:${index}:${k}`, sans), actuel);
+        const sans = sansGemme(build, porteur, k);
+        const x = ecartDe(mesurer(`sans:${porteur}:${k}`, sans), actuel);
         const f = change(x) && fiche?.etapes.length && calcul.fiche(sans, cible.cle, { ...options, ensemble: cible.ensemble, lang });
         return x && { ...x, etapes: f?.etapes?.length ? comparerFiches(f, fiche).etapes : [] };
       },
     }));
-  }, [calcul, build, index, cible?.cle, options, utile, fiche]);
+  }, [calcul, build, porteur, cible?.cle, options, utile, fiche]);
   const possibles = useMemo(() => {
     if (!utile || !gemmes) return null;
     return gemmes.map((g) => ({
@@ -224,18 +230,21 @@ export default function SkillsPanel({ data, build: enregistre, doOps, showToast,
   }, [demande]);
 
   const active = nouvelle ? null : gemsById.get(choisie.gems[0]?.gemId);
+  // un ordre donné à une Créature n'a pas de châsses : il prend les soutiens de la gemme qui l'appelle (son maître)
+  const maitre = active?.ordreDe ? rangDuMaitre(build, active) : -1;
+  const chef = build.skills[maitre];
   const plein = !nouvelle && choisie.gems.length > NB_SOUTIENS;
   const place = plein && aRemplacer?.aptitude === choisie.id ? aRemplacer.rang : null;
   // soutiens que le jeu accepte sur cette aptitude, à côté de ceux qu'elle a déjà
   const compatibles = useMemo(() => {
-    if (nouvelle || (plein && !place)) return null;
+    if (nouvelle || active?.cannotBeSupported || (plein && !place)) return null;
     const others = choisie.gems.filter((g, i) => i && i !== place && g.enabled !== false).map((g) => gemsById.get(g.gemId)).filter(Boolean);
     const dedans = new Set(choisie.gems.map((g) => g.gemId));
     const prises = new Set(others.flatMap((g) => (g.supportCategories || []).map((c) => c.id)));
     return data.gems.filter((g) => estSoutien(g) && obtainable(g) && !dedans.has(g.id) && (!active || canSupportInGroup(g, active, others))).map((g) => ({ gem: g, prise: (g.supportCategories || []).some((c) => prises.has(c.id)) }));
   }, [data, build, choisie, nouvelle, plein, place]);
   const aEssayer = useMemo(() => (compatibles && (!mobile || etape === 'choix') ? compatibles.filter((x) => !x.prise).map((x) => x.gem) : null), [compatibles, mobile, etape === 'choix']);
-  const gains = useGains(build, nouvelle ? -1 : index, aEssayer, place);
+  const gains = useGains(build, nouvelle ? -1 : index, aEssayer, place, nouvelle || maitre < 0 ? undefined : maitre);
   const degats = useDegats();
   const optionsFiche = useMemo(() => degats && { ...degats.options, ensemble: gains.cible?.ensemble || degats.options.ensemble }, [degats?.options, gains.cible?.ensemble]);
 
@@ -273,8 +282,10 @@ export default function SkillsPanel({ data, build: enregistre, doOps, showToast,
     onMouseMove: (e) => hc.follow(key, bord(e, cote), e.clientY),
     onMouseLeave: hc.hide,
   });
-  // clés des cartes : « d<aptitude> » pour l'aptitude choisie, « s<aptitude>:<rang> » pour un de ses soutiens, sinon la gemme à ajouter
-  const rangDe = (key) => (key === `d${choisie.id}` ? 0 : key.startsWith(`s${choisie.id}:`) ? Number(key.split(':').pop()) : undefined);
+  // clés des cartes : « d<aptitude> » pour l'aptitude choisie, « s<aptitude>:<rang> » pour un de ses soutiens, « m<aptitude>:<rang> »
+  // pour ceux qu'un ordre prend à son maître, sinon la gemme à ajouter
+  const deChef = (key) => !!chef && key.startsWith(`m${chef.id}:`);
+  const rangDe = (key) => (key === `d${choisie.id}` ? 0 : key.startsWith(`s${choisie.id}:`) || deChef(key) ? Number(key.split(':').pop()) : undefined);
   const voirCarte = (key, gem, level) => (e) => {
     e.stopPropagation();
     hc.open(key, { gem, level });
@@ -342,13 +353,15 @@ export default function SkillsPanel({ data, build: enregistre, doOps, showToast,
     const soutiens = choisie.gems.slice(1);
     const { cible, actuel, sienne, fiche } = gains;
     // une aptitude peut infliger ses dégâts de plusieurs façons (ses parties, les attaques d'une Créature) : on choisit laquelle regarder
-    const siennes = degats?.liste?.filter((c) => c.groupe === choisie.id) || [];
+    const siennes = degats?.liste?.filter((c) => c.groupe === choisie.id || c.par === main?.gemId) || [];
     const parties = siennes.filter((c) => !c.impossible);
-    const muette = !parties.length && siennes.find((c) => c.inconnue);
+    const muette = !parties.length && siennes.find((c) => c.inconnue || gd?.ordreDe);
     const calculee = choisie.enabled !== false && sienne && fiche && !fiche.impossible && fiche.chiffre.valeur > 0;
     const voir = { build, montrer, voirObjet, voirAptitude };
     const alertes = warnings.filter((w) => w.skill === index);
     const don = octroi(choisie);
+    const sansSoutiens = !!don?.sansSoutiens || !!gd?.cannotBeSupported;
+    const nomChef = gd?.ordreDe && (gemsById.get(gd.ordreDe)?.name || 'la Créature');
     const modifier = (gi, champs) => changerGemmes(choisie, choisie.gems.map((x, i) => (i === gi ? { ...x, ...champs } : x)));
     contenu = (
       <>
@@ -365,7 +378,7 @@ export default function SkillsPanel({ data, build: enregistre, doOps, showToast,
           <div className="aptitude-reglages">
             {don ? (
               <p>
-                {don.source.slot ? 'Donnée par votre objet' : 'Donnée par votre passif'} « {don.source.nom} », au niveau <b>{don.niveau}</b>. <span className="muted">Son niveau suit celui de votre personnage{don.source.slot ? ' et ses Attributs' : ''}.</span>
+                {don.source.slot ? 'Donnée par votre objet' : 'Donnée par votre passif'} « {don.source.nom} », au niveau <b>{don.niveau}</b>. <span className="muted">{gd?.ordreDe ? `C'est « ${nomChef} » qui fixe la puissance de l'attaque` : `Son niveau suit celui de votre personnage${don.source.slot ? ' et ses Attributs' : ''}`}.</span>
               </p>
             ) : (
               <>
@@ -399,7 +412,30 @@ export default function SkillsPanel({ data, build: enregistre, doOps, showToast,
             </ul>
           )}
 
-          {don?.sansSoutiens ? <p className="muted">Le jeu ne permet pas de lui ajouter de soutien.</p> : <h3>Soutiens <span className="muted">{soutiens.length} sur {NB_SOUTIENS}</span></h3>}
+          {gd?.ordreDe ? (
+            <section className="soutiens-maitre">
+              <h3>Soutiens de « {nomChef} »</h3>
+              <p className="muted">Un ordre n'a pas de soutiens à lui : il prend ceux de la gemme de la Créature qui l'exécute.{chef && chef.gems.length < 2 && " Elle n'en a pas encore."}</p>
+              {chef?.gems.length > 1 && (
+                <div className="soutiens">
+                  {chef.gems.slice(1).map((g, i) => {
+                    const s = gemsById.get(g.gemId);
+                    return (
+                      <div key={`${g.gemId}-${i}`} className={`soutien lu ${g.enabled === false ? 'off' : ''}`} {...survol(`m${chef.id}:${i + 1}`, s, g.level)} onClick={(e) => isTouchInput() && s && voirCarte(`m${chef.id}:${i + 1}`, s, g.level)(e)}>
+                        <GemIcon gem={s} support />
+                        <div className="soutien-texte">
+                          <div className={`gem-${s?.color || 'none'}`}>{s?.name || g.gemId}</div>
+                          {gains.places.has(i + 1) && <EffetSoutien x={gains.places.get(i + 1)} mot={`Dégâts ${unite(actuel)}`} />}
+                          <div className="muted">{g.enabled === false ? 'Coupé' : s ? gemSub(s) : ''}</div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+              {chef && <button className="btn" onClick={() => { if (sienne) degats.choisir(cible.cle); setChoisie(chef.id); setEtape('detail'); }}>{chef.gems.length > 1 ? 'Changer ces soutiens' : 'Lui ajouter des soutiens'}</button>}
+            </section>
+          ) : sansSoutiens ? <p className="muted">Le jeu ne permet pas de lui ajouter de soutien.</p> : <h3>Soutiens <span className="muted">{soutiens.length} sur {NB_SOUTIENS}</span></h3>}
           <div className="soutiens">
             {soutiens.map((g, i) => {
               const s = gemsById.get(g.gemId);
@@ -410,7 +446,7 @@ export default function SkillsPanel({ data, build: enregistre, doOps, showToast,
                   <GemIcon gem={s} support />
                   <div className="soutien-texte">
                     <div className={`gem-${s?.color || 'none'}`}>{s?.name || g.gemId} {souci && <span className="warn-badge"><Icone nom="alerte" taille={16} /></span>}</div>
-                    {gains.places.has(gi) && <EffetSoutien x={gains.places.get(gi)} mot={`Dégâts ${unite(actuel)}`} />}
+                    {!gd?.ordreDe && gains.places.has(gi) && <EffetSoutien x={gains.places.get(gi)} mot={`Dégâts ${unite(actuel)}`} />}
                     <div className="muted">{s ? gemSub(s) : ''}</div>
                   </div>
                   {s?.maxLevel > 1 && <ChampNombre value={g.level} min={1} max={s.maxLevel} aria-label={`Niveau de ${s.name}`} onChange={(level) => modifier(gi, { level })} />}
@@ -419,7 +455,7 @@ export default function SkillsPanel({ data, build: enregistre, doOps, showToast,
                 </div>
               );
             })}
-            {!plein && !don?.sansSoutiens && (
+            {!plein && !sansSoutiens && (
               <button className="soutien libre" onClick={() => (mobile ? setEtape('choix') : document.querySelector('.gemmes-choix input[type="search"]')?.focus())}>
                 <Icone nom="plus" taille={20} />
                 <span>{soutiens.length ? 'Ajouter un soutien' : 'Ajouter un premier soutien'}</span>
@@ -447,7 +483,7 @@ export default function SkillsPanel({ data, build: enregistre, doOps, showToast,
             </div>
           )}
         </div>
-        {!don?.sansSoutiens && <div className="gemmes-choix" data-bord="">
+        {!sansSoutiens && <div className="gemmes-choix" data-bord="">
           {retour('detail', gd?.name || "L'aptitude")}
           <h2>Soutiens possibles</h2>
           {plein && (
@@ -488,7 +524,7 @@ export default function SkillsPanel({ data, build: enregistre, doOps, showToast,
   }
 
   return (
-    <Page titre="Gemmes" className={`gemmes etape-${vide ? 'choix' : ajout && etape !== 'liste' ? 'choix' : etape} ${nouvelle ? 'nouvelle' : ''}`}>
+    <Page titre={nomDePage('skills', build.id)} className={`gemmes etape-${vide ? 'choix' : ajout && etape !== 'liste' ? 'choix' : etape} ${nouvelle ? 'nouvelle' : ''} ${!nouvelle && active?.cannotBeSupported ? 'sans-choix' : ''}`}>
       <div className="gemmes-colonnes">
         {!vide && liste}
         {contenu}
@@ -496,7 +532,7 @@ export default function SkillsPanel({ data, build: enregistre, doOps, showToast,
       {hc.card?.payload?.gem && (
         <GemTooltip
           key={hc.card.key} gem={gemsById.get(hc.card.payload.gem.id) || hc.card.payload.gem} level={hc.card.payload.level} x={hc.card.x} y={hc.card.y} card={hc.cardProps}
-          effet={<EffetGemme build={build} gemme={hc.card.payload.gem} niveau={hc.card.payload.level} aptitude={nouvelle ? undefined : choisie} rang={nouvelle ? undefined : rangDe(hc.card.key)} place={place} />}
+          effet={<EffetGemme build={build} gemme={hc.card.payload.gem} niveau={hc.card.payload.level} aptitude={nouvelle ? undefined : deChef(hc.card.key) ? chef : choisie} rang={nouvelle ? undefined : rangDe(hc.card.key)} place={place} />}
         />
       )}
     </Page>

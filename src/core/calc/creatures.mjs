@@ -141,6 +141,15 @@ export function savoirsCreature(env, apt, id) {
   return connus.length ? connus : [SANS_SAVOIR].filter((id) => effets[id]);
 }
 
+/**
+ * Parties d'une attaque de Créature qui infligent des dégâts (leur rang) : le lancer d'un Projectile, puis son explosion… Le jeu
+ * range aussi parmi elles des parties cachées et d'autres qui ne blessent pas (la Rune que pose une Créature).
+ */
+export function partiesSavoir(effet) {
+  const utiles = effet.jeux.map((j, i) => (j.nom === 'Hidden' || (j.stats || []).some(([s, v]) => s === 'base_deal_no_damage' && v) ? -1 : i)).filter((i) => i >= 0);
+  return utiles.length ? utiles : [0];
+}
+
 /** Niveau d'une de ses aptitudes : le plus haut que permet le niveau de la Créature. */
 function niveauSavoir(effet, niveau) {
   const n = typeof effet.niveaux === 'number' ? effet.niveaux : effet.niveaux.length;
@@ -182,16 +191,17 @@ export const vieCreature = (env, apt, id) => calculerActeur(preparer(env, apt, i
 /**
  * Une aptitude (savoirsCreature) d'une Créature. À appeler une fois, après calculer(env) : elle profite des effets du
  * personnage, et ce qu'elle change à l'ennemi s'ajoute à lui.
+ * @param partie rang de la partie à calculer (partiesSavoir)
  * @returns { qui: { id, nom, niveau, limite, parUtilisation, vie, stats }, savoir: son aptitude, r: résultat de calculerDegats }, ou null
  */
-export function calculerCreature(env, apt, id, choisie, calculerDegats) {
+export function calculerCreature(env, apt, id, choisie, calculerDegats, partie = 0) {
   const d = env.catalogue.creatures[id];
   const lui = preparer(env, apt, id);
   const c = lui.joueur;
   const { effets } = env.catalogue;
   const deLArme = degatsDeLArme(env, c.mods);
   for (const s of savoirsCreature(env, apt, id)) {
-    const savoir = creerSavoir(lui, effets[s], niveauSavoir(effets[s], c.niveau), apt);
+    const savoir = creerSavoir(lui, effets[s], niveauSavoir(effets[s], c.niveau), apt, s === choisie && effets[s].jeux[partie] ? partie : 0);
     savoir.donnees.damageEffectiveness = 1 + (apt.donnees.minionDamageEffectiveness || 0) / 100;
     if (d.correction) {
       savoir.mods.nouveau('Damage', 'MORE', -100 * d.correction, 'Base', ModFlag.Attack);

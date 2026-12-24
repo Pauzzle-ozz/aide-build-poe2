@@ -69,7 +69,7 @@ export function buildLie(builds, depuis) {
 
 /**
  * Personnage réimporté dans un build existant : l'arbre, les gemmes, l'équipement et le niveau viennent du nouvel
- * import ; l'identité (id, nom, date), les notes et l'équipement théorique restent. Les groupes de gemmes gardent leur identifiant et leur
+ * import ; l'identité (id, nom, date) et les notes restent. Les groupes de gemmes gardent leur identifiant et leur
  * libellé quand on les reconnaît : réimporter un personnage qui n'a pas changé ne modifie rien.
  */
 export function garderBuild(actuel, importe) {

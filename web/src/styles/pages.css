@@ -9,6 +9,8 @@
 .gemmes-colonnes h3 .muted { font-weight: 400; font-size: var(--t); margin-left: 6px; }
 .gemmes.nouvelle .gemmes-colonnes { grid-template-columns: 270px minmax(0, 1fr); }
 .gemmes.nouvelle .gemmes-colonnes > :only-child { grid-column: 1 / -1; }
+/* une aptitude qui ne prend pas de soutien : sa fiche a la place de la liste des soutiens */
+.gemmes.sans-choix .gemmes-colonnes { grid-template-columns: 250px minmax(380px, 900px); }
 .gemmes-liste { display: flex; flex-direction: column; gap: 4px; }
 .gemmes-liste > .btn { margin-top: 8px; flex: none; }
 .ligne-aptitude { display: flex; align-items: center; gap: 12px; min-height: 56px; flex: none; padding: 7px 10px; border-radius: var(--rayon); cursor: pointer; }
@@ -282,7 +284,7 @@ textarea.notes { width: 100%; min-height: 60vh; resize: vertical; line-height: 1
 }
 @media (max-width: 1140px) {
   .gemmes-colonnes { grid-template-columns: 220px minmax(300px, 1fr) minmax(290px, 0.9fr); gap: 18px; }
-  .gemmes.nouvelle .gemmes-colonnes { grid-template-columns: 220px minmax(0, 1fr); }
+  .gemmes.nouvelle .gemmes-colonnes, .gemmes.sans-choix .gemmes-colonnes { grid-template-columns: 220px minmax(0, 1fr); }
 }
 
 @media (max-width: 820px), (pointer: coarse) and (max-height: 520px) {

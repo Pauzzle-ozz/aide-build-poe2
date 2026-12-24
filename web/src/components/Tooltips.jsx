@@ -250,7 +250,7 @@ const RARITY_HEADER = { NORMAL: 'white', MAGIC: 'magic', RARE: 'rare', UNIQUE: '
 
 /**
  * buildItem : objet équipé dans un build (ses textes anglais sont retrouvés via l'unique / la base d'origine).
- * Les objets venant directement des données (bibliothèque, choix d'un objet) sont déjà dans la bonne langue.
+ * Les objets venant directement des données (wiki, choix d'un objet) sont déjà dans la bonne langue.
  */
 export function ItemTooltip({ item: raw, x, y, floating = true, showEn = false, card, buildItem = false, details = false, effet }) {
   const [ref, pos] = useFloating(x || 0, y || 0, card);

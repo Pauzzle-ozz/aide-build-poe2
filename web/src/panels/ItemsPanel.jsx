@@ -6,9 +6,10 @@ import Mannequin, { MEMBRES } from './equipement/Mannequin.jsx';
 import EditeurObjet, { ObjetAncien } from './equipement/EditeurObjet.jsx';
 import ChoixObjet from './equipement/ChoixObjet.jsx';
 import ColleObjet, { lireColle } from './equipement/ColleObjet.jsx';
-import { CaseVideDuJeu, ChoixEquipement, ObjetDuJeu } from './equipement/EquipementDuJeu.jsx';
+import { CaseVideDuJeu, CompareAuBuild, ObjetDuJeu, TeteDuJeu } from './equipement/EquipementDuJeu.jsx';
 import ApportDegats from './equipement/ApportDegats.jsx';
 import { oublierRecette, reprendreRecette } from './equipement/Recette.jsx';
+import { nomDePage } from '../adresse.js';
 import { useIsMobile } from '../mobile.js';
 import { useCalcul } from '../calcul.js';
 import { useEnsemble } from '../ensemble.js';
@@ -33,7 +34,7 @@ function useAlertes(data, build) {
   }, [data.objets, build, calcul, ensemble]);
 }
 
-export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelectedSlot, showToast, montrer, aller, voirArtisanat }) {
+export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelectedSlot, showToast, montrer, aller, voirArtisanat, essayerEnBac }) {
   const mobile = useIsMobile();
   const page = useRef(null);
   const { ensemble } = useEnsemble();
@@ -64,7 +65,7 @@ export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelect
     setCote(null);
     if (MEMBRES.includes(slot)) setMembres(true);
   }
-  // de retour de la Bibliothèque : la recette qu'on suivait
+  // de retour du wiki : la recette qu'on suivait
   useEffect(() => {
     if (reprendreRecette(build.id, slot)) setCote('recette');
     oublierRecette();
@@ -90,6 +91,7 @@ export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelect
       const texte = e.clipboardData?.getData('text/plain') || '';
       const lu = lireColle(data.objets, texte);
       if (!lu) return;
+      if (verrouille) return showToast("L'équipement de votre personnage vient du jeu. Pour essayer cet objet, collez-le dans le bac à sable.");
       if (lu.erreur && !texte.includes('\n')) return showToast("Ce texte n'est pas un objet copié dans le jeu.");
       setColle(texte);
       setSerie((n) => n + 1);
@@ -101,7 +103,7 @@ export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelect
       window.removeEventListener('keydown', touche, true);
       document.removeEventListener('paste', coller);
     };
-  }, [data.objets, showToast]);
+  }, [data.objets, showToast, verrouille]);
 
   const choisir = (id) => {
     setSelectedSlot(id);
@@ -109,9 +111,9 @@ export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelect
     setCote(null);
   };
   const equiper = async (quoi, { case: ou = slot, fabrique } = {}) => {
-    const r = await doOps({ op: 'equip', slot: ou, ...quoi, theorique: true });
+    const r = await doOps({ op: 'equip', slot: ou, ...quoi });
     if (!r) return;
-    const avis = [...(verrouille ? ["Mis dans votre équipement théorique : celui du jeu n'a pas changé."] : []), ...r.results.flatMap((x) => x?.warnings || [])];
+    const avis = r.results.flatMap((x) => x?.warnings || []);
     if (avis.length) showToast(avis.join(' '));
     setSerie((n) => n + 1);
     setMode(null);
@@ -127,7 +129,7 @@ export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelect
   };
 
   let contenu = null;
-  const commun = { data, build, slot, doOps, showToast, mobile, retour, chasses, choisir, montrer, voirArtisanat };
+  const commun = { data, build, slot, doOps, showToast, mobile, retour, chasses, choisir, montrer, voirArtisanat, essayerEnBac };
   if (mode === 'coller') contenu = <ColleObjet key={`colle${serie}`} {...commun} texte={colle} visible={visible} equiper={equiper} annuler={() => setMode(null)} />;
   else if (slot && verrouille) contenu = item ? <ObjetDuJeu {...commun} /> : <CaseVideDuJeu {...commun} />;
   else if (slot && (!item || mode === 'changer')) contenu = <ChoixObjet key={`${build.id}|${slot}`} {...commun} equiper={equiper} annuler={item ? () => setMode(null) : null} />;
@@ -144,9 +146,9 @@ export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelect
   const large = mode || !item || verrouille || item.v !== VERSION_OBJET;
 
   return (
-    <Page titre="Équipement" className="equipement" actions={<button className="btn small" onClick={coller}>Coller un objet du jeu</button>}>
+    <Page titre={nomDePage('items', build.id)} className="equipement" actions={!verrouille && <button className="btn small" onClick={coller}>Coller un objet du jeu</button>}>
       <div className={`equipement-colonnes ${large ? 'large' : ''} etape-${etape}`} ref={page}>
-        <Mannequin data={data} build={build} slot={slot} choisir={choisir} membres={membres} setMembres={setMembres} visible={visible} alertes={alertes} chasses={chasses} montrer={montrer} tete={<ChoixEquipement build={build} doOps={doOps} />}>
+        <Mannequin data={data} build={build} slot={slot} choisir={choisir} membres={membres} setMembres={setMembres} visible={visible} alertes={alertes} chasses={chasses} montrer={montrer} tete={verrouille ? <TeteDuJeu build={build} essayerEnBac={essayerEnBac} /> : build.copiedFrom ? <CompareAuBuild build={build} /> : null}>
           <ApportDegats data={data} build={build} slot={slot} choisir={choisir} aller={aller} />
         </Mannequin>
         {contenu}

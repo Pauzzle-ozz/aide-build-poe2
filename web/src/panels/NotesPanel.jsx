@@ -1,6 +1,7 @@
 // Page « Notes » : lecture confortable, modification sur place. Le texte est gardé dans le brouillon du build dès
 // qu'on quitte la page : rien ne se perd en allant vérifier l'arbre.
 import { useEffect, useRef, useState } from 'react';
+import { nomDePage } from '../adresse.js';
 import Page, { Vide } from '../components/Page.jsx';
 import Markdown from '../components/Markdown.jsx';
 import { post } from '../api.js';
@@ -67,7 +68,7 @@ export default function NotesPanel({ build, setBuild, showToast }) {
 
   return (
     <Page
-      titre="Notes"
+      titre={nomDePage('notes', build.id)}
       className="notes-page"
       actions={
         texte != null ? (

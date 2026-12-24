@@ -51,7 +51,7 @@ export function buildRoutes({ store, data, pob, extraState = () => ({}) }) {
 
     // ---------- Bac à sable (espace libre, jamais dans la liste des builds)
     ['post', '/api/sandbox/open', (req) => {
-      if (body(req).fromBuild) store.resetSandbox({ fromBuild: store.resolve(body(req).fromBuild).id });
+      if (body(req).fromBuild) store.resetSandbox({ fromBuild: store.resolve(body(req).fromBuild).id, commence: !!body(req).commence });
       else if (body(req).reset) store.resetSandbox({ cls: classId(body(req).class) });
       store.setActive(SANDBOX_ID);
       return store.get(SANDBOX_ID);

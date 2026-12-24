@@ -11,6 +11,7 @@
 // réenregistré avec son rapport (src/core/migration.mjs) ; data.migration05 doit alors être chargé.
 import { createBuild, normalizeBuild, newId, diffBuilds } from './build-model.mjs';
 import { estBuild05, migrerBuild, versionDonnees } from './migration.mjs';
+import { equipementCommence, normaliserEquipement, poserEquipement } from './equipement.mjs';
 
 // Le bac à sable est un espace libre : il n'apparaît pas dans la liste des builds
 // (nom préfixé par « _ ») et ne modifie jamais un build enregistré.
@@ -277,8 +278,11 @@ export class BuildStore extends Emitter {
     this.resetSandbox({ silent: true });
   }
 
-  /** Vide le bac à sable (ou le remplit avec une copie d'un build, qui reste intact) */
-  resetSandbox({ fromBuild = null, cls = null, silent = false } = {}) {
+  /**
+   * Vide le bac à sable (ou le remplit avec une copie d'un build, qui reste intact).
+   * commence : la copie porte l'équipement théorique commencé dans ce build avant le bac à sable ; il quitte alors le build.
+   */
+  resetSandbox({ fromBuild = null, commence = false, cls = null, silent = false } = {}) {
     let b;
     if (fromBuild) {
       const src = this.working(fromBuild);
@@ -287,7 +291,12 @@ export class BuildStore extends Emitter {
       b = { ...structuredClone(src), name: `Bac à sable (copie de « ${src.name} »)`, copiedFrom: src.id };
       delete b.migration;
       delete b.pob;
-      // espace libre : la copie n'a qu'un équipement, celui qu'on regardait, et il se modifie
+      const theorique = commence && equipementCommence(src);
+      if (theorique) {
+        poserEquipement(b, theorique);
+        this.oublierCommence(src.id);
+      }
+      // espace libre : tout s'y modifie, l'équipement du jeu aussi
       delete b.equipement;
     } else {
       let cur = null;
@@ -307,6 +316,13 @@ export class BuildStore extends Emitter {
       return out;
     }
     return this.save(out);
+  }
+
+  /** L'équipement théorique commencé dans ce build est parti dans le bac à sable : le build ne le garde plus. */
+  oublierCommence(id) {
+    this.noter(id, (b) => delete normaliserEquipement(b).equipement?.theorique);
+    // brouillon qui ne contenait que lui : plus rien à valider
+    if (this.hasDraft(id) && !this.working(id).pendingChanges.length) this.discard(id);
   }
 
   /** Enregistre le contenu du bac à sable comme un nouveau build (le bac à sable reste tel quel) */

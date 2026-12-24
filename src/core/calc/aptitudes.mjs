@@ -294,7 +294,11 @@ function aptitudesDuGroupe(env, groupe, indice, { data, catalogue, jeux }) {
     const gem = data.gemsById.get(g.gemId);
     const cat = catalogue.gemmes[g.gemId];
     if (!gem) continue;
-    if (!cat) { env.gemmesInconnues.push({ gemme: g.gemId, nom: gem.name }); continue; }
+    if (!cat) {
+      // un ordre se calcule avec la Créature qui l'exécute (voir ordres.mjs)
+      if (!gem.ordreDe) env.gemmesInconnues.push({ gemme: g.gemId, nom: gem.name });
+      continue;
+    }
     const bonus = bonusGemme(mods, gem, { slotName: groupe.emplacement });
     const inst = { gem, cat, conferee: g.conferee, etiquettes: new Set(gem.tagIds), nom: gem.name, base: { niveau: g.level ?? 1, qualite: g.quality ?? 0 }, bonus, niveau: (g.level ?? 1) + bonus.level, qualite: (g.quality ?? 0) + bonus.quality };
     instances.push(inst);
@@ -394,7 +398,7 @@ export function aptitudesConferees(env, build, { data, catalogue }) {
     out.push({
       gemId, effet: effet.id, source: mod.source, emplacement: deLArbre ? undefined : place,
       niveau: deLArbre ? niveauConfere(effet, max, build.level) : niveauConfere(effet, v.level || 1, build.level, data.gemsById.get(gemId)?.req || {}, attributs),
-      sansSoutiens: v.noSupports, declenchee: v.triggered, chance: v.triggerChance, sansReservation: !deLArbre && catalogue.sansReservation?.includes(objets[place]?.base?.id),
+      sansSoutiens: v.noSupports || !!data.gemsById.get(gemId)?.cannotBeSupported, declenchee: v.triggered, chance: v.triggerChance, sansReservation: !deLArbre && catalogue.sansReservation?.includes(objets[place]?.base?.id),
     });
   }
   return out;
@@ -609,10 +613,10 @@ function construireMods(env, apt, catalogue, toutes) {
 }
 
 /** Aptitude d'une Créature, appelée par l'aptitude invocation du personnage. env.joueur est alors la Créature (creatures.mjs). */
-export function creerSavoir(env, effet, niveau, invocation) {
+export function creerSavoir(env, effet, niveau, invocation, jeu = 0) {
   const { catalogue } = env;
   const instance = { niveau, qualite: 0, base: { niveau, qualite: 0 }, etiquettes: new Set(), cat: null };
-  const apt = creerAptitude(effet, instance, invocation.soutiens, { catalogue, groupe: invocation.groupe, invocation });
+  const apt = creerAptitude(effet, instance, invocation.soutiens, { catalogue, groupe: invocation.groupe, invocation, jeu });
   construireMods(env, apt, catalogue, []);
   Object.assign(apt.drapeaux, { minion: true, minionSkill: true, haveMinion: true });
   return apt;

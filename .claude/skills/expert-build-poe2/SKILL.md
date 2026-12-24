@@ -199,6 +199,7 @@ leveling : `references/progression.md`.
   total des bonus du plan.
 - **Tester une variante sans rien enregistrer** : `bac_a_sable` (« copier » y met une copie d'un build du
   joueur ; l'original reste intact). Idéal pour montrer une respec proposée dans l'arbre de l'interface.
+  C'est aussi là qu'on essaie d'autres objets pour un personnage importé du jeu : son équipement ne se modifie pas.
 - **Construire** : pour un nouveau build ou un exemple, `creer_build` (ou `dupliquer_build`) plutôt que
   modifier le build du joueur (sauf demande explicite). Un build par palier si la progression change beaucoup
   (« Nom 1/4 — Niv. 1 à 15 », etc.), comme le joueur le fait déjà.

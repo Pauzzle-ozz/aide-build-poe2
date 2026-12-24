@@ -15,7 +15,7 @@ import { pressable } from '../a11y.js';
 const sansAccent = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const dateCourte = (d) => (d ? new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : '');
 
-export default function BuildsPanel({ data, build, builds, aller, switchBuild, refreshList, setBuild, showToast, doOps, showReport, premiereVisite }) {
+export default function BuildsPanel({ data, build, builds, aller, switchBuild, refreshList, setBuild, showToast, doOps, showReport, premiereVisite, allerEspace }) {
   const { graph } = data;
   const [creation, setCreation] = useState(!!premiereVisite && !builds.length);
   const [jeu, setJeu] = useState(null); // build à envoyer dans le jeu
@@ -81,7 +81,7 @@ export default function BuildsPanel({ data, build, builds, aller, switchBuild, r
         />
       ) : (
         <>
-          <Reprendre data={data} build={build} bac={bac} actions={actions} aller={aller} showReport={showReport} onJeu={setJeu} />
+          {!bac && <Reprendre data={data} build={build} actions={actions} aller={aller} showReport={showReport} onJeu={setJeu} />}
           {builds.length > 6 && (
             <input className="input builds-recherche" type="search" aria-label="Rechercher un build" placeholder="Rechercher : nom, classe, ascendance, aptitude…" value={q} onChange={(e) => setQ(e.target.value)} />
           )}
@@ -92,12 +92,10 @@ export default function BuildsPanel({ data, build, builds, aller, switchBuild, r
           </ul>
           {q && !liste.length && <p className="empty">Aucun build ne correspond à « {q} ».</p>}
           {!builds.length && <Vide titre="Aucun build enregistré" action={<button className="btn principal" onClick={() => setCreation(true)}>Créer un build</button>}>Choisissez une classe, une ascendance et un niveau : l'arbre s'ouvre, prêt à remplir.</Vide>}
-          {!bac && (
-            <div className="builds-bac">
-              <p><b>Bac à sable.</b> Un espace libre pour essayer des idées, sans toucher à vos builds.</p>
-              <button className="btn" onClick={async () => (await actions.ouvrirBac()) && aller('tree')}>Ouvrir le bac à sable</button>
-            </div>
-          )}
+          <div className="builds-bac">
+            <p><b>Bac à sable.</b> Un personnage libre pour tout essayer : arbre, gemmes, équipement à fabriquer. Vos builds ne changent pas.</p>
+            <button className="btn" onClick={() => allerEspace('bac')}><Icone nom="fiole" taille={18} /> Ouvrir le bac à sable</button>
+          </div>
           <Sauvegarde refreshList={refreshList} showToast={showToast} vide={!builds.length} />
         </>
       )}
@@ -107,7 +105,7 @@ export default function BuildsPanel({ data, build, builds, aller, switchBuild, r
 }
 
 /** Le build ouvert, en grand : ce qu'il est, et de quoi reprendre où on en était. */
-function Reprendre({ data, build, bac, actions, aller, showReport, onJeu }) {
+function Reprendre({ data, build, actions, aller, showReport, onJeu }) {
   const { graph, gemsById } = data;
   const cls = graph.classById[build.class];
   const asc = build.ascendancy ? graph.ascById[build.ascendancy] : null;
@@ -122,10 +120,10 @@ function Reprendre({ data, build, bac, actions, aller, showReport, onJeu }) {
     <section className="reprendre" aria-label="Build ouvert">
       <span className="reprendre-image" aria-hidden="true" style={{ backgroundImage: fond ? `url(/assets/${fond})` : undefined }} />
       <div className="reprendre-texte">
-        <h2>{bac ? 'Bac à sable' : build.name}</h2>
+        <h2>{build.name}</h2>
         <p className="reprendre-qui">
           {asc ? `${asc.name} (${cls.name})` : cls?.name}, niveau {build.level}
-          {!bac && build.pending && <span className="tag pending">non validé</span>}
+          {build.pending && <span className="tag pending">non validé</span>}
         </p>
         <p>
           {used.passive} passifs sur {points.passive}{cles.length > 0 && <>, dont {cles.length > 1 ? 'les Clés de voûte' : 'la Clé de voûte'} {cles.join(', ')}</>}. {objets ? `${objets}\u00a0objet${objets > 1 ? 's' : ''} équipé${objets > 1 ? 's' : ''}.` : "Pas encore d'équipement."}
@@ -139,9 +137,8 @@ function Reprendre({ data, build, bac, actions, aller, showReport, onJeu }) {
         )}
         <div className="reprendre-actions">
           <button className="btn principal" onClick={() => aller('tree')}>Continuer</button>
-          {bac && <button className="btn" onClick={() => actions.enregistrerBac()}>Enregistrer comme build</button>}
-          {!bac && <button className="btn" onClick={() => onJeu(build)}>Envoyer dans le jeu</button>}
-          {!bac && <MenuBuild b={build} actions={actions} aller={aller} showReport={showReport} />}
+          <button className="btn" onClick={() => onJeu(build)}>Envoyer dans le jeu</button>
+          <MenuBuild b={build} actions={actions} aller={aller} showReport={showReport} />
         </div>
       </div>
     </section>
@@ -177,7 +174,7 @@ function MenuBuild({ b, actions, aller, showReport, onJeu }) {
           {b.pob && <button className="btn ghost" onClick={puis(() => aller('import'))}>Mettre à jour mon personnage</button>}
           {onJeu && <button className="btn ghost" onClick={puis(() => onJeu(b))}>Envoyer dans le jeu</button>}
           <button className="btn ghost" onClick={puis(() => actions.dupliquer(b))}>Dupliquer</button>
-          <button className="btn ghost" onClick={puis(async () => (await actions.copierEnBac(b)) && aller('tree'))}>Essayer dans le bac à sable</button>
+          <button className="btn ghost" onClick={puis(async () => (await actions.copierEnBac(b)) && aller('tree'))}>Copier dans le bac à sable</button>
           {b.migration && <button className="btn ghost" onClick={puis(async () => showReport(await get(`/api/builds/${b.id}`)))}>Ce qui a changé en 1.0</button>}
           <button className="btn ghost danger" onClick={puis(() => actions.supprimer(b))}>Supprimer</button>
         </div>

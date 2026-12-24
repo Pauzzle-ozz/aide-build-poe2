@@ -16,7 +16,7 @@ import { couts, coutsParSeconde } from './couts.mjs';
 import { arrondir } from './mods.mjs';
 import { KeywordFlag, ModFlag, et, ou, sans } from './drapeaux.mjs';
 import { alterationsDeMain, reunirAlterations, surLaDuree, totaux } from './alterations.mjs';
-import { AVANT_DEGATS } from './aptitudes-propres.mjs';
+import { AVANT_DEGATS, TOUCHES_REPETEES } from './aptitudes-propres.mjs';
 import { calculerCreature, creatureAuChoix, creaturesDe } from './creatures.mjs';
 import { declencher } from './declenchements.mjs';
 import { INFO_TYPES } from './aptitudes.mjs';
@@ -814,7 +814,7 @@ function reunirVitesse(m, sortie, mains, ctx) {
 
 /**
  * Dégâts d'une aptitude préparée par creerAptitudes() ; env doit être passé par calculer().
- * @param creature { id, savoir } : la Créature et son aptitude à calculer (creatures.mjs), rendues dans `creature`
+ * @param creature { id, savoir, partie } : la Créature et la partie de son aptitude à calculer (creatures.mjs), rendues dans `creature`
  */
 export function calculerDegats(env, apt, { creature } = {}) {
   const { constantes: { misc } } = env;
@@ -863,6 +863,8 @@ export function calculerDegats(env, apt, { creature } = {}) {
   entete.couts = couts(m, cfg, apt, T, sortie);
   sortie.ManaCostPayablePool = (sortie.ManaUnreserved || 0) + (env.joueur.mods.drapeau(null, 'EnergyShieldProtectsMana') ? sortie.EnergyShield || 0 : 0);
   if (m.drapeau(null, 'Condition:SacrificialZeal') && sortie.ManaCost) for (const b of ['Min', 'Max']) m.nouveau(`Physical${b}`, 'BASE', Math.floor(sortie.ManaCost * 0.25), 'Effet:SacrificialZeal', ModFlag.Spell);
+  const intervalle = TOUCHES_REPETEES[apt.id]?.[apt.jeu]?.(env.niveau);
+  if (intervalle && sortie.Duration > 0) m.nouveau('DPS', 'MORE', (Math.max(1, Math.floor(sortie.Duration / intervalle)) - 1) * 100, 'Touches répétées');
   if (apt.effet.propre) {
     const f = AVANT_DEGATS[apt.id];
     if (f) f(m, cfg, don, sortie, apt);
@@ -908,7 +910,7 @@ export function calculerDegats(env, apt, { creature } = {}) {
   const non = entete.nonComptes;
   if (d.minion && !env.creature) {
     const ids = creaturesDe(apt, env.catalogue);
-    if (ids.includes(creature?.id)) entete.creature = calculerCreature(env, apt, creature.id, creature.savoir, calculerDegats);
+    if (ids.includes(creature?.id)) entete.creature = calculerCreature(env, apt, creature.id, creature.savoir, calculerDegats, creature.partie);
     if (!ids.length) non.push(creatureAuChoix(apt) ? 'creatureAuChoix' : 'creatures');
   }
   const dec = entete.declenchement;

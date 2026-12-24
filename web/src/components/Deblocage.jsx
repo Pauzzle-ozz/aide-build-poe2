@@ -32,7 +32,7 @@ function Ascendance({ etape, graph, build, onAscendance }) {
 
 /**
  * marche : résultat de graph.marcheASuivre. onVoir(ids) montre des passifs dans l'arbre, onTout() attribue tout.
- * titre : faux quand la fiche du passif est déjà au-dessus (téléphone, Bibliothèque).
+ * titre : faux quand la fiche du passif est déjà au-dessus (téléphone, wiki).
  */
 export default function Deblocage({ node, marche, graph, build, sprites, onVoir, onTout, onAscendance, onClose, titre = true }) {
   const nom = graph.nodeLabel(node, build);

@@ -14,7 +14,20 @@
 .menu-marque { font-weight: 700; color: var(--text); white-space: nowrap; }
 .menu-pli { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: var(--rayon); background: none; color: var(--text-dim); cursor: pointer; }
 .menu-pli:hover { background: var(--panel-3); color: var(--white); }
-.menu-groupe + .menu-groupe { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+/* les trois espaces : leur nom en tête, les pages de celui qu'on regarde dessous */
+.menu-espace + .menu-espace { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
+.menu-espace { --ton: var(--gold); --ton-clair: var(--gold-2); }
+.menu-espace.bac { --ton: #5fae8c; --ton-clair: var(--bac); }
+.menu-espace-tete { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 42px; padding: 0 10px; border: 0; border-radius: var(--rayon); background: none; color: var(--white); font-weight: 700; text-align: left; cursor: pointer; transition: background .12s, color .12s; }
+.menu-espace-tete .icone { color: var(--text-dim); }
+.menu-espace-tete:hover { background: var(--panel-2); }
+.menu-espace.ici > .menu-espace-tete, .menu-espace.ici > .menu-espace-tete .icone { color: var(--ton-clair); }
+.menu-espace.wiki.ici > .menu-espace-tete { background: var(--or-voile); }
+.menu-pages { display: flex; flex-direction: column; gap: 2px; margin-left: 10px; padding-left: 6px; border-left: 2px solid var(--line-2); }
+.menu-espace.ici .menu-pages { border-left-color: var(--ton); }
+.menu-espace.bac .menu-entree.on { background: #5fae8c24; color: var(--bac); }
+.menu-espace.bac .menu-entree.on .icone { color: var(--bac); }
+.menu-groupe { margin-top: 6px; }
 .menu-entree {
   position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 42px; padding: 0 10px;
   border: 0; border-radius: var(--rayon); background: none; color: var(--text); text-align: left; cursor: pointer;
@@ -36,16 +49,18 @@
 .menu.replie { width: 64px; }
 .menu.replie .menu-marque, .menu.replie .menu-mot { display: none; }
 .menu.replie .menu-tete { justify-content: center; padding: 0; }
-.menu.replie .menu-entree { justify-content: center; padding: 0; }
+.menu.replie .menu-entree, .menu.replie .menu-espace-tete { justify-content: center; padding: 0; }
+.menu.replie .menu-pages { margin-left: 0; padding-left: 0; border-left: 0; }
 .menu.replie .mini-arbre { padding: 0; }
 .menu.replie .menu-pied { flex-direction: column; }
 .menu.replie .lang-toggle { flex-direction: column; }
 .menu.replie .claude-btn { padding: 0; width: 44px; }
 .menu.replie .claude-btn .tb-label { display: none; }
-@media (max-height: 700px) {
+/* petite hauteur : la place va aux pages */
+@media (max-height: 800px) {
   .menu:not(.replie) .mini-arbre { padding: 3px; }
-  .menu:not(.replie) .mini-arbre-dessin { width: 96px !important; height: 96px !important; }
-  .menu-entree { min-height: 38px; }
+  .menu:not(.replie) .mini-arbre-dessin { width: 84px !important; height: 84px !important; }
+  .menu-entree, .menu-espace-tete { min-height: 36px; }
 }
 
 /* ---------- Bandeau du personnage */
@@ -103,7 +118,7 @@
 .bandeau-modifs { color: var(--alerte); max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pending-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--alerte); flex: none; }
 .bandeau.bac { box-shadow: inset 0 3px 0 #3c7d62; }
-.bandeau.bac .bandeau-nom { color: var(--bac); }
+.bandeau.bac .bandeau-nom { color: var(--bac); flex-shrink: 0; }
 .bandeau-menu {
   position: absolute; left: 14px; top: calc(100% - 4px); z-index: 50; width: min(460px, calc(100vw - 28px)); max-height: calc(100dvh - 150px); overflow: auto;
   padding: 12px; background: var(--panel-2); border: 1px solid var(--line-2); border-radius: var(--rayon); box-shadow: var(--ombre); animation: fadein .12s ease-out;
@@ -155,6 +170,14 @@
 .mobile-nav button.on::before { content: ''; position: absolute; top: -1px; left: 22%; right: 22%; height: 2px; background: var(--gold); }
 .m-sheet-back { position: fixed; inset: 0 0 var(--mnav-h, 58px); z-index: 70; background: #000a; display: flex; align-items: flex-end; animation: fadein .15s ease-out; }
 .m-sheet { width: 100%; max-height: 100%; overflow: auto; padding: 16px 14px; background: var(--panel-2); border-radius: 10px 10px 0 0; animation: sheetin .2s ease-out; }
+.m-espaces { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--line-2); }
+.m-espace { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 72px; padding: 8px 4px; border: 1px solid var(--line-2); border-radius: var(--rayon); background: var(--creux); color: var(--white); font-weight: 700; cursor: pointer; }
+.m-espace .icone { color: var(--text-dim); }
+.m-espace.on { border-color: var(--gold); color: var(--gold-2); }
+.m-espace.on .icone { color: currentColor; }
+.m-espace.bac.on { border-color: var(--bac); color: var(--bac); }
+.mobile-nav.bac button.on { color: var(--bac); }
+.mobile-nav.bac button.on::before { background: var(--bac); }
 .m-sheet-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .m-tile { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 8px 14px; border: 1px solid transparent; border-radius: var(--rayon); background: var(--panel-3); color: var(--white); text-align: left; cursor: pointer; }
 .m-tile .icone { color: var(--text-dim); }

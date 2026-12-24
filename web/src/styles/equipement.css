@@ -51,11 +51,10 @@
 .mannequin-pied .btn.active { margin-left: 0; }
 
 /* ---------- Personnage importé : l'équipement du jeu, ou le théorique */
-.deux-equipements { margin-bottom: 16px; }
-.deux-equipements .segments { display: flex; }
-.deux-equipements .segments button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-.deux-equipements p { margin: 8px 0 0; }
-.deux-equipements > .btn { margin: 4px 0 0 -10px; }
+.equipement-note { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: 16px; }
+.equipement-note p { margin: 0; }
+.equipement-note p .icone { vertical-align: -2px; }
+.equipement-note .objet-changement { margin: 0; }
 .objet-du-jeu .tooltip { max-width: 560px; margin-top: 16px; }
 
 /* ---------- Ce que chaque objet apporte aux dégâts */
