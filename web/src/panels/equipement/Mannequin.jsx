@@ -94,8 +94,9 @@ function Case({ id, place: [c, r, w, h], item, ombre, choisie, alerte, verrou, o
 /**
  * @param alertes emplacements dont l'objet demande plus que le personnage n'a (Set)
  * @param visible (id) => l'emplacement existe pour ce personnage
+ * @param tete ce qui vient au-dessus des cases ; children : juste sous les cases
  */
-export default function Mannequin({ data, build, slot, choisir, membres, setMembres, visible, alertes, chasses, montrer }) {
+export default function Mannequin({ data, build, slot, choisir, membres, setMembres, visible, alertes, chasses, montrer, tete, children }) {
   const hc = useHoverCard();
   const ombres = useOmbres(data, build);
   const { ensemble, nb } = useEnsemble();
@@ -106,6 +107,7 @@ export default function Mannequin({ data, build, slot, choisir, membres, setMemb
   );
   return (
     <div className="mannequin" data-bord="">
+      {tete}
       <ChoixEnsemble build={build} />
       {refuse && <p className="muted mannequin-refus">Cet ensemble n'a pas d'arme : le jeu refuse d'y passer tant qu'il est vide.</p>}
       <div className="inventaire">
@@ -115,6 +117,7 @@ export default function Mannequin({ data, build, slot, choisir, membres, setMemb
         </div>
         {membres && <div className="equip-grid membres">{MEMBRES.map((id, i) => une(id, [1 + i * 2, 1, 2, 2]))}</div>}
       </div>
+      {children}
       <div className="mannequin-pied">
         <p className="muted">D'autres cases apparaissent quand un passif ou un objet les débloque : Bague 3, Charmes 4 à 6…</p>
         <button className={`btn small ghost ${membres ? 'active' : ''}`} aria-pressed={membres} onClick={() => setMembres(!membres)}>Membres transcendants</button>

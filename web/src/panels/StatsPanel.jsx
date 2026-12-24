@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import Page from '../components/Page.jsx';
 import { slotEnsemble, summarizeBuild } from '@core/build-model.mjs';
-import { autresEnsembles, ficheDe, LIGNE_PAR_ID, nombre, nonComptes, origines, PALIERS_ZONE, palierZone, texteValeur } from '@core/calc/fiche.mjs';
+import { autresEnsembles, ficheDe, LIGNE_PAR_ID, nonComptes, origines, texteValeur } from '@core/calc/fiche.mjs';
 import { useCalcul } from '../calcul.js';
 import { useDegats } from '../degats.js';
 import { useEnsemble } from '../ensemble.js';
@@ -17,20 +17,23 @@ import { useTerms } from '../components/Terms.jsx';
 import { useIsMobile } from '../mobile.js';
 import { pressable } from '../a11y.js';
 
-const penalite = (p) => (p.penalite ? `${nombre(p.penalite)} %` : 'aucune pénalité');
-const majuscule = (t) => t[0].toUpperCase() + t.slice(1);
-
-function ChoixZone({ build, zone, setZone }) {
+/** Ce que les valeurs prennent en compte : le personnage tel qu'il est dans le build, rien d'autre. */
+function PriseEnCompte({ build, graph }) {
+  const classe = graph.classById[build.class]?.name;
+  const asc = build.ascendancy && graph.ascById[build.ascendancy]?.name;
+  const { passive, ascendancy } = graph.pointsUsed(build);
+  const compte = (n, un, plusieurs) => n > 0 && `${n} ${n > 1 ? plusieurs : un}`;
+  const parts = [
+    compte(passive, 'passif', 'passifs'),
+    compte(ascendancy, "passif d'ascendance", "passifs d'ascendance"),
+    compte(Object.keys(build.items).length, 'objet', 'objets'),
+    compte(build.skills.filter((s) => s.enabled !== false).length, 'aptitude', 'aptitudes'),
+  ].filter(Boolean);
   return (
-    <label className="perso-zone">
-      <span className="muted">Calculées pour</span>
-      <select className="input" value={zone || ''} onChange={(e) => setZone(Number(e.target.value) || null)}>
-        <option value="">une zone de votre niveau ({penalite(palierZone(build))})</option>
-        {PALIERS_ZONE.map((p) => (
-          <option key={p.zone} value={p.zone}>{majuscule(p.moment)} ({penalite(p)})</option>
-        ))}
-      </select>
-    </label>
+    <p className="perso-compte">
+      Calculé sur votre personnage tel qu'il est : <b>{classe}{asc ? `, ${asc}` : ''}, niveau {build.level}</b>
+      {parts.length > 0 && <> avec {parts.length > 1 ? `${parts.slice(0, -1).join(', ')} et ${parts.at(-1)}` : parts[0]}</>}.
+    </p>
   );
 }
 
@@ -75,11 +78,10 @@ function Jauge({ ligne, stats }) {
   return <span className={`jauge ton-${ligne.ton}`} aria-hidden="true"><i style={{ transform: `scaleX(${part})` }} /></span>;
 }
 
-function Rubrique({ r, stats, choisie, choisir, detail, reglage }) {
+function Rubrique({ r, stats, choisie, choisir, detail }) {
   return (
     <section className={`perso-rubrique rubrique-${r.id}`}>
       <h2>{r.titre}</h2>
-      {reglage}
       {r.lignes.map(({ ligne, texte }) => {
         const ouverte = choisie === ligne.id;
         return (
@@ -138,7 +140,7 @@ function PasCompte({ env, raw, build, lang, montrer, voirObjet }) {
   );
 }
 
-export default function StatsPanel({ data, build, montrer, voirObjet, voirAptitude, valeur, zone, setZone, calculAbsent }) {
+export default function StatsPanel({ data, build, montrer, voirObjet, voirAptitude, valeur, calculAbsent }) {
   const { lang, raw } = useLang();
   const terms = useTerms();
   const link = (t, k) => (terms ? terms.linkify(t, k) : t);
@@ -175,11 +177,12 @@ export default function StatsPanel({ data, build, montrer, voirObjet, voirAptitu
             <button className="btn small" onClick={() => montrer(sansChoix, { zoom: 0.06 })}>{sansChoix.length > 1 ? 'Les voir' : 'Le voir'}</button>
           </p>
         )}
+        {stats && <PriseEnCompte build={build} graph={calcul.raw.graph} />}
         {stats && <AutresEnsembles build={build} graph={calcul.raw.graph} mobile={mobile} voirObjet={voirObjet} />}
         {stats ? (
           <div className="perso-colonnes">
             <div className="perso-fiche">
-              {rubriques.map((r) => <Rubrique key={r.id} r={r} stats={stats} choisie={ouverte} choisir={choisir} detail={mobile && provenance} reglage={r.id === 'resistances' && <ChoixZone build={build} zone={zone} setZone={setZone} />} />)}
+              {rubriques.map((r) => <Rubrique key={r.id} r={r} stats={stats} choisie={ouverte} choisir={choisir} detail={mobile && provenance} />)}
             </div>
             {!mobile && <aside className="perso-detail" aria-label="D'où ça vient" aria-live="polite">{provenance}</aside>}
           </div>

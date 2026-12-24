@@ -6,6 +6,8 @@ import Mannequin, { MEMBRES } from './equipement/Mannequin.jsx';
 import EditeurObjet, { ObjetAncien } from './equipement/EditeurObjet.jsx';
 import ChoixObjet from './equipement/ChoixObjet.jsx';
 import ColleObjet, { lireColle } from './equipement/ColleObjet.jsx';
+import { CaseVideDuJeu, ChoixEquipement, ObjetDuJeu } from './equipement/EquipementDuJeu.jsx';
+import ApportDegats from './equipement/ApportDegats.jsx';
 import { useIsMobile } from '../mobile.js';
 import { useCalcul } from '../calcul.js';
 import { useEnsemble } from '../ensemble.js';
@@ -14,6 +16,7 @@ import { ensembleDe } from '@core/calc/fiche.mjs';
 import { decrireObjet, placesAffixes, VERSION_OBJET } from '@core/items-model.mjs';
 import { prerequisManquants, specDe } from '@core/items-editeur.mjs';
 import { chassesJoyaux } from '@core/joyaux.mjs';
+import { equipementVerrouille } from '@core/equipement.mjs';
 
 /** Cases dont l'objet demande plus que ce que le personnage a. */
 function useAlertes(data, build) {
@@ -29,7 +32,7 @@ function useAlertes(data, build) {
   }, [data.objets, build, calcul, ensemble]);
 }
 
-export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelectedSlot, showToast, montrer }) {
+export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelectedSlot, showToast, montrer, aller }) {
   const mobile = useIsMobile();
   const page = useRef(null);
   const { ensemble } = useEnsemble();
@@ -49,6 +52,7 @@ export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelect
   // une arme se montre toujours dans l'Ensemble d'armes tenu
   const slot = voulue || !mobile ? slotEnsemble(voulue || defaut, ensemble) : null;
   const item = slot ? build.items[slot] : null;
+  const verrouille = equipementVerrouille(build); // l'équipement du jeu se consulte, il ne se modifie pas
   const etape = mode === 'coller' ? 'choix' : !slot ? 'mannequin' : cote ? 'cote' : 'objet';
 
   // case choisie ici ou ailleurs (Claude, un lien) : on montre l'objet d'abord
@@ -99,9 +103,9 @@ export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelect
     setCote(null);
   };
   const equiper = async (quoi, { case: ou = slot, fabrique } = {}) => {
-    const r = await doOps({ op: 'equip', slot: ou, ...quoi });
+    const r = await doOps({ op: 'equip', slot: ou, ...quoi, theorique: true });
     if (!r) return;
-    const avis = r.results.flatMap((x) => x?.warnings || []);
+    const avis = [...(verrouille ? ["Mis dans votre équipement théorique : celui du jeu n'a pas changé."] : []), ...r.results.flatMap((x) => x?.warnings || [])];
     if (avis.length) showToast(avis.join(' '));
     setSerie((n) => n + 1);
     setMode(null);
@@ -119,6 +123,7 @@ export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelect
   let contenu = null;
   const commun = { data, build, slot, doOps, showToast, mobile, retour, chasses, choisir, montrer };
   if (mode === 'coller') contenu = <ColleObjet key={`colle${serie}`} {...commun} texte={colle} visible={visible} equiper={equiper} annuler={() => setMode(null)} />;
+  else if (slot && verrouille) contenu = item ? <ObjetDuJeu {...commun} /> : <CaseVideDuJeu {...commun} />;
   else if (slot && (!item || mode === 'changer')) contenu = <ChoixObjet key={`${build.id}|${slot}`} {...commun} equiper={equiper} annuler={item ? () => setMode(null) : null} />;
   else if (slot) {
     const changerObjet = () => {
@@ -130,12 +135,14 @@ export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelect
       ? <EditeurObjet key={`${build.id}|${slot}|${serie}`} {...commun} cote={cote} setCote={setCote} changerObjet={changerObjet} />
       : <ObjetAncien {...commun} changerObjet={changerObjet} />;
   }
-  const large = mode || !item || item.v !== VERSION_OBJET;
+  const large = mode || !item || verrouille || item.v !== VERSION_OBJET;
 
   return (
     <Page titre="Équipement" className="equipement" actions={<button className="btn small" onClick={coller}>Coller un objet du jeu</button>}>
       <div className={`equipement-colonnes ${large ? 'large' : ''} etape-${etape}`} ref={page}>
-        <Mannequin data={data} build={build} slot={slot} choisir={choisir} membres={membres} setMembres={setMembres} visible={visible} alertes={alertes} chasses={chasses} montrer={montrer} />
+        <Mannequin data={data} build={build} slot={slot} choisir={choisir} membres={membres} setMembres={setMembres} visible={visible} alertes={alertes} chasses={chasses} montrer={montrer} tete={<ChoixEquipement build={build} doOps={doOps} />}>
+          <ApportDegats data={data} build={build} slot={slot} choisir={choisir} aller={aller} />
+        </Mannequin>
         {contenu}
       </div>
     </Page>

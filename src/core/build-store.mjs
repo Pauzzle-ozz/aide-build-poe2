@@ -287,6 +287,8 @@ export class BuildStore extends Emitter {
       b = { ...structuredClone(src), name: `Bac à sable (copie de « ${src.name} »)`, copiedFrom: src.id };
       delete b.migration;
       delete b.pob;
+      // espace libre : la copie n'a qu'un équipement, celui qu'on regardait, et il se modifie
+      delete b.equipement;
     } else {
       let cur = null;
       try {

@@ -2,6 +2,7 @@
 import { aggregateLines, computeAttributes } from './stats.mjs';
 import { armesParEnsemble, checkSkills, supportRequirements } from './gems-logic.mjs';
 import { chassesJoyaux, estSlotJoyau, nomChasse } from './joyaux.mjs';
+import { normaliserEquipement } from './equipement.mjs';
 
 // Emplacements d'équipement (identifiants de Path of Building). « debloque » : emplacement qui n'existe qu'avec un
 // passif (Bague 3, Ensemble d'armes n°3, Pièces de Prospéro) ou des emplacements de Charme en plus (Charmes 4 à 6) ;
@@ -181,7 +182,8 @@ export function normalizeBuild(b) {
     if (!s.ensembles?.length) delete s.ensembles;
   }
   out.items = b.items && typeof b.items === 'object' ? b.items : {};
-  Object.values(out.items).forEach(sansLignesTechniques);
+  normaliserEquipement(out);
+  for (const items of [out.items, out.equipement?.jeu?.items, out.equipement?.theorique?.items]) Object.values(items || {}).forEach(sansLignesTechniques);
   if (!b.armesPartagees?.length) delete out.armesPartagees;
   out.level = Math.max(1, Math.min(100, Number(out.level) || 1));
   return out;
@@ -299,6 +301,8 @@ export function summarizeBuild(build, ctx) {
     },
     ensembleTenu: plusieursEnsembles(build) ? tenu : null,
     armesPartagees: build.armesPartagees || [],
+    // personnage importé : l'équipement montré est-il celui du jeu, ou le théorique ?
+    equipement: build.equipement?.actif || null,
     attributes,
     keystones,
     notables,
@@ -336,7 +340,8 @@ export function diffBuilds(saved, draft) {
   const vars = (t) => JSON.stringify(Object.entries(t?.variants || {}).map(([k, v]) => [Number(k), Number(v)]).sort((x, y) => x[0] - y[0]));
   if (vars(saved.tree) !== vars(draft.tree)) out.push('variantes');
   if (JSON.stringify(saved.skills || []) !== JSON.stringify(draft.skills || [])) out.push('gemmes');
-  if (JSON.stringify([saved.items || {}, saved.armesPartagees || []]) !== JSON.stringify([draft.items || {}, draft.armesPartagees || []])) out.push('équipement');
+  const equip = (b) => JSON.stringify([b.items || {}, b.armesPartagees || [], b.equipement || null]);
+  if (equip(saved) !== equip(draft)) out.push('équipement');
   if ((saved.notes || '') !== (draft.notes || '')) out.push('notes');
   return out;
 }

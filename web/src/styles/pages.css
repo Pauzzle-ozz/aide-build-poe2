@@ -64,9 +64,8 @@
 
 /* ---------- Personnage */
 .personnage h2 { margin: 0 0 6px; font-size: 20px; font-weight: 700; line-height: 1.25; color: var(--white); }
-.perso-zone { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-bottom: 6px; }
-.perso-zone > span { flex: none; }
-.perso-zone .input { flex: 1; min-width: min(100%, 270px); text-overflow: ellipsis; }
+.perso-compte { margin: 0 0 12px; color: var(--text-dim); }
+.perso-compte b { color: var(--white); }
 .perso-alerte { max-width: 80ch; margin: 0 0 18px; color: var(--alerte); }
 .perso-ensembles { max-width: 100ch; margin: 0 0 20px; }
 .perso-ensembles p { margin: 0 0 6px; }

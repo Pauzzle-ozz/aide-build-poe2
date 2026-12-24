@@ -1,4 +1,4 @@
-// Le moteur de calcul dans l'interface : stats d'un build (gardées en mémoire), zone supposée, et aperçu en cours (ce que
+// Le moteur de calcul dans l'interface : stats d'un build (gardées en mémoire), et aperçu en cours (ce que
 // donnerait le passif ou l'objet pointé), que le bandeau affiche à côté des chiffres.
 import { createContext, useContext, useEffect, useSyncExternalStore } from 'react';
 import { nombreEnsembles } from '@core/build-model.mjs';
@@ -15,16 +15,15 @@ export const LiesCtx = createContext(false);
 /**
  * @param raw données du jeu d'origine (jamais la vue anglaise : le moteur lit les deux langues)
  * @param table { lignes, base, aptitudes } (data/calc/*.json)
- * @param zone niveau de zone choisi, ou null : celui du personnage
  */
-export function creerCalcul(raw, table, zone) {
+export function creerCalcul(raw, table) {
   const memoire = new WeakMap(); // build → { ensemble: résultat } ; un build modifié est un nouvel objet
   const env = (build, ensemble = 1) => {
     let r = memoire.get(build);
     if (!r) memoire.set(build, (r = {}));
     if (r[ensemble] === undefined) {
       try {
-        r[ensemble] = calculerFiche(build, raw, table, { ensemble, zone });
+        r[ensemble] = calculerFiche(build, raw, table, { ensemble });
       } catch (e) {
         console.error('Calcul du personnage impossible', e);
         r[ensemble] = null;
@@ -32,7 +31,7 @@ export function creerCalcul(raw, table, zone) {
     }
     return r[ensemble];
   };
-  return { raw, table, zone, env, stats: (build, ensemble) => env(build, ensemble)?.joueur.stats || null, ...creerDegats(raw, table) };
+  return { raw, table, env, stats: (build, ensemble) => env(build, ensemble)?.joueur.stats || null, ...creerDegats(raw, table) };
 }
 
 /** Dégâts des aptitudes, gardés en mémoire comme les valeurs du personnage. options : { ensemble, reglages, lang, mods }. */
@@ -84,21 +83,6 @@ function creerDegats(raw, table) {
   /** Une réponse gardée avec le build : un essai sur une copie de ce build n'est refait que si le build change. */
   const essai = (build, nom, options, faire) => garder(build, cleDe(`essai|${nom}`, options), null, faire);
   return { aptitudes, degats, fiche, essai };
-}
-
-const CLE_ZONE = 'aide-poe2-zone';
-export function lireZone() {
-  try {
-    return Number(localStorage.getItem(CLE_ZONE)) || null;
-  } catch {
-    return null;
-  }
-}
-export function garderZone(zone) {
-  try {
-    if (zone) localStorage.setItem(CLE_ZONE, String(zone));
-    else localStorage.removeItem(CLE_ZONE);
-  } catch {}
 }
 
 // --- Aperçu : hors de React, pour que survoler un passif ne redessine que le bandeau

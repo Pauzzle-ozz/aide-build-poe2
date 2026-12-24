@@ -10,6 +10,7 @@
 // identifiants du jeu : passifs = PassiveSkills.Id (stringId), gemmes = BaseItemTypes.Id (itemId), ascendance =
 // Ascendancy.Id (internalId), emplacements = Inventories.Id.
 import { itemLines } from './build-model.mjs';
+import { reimporterEquipement } from './equipement.mjs';
 import { chassesJoyaux, estSlotJoyau, noeudDuSlot, slotJoyau } from './joyaux.mjs';
 
 /** Nom que PoB donne à un build qui n'en a pas (le second : PoB ouvert depuis le site par un lien « pob2: »). */
@@ -68,7 +69,7 @@ export function buildLie(builds, depuis) {
 
 /**
  * Personnage réimporté dans un build existant : l'arbre, les gemmes, l'équipement et le niveau viennent du nouvel
- * import ; l'identité (id, nom, date) et les notes restent. Les groupes de gemmes gardent leur identifiant et leur
+ * import ; l'identité (id, nom, date), les notes et l'équipement théorique restent. Les groupes de gemmes gardent leur identifiant et leur
  * libellé quand on les reconnaît : réimporter un personnage qui n'a pas changé ne modifie rien.
  */
 export function garderBuild(actuel, importe) {
@@ -87,7 +88,7 @@ export function garderBuild(actuel, importe) {
     const ensembles = s.ensembles || avant.ensembles;
     return { ...s, id: avant.id, label: s.label || avant.label || '', ...(ensembles ? { ensembles } : {}) };
   });
-  const { pending, pendingChanges, armesPartagees, ...garde } = actuel;
+  const { pending, pendingChanges, armesPartagees, equipement, ...garde } = actuel;
   return {
     ...garde,
     class: importe.class,
@@ -95,8 +96,7 @@ export function garderBuild(actuel, importe) {
     level: importe.level,
     tree: importe.tree,
     skills,
-    items: importe.items,
-    ...(importe.armesPartagees ? { armesPartagees: importe.armesPartagees } : {}),
+    ...reimporterEquipement(actuel, importe),
     notes: actuel.notes || importe.notes,
   };
 }

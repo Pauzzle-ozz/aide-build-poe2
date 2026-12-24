@@ -45,10 +45,34 @@
 .slot.magic .itemname { color: var(--magic); }
 .slot-alerte { position: absolute; top: 2px; right: 2px; display: flex; padding: 1px; border-radius: 3px; background: #0b0c0fcc; color: var(--perte); }
 .slot-verrou { position: absolute; top: 2px; left: 2px; display: flex; padding: 2px; border-radius: 3px; background: #0b0c0fcc; color: var(--text); }
-.mannequin-pied { margin-top: 12px; }
+.mannequin-pied { margin-top: 18px; }
 .mannequin-pied p { margin: 0 0 4px; }
 .mannequin-pied .btn { margin-left: -10px; }
 .mannequin-pied .btn.active { margin-left: 0; }
+
+/* ---------- Personnage importé : l'équipement du jeu, ou le théorique */
+.deux-equipements { margin-bottom: 16px; }
+.deux-equipements .segments { display: flex; }
+.deux-equipements .segments button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.deux-equipements p { margin: 8px 0 0; }
+.deux-equipements > .btn { margin: 4px 0 0 -10px; }
+.objet-du-jeu .tooltip { max-width: 560px; margin-top: 16px; }
+
+/* ---------- Ce que chaque objet apporte aux dégâts */
+.apport-degats select { width: 100%; }
+.apport-degats p { margin: 8px 0; }
+.apport-total b { font-size: 24px; font-weight: 700; color: var(--white); font-variant-numeric: lining-nums tabular-nums; }
+.apport-total em { color: var(--alerte); font-style: normal; }
+.apport-degats ol { margin: 0; padding: 0; list-style: none; }
+.apport-degats li button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 4px 12px; width: calc(100% + 16px); margin: 0 -8px; padding: 7px 8px 9px; border: 0; border-radius: var(--rayon); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.apport-degats li button:hover { background: var(--panel-2); }
+.apport-degats li button.on { background: var(--or-voile); }
+.apport-degats li b { font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+.apport-degats li b span { font-weight: 400; }
+.apport-degats li b:not(.gain, .perte) { color: var(--white); font-weight: 500; }
+.apport-nom .muted { font-size: 15px; }
+.apport-degats .degats-barre { grid-column: 1 / -1; }
+.apport-degats > .btn { margin-left: -10px; }
 
 /* ---------- L'objet et ses affixes */
 .objet-tete { display: flex; align-items: center; gap: 16px; }

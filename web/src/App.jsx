@@ -7,7 +7,7 @@ import { brancherJoyaux, slotJoyau } from '@core/joyaux.mjs';
 import { ensembleDuSlot } from '@core/build-model.mjs';
 import { get, post, connectWs, WEB } from './api.js';
 import { PAGES, pageParId, adresseDe, lireAdresse } from './adresse.js';
-import { CalculCtx, creerCalcul, garderZone, LiesCtx, lireZone } from './calcul.js';
+import { CalculCtx, creerCalcul, LiesCtx } from './calcul.js';
 import { EnsembleCtx, useChoixEnsemble } from './ensemble.js';
 import { DegatsCtx, useChoixDegats } from './degats.js';
 import TreeView from './components/TreeView.jsx';
@@ -73,12 +73,7 @@ export default function App() {
   const langValue = useMemo(() => ({ lang, setLang, view: data, raw, L: labelsFor(lang) }), [lang, setLang, data, raw]);
   // moteur de calcul : ses données arrivent après l'affichage de l'arbre ; false = introuvables
   const [tableCalcul, setTableCalcul] = useState(null);
-  const [zone, setZoneState] = useState(lireZone);
-  const setZone = useCallback((z) => {
-    garderZone(z);
-    setZoneState(z);
-  }, []);
-  const calcul = useMemo(() => (raw && tableCalcul ? creerCalcul(raw, tableCalcul, zone) : null), [raw, tableCalcul, zone]);
+  const calcul = useMemo(() => (raw && tableCalcul ? creerCalcul(raw, tableCalcul) : null), [raw, tableCalcul]);
   const [error, setError] = useState(null);
   const [premiereVisite, setPremiereVisite] = useState(false);
   const [build, setBuild] = useState(null);
@@ -367,7 +362,7 @@ export default function App() {
     builds: () => <BuildsPanel {...ctx} premiereVisite={premiereVisite} />,
     items: () => <ItemsPanel {...ctx} selectedSlot={itemsSlot} setSelectedSlot={ouvrirCase} />,
     skills: () => <SkillsPanel {...ctx} demande={aptitudeVue} />,
-    stats: () => <StatsPanel {...ctx} valeur={valeur} zone={zone} setZone={setZone} voirObjet={voirObjet} calculAbsent={tableCalcul === false} />,
+    stats: () => <StatsPanel {...ctx} valeur={valeur} voirObjet={voirObjet} calculAbsent={tableCalcul === false} />,
     degats: () => <DegatsPanel {...ctx} voirObjet={voirObjet} calculAbsent={tableCalcul === false} />,
     notes: () => <NotesPanel key={build.id} {...ctx} />,
     import: () => <ImportPanel {...ctx} />,

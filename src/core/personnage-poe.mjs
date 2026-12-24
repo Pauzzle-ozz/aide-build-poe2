@@ -9,6 +9,7 @@
 // `mods` d'un objet (identifiants du jeu et valeurs tirées) n'est pas documenté : on s'en sert quand il est là et qu'on
 // connaît tous ses modificateurs, sinon l'objet se lit d'après son texte, comme un objet copié en jeu.
 import { createBuild, newId, nomEmplacement, normalizeBuild, SLOT_IDS, slotEnsemble } from './build-model.mjs';
+import { marquerEquipementDuJeu } from './equipement.mjs';
 import { creerObjet, lignesMod } from './items-model.mjs';
 import { baseSelonProprietes, lireTexteObjet } from './items-copie.mjs';
 import { genreChasse, slotJoyau } from './joyaux.mjs';
@@ -340,5 +341,5 @@ export function personnageVersBuild(reponse, data) {
   if (inconnues.length) warnings.push(`${inconnues.length} gemme(s) que l'outil ne connaît pas, ignorée(s) : ${[...new Set(inconnues)].join(', ')}.`);
 
   verifierImport(b, data, { inconnus: ids.filter((id) => !graph.node(id)), warnings });
-  return { build: normalizeBuild(b), warnings };
+  return { build: marquerEquipementDuJeu(normalizeBuild(b)), warnings };
 }

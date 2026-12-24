@@ -416,7 +416,7 @@ export function lireSource(source, { graph, build, lang = 'fr', env, ligne = {} 
   if (genre === 'Effet') return { cle: source, nom: EFFET_FR[reste] || reste };
   if (genre === 'Conversion') return { cle: source, nom: RESERVE_FR[reste] ? `Conversion (${RESERVE_FR[reste]})` : "Conversion d'une autre défense" };
   if (genre === 'Quality') return { cle: 'qualite', nom: 'Qualité' };
-  if (ligne.element) return { cle: 'base', nom: 'Pénalité de la zone' };
+  if (ligne.element) return { cle: 'base', nom: `Pénalité du jeu au niveau ${env.niveau}` };
   if (['Str', 'Dex', 'Int'].includes(ligne.id)) return { cle: 'base', nom: 'Départ de la classe' };
   return { cle: 'base', nom: ['Life', 'Mana', 'Accuracy', 'Evasion', 'AilmentThreshold'].includes(ligne.id) ? `Base au niveau ${env.niveau}` : 'Base' };
 }

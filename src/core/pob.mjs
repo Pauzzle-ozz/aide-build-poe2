@@ -14,6 +14,7 @@
 //   pas encore : runes de l'Artiste martial (<RuneSlot slotName runeName>).
 import { XMLParser } from 'fast-xml-parser';
 import { armesEnsemble, createBuild, ensembleDuSlot, newId, nombreEnsembles, nomEmplacement, normalizeBuild, SLOT_IDS, slotEnsemble } from './build-model.mjs';
+import { marquerEquipementDuJeu } from './equipement.mjs';
 import { chassesJoyaux, estSlotJoyau, genreChasse, noeudDuSlot, slotJoyau } from './joyaux.mjs';
 import { parseItemText, itemToPobText, translateLines } from './items-text.mjs';
 import { lireTexteObjet } from './items-copie.mjs';
@@ -171,7 +172,10 @@ export function pobXmlToBuild(xml, data, { name } = {}) {
   if (runes.length) warnings.push(`Runes de l'Artiste martial ignorées (pas encore gérées) : ${runes.map((r) => `${r.slotName} : ${r.runeName}`).join(', ')}.`);
   // codes de couleur de PoB (^7, ^xRRGGBB) retirés des notes
   b.notes = asText(root.Notes).replace(/\^x[0-9a-f]{6}|\^\d/gi, '').trim();
-  return { build: normalizeBuild(b), warnings };
+  const build = normalizeBuild(b);
+  // Path of Building note l'empreinte du personnage qu'il a reçu du jeu : c'est alors son vrai équipement
+  if (/^[0-9a-f]{40}$/i.test(String(root.Import?.lastCharacterHash ?? ''))) marquerEquipementDuJeu(build);
+  return { build, warnings };
 }
 
 /**

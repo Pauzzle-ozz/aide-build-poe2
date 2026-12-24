@@ -329,9 +329,9 @@ function Detail({ tab, sel, data, build, cls, dist, doOps, openPanel, montrer, s
       <ItemTooltip item={unique ? { ...it, rarity: 'UNIQUE', implicitsFr: it.implicits, explicitsFr: it.explicits } : { ...it, rarity: 'NORMAL' }} floating={false} showEn />
       {unique && (
         <div className="row wrap" style={{ marginTop: 8, justifyContent: 'center' }}>
-          {it.itemClass === 'Jewel' && <button className="btn small" onClick={async () => (await doOps({ op: 'equip', slot: 'joyau', unique: it.id })) && openPanel('items')}>Enchâsser dans une Châsse libre</button>}
+          {it.itemClass === 'Jewel' && <button className="btn small" onClick={async () => (await doOps({ op: 'equip', slot: 'joyau', unique: it.id, theorique: true })) && openPanel('items')}>Enchâsser dans une Châsse libre</button>}
           {it.slots.filter((slot) => ensembleDuSlot(slot) <= nombreEnsembles(build, graph)).map((slot) => (
-            <button key={slot} className="btn small" onClick={() => { doOps({ op: 'equip', slot, unique: it.id }); openPanel('items'); }}>Équiper : {SLOT_LABEL[slot] || slot}</button>
+            <button key={slot} className="btn small" onClick={() => { doOps({ op: 'equip', slot, unique: it.id, theorique: true }); openPanel('items'); }}>Équiper : {SLOT_LABEL[slot] || slot}</button>
           ))}
         </div>
       )}

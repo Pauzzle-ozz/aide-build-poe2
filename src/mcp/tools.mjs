@@ -64,6 +64,7 @@ function formatSummary(s) {
   L.push(`\n## Équipement`);
   if (!s.items.length) L.push('(rien d\'équipé)');
   for (const it of s.items) L.push(`- ${it.slotLabel} : ${it.name}${it.base && it.base !== it.name ? ` (${it.base})` : ''} [${it.rarity}]${it.inactif ? ` — NE COMPTE PAS : ${it.inactif}` : ''}${it.mods.length ? `\n    ${it.mods.join('\n    ')}` : ''}`);
+  if (s.equipement) L.push(s.equipement === 'jeu' ? "Équipement montré : celui du jeu, tel qu'importé (il ne se modifie pas ; un changement va dans l'équipement théorique)." : "Équipement montré : le théorique (celui du jeu, importé, est gardé à part).");
   if (s.armesPartagees?.length) L.push(`Verrouillé à tous les Ensembles d'armes (le même objet dans chacun) : ${s.armesPartagees.map((x) => (x === 'Weapon 1' ? 'arme principale' : 'main secondaire')).join(', ')}.`);
   if (s.chassesVides?.length) L.push(`Châsses de Joyau attribuées et vides (equiper_objet, emplacement = l'identifiant entre crochets) :\n${s.chassesVides.map((c) => `- [${c.slot}] ${c.label}`).join('\n')}`);
   L.push(`\n## Statistiques cumulées de l'arbre passif\n${s.passiveStats.join('\n') || '(aucune)'}`);
@@ -472,7 +473,7 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
 
   server.registerTool('equiper_objet', {
     title: 'Équiper un objet',
-    description: "Équipe un objet 1.0 dans un emplacement : un unique (par nom), un objet de base avec ses affixes (rare / magique : identifiants donnés par rechercher_objets type affixe, ou lignes de texte FR / EN avec leurs valeurs), ou le texte d'un objet copié en jeu (Ctrl+C, français ou anglais) ou de Path of Building. L'objet est enregistré en structure (base, affixes du jeu, valeurs, Palier). Refuse un objet qui ne va pas dans l'emplacement. Emplacements en plus selon le build : Bague 3, Charmes 4 à 6, Ensemble d'armes n°3, Pièces de Prospéro. ARMES : chaque Ensemble d'armes a les siennes ; « tous_les_ensembles » met le même objet dans tous (les passifs propres à chaque ensemble changent alors avec la même arme). JOYAUX : une Châsse de Joyau attribuée dans l'arbre (« Jewel » suivi de l'id du nœud), une Châsse d'un objet équipé (« Ring 1 Jewel Socket 1 »), ou « joyau » : la première Châsse libre. Bases : Rubis (Force), Émeraude (Dextérité), Saphir (Intelligence), Diamant, et les mêmes « perdus dans le temps », qui renforcent les passifs attribués de leur rayon. 2 préfixes et 2 suffixes au plus.",
+    description: "Équipe un objet 1.0 dans un emplacement : un unique (par nom), un objet de base avec ses affixes (rare / magique : identifiants donnés par rechercher_objets type affixe, ou lignes de texte FR / EN avec leurs valeurs), ou le texte d'un objet copié en jeu (Ctrl+C, français ou anglais) ou de Path of Building. L'objet est enregistré en structure (base, affixes du jeu, valeurs, Palier). Refuse un objet qui ne va pas dans l'emplacement. Personnage importé du jeu : son équipement ne se modifie pas, l'objet va dans l'équipement théorique (une copie, commencée au besoin). Emplacements en plus selon le build : Bague 3, Charmes 4 à 6, Ensemble d'armes n°3, Pièces de Prospéro. ARMES : chaque Ensemble d'armes a les siennes ; « tous_les_ensembles » met le même objet dans tous (les passifs propres à chaque ensemble changent alors avec la même arme). JOYAUX : une Châsse de Joyau attribuée dans l'arbre (« Jewel » suivi de l'id du nœud), une Châsse d'un objet équipé (« Ring 1 Jewel Socket 1 »), ou « joyau » : la première Châsse libre. Bases : Rubis (Force), Émeraude (Dextérité), Saphir (Intelligence), Diamant, et les mêmes « perdus dans le temps », qui renforcent les passifs attribués de leur rayon. 2 préfixes et 2 suffixes au plus.",
     inputSchema: {
       emplacement: z.string().describe("Ex : « Casque », « Helmet », « Bague 2 », « Weapon 1 », « Arme principale (Ensemble d'armes n°2) », « joyau », « Jewel 11753 »"),
       unique: z.string().optional().describe("Nom d'un objet unique"),
@@ -491,13 +492,14 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
     },
   }, tool(async ({ emplacement, unique, variante, base, nom, rarete, mods, implicites, runes, niveau_objet, qualite, texte, tous_les_ensembles, build }) => {
     // déverrouiller d'abord : l'objet ne va alors que dans cet emplacement
-    if (tous_les_ensembles === false) await ops(build, [{ op: 'lockWeapon', slot: emplacement, lock: false }]);
-    const r = await ops(build, [{ op: 'equip', slot: emplacement, unique, variante, base, name: nom, rarity: rarete, mods, implicits: implicites, runes, itemLevel: niveau_objet, quality: qualite, text: texte }, ...(tous_les_ensembles ? [{ op: 'lockWeapon', slot: emplacement }] : [])]);
+    if (tous_les_ensembles === false) await ops(build, [{ op: 'lockWeapon', slot: emplacement, lock: false, theorique: true }]);
+    const r = await ops(build, [{ op: 'equip', slot: emplacement, unique, variante, base, name: nom, rarity: rarete, mods, implicits: implicites, runes, itemLevel: niveau_objet, quality: qualite, text: texte, theorique: true }, ...(tous_les_ensembles ? [{ op: 'lockWeapon', slot: emplacement }] : [])]);
     await ui({ action: 'focus', panel: 'items', slot: r.results[0].slot });
     const res = r.results[0];
     const it = res.item;
     return {
       emplacement: res.slot,
+      ...(r.build.equipement ? { equipement: "théorique (celui du jeu, importé, ne se modifie pas)" } : {}),
       objet: { nom: it.name, base: it.base, rarete: it.rarity, proprietes: it.properties, prerequis: it.requirements, implicites: it.implicitsFr, runes: it.socketedFr, mods: it.explicitsFr },
       ...(r.results[1]?.remplaces?.length ? { remplaceAussi: r.results[1].remplaces } : {}),
       ...(res.warnings?.length ? { avertissements: res.warnings } : {}),
@@ -509,7 +511,7 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
     description: "Vide un emplacement d'équipement ou une Châsse de Joyau.",
     inputSchema: { emplacement: z.string().describe('Ex : « Casque », « Bague 2 », « Jewel 11753 »'), build: z.string().optional() },
   }, tool(async ({ emplacement, build }) => {
-    await ops(build, [{ op: 'unequip', slot: emplacement }]);
+    await ops(build, [{ op: 'unequip', slot: emplacement, theorique: true }]);
     return 'Objet retiré.';
   }));
 
