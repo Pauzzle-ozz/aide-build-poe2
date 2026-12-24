@@ -81,8 +81,8 @@ range en miniature dans le menu.
 | `P` / `Échap` | Arbre passif : glisser pour se déplacer, molette pour zoomer, survol = aperçu du chemin et du coût, clic = allouer / retirer, clic droit sur un nœud d'attribut = Force / Dextérité / Intelligence, barre de recherche (anneaux jaunes comme en jeu) |
 | `I` | Équipement, disposé comme l'inventaire du jeu : une case vide propose quoi y mettre ; éditeur d'objets avec seulement les affixes, les Paliers, les runes et les effets de corruption possibles ; objet copié dans le jeu (Ctrl+C) à coller avec Ctrl+V ; joyaux de l'arbre et des objets |
 | `G` | Gemmes : les aptitudes du build, celle qu'on a choisie avec ses soutiens (5 au plus), et les soutiens possibles avec le gain de dégâts de chacun, côte à côte. Aptitudes filtrées par classe (familles officielles du jeu), soutiens selon leur compatibilité réelle |
-| `C` | Personnage : attributs, Vie, Mana, Esprit, Bouclier d'énergie, Armure, Évasion, Blocage et Résistances, calculés en direct ; un clic sur une valeur montre d'où elle vient (niveau, passifs, objets). Avec plusieurs Ensembles d'armes, celui qu'on tient se choisit en haut de l'écran et vaut sur toutes les pages. Les Résistances tiennent compte de la zone choisie |
-| `D` | Dégâts théoriques de chaque aptitude : le chiffre, « D'où ça vient » étape par étape avec les passifs, objets et gemmes de chacune, ce que le calcul suppose (ennemi, conditions, Charges : tout se change), « Ce qui aiderait le plus », et un repère pour comparer deux états |
+| `C` | Personnage : attributs, Vie, Mana, Esprit, Bouclier d'énergie, Armure, Évasion, Blocage, Résistances, et ce que vous encaissez avant de mourir, calculés en direct ; un clic sur une valeur montre d'où elle vient (niveau, passifs, objets). Avec plusieurs Ensembles d'armes, celui qu'on tient se choisit en haut de l'écran et vaut sur toutes les pages. Les Résistances tiennent compte de la zone choisie |
+| `D` | Dégâts théoriques de chaque aptitude, Créatures et Totems compris : le chiffre, ce que vos Touches provoquent (Embrasement, Poison, Gel…), « D'où ça vient » étape par étape avec les passifs, objets et gemmes de chacune, ce que le calcul suppose (ennemi, conditions, Charges : tout se change), « Ce qui aiderait le plus », et un repère pour comparer deux états |
 | `N` | Notes du build (Markdown), modifiées sur place ; le texte est gardé dans le brouillon dès qu'on quitte la page |
 | `B` | Bibliothèque rangée par personnage : choisissez une classe (portraits en haut) et tout est trié pour elle, avec un sommaire cliquable. **Passifs** : ses ascendances, puis l'arbre commun trié par distance depuis son départ (et par thème). **Gemmes** : sa famille officielle par palier (aptitudes 1→13, esprit 4→14), ses aptitudes d'ascendance, puis les soutiens communs par couleur et palier. **Uniques / Bases** : ses armes, les armures adaptées à ses attributs (par emplacement et type de défense, triées par niveau), puis bijoux, flacons et charmes communs, et enfin les autres armes |
 | `H` | Aide + configuration de Claude |
@@ -173,6 +173,8 @@ src/core/           logique partagée navigateur / serveur : arbre, stats, modè
                     joyaux (Châsses de Joyau, rayon, passifs touchés) ;
                     calc/ = moteur de calcul (modificateurs avec leur provenance, objets, personnage, défenses ;
                     fiche.mjs = valeurs affichées, écarts, « D'où ça vient » ; degats.mjs = dégâts au Toucher,
+                    alterations.mjs = altérations et dégâts sur la durée, declenchements.mjs = aptitudes déclenchées,
+                    creatures.mjs = Créatures, survie.mjs = ce que le personnage encaisse,
                     hypotheses.mjs = ennemi et conditions, fiche-degats.mjs = ce que montre la page Dégâts)
 test/               npm test (node --test) ; les tests qui demandent le jeu ou son export sont sautés sans eux
 src/server/         serveur local : Express, WebSocket temps réel, fichiers builds/*.json, dossiers de PoB et du jeu (echanges)
@@ -221,9 +223,10 @@ Tout est affiché en français. Ordre de priorité : les textes officiels des fi
 
 ## Limites connues
 
-- Les dégâts sont théoriques et ne comptent que les Touches : pas encore les altérations (Embrasement, Poison…), les Créatures, ni
-  la fréquence des aptitudes déclenchées. La page Dégâts nomme ce qui manque à chaque chiffre. Les défenses sont calculées, joyaux
-  compris (sauf les Joyaux intemporels), sans les Flacons, les Charmes ni les effets temporaires des aptitudes.
+- Les dégâts sont théoriques : tout ce qui touche est supposé toucher la même cible. Les Spectres et les Compagnons apprivoisés ne
+  sont pas comptés (ils dépendent du monstre choisi), ni quelques aptitudes déclenchées dont la fréquence n'est pas connue. La page
+  Dégâts nomme ce qui manque à chaque chiffre. Les défenses sont calculées, joyaux compris (sauf les Joyaux intemporels), sans les
+  Flacons, les Charmes ni les effets temporaires des aptitudes.
 - Environ 8 % des textes de la 1.0 ne sont pas encore traduits par le jeu (surtout le Maître d'armes, l'Ombre et les récompenses de quête) : l'outil en donne une traduction non officielle, signalée comme telle.
 
 ## Sources et crédits

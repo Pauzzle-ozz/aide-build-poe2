@@ -115,6 +115,20 @@ export function appliquerEffets(env) {
         if (don.stackCount || e.cumul) liste.push({ n: `Multiplier:${e.nom}Stack`, t: 'BASE', v: n, source: `Skill:${apt.id}` });
         fondre(affaiblissements, e.nom, liste);
         garder('ennemi', mult * n);
+      } else if (e.type === 'Warcry') {
+        // Attaques que le Cri renforce : selon la Puissance des ennemis autour
+        const P = (type) => J.somme(type, null, 'WarcryPower');
+        const puissance = J.impose(null, 'WarcryPower') ?? Math.max(P('BASE') * (1 + P('INC') / 100), J.somme('BASE', null, 'MinimumWarcryPower'));
+        const par = m.somme('BASE', null, 'WarcryPowerPer');
+        const cri = colle(e.nom.replace(/ Cry|'s/g, ''));
+        const propres = m.somme('BASE', env.principale?.cfg || null, `${cri}EmpoweredAttacks`);
+        const renforcees = (par > 0 ? Math.floor(Math.min(puissance, m.somme('BASE', null, 'WarcryPowerCap')) / par) : 0) + propres;
+        if (renforcees > 0) {
+          J.nouveau(`Num${cri}Empowers`, 'BASE', (renforcees + m.somme('BASE', null, 'ExtraEmpoweredAttacks')) * m.plus(null, 'ExtraEmpoweredAttacks'), `Skill:${apt.id}`);
+          J.multiplicateurs.EmpoweringWarcryCount = (J.multiplicateurs.EmpoweringWarcryCount || 0) + 1;
+        }
+        J.conditions[`AffectedBy${cri}`] = true;
+        garder('joueur', 1);
       } else if (e.type === 'Curse' || e.type === 'CurseBuff') {
         const marque = apt.types.has(T.Mark);
         const aura = apt.types.has(T.Aura);

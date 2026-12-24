@@ -10,6 +10,7 @@ import { useEnsemble } from '../ensemble.js';
 import ChoixEnsemble from '../components/ChoixEnsemble.jsx';
 import { Ecart } from '../components/Ecarts.jsx';
 import GroupeSources from '../components/Sources.jsx';
+import { insecables } from '../components/Markdown.jsx';
 import { weaponSetLabel } from '../tree-style.js';
 import { useLang } from '../lang.jsx';
 import { useTerms } from '../components/Terms.jsx';
@@ -103,7 +104,7 @@ function Provenance({ env, ligne, raw, build, lang, ...voir }) {
     <div className="provenance">
       <h2>{ligne.libelle}</h2>
       <div className={`provenance-valeur ${ligne.ton ? `ton-${ligne.ton}` : ''}`}>{texteValeur(ligne, env.joueur.stats)}</div>
-      {o.phrase && <p>{o.phrase}</p>}
+      {o.phrase && <p>{insecables(o.phrase)}</p>}
       {o.groupes.map((g) => <GroupeSources key={g.id} groupe={g} build={build} {...voir} />)}
       {o.formule && <p className="provenance-calcul"><span className="muted">Calcul :</span> {o.formule}</p>}
       {o.autre && <p className="muted">D'autres règles jouent aussi (conversion, plafond, effet propre à une pièce) : ces parts ne suffisent pas à refaire le total.</p>}
@@ -119,7 +120,7 @@ function PasCompte({ env, raw, build, lang, montrer, voirObjet }) {
     <section className="perso-manques">
       <h2>Pas encore compté</h2>
       <p>Ces effets sont bien dans votre build, mais les valeurs ci-dessus n'en tiennent pas compte.</p>
-      {manques.length > 0 && <ul>{manques.map((m) => <li key={m}>{m}</li>)}</ul>}
+      {manques.length > 0 && <ul>{manques.map((m) => <li key={m}>{insecables(m)}</li>)}</ul>}
       {lignes.length > 0 && (
         <details>
           <summary>{lignes.length > 1 ? `${lignes.length} passifs ou objets ont un effet que le calcul ne connaît pas` : "1 passif ou objet a un effet que le calcul ne connaît pas"}</summary>

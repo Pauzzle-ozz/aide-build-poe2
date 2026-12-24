@@ -19,9 +19,10 @@ export function coutsParSeconde(etapes, m, { don, d }, s) {
   for (const [nom, , lancement] of RESSOURCES) {
     if (!lancement || !(s[`${nom}Cost`] > 0) || !(s.Speed > 0 || s.Cooldown)) continue;
     if (etapes[`${nom}PerSecondCost`] && !(paye && m.somme('BASE', null, 'ManaCostAsEnergyShieldCost'))) continue;
-    if (d.trap || d.mine || d.totem) continue; // vitesse de pose : avec les Totems et les Pièges
     let parSeconde;
-    if (m.drapeau(null, 'HasSeals') && m.drapeau(null, 'DamageSeal') && m.drapeau(null, 'UseMaxUnleash')) parSeconde = (don.hitTimeOverride || 0) / coups;
+    if (d.trap || d.mine) parSeconde = s.TrapCooldown || s.Cooldown ? 1 / (s.TrapCooldown || s.Cooldown) : s.TrapThrowingSpeed || s.MineLayingSpeed || 0;
+    else if (d.totem) parSeconde = (s.TotemPlacementSpeed || 0) / coups;
+    else if (m.drapeau(null, 'HasSeals') && m.drapeau(null, 'DamageSeal') && m.drapeau(null, 'UseMaxUnleash')) parSeconde = (don.hitTimeOverride || 0) / coups;
     else if (s.EffectiveReloadTime) parSeconde = s.EffectiveBoltCount ? 1 / (s.TotalFiringTime + s.EffectiveReloadTime) : 0;
     else parSeconde = (s.Speed > 0 ? s.Speed : 1 / s.Cooldown) / coups;
     const stat = `${paye && nom === 'Mana' ? 'ES' : nom}PerSecondCost`;

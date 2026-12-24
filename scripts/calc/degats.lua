@@ -2,7 +2,8 @@
 -- Entrée (arg[1]) : { stats = [noms], detail = bool, builds = [{ id, xml, penalite, ensemble, groupe, effet, jeu, config }] }
 --   config : réglages de l'onglet Configuration { nom = valeur } (l'ennemi et l'état du combat)
 --   groupe : numéro du groupe de gemmes ; effet : id de l'aptitude à calculer ; jeu : numéro de sa partie (1 par défaut)
--- Sortie (arg[2]) : { [id] = { aptitude, partie, drapeaux, stats, principale = stats, secondaire = stats, mods? } } ou { absente = raison }
+--   creature, savoir : pour une aptitude qui appelle des Créatures, laquelle et le numéro de son aptitude à calculer
+-- Sortie (arg[2]) : { [id] = { aptitude, partie, drapeaux, stats, principale = stats, secondaire = stats, creature = stats, mods? } } ou { absente = raison }
 local ENTREE, SORTIE = arg[1], arg[2]
 local ICI = arg[3]
 dofile("HeadlessWrapper.lua")
@@ -44,6 +45,10 @@ for _, b in ipairs(entree.builds) do
 				inst.statSet = inst.statSet or {}
 				inst.statSet[b.effet] = b.jeu
 			end
+			if b.creature then
+				a.activeEffect.srcInstance.skillMinion = b.creature
+				a.activeEffect.srcInstance.skillMinionSkill = b.savoir
+			end
 		end
 	end
 	if not choix then out[b.id] = { absente = "effet introuvable" }
@@ -65,6 +70,15 @@ for _, b in ipairs(entree.builds) do
 				partie = a.activeEffect.statSet.statSet and a.activeEffect.statSet.statSet.label or nil, drapeaux = commun.liste(f),
 				stats = garder(o), principale = o.MainHand and next(o.MainHand) and garder(o.MainHand) or nil, secondaire = o.OffHand and next(o.OffHand) and garder(o.OffHand) or nil,
 			}
+			if b.creature and env.minion then
+				local c = garder(env.minion.output)
+				c.savoir = env.minion.mainSkill.activeEffect.grantedEffect.id
+				c.id = env.minion.type
+				c.niveau = env.minion.level
+				c.limite = o.ActiveMinionLimit
+				c.parUtilisation = o.SummonedMinionsPerCast
+				r.creature = c
+			end
 			if entree.detail then
 				-- tous les modificateurs, pour chercher la cause d'un écart
 				local mods = {}
@@ -78,7 +92,13 @@ for _, b in ipairs(entree.builds) do
 					for _, m in ipairs(l) do ajouter("aptitude", m) end
 					l = l.parent
 				end
-				for ou, db in pairs({ ennemi = env.enemyDB, joueur = env.modDB }) do
+				if env.minion then
+					for _, m in ipairs(env.minion.mainSkill.skillModList) do ajouter("savoir", m) end
+					r.statsCreature = {}
+					for k, v in pairs(env.minion.output) do if type(v) == "number" and v == v and math.abs(v) < 1e300 then r.statsCreature[k] = v end end
+					commun.objet(r.statsCreature)
+				end
+				for ou, db in pairs({ ennemi = env.enemyDB, joueur = env.modDB, creature = env.minion and env.minion.modDB or nil }) do
 					while db do
 						for nom, l in pairs(db.mods) do if type(nom) == "string" then for _, m in ipairs(l) do ajouter(ou, m) end end end
 						db = db.parent

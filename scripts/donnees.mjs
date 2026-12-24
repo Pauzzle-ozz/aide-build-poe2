@@ -148,7 +148,7 @@ async function main() {
     const { construireBase } = await import('./calc/base.mjs');
     const { construireAptitudes } = await import('./calc/aptitudes.mjs');
     const { construireReference } = await import('./calc/reference.mjs');
-    const { construireDegats, fabriquerCasReglages } = await import('./calc/banc-degats.mjs');
+    const { construireDegats, fabriquerCasCreatures, fabriquerCasLies, fabriquerCasReglages } = await import('./calc/banc-degats.mjs');
     const { chargerReference } = await import('./calc/comparer.mjs');
     const { loadData } = await import('../src/server/data.mjs');
     const { finaliserObjet } = await import('../src/core/items-model.mjs');
@@ -174,12 +174,18 @@ async function main() {
     fs.mkdirSync(dossier, { recursive: true });
     fs.writeFileSync(path.join(dossier, 'builds.json'), `[\n${ref.builds.map((b) => JSON.stringify(b)).join(',\n')}\n]\n`);
     fs.writeFileSync(path.join(dossier, 'pob.json'), `{\n${Object.entries(ref.pob).map(([k, x]) => `${JSON.stringify(k)}:${JSON.stringify(x)}`).join(',\n')}\n}\n`);
-    fs.writeFileSync(path.join(dossier, 'degats.json'), `[\n${degats.map((c) => JSON.stringify(c)).join(',\n')}\n]\n`);
+    const ecrireCas = (nom, liste) => fs.writeFileSync(path.join(dossier, `${nom}.json`), `[\n${liste.map((c) => JSON.stringify(c)).join(',\n')}\n]\n`);
+    ecrireCas('degats', degats);
+    // plusieurs aptitudes qui se servent les unes des autres (déclenchements, Cris de guerre), et les Créatures
+    const lies = await construireDegats(donnees, catalogue, complets, fabriquerCasLies(donnees, catalogue, complets));
+    ecrireCas('lies', lies);
+    const creatures = await construireDegats(donnees, catalogue, complets, fabriquerCasCreatures(donnees, catalogue, complets));
+    ecrireCas('creatures', creatures);
     // les réglages de la page Dégâts, sur des aptitudes choisies parmi celles qu'on vient de calculer
     const { cas, sansEffet } = fabriquerCasReglages(degats, { data: donnees, ...chargerReference(donnees) });
     const reglages = await construireDegats(donnees, catalogue, complets, cas);
-    fs.writeFileSync(path.join(dossier, 'reglages.json'), `[\n${reglages.map((c) => JSON.stringify(c)).join(',\n')}\n]\n`);
-    console.log(`  -> test/fixtures/calc (${ref.builds.length} builds de référence, ${degats.length} aptitudes, ${reglages.length} réglages, dont ${sansEffet.length} sans effet sur ces aptitudes)`);
+    ecrireCas('reglages', reglages);
+    console.log(`  -> test/fixtures/calc (${ref.builds.length} builds de référence, ${degats.length} aptitudes, ${lies.length} déclenchements et Cris, ${creatures.length} aptitudes de Créatures, ${reglages.length} réglages, dont ${sansEffet.length} sans effet sur ces aptitudes)`);
     if (demandes.every((d) => A_PART.includes(d) && d !== 'migration')) return console.log('Terminé (data/meta.json inchangé).');
   }
 

@@ -50,6 +50,11 @@
 .degats-etape .degats-barre { grid-column: 1 / -1; }
 .degats-etape-detail { margin: 2px 0 14px; padding: 12px 18px 16px; background: var(--panel); border-radius: 6px; }
 .degats-etape-detail > p:first-child, .degats-etape-detail > .provenance-groupe:first-child { margin-top: 0; }
+.degats-alterations { margin: 0; padding: 0; list-style: none; }
+.degats-alteration { display: grid; grid-template-columns: 170px minmax(0, 1fr) auto; align-items: baseline; gap: 4px 16px; width: calc(100% + 24px); margin: 0 -12px; padding: 9px 12px; border: 0; border-radius: var(--rayon); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.degats-alteration:hover { background: var(--panel-2); }
+.degats-alterations li.on .degats-alteration { background: var(--or-voile); }
+.degats-alteration-texte { color: var(--white); }
 .degats-aide li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 3px 12px; padding: 7px 0; }
 .degats-aide .degats-barre { grid-column: 1 / -1; }
 .degats-aide + .btn { margin-top: 12px; }
@@ -109,6 +114,8 @@
   .degats-faits { gap: 12px 24px; }
   .degats-etape { grid-template-columns: minmax(0, 1fr) 66px 84px; padding-block: 11px; }
   .degats-etape-detail { padding: 12px 14px; }
+  .degats-alteration { grid-template-columns: minmax(0, 1fr) auto; padding-block: 11px; }
+  .degats-alteration-texte { grid-column: 1 / -1; grid-row: 2; }
   .degats-reglage { padding-block: 10px; }
   .degats-reglage input[type='checkbox'] { width: 24px; height: 24px; }
   .degats-curseur input { height: 32px; }

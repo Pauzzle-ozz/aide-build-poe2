@@ -1,6 +1,6 @@
 # Plan « Aide Build PoE2 » — passage à la 1.0
 
-> **Prochaine étape : S20** (moteur : Altérations et le reste)
+> **Prochaine étape : S21** (finitions de l'Atelier)
 > **[plan de sessions](SESSIONS.md)**, qui dit quoi faire à chaque session. Acte 1 terminé le 21/12/2026
 > ([synthèse](recherche/09-synthese.md)) ; décisions D1, D2, D3 prises ; S1 à S7 (pipeline du jeu, arbre, gemmes,
 > objets, glossaire, outils MCP, Path of Building) faites le 21/12, S8 (skill expert en 1.0), S9 (migration des
@@ -136,9 +136,9 @@ Détail (fichiers touchés, dépendances, regroupement en sessions) : [synthèse
 Moteur et interface avancent ensemble. Choix d'interface : [refonte-interface.md](refonte-interface.md) (D4).
 
 ### A. Atelier de build complet
-- [ ] **A1 Moteur de statistiques** : calcul sur les identifiants de stat (plus sur le texte) ; sources = base de la
+- [x] **A1 Moteur de statistiques** : calcul sur les identifiants de stat (plus sur le texte) ; sources = base de la
       classe et du niveau, arbre, objets, gemmes, configuration ; formules de 1.6 ; comparaison avec PoB pour valider.
-- [ ] **A2 Feuille de personnage en temps réel**, comme l'écran Personnage du jeu, et **écarts en direct** : survoler
+- [x] **A2 Feuille de personnage en temps réel**, comme l'écran Personnage du jeu, et **écarts en direct** : survoler
       un passif ou un objet affiche ce qu'il change (« +12 Vie, −3 % de Résistance au Feu »).
 - [x] **A3 Éditeur d'objets** : base, niveau d'objet, rareté, puis ajout d'affixes **uniquement parmi ceux possibles**
       sur cette base (préfixes/suffixes max, paliers selon le niveau d'objet), qualité, runes, corruption ; l'import
@@ -211,3 +211,4 @@ Moteur et interface avancent ensemble. Choix d'interface : [refonte-interface.md
 | 24/12/2026 | S. S18 | **Dégâts au Toucher** (`src/core/calc/degats.mjs`) : chaque aptitude, ses soutiens, ses coûts et chaque étape du calcul ; 815 cas à moins de 1 % de Path of Building, écarts voulus nommés avec leur cause. Aptitudes conférées, réservations et bonus permanents comptés dans Personnage ; Esprit Non Réservé ; effet d'une gemme sur sa carte. Les dégâts ne sont pas encore à l'écran (S19). 399 tests. Le jeu a été mis à jour par Steam (`buildid` 27643583, notre export est du 27491293) : session faite avec l'export existant, relecture à décider par l'utilisateur |
 | 24/12/2026 | Données 1.0.1 | **Jeu relu en 1.0.1** (build 27643583, avec l'accord de l'utilisateur) et Path of Building 0.28.0 : 17 passifs en plus, 41 modifiés, 2 gemmes de soutien, 8 armes runeforgées, 49 textes traduits par le projet, 275 traductions retirées car le jeu les a maintenant. Moteur accordé : types d'armes et de boucliers renommés par PoB, Héritages de mage, niveau donné par un soutien à toute la gemme, Seuils d'Altération et d'Étourdissement ; bases de même nom départagées par leurs défenses. 42 builds et 817 aptitudes sans écart. 403 tests |
 | 24/12/2026 | S. S19 | **Page Dégâts** : dégâts théoriques de chaque aptitude, étapes ouvertes sur leurs passifs, objets et gemmes, ennemi et conditions modifiables, « Ce qui aiderait le plus », repère pour comparer deux états ; dégâts dans le bandeau et dans les cartes ; gain de chaque soutien dans Gemmes, remplacement compris. Conditions et compteurs comparés à Path of Building (295 cas, `reglages.json`). 418 tests. A5 terminé pour les Touches |
+| 24/12/2026 | S. S20 | **Altérations et le reste du moteur**, en une session : Altérations, dégâts sur la durée, Étourdissement, Créatures, Totems, Pièges, aptitudes déclenchées et aptitudes conférées par les uniques dans la page Dégâts ; points de vie effectifs et coup maximal dans Personnage (« Ce que vous encaissez »). Comparé à Path of Building sans écart non expliqué : 817 aptitudes, 300 réglages, 87 cas liés, 78 Créatures, 2 679 valeurs de survie. Non calculés, et nommés à l'écran : Spectres, Compagnons apprivoisés, quelques aptitudes déclenchées. 445 tests. A1 et A2 terminés |

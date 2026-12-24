@@ -41,7 +41,8 @@ export default function HelpPanel({ connected, aller }) {
           <li>Cliquez sur une étape de « D'où ça vient » pour voir les passifs, les objets et les gemmes qui y participent.</li>
           <li>« Garder comme repère » retient l'état actuel : changez ensuite ce que vous voulez, la page dit ce que vous y gagnez.</li>
           <li>Dans <button className="lien" onClick={() => aller('skills')}>Gemmes</button>, chaque soutien possible montre ce qu'il ajouterait aux dégâts de l'aptitude.</li>
-          <li>Pas encore comptés : les dégâts des altérations (Embrasement, Poison, Saignement…), des Créatures et des Compagnons.</li>
+          <li>Les altérations (Embrasement, Poison, Saignement…) comptent dans le chiffre, et la page dit combien de Touches il faut pour Geler ou Étourdir l'Ennemi. Avec des Totems, le chiffre les compte tous. Pour vos Créatures, il compte leur nombre maximum quand le jeu en fixe un, sinon une seule.</li>
+          <li>Pas calculés : les Spectres et les Compagnons capturés, qui dépendent du monstre que vous avez choisi.</li>
         </ul>
 
         <h2>Cartes et mots soulignés</h2>

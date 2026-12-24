@@ -9,12 +9,12 @@
 // ---------------------------------------------------------------------------------------------------- L'ennemi
 
 const sansEffet = (n, v) => ({ n, t: 'MORE', v, source: 'Config' });
-const COMMUNS_BOSS = [sansEffet('CurseEffectOnSelf', -50), sansEffet('ExposureEffectOnSelf', -50), sansEffet('SlowEffectOnSelf', -50)];
-/** resistance : aux éléments, en % ; niveau : le leur, s'il ne suit pas celui du personnage ; pob : enemyIsBoss. */
+const COMMUNS_BOSS = [sansEffet('CurseEffectOnSelf', -50), sansEffet('ExposureEffectOnSelf', -50), sansEffet('SlowEffectOnSelf', -50), sansEffet('PoiseThreshold', 500)];
+/** resistance : aux éléments, en % ; stabilite : % de seuil en plus avant de l'étourdir, le geler… ; niveau : le leur, s'il ne suit pas celui du personnage ; pob : enemyIsBoss. */
 export const ENNEMIS = [
   { id: 'ordinaire', nom: 'Un monstre ordinaire', contre: 'un monstre ordinaire', resistance: 0, pob: 'None' },
-  { id: 'boss', nom: 'Un Boss', contre: 'un Boss', resistance: 30, unique: true, pob: 'Boss' },
-  { id: 'final', nom: 'Un Boss final', contre: 'un Boss final', resistance: 50, unique: true, niveau: 82, final: true, pob: 'Pinnacle' },
+  { id: 'boss', nom: 'Un Boss', contre: 'un Boss', resistance: 30, stabilite: 213, unique: true, pob: 'Boss' },
+  { id: 'final', nom: 'Un Boss final', contre: 'un Boss final', resistance: 50, stabilite: 838, unique: true, niveau: 82, final: true, pob: 'Pinnacle' },
 ];
 export const ENNEMI_PAR_ID = new Map(ENNEMIS.map((e) => [e.id, e]));
 export const NIVEAU_ENNEMI_MAX = 85;
@@ -155,6 +155,8 @@ export const CONDITIONS = {
   'ennemi:Dazed': c("L'Ennemi est Hébété", 'conditionEnemyDazed'),
   'ennemi:Blinded': c("L'Ennemi est Aveuglé", 'conditionEnemyBlinded'),
   'ennemi:Maimed': c("L'Ennemi est Mutilé", 'conditionEnemyMaimed'),
+  'ennemi:Moving': c("L'Ennemi se déplace", 'conditionEnemyMoving'),
+  'ennemi:BleedAggravated': c('Vos Saignements sont Aggravés', 'conditionBleedAggravated'),
   'ennemi:Hindered': c("L'Ennemi est Entravé", 'conditionEnemyHindered'),
   'ennemi:Intimidated': c("L'Ennemi est Intimidé", 'conditionEnemyIntimidated'),
   'ennemi:Isolated': c("L'Ennemi est Isolé", 'conditionEnemyIsolated'),
@@ -234,6 +236,8 @@ export const COMPTEURS = {
   JaggedEdgeShards: { texte: 'Éclats de Tranchant dentelé', max: 20, pob: 'jaggedEdgeShards' },
   BossFaceBroken: { texte: 'Boss Uniques vaincus pendant la campagne', max: 20, pob: 'configBossFaceBroken' },
   'ennemi:PoisonStacks': { texte: "Poisons sur l'Ennemi", max: 50, pob: 'multiplierPoisonOnEnemy', pose: (v) => ({ conditions: { 'ennemi:Poisoned': true }, multiplicateursEnnemi: { PoisonStacks: v } }) },
+  'ennemi:WitheredStack': { texte: "Cumuls de Flétrissure sur l'Ennemi", max: 10, pob: 'multiplierWitheredStackCount' },
+  'ennemi:IncisionStack': { texte: "Incisions sur l'Ennemi", max: 10, pob: 'multiplierIncisionStackCount' },
   'ennemi:EnemyPresenceSeconds': { texte: "Secondes passées par l'Ennemi dans votre Présence", max: 20, pob: 'enemyMultiplierEnemyPresenceSeconds' },
 };
 /** Compteur que lit un effet : nom lu → clé du compteur. */
@@ -306,9 +310,10 @@ export function modsDeLEnnemi(id) {
   const e = ENNEMI_PAR_ID.get(id);
   if (!e?.unique) return { ennemi: [], conditions: {}, joueur: {} };
   return {
-    ennemi: [...COMMUNS_BOSS, ...['Fire', 'Cold', 'Lightning'].map((t) => ({ n: `${t}Resist`, t: 'BASE', v: e.resistance, source: 'Config' }))],
+    ennemi: [...COMMUNS_BOSS, { n: 'PoiseThreshold', t: 'MORE', v: e.stabilite, source: 'Config' }, ...['Fire', 'Cold', 'Lightning'].map((t) => ({ n: `${t}Resist`, t: 'BASE', v: e.resistance, source: 'Config' }))],
     conditions: { Unique: true, RareOrUnique: true, ...(e.final ? { PinnacleBoss: true } : {}) },
-    joueur: { EnemyPower: 20 },
+    joueur: { EnemyPower: 20, WarcryPower: 20 },
+    modsJoueur: [{ n: 'WarcryPower', t: 'BASE', v: 20, source: 'Config' }],
     final: !!e.final,
   };
 }

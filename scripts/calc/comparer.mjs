@@ -8,6 +8,7 @@ import { finaliserObjet } from '../../src/core/items-model.mjs';
 import { rassembler } from '../../src/core/calc/personnage.mjs';
 import { creerAptitudes } from '../../src/core/calc/aptitudes.mjs';
 import { calculer } from '../../src/core/calc/stats.mjs';
+import { survie } from '../../src/core/calc/survie.mjs';
 import { LIGNES_MAISON } from './lignes-maison.mjs';
 
 const lire = (...f) => JSON.parse(fs.readFileSync(path.join(ROOT, ...f), 'utf8'));
@@ -28,6 +29,8 @@ export function chargerReference(data) {
     catalogue,
     degats: lire('test', 'fixtures', 'calc', 'degats.json'),
     reglages: lire('test', 'fixtures', 'calc', 'reglages.json'),
+    lies: lire('test', 'fixtures', 'calc', 'lies.json'),
+    creatures: lire('test', 'fixtures', 'calc', 'creatures.json'),
   };
 }
 
@@ -41,6 +44,7 @@ const RANGES_AUTREMENT = {
   GrantedPassive: 'Les Voix : Châsses ouvertes par chassesJoyaux',
   CanSocketJewelBaseRuby: 'Châsse de Joyau de la Bague : vérifiée par refusJoyau',
   CanSocketJewelBaseSapphire: 'Châsse de Joyau de la Bague : vérifiée par refusJoyau',
+  CanSocketJewelBaseEmerald: 'Châsse de Joyau de la Bague : vérifiée par refusJoyau',
   SocketedRuneEffect: 'déjà appliqué aux Runes par lireObjetCalcul',
   SocketedIdolsUseBondedModifiers: 'effets liés des Runes : pas encore comptés',
   MovementSpeedAppliesToEnergyShieldRecharge: 'effet de Rune écrit sur deux lignes : PoB lit chaque ligne à part et ne le reconnaît pas',
@@ -89,9 +93,9 @@ export function comparerObjets(env, ref) {
 const DE_L_APTITUDE = /Recently$|^Channelling$|^Unarmed$/;
 
 /** Calcule un build dans les mêmes conditions que PoB : ennemi ordinaire de son niveau, pénalité de Résistances de sa zone. */
-export function calculerCommePob(b, data, commePob, ref, catalogue) {
+export function calculerCommePob(b, data, commePob, ref, catalogue, { ennemi, niveauEnnemi = ref.ennemi } = {}) {
   const conditions = Object.fromEntries(ref.conditions.filter((c) => DE_L_APTITUDE.test(c)).map((c) => [c, true]));
-  const env = rassembler(b, data, commePob, { ensemble: b.ensemble, niveauZone: b.level, niveauEnnemi: ref.ennemi, conditions });
+  const env = rassembler(b, data, commePob, { ensemble: b.ensemble, niveauZone: b.level, niveauEnnemi, ennemi, conditions });
   if (catalogue) creerAptitudes(env, b, { data, catalogue });
   calculer(env);
   return env;
@@ -113,6 +117,22 @@ export function comparerStats(env, ref) {
   return { identiques, ecarts };
 }
 
+/** Survie contre chaque genre d'ennemi : { identiques, ecarts }. Un type qui ne peut pas tuer vaut l'infini des deux côtés. */
+export function comparerSurvie(b, data, commePob, ref, catalogue) {
+  const ecarts = [];
+  let identiques = 0;
+  for (const [ennemi, { ennemi: niveauEnnemi, stats }] of Object.entries(ref.survie)) {
+    const env = calculerCommePob(b, data, commePob, ref, catalogue, { ennemi, niveauEnnemi });
+    const s = { ...env.joueur.stats, ...survie(env) };
+    for (const [n, v] of Object.entries(stats)) {
+      const pob = v === 'inf' ? Infinity : v;
+      if (s[n] === pob || proche(s[n], pob)) identiques++;
+      else ecarts.push({ cle: `${n} (${ennemi})`, nous: s[n], pob });
+    }
+  }
+  return { identiques, ecarts };
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { loadData } = await import('../../src/server/data.mjs');
   const data = loadData();
@@ -121,6 +141,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const ecarts = [];
   let identiques = 0;
   let stats = 0;
+  let survies = 0;
   for (const b of builds) {
     const env = rassembler(b, data, commePob, { ensemble: b.ensemble });
     const m = comparerModificateurs(env, pob[b.id]);
@@ -128,8 +149,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     for (const e of [...m.ecarts, ...comparerObjets(env, pob[b.id])]) ecarts.push({ id: b.id, ...e });
     const s = comparerStats(calculerCommePob(b, data, commePob, pob[b.id], catalogue), pob[b.id]);
     stats += s.identiques;
-    for (const e of s.ecarts) ecarts.push({ id: b.id, ...e });
+    const v = comparerSurvie(b, data, commePob, pob[b.id], catalogue);
+    survies += v.identiques;
+    for (const e of [...s.ecarts, ...v.ecarts]) ecarts.push({ id: b.id, ...e });
   }
-  console.log(`${builds.length} builds, ${identiques} modificateurs et ${stats} stats identiques, ${ecarts.length} écarts`);
+  console.log(`${builds.length} builds, ${identiques} modificateurs et ${stats} stats et ${survies} valeurs de survie identiques, ${ecarts.length} écarts`);
   for (const e of ecarts.slice(0, max)) console.log(`${e.id}  ${e.cle} : nous ${e.nous} / PoB ${e.pob}`);
 }

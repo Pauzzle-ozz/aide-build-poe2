@@ -66,6 +66,10 @@ export const AVANT_DEGATS = {
   PerforatePlayer(m, cfg, don) {
     if (don.perforateDrill && don.hitTimeOverride > 0) don.averageBurstHits = Math.floor(0.8 / don.hitTimeOverride) + 1;
   },
+  // la Créature explose : une part de sa Vie, en dégâts de Feu
+  MinionInstability(m, cfg, don, s) {
+    don.FireBonusMin = don.FireBonusMax = (s.Life || 0) * (don.selfFireExplosionLifeMultiplier || 0);
+  },
   ChaosFrogExplosionPlayer(m, cfg) {
     if (m.somme('BASE', cfg, 'ToadSpawnInterval') === 0) m.nouveau('DealNoDamage', 'FLAG', true, 'Skill:ChaosFrogExplosionPlayer');
   },

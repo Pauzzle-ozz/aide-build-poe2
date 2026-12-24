@@ -4,9 +4,10 @@ import { Fragment, useMemo, useState } from 'react';
 import Page, { Vide } from '../components/Page.jsx';
 import ChampNombre from '../components/ChampNombre.jsx';
 import GroupeSources from '../components/Sources.jsx';
+import { insecables } from '../components/Markdown.jsx';
 import { GemIcon } from './SkillsPanel.jsx';
 import { nombre } from '@core/calc/fiche.mjs';
-import { comparerFiches, essaisAide, gain, hypotheses, mesurer, texteGain } from '@core/calc/fiche-degats.mjs';
+import { comparerFiches, essaisAide, gain, hypotheses, mesurer, texteGain, unite } from '@core/calc/fiche-degats.mjs';
 import { changerCompteur, changerCondition, COMPTEURS, ENNEMIS, niveauEnnemi, NIVEAU_ENNEMI_MAX, REGLAGES_DEPART } from '@core/calc/hypotheses.mjs';
 import { useCalcul } from '../calcul.js';
 import { useDegats, useParTranches } from '../degats.js';
@@ -15,7 +16,6 @@ import { useEcran, useIsMobile } from '../mobile.js';
 
 const PETIT = 0.05; // en % : en dessous, on dit « aucun effet »
 const Gain = ({ g }) => (g == null ? null : <b className={`degats-gain ${g >= PETIT ? 'gain' : g <= -PETIT ? 'perte' : ''}`}>{texteGain(g)}</b>);
-const par = (c) => `par ${c.parSeconde ? 'seconde' : 'utilisation'}`;
 const majuscule = (t) => t[0].toUpperCase() + t.slice(1);
 
 /** Les aptitudes du build et leurs dégâts ; en choisir une change toute la page, et le chiffre du bandeau. */
@@ -27,8 +27,8 @@ function ListeAptitudes({ build, gemsById }) {
   const { mesures } = useParTranches(taches, build.id);
   const chiffre = (c) => {
     const m = mesures.get(c.cle);
-    if (c.impossible) return 'inutilisable';
-    return m ? `${nombre(m.valeur)}${m.parSeconde ? '' : ' par utilisation'}` : '…';
+    if (c.impossible) return c.inconnue ? 'pas calculé' : 'inutilisable';
+    return m ? `${nombre(m.valeur)}${m.parSeconde && !m.nombre ? '' : ` ${unite(m).replace(/^par seconde(, | et )?/, '')}`}` : '…';
   };
   // ce qui n'inflige rien (une Malédiction, une posture…) n'a pas sa place ici
   const vues = d.liste.filter((c) => c.cle === d.cle || c.impossible || !mesures.has(c.cle) || mesures.get(c.cle)?.valeur > 0);
@@ -70,6 +70,38 @@ function Types({ types }) {
   );
 }
 
+/** Ce que les Touches infligent en plus : altérations, et jauges qui se remplissent. Une ligne s'ouvre sur ce qui agit sur elle. */
+function Alterations({ alterations: { liste, faibles }, ...voir }) {
+  const [ouverte, setOuverte] = useState(null);
+  if (!liste.length) return null;
+  return (
+    <section>
+      <h2>Ce que vos Touches provoquent</h2>
+      <ul className="degats-alterations">
+        {liste.map((a) => {
+          const on = ouverte === a.id;
+          return (
+            <li key={a.id} className={on ? 'on' : ''}>
+              <button className="degats-alteration" aria-expanded={on} onClick={() => setOuverte(on ? null : a.id)}>
+                <span className={a.ton ? `ton-${a.ton}` : ''}>{a.nom}</span>
+                <span className="degats-alteration-texte">{majuscule(a.texte)}</span>
+                <span className="muted">{a.jauge ? '' : a.chance >= 99.95 ? 'à chaque Touche' : `${nombre(a.chance, 1)} % des Touches`}</span>
+              </button>
+              {on && (
+                <div className="degats-etape-detail provenance">
+                  {a.notes.map((n) => <p key={n}>{insecables(n)}</p>)}
+                  {a.groupes.map((g) => <GroupeSources key={g.titre} groupe={g} {...voir} />)}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {faibles.length > 0 && <p className="muted">Trop faible contre cet Ennemi pour compter : {faibles.join(', ')}.</p>}
+    </section>
+  );
+}
+
 /** « D'où ça vient » : la valeur après chaque étape ; une étape s'ouvre sur ce qui agit sur elle. */
 function Etapes({ fiche, ...voir }) {
   const [ouverte, setOuverte] = useState(null);
@@ -78,7 +110,7 @@ function Etapes({ fiche, ...voir }) {
   return (
     <section>
       <h2>D'où ça vient</h2>
-      <p className="muted">Le calcul part de la base, puis chaque étape multiplie le résultat. Cliquez sur une étape pour voir ce qui y participe.</p>
+      <p className="muted">Le calcul part de la base, puis chaque étape multiplie le résultat (×) ou s'y ajoute (+). Cliquez sur une étape pour voir ce qui y participe.</p>
       <ol className="degats-etapes">
         {etapes.map((e, i) => {
           const on = ouverte === e.id;
@@ -93,7 +125,7 @@ function Etapes({ fiche, ...voir }) {
               </button>
               {on && (
                 <div className="degats-etape-detail provenance">
-                  {e.notes.map((n) => <p key={n}>{n}</p>)}
+                  {e.notes.map((n) => <p key={n}>{insecables(n)}</p>)}
                   {e.groupes.map((g) => <GroupeSources key={g.titre} groupe={g} {...voir} />)}
                   {!e.notes.length && !e.groupes.length && <p className="muted">Rien dans votre build ne joue sur cette étape.</p>}
                   {avant && <p className="provenance-calcul"><span className="muted">Calcul :</span> {nombre(avant.valeur, avant.valeur < 100 ? 1 : 0)} {e.texte} = {nombre(e.valeur, e.valeur < 100 ? 1 : 0)}</p>}
@@ -147,7 +179,7 @@ function Comparaison({ repere, fiche, oublier }) {
       ) : (
         <>
           <p className="degats-comparaison-total">{c.avant.texte} → <b>{c.apres.texte}</b> <Gain g={c.gain} /></p>
-          {c.gain == null && <p className="muted">L'un est par seconde, l'autre par utilisation : les deux chiffres ne se comparent pas directement.</p>}
+          {c.gain == null && <p className="muted">L'un est {c.avant.unite}, l'autre {c.apres.unite} : les deux chiffres ne se comparent pas directement.</p>}
           {nom(repere) !== nom(fiche) && <p className="muted">Repère : {nom(repere)}. Maintenant : {nom(fiche)}.</p>}
           <ul>{c.etapes.map((e) => <li key={e.id}><span>{e.titre}</span> <span className="muted">{e.avant} → {e.apres}</span> <Gain g={e.gain} /></li>)}</ul>
         </>
@@ -274,25 +306,26 @@ export default function DegatsPanel({ data, build, aller, montrer, voirObjet, vo
           ) : fiche.impossible ? (
             <>
               <h2>{d.nomDe(suivie)}</h2>
-              <p className="perso-alerte">{fiche.impossible}</p>
+              <p className="perso-alerte">{insecables(fiche.impossible)}</p>
             </>
           ) : (
             <Fragment key={fiche.cle}>
               <header className="degats-tete">
                 <h2>{d.nomDe(suivie)}</h2>
-                <p className="degats-chiffre"><b>{fiche.chiffre.texte}</b> <span>Dégâts {par(fiche.chiffre)}, <em>valeur théorique</em></span></p>
+                <p className="degats-chiffre"><b>{fiche.chiffre.texte}</b> <span>Dégâts {fiche.chiffre.unite}, <em>valeur théorique</em></span></p>
                 <p className="muted">{majuscule(`contre ${fiche.contre}`)}{suivie.ensemble !== options.ensemble && `, avec l'Ensemble d'armes n°${suivie.ensemble}`}</p>
                 <dl className="degats-faits">{fiche.faits.map((f) => <div key={f.id}><dt>{f.nom}</dt><dd>{f.texte}</dd></div>)}</dl>
                 <Types types={fiche.types} />
                 <button className="btn" onClick={() => d.garderRepere(fiche)} title="Retient cet état : la page montrera ensuite ce que vos changements apportent">{d.repere ? 'Prendre cet état comme repère' : 'Garder comme repère'}</button>
               </header>
               {d.repere && <Comparaison repere={d.repere} fiche={fiche} oublier={() => d.garderRepere(null)} />}
-              {fiche.etapes.length > 0 ? <Etapes fiche={fiche} {...voir} /> : <p>Cette aptitude n'inflige pas de dégâts au Toucher.</p>}
+              {fiche.etapes.length > 0 ? <Etapes fiche={fiche} {...voir} /> : <p>Cette aptitude n'inflige pas de dégâts.</p>}
+              <Alterations alterations={fiche.alterations} {...voir} />
               {fiche.chiffre.valeur > 0 && <Aide fiche={fiche} build={build} options={reglagesFiche} voirAptitude={voirAptitude} />}
               {fiche.nonComptes.length > 0 && (
                 <section>
                   <h2>Pas compté dans ce chiffre</h2>
-                  <ul className="degats-manques">{fiche.nonComptes.map((t) => <li key={t}>{t}</li>)}</ul>
+                  <ul className="degats-manques">{fiche.nonComptes.map((t) => <li key={t}>{insecables(t)}</li>)}</ul>
                 </section>
               )}
             </Fragment>

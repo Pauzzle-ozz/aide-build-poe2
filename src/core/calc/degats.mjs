@@ -1,4 +1,4 @@
-// Dégâts au Toucher d'une aptitude (moteur de calcul, S18), étape par étape. Suit Modules/CalcOffence.lua de Path of
+// Dégâts d'une aptitude (moteur de calcul, S18 et S20), étape par étape. Suit Modules/CalcOffence.lua de Path of
 // Building, qui sert de référence : test/calcul-degats.test.mjs compare chaque résultat, écart < 1 %.
 //
 // Le résultat garde toutes les étapes, pas seulement le total : ce que donnent l'arme ou l'aptitude, les dégâts ajoutés,
@@ -7,29 +7,29 @@
 //
 // calculerDegats(env, aptitude) → {
 //   aptitude: { id, nom, partie, niveau, qualite, soutiens }, impossible, stats (totaux, noms de PoB),
-//   mains: [{ main: 'principale' | 'secondaire' | null, stats, etapes }], vitesse, multiplicateurs, nonComptes }
+//   mains: [{ main: 'principale' | 'secondaire' | null, stats, etapes }], vitesse, multiplicateurs, duree, declenchement,
+//   creature, nonComptes }
 // À appeler une fois par préparation (rassembler, creerAptitudes, calculer) : le calcul ajoute des modificateurs à l'aptitude.
 //
-// Pas comptés ici, et signalés dans nonComptes quand le build en a : Altérations et dégâts sur la durée, Créatures, Totems,
-// déclenchements, Attaques renforcées par un Cri de guerre (S20).
+// Les altérations et les dégâts sur la durée sont dans alterations.mjs. Ce qui n'est pas compté est signalé dans nonComptes.
 import { couts, coutsParSeconde } from './couts.mjs';
 import { arrondir } from './mods.mjs';
 import { KeywordFlag, ModFlag, et, ou, sans } from './drapeaux.mjs';
+import { alterationsDeMain, reunirAlterations, surLaDuree, totaux } from './alterations.mjs';
 import { AVANT_DEGATS } from './aptitudes-propres.mjs';
+import { calculerCreature, creatureAuChoix, creaturesDe } from './creatures.mjs';
+import { declencher } from './declenchements.mjs';
 import { INFO_TYPES } from './aptitudes.mjs';
+import { ELEMENTS, TYPES, borner, elementaire, nomsDegats, provenance, resistanceEnnemi } from './ennemi.mjs';
 
-/** Types de dégâts, dans l'ordre où le jeu les convertit. */
-export const TYPES = ['Physical', 'Lightning', 'Cold', 'Fire', 'Chaos'];
-const ELEMENTS = ['Lightning', 'Cold', 'Fire'];
-const elementaire = (t) => ELEMENTS.includes(t);
-const borner = (x, min, max) => Math.max(min, Math.min(max, x));
+export { TYPES };
 
 export const NON_COMPTES = {
-  alterations: 'Altérations et dégâts sur la durée',
-  creatures: 'Dégâts des Créatures',
-  totems: 'Aptitude utilisée par un Totem : vitesse de pose et nombre de Totems',
-  declenchement: "Aptitude déclenchée : la fréquence de déclenchement n'est pas calculée",
-  cris: 'Attaques renforcées par un Cri de guerre',
+  creatures: 'Dégâts de ces Créatures : leurs valeurs ne sont pas encore connues',
+  creatureAuChoix: 'Dégâts des Créatures : ils dépendent du monstre que vous avez choisi',
+  declenchement: "Aptitude déclenchée : l'outil ne sait pas à quelle fréquence, le chiffre est celui d'une utilisation",
+  sansSource: "Aptitude déclenchée : rien dans ce build ne la déclenche pour l'instant",
+  energie: "Les Aptitudes enchâssées demandent plus d'Énergie que la méta-gemme ne peut en garder",
   propre: "Règle propre à cette Aptitude, pas encore calculée",
 };
 
@@ -50,16 +50,17 @@ function reductionParArmure(armure, degats, rapport) {
 /** Résistance après pénétration : elle ne descend pas sous le minimum (0 en général). */
 const apresPenetration = (resistance, minimum, penetration) => (resistance > minimum ? Math.max(resistance - penetration, minimum) : resistance);
 
-/** Recharge en secondes, arrondie au battement du serveur comme dans le jeu. */
-export function recharge(mods, cfg, donnees, misc) {
+/** Recharge en secondes, arrondie au battement du serveur comme dans le jeu : { valeur, exacte, arrondie }. */
+function rechargeDetaillee(mods, cfg, donnees, misc) {
   const ajout = mods.somme('BASE', cfg, 'CooldownRecovery');
   const impose = mods.impose(cfg, 'CooldownRecovery');
   let r = impose ?? ((donnees.cooldown || 0) + ajout + (donnees.cooldown ? mods.somme('BASE', cfg, 'CooldownRecoveryFromTemporalis') : 0)) / Math.max(0, mods.multiplicateurDe(cfg, 'CooldownRecovery'));
   if (donnees.cooldown && mods.somme('BASE', cfg, 'CooldownRecoveryFromTemporalis')) r = Math.max(r, 0.1);
   // plusieurs utilisations en réserve : pas d'arrondi
-  if (donnees.storedUses > 1 || mods.somme('BASE', cfg, 'AdditionalCooldownUses') > 0) return r;
-  return Math.ceil(r * misc.ServerTickRate) / misc.ServerTickRate;
+  if (donnees.storedUses > 1 || mods.somme('BASE', cfg, 'AdditionalCooldownUses') > 0) return { valeur: r, exacte: r, arrondie: false };
+  return { valeur: Math.ceil(r * misc.ServerTickRate) / misc.ServerTickRate, exacte: r, arrondie: true };
 }
+export const recharge = (...args) => rechargeDetaillee(...args).valeur;
 
 // ------------------------------------------------------------------ modificateurs recopiés d'une stat à l'autre
 
@@ -142,6 +143,12 @@ function transferts(m, cfg, { env, apt, don }) {
   }
   if (si('LightRadiusAppliesToAccuracy')) recopier('INC', {}, 'LightRadius', 'Accuracy');
   if (si('LightRadiusAppliesToDamage')) recopier('INC', {}, 'LightRadius', 'Damage');
+  // altérations et Étourdissement
+  if (si('LightRadiusAppliesToIgniteMagnitude', cfg)) for (const { mod } of m.detail('INC', cfg, 'LightRadius')) ajouter(mod, { n: 'AilmentMagnitude', k: ou(mod.k, KeywordFlag.Ignite) });
+  for (const [drapeau, vers] of [['PinBuildupInsteadOfHeavyStunBuildup', 'EnemyPinBuildup'], ['FreezeBuildupInsteadOfStunBuildup', 'EnemyFreezeBuildup']]) {
+    if (si(drapeau)) for (const type of ['INC', 'MORE']) recopier(type, {}, 'EnemyHeavyStunBuildup', vers);
+  }
+  if (si('CastSpeedAppliesToTrapThrowingSpeed')) recopier('INC', { flags: ModFlag.Cast }, 'Speed', 'TrapThrowingSpeed', { flags: remplace(ModFlag.Cast) });
   // baguettes et dagues : une part de leurs dégâts va aux Sorts
   for (const [cle, type] of [['gainPercentBaseWandDamageToSpells', 'Wand'], ['gainPercentBaseDaggerDamageToSpells', 'Dagger']]) {
     if (!don[cle]) continue;
@@ -319,19 +326,6 @@ function tableGains(m, cfg) {
 
 // ------------------------------------------------------------------ ennemi
 
-function resistanceEnnemi(env, type, cfg) {
-  const { ennemi: { mods: E }, joueur, constantes: { misc } } = env;
-  let r = E.impose(cfg, `${type}Resist`);
-  if (r === undefined) {
-    if (joueur.mods.drapeau(null, `Enemy${type}ResistEqualToYours`)) r = joueur.stats[`${type}Resist`];
-    else {
-      const noms = [`${type}Resist`, ...(elementaire(type) ? ['ElementalResist'] : [])];
-      r = E.somme('BASE', cfg, ...noms) * Math.max(E.multiplicateurDe(cfg, ...noms), 0);
-    }
-  }
-  return borner(r, misc.ResistFloor, misc.EnemyMaxResist);
-}
-
 /** Part des dégâts d'un type que l'ennemi reçoit vraiment. Renvoie { mult, resistance | reduction, penetration, subis }. */
 function effetEnnemi(env, m, cfg, d, type, moyenne) {
   const { ennemi: { mods: E }, joueur, constantes: { misc } } = env;
@@ -387,12 +381,6 @@ function effetEnnemi(env, m, cfg, d, type, moyenne) {
 }
 
 // ------------------------------------------------------------------ calcul
-
-/** Noms des dégâts qui profitent à un type (« dégâts », « dégâts de Feu », « dégâts élémentaires »). */
-const nomsDegats = (t) => ['Damage', `${t}Damage`, ...(elementaire(t) ? ['ElementalDamage'] : [])];
-
-/** Ce qui compose un multiplicateur, pour l'expliquer : { augmentation: [...], davantage: [...] }. */
-const provenance = (m, cfg, ...noms) => ({ augmentation: m.detail('INC', cfg, ...noms), davantage: m.detail('MORE', cfg, ...noms) });
 
 /** Passes d'une aptitude : une par main pour une Attaque, une seule sinon. */
 function passes(env, apt, m, don) {
@@ -472,6 +460,11 @@ function vitesse(env, m, p, s, ctx) {
   if (temps === 0 && !don.castTimeOverride && !don.triggered) fixer(0);
   else if (don.timeOverride != null) fixer(don.timeOverride);
   else if (don.fixedCastTime) fixer(temps);
+  else if (don.triggered && don.triggerRate !== undefined) {
+    s.Speed = don.triggerRate;
+    s.Time = s.Speed ? 1 / s.Speed : 0;
+    don.showAverage = false;
+  }
   else {
     let base;
     if (attaque) {
@@ -503,10 +496,16 @@ function vitesse(env, m, p, s, ctx) {
       e.recharge = sortie.Cooldown;
       if (!m.drapeau(apt.cfg, 'CooldownDoesNotLimitSkillSpeed')) s.Speed = Math.min(s.Speed, (1 / s.Cooldown) * s.Repeats);
     }
+    // ces aptitudes ont un rythme connu : on peut donner un total par seconde
+    if ((s.Cooldown && d.selfCast) || don.maxHitRatePerEnemy || don.hitTimeOverride || don.hitRateLimitedByDetonation) don.showAverage = false;
     if (!apt.types.has(T.Channel)) s.Speed = Math.min(s.Speed, misc.ServerTickRate * s.Repeats);
-    if (don.reloadTime > 0) rechargement(m, apt, don, s, e);
+    if (don.reloadTime > 0) {
+      rechargement(m, apt, don, s, e);
+      don.showAverage = false;
+    }
     s.Time = s.Speed ? 1 / s.Speed : 0;
   }
+  if (don.utilisationsMax !== undefined && s.Speed > don.utilisationsMax) fixer(don.utilisationsMax ? 1 / don.utilisationsMax : 0);
   tempsDuCoup(s, ctx);
   e.parSeconde = s.Speed;
 }
@@ -555,6 +554,28 @@ function tempsDuCoup(s, { env, don, d, sortie }, final = false) {
   }
 }
 
+/**
+ * « Cri infernal » : les Attaques de Mêlée qui suivent sont renforcées et gagnent des dégâts de Feu, tant qu'il en reste.
+ * Écrit dans ctx.cri la part des Attaques renforcées (en %).
+ */
+function criInfernal(env, m, ctx) {
+  const { apt, T, sortie } = ctx;
+  const { misc } = env.constantes;
+  if (!apt.types.has(T.Melee) || [T.NeverExertable, T.Triggered, T.OtherThingUsesSkill, T.Retaliation].some((t) => apt.types.has(t))) return null;
+  const cri = env.aptitudes.find((a) => a.id === 'InfernalCryPlayer' && !a.impossible);
+  if (!cri || !(sortie.Speed > 0)) return null;
+  const attaques = env.joueur.mods.somme('BASE', null, 'NumInfernalEmpowers');
+  const instantane = cri.mods.drapeau(cri.cfg, 'InstantWarcry') || cri.donnees.SupportedByAutoexertion;
+  const temps = instantane ? 0 : 1 / Math.min((1 / cri.mods.somme('BASE', cri.cfg, 'WarcryCastTime')) * cri.mods.multiplicateurDe(cri.cfg, 'WarcrySpeed') * env.joueur.stats.ActionSpeedMod, misc.ServerTickRate);
+  const cycle = recharge(cri.mods, cri.cfg, cri.donnees, misc) + temps;
+  const reserves = cri.donnees.storedUses ?? cri.mods.somme('BASE', cri.cfg, 'AdditionalCooldownUses');
+  const part = Math.min(100, Math.min(attaques / sortie.Speed / cycle, 1) * 100 * reserves);
+  const gain = cri.mods.somme('BASE', apt.cfg, 'InfernalExtraFireDamageMultiplier');
+  const compte = m.drapeau(null, 'Condition:WarcryMaxHit') ? 100 : part;
+  if (gain > 0) m.nouveau('DamageGainAsFire', 'BASE', (gain * compte) / 100, `Skill:${cri.id}`, ModFlag.Melee);
+  return { id: cri.id, gemme: cri.gemme?.gem?.id || null, attaques, cycle, part, gain };
+}
+
 /** Boost ancestral (« Poing de guerre », « Appel ancestral », « Emprise ancestrale ») : part des coups renforcés. */
 function boostAncestral(m, p, s, ctx) {
   const { apt, T, sortie } = ctx;
@@ -576,10 +597,16 @@ function boostAncestral(m, p, s, ctx) {
   }
   const appel = m.somme('BASE', cfg, 'AncestralCallCooldown');
   if (appel && libre && !apt.types.has(T.Channel)) poser('AncestralCall', cadence(appel));
+  // « Impitoyable » : un coup sur quelques-uns étourdit bien plus
+  const impitoyables = m.somme('BASE', cfg, 'RuthlessBlowMaxCount');
+  if (impitoyables > 0 && !ctx.impitoyable) {
+    ctx.impitoyable = true;
+    m.nouveau('EnemyHeavyStunBuildup', 'MORE', (arrondir(100 / impitoyables) * m.somme('BASE', cfg, 'RuthlessBlowStunMultiplier')) / 100, 'Impitoyable');
+  }
   // Attaques renforcées : leurs augmentations comptent à proportion
   if (!ctx.renforce) {
     const tout = m.drapeau(cfg, 'MaxBoostedUptimeRatio');
-    const renforcees = tout || m.drapeau(cfg, 'MaxEmpoweredUptimeRatio') ? 100 : part;
+    const renforcees = tout || m.drapeau(cfg, 'MaxEmpoweredUptimeRatio') ? 100 : Math.max(part, ctx.cri?.part || 0);
     const boostees = tout ? 100 : part;
     if (renforcees > 0) m.nouveau('Damage', 'INC', (m.somme('INC', cfg, 'EmpoweredIncrease') * (maximum ? 100 : renforcees)) / 100, 'Attaques renforcées', ModFlag.Attack);
     if (boostees > 0) m.nouveau('Damage', 'INC', (m.somme('INC', cfg, 'AncestralBoostDamage') * (maximum ? 100 : boostees)) / 100, 'Boost ancestral', ModFlag.Attack);
@@ -670,6 +697,8 @@ function degatsMain(env, m, p, s, ctx, boosts) {
   s.AftershockEffect = 1;
   if (apt.types.has(ctx.T.Slam) && !don.cannotCauseAftershock) s.AftershockEffect += m.somme('BASE', cfg, 'AftershockChance') / 100;
   s.DpsMultiplier = (don.dpsMultiplier || 1) * m.multiplicateurDe(apt.cfg, 'DPS') * s.AftershockEffect;
+  // celles qui frappent toute leur Durée se superposent à chaque déclenchement
+  if (don.triggerOverlapsDuration && don.triggerRate !== undefined && ctx.sortie.Duration) s.DpsMultiplier *= don.triggerRate * ctx.sortie.Duration;
 
   // --- base et dégâts ajoutés
   const base = (etapes.base = {});
@@ -725,6 +754,7 @@ function degatsMain(env, m, p, s, ctx, boosts) {
         if (chanceux) e.chanceux = chanceux;
         if (min || max) {
           e.inflige = [min, max];
+          e.frappe = moyenne;
           e.ennemi = effetEnnemi(env, m, cfg, d, t, moyenne);
           min *= e.ennemi.mult;
           max *= e.ennemi.mult;
@@ -741,7 +771,6 @@ function degatsMain(env, m, p, s, ctx, boosts) {
       total[2] += moyenne;
     }
   }
-  // type dominant : certains effets en dépendent (Altérations, S20)
   s.TotalMin = totaux.false[0];
   s.TotalMax = totaux.false[1];
   s.AverageHit = d.fakeHit ? 0 : totaux.false[2] * (1 - s.CritChance / 100) + (totaux.true[2] * s.CritChance) / 100;
@@ -784,9 +813,10 @@ function reunirVitesse(m, sortie, mains, ctx) {
 }
 
 /**
- * Dégâts au Toucher d'une aptitude préparée par creerAptitudes() ; env doit être passé par calculer().
+ * Dégâts d'une aptitude préparée par creerAptitudes() ; env doit être passé par calculer().
+ * @param creature { id, savoir } : la Créature et son aptitude à calculer (creatures.mjs), rendues dans `creature`
  */
-export function calculerDegats(env, apt) {
+export function calculerDegats(env, apt, { creature } = {}) {
   const { constantes: { misc } } = env;
   const T = env.catalogue.types;
   const { cfg, drapeaux: d } = apt;
@@ -801,6 +831,7 @@ export function calculerDegats(env, apt) {
   const attaque = !!d.attack;
   const ctx = { env, apt, d, don, attaque, sortie, T };
 
+  entete.declenchement = declencher(env, apt, don, { calculerDegats, recharge: rechargeDetaillee });
   cfg.skillCond.SkillIsTriggered = !!don.triggered;
   for (const v of m.liste(cfg, 'SkillData')) don[v.key] = v.merge === 'MAX' ? Math.max(v.value, don[v.key] || 0) : v.value;
   transferts(m, cfg, ctx);
@@ -822,6 +853,7 @@ export function calculerDegats(env, apt) {
     sortie.ProjectileCount = m.drapeau(cfg, 'NoAdditionalProjectiles') ? 1 + (don.fixedProjectileCount ? don.extraBaseProjectiles || 0 : 0) : projectiles(m, cfg) * m.plus(cfg, 'ProjectileCount');
   }
   if (!d.trap && !d.mine && (don.cooldown || m.somme('BASE', cfg, 'CooldownRecovery') > 0)) sortie.Cooldown = recharge(m, cfg, don, misc);
+  entete.pose = pose(env, m, cfg, ctx);
   duree(env, m, cfg, don, sortie);
   if (apt.types.has(T.DetonatesAfterTime)) {
     sortie.DetonationTime = m.somme('BASE', cfg, 'DetonationTime') * m.multiplicateurDe(cfg, 'DetonationTime');
@@ -854,26 +886,34 @@ export function calculerDegats(env, apt) {
   if (m.drapeau(null, 'OnlyFinalRepeat')) m.nouveau('DPS', 'MORE', -100 / sortie.Repeats, 'Répétitions');
   reunirVitesse(m, sortie, mains, ctx);
   const quantite = Math.max(m.somme('BASE', cfg, 'QuantityMultiplier'), 1);
+  entete.cri = ctx.cri = criInfernal(env, m, ctx);
   for (const p of mains) {
     const boosts = boostAncestral(m, p, p.stats, ctx);
     critique(env, m, p, p.stats, ctx);
     degatsMain(env, m, p, p.stats, ctx, boosts);
+    alterationsDeMain(env, m, p, p.stats, ctx);
     p.stats.TotalDPS = p.stats.AverageDamage * (sortie.HitSpeed || sortie.Speed || 0) * p.stats.DpsMultiplier * quantite;
   }
   const { HitSpeed, HitTime, Speed, Time, HitChance, AccuracyHitChance, ChannelTime } = sortie;
   reunir(sortie, mains, don);
+  reunirAlterations(sortie, mains);
   Object.assign(sortie, { HitSpeed, HitTime, Speed, Time, HitChance, AccuracyHitChance, ChannelTime });
   sortie.showAverage = !!don.showAverage;
   sortie.AverageBurstHits = don.averageBurstHits || (sortie.Repeats > 1 ? sortie.Repeats : sortie.AverageBurstHits || 1);
 
+  entete.duree = surLaDuree(env, m, cfg, ctx, quantite);
+  totaux(env, m, ctx, mains);
   coutsParSeconde(entete.couts, m, ctx, sortie);
 
   const non = entete.nonComptes;
-  non.push('alterations');
-  if (d.minion) non.push('creatures');
-  if (d.totem) non.push('totems');
-  if (don.triggered || apt.types.has(T.Triggered) || apt.declencheur) non.push('declenchement');
-  if (attaque && env.aptitudes.some((a) => a.drapeaux.warcry && a.groupe !== apt.groupe)) non.push('cris');
+  if (d.minion && !env.creature) {
+    const ids = creaturesDe(apt, env.catalogue);
+    if (ids.includes(creature?.id)) entete.creature = calculerCreature(env, apt, creature.id, creature.savoir, calculerDegats);
+    if (!ids.length) non.push(creatureAuChoix(apt) ? 'creatureAuChoix' : 'creatures');
+  }
+  const dec = entete.declenchement;
+  if (dec?.sansSource || dec?.tropCher) non.push(dec.tropCher ? 'energie' : 'sansSource');
+  else if (dec?.inconnu) non.push('declenchement');
   return {
     ...entete,
     stats: { ...sortie },
@@ -881,6 +921,50 @@ export function calculerDegats(env, apt) {
     cadence: { parSeconde: sortie.HitSpeed || sortie.Speed || 0, multiplicateur: mains[0].stats.DpsMultiplier, quantite, deuxMainsEnsemble: !!don.combinesHitsWhenDualWielding, detail: provenance(m, cfg, 'DPS') },
   };
 }
+
+/** Totems, Pièges et Mines : combien, et en combien de temps ils se posent. Rend les étapes, ou null. */
+function pose(env, m, cfg, { apt, d, don, sortie }) {
+  const { misc, monstres, vieTotems } = env.constantes;
+  const { joueur } = env;
+  const action = joueur.stats.ActionSpeedMod;
+  if ((d.trap || d.mine) && !(don.trapCooldown || don.cooldown)) don.showAverage = false;
+  let etapes = null;
+  const vitesse = (temps, lancer, noms) => {
+    const allonge = m.multiplicateurDe(cfg, lancer);
+    const base = 1 / m.somme('BASE', cfg, ...temps) / (allonge > 0 ? allonge : 1);
+    const parSeconde = base * m.multiplicateurDe(cfg, noms) * action;
+    etapes = { base, parSeconde, detail: provenance(m, cfg, noms) };
+    return parSeconde;
+  };
+  const nombre = (nom) => (don.trapCooldown || don.cooldown ? 1 : joueur.mods.impose(null, nom) ?? m.somme('BASE', cfg, nom) * m.multiplicateurDe(cfg, nom));
+  if (d.trap) {
+    sortie.TrapThrowingSpeed = Math.min(vitesse(['TrapThrowingTime'], 'SkillTrapThrowingTime', 'TrapThrowingSpeed'), misc.ServerTickRate);
+    sortie.TrapThrowCount = nombre('TrapThrowCount');
+    don.timeOverride = 1 / sortie.TrapThrowingSpeed / sortie.TrapThrowCount;
+    const base = don.trapCooldown || don.cooldown;
+    if (base) sortie.TrapCooldown = Math.ceil((base / m.multiplicateurDe(cfg, 'CooldownRecovery')) * misc.ServerTickRate) / misc.ServerTickRate;
+    else if (m.somme('BASE', cfg, 'CooldownRecovery') > 0) sortie.TrapCooldown = recharge(m, cfg, don, misc);
+  }
+  if (d.mine) {
+    sortie.MineThrowCount = nombre('MineThrowCount');
+    const parSeconde = vitesse(['MineLayingTime'], 'SkillMineThrowingTime', 'MineLayingSpeed');
+    sortie.MineLayingSpeed = Math.min(parSeconde / (sortie.MineThrowCount >= 1 ? 1 + (sortie.MineThrowCount - 1) * 0.1 : 1), misc.ServerTickRate);
+    don.timeOverride = 1 / sortie.MineLayingSpeed / sortie.MineThrowCount / (d.trap ? sortie.TrapThrowCount : 1);
+  }
+  if (d.totem) {
+    sortie.TotemPlacementSpeed = vitesse([d.ballista ? 'BallistaPlacementTime' : 'TotemPlacementTime'], '', 'TotemPlacementSpeed');
+    sortie.TotemPlacementTime = 1 / sortie.TotemPlacementSpeed;
+    sortie.ActiveTotemLimit = limiteTotems(m, cfg);
+    sortie.TotemsSummoned = joueur.mods.impose(null, 'TotemsSummoned') ?? sortie.ActiveTotemLimit;
+    if (apt.totem) sortie.TotemLife = arrondir(Math.floor(monstres.vieAllie[apt.totem.niveau - 1] * vieTotems[apt.totem.genre]) * m.multiplicateurDe(cfg, 'TotemLife'));
+    etapes.totems = sortie.TotemsSummoned;
+    etapes.vie = sortie.TotemLife;
+  }
+  return etapes;
+}
+
+/** Nombre de Totems que l'aptitude peut avoir en même temps. */
+export const limiteTotems = (m, cfg) => m.impose(cfg, 'ActiveTotemLimit', 'ActiveBallistaLimit') ?? m.somme('BASE', cfg, 'ActiveTotemLimit', 'ActiveBallistaLimit') * m.multiplicateurDe(cfg, 'ActiveTotemLimit');
 
 /** Durée de l'aptitude, arrondie au battement du serveur. */
 function duree(env, m, cfg, don, sortie) {

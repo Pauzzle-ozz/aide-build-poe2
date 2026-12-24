@@ -275,7 +275,7 @@ export class BaseMods {
 
   #acteur(type) {
     const a = this.acteur;
-    if (type === 'player') return a.joueur || a.parent?.joueur || a.ennemi?.joueur;
+    if (type === 'player') return a.parent?.joueur || a.joueur || a.ennemi?.joueur;
     return { enemy: a.ennemi, parent: a.parent, minion: a.creature }[type] || a[type];
   }
 

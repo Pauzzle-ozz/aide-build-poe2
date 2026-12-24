@@ -7,6 +7,7 @@
 import { creerAptitudes, RAISONS } from './aptitudes.mjs';
 import { rassembler, penaliteResistances } from './personnage.mjs';
 import { calculer } from './stats.mjs';
+import { survie } from './survie.mjs';
 import { armesEnsemble, ensembleDuSlot, nombreEnsembles, SLOT_LABEL, slotEnsemble, nomEmplacement } from '../build-model.mjs';
 import { chassesJoyaux, estSlotJoyau, genreJoyau } from '../joyaux.mjs';
 import { decrireObjet } from '../items-model.mjs';
@@ -35,6 +36,20 @@ const ELEMENTS = [
 ];
 const contreMonstre = (s, env) => `un monstre ordinaire de niveau ${env.ennemi.niveau}`;
 const present = (cle) => (s) => s[cle] > 0;
+const part = (nom, texte) => ({ cle: nom, nom, nb: 1, texte });
+const reserves = (s) => ({
+  titre: 'Ce que vous avez à perdre',
+  sources: [
+    part('Vie', nombre(s.LifeUnreserved)), s.EnergyShield > 0 && part("Bouclier d'énergie", nombre(s.EnergyShield)), s.Ward > 0 && part('Sauvegarde runique', nombre(s.Ward)),
+    s.manaPourVie > 0 && part(`Mana, qui prend ${nombre(s.manaPourVie)} % des dégâts`, nombre(Math.max(s.ManaUnreserved, 0))),
+  ].filter(Boolean),
+});
+const ALLIES_DEVANT = { spectres: ['Vos Spectres prennent', 'leur Vie n’est pas connue'], totem: ['Votre Totem prend', 'sa Vie n’est pas connue'], compagnon: ['Votre Compagnon prend', 'sa Vie n’est pas connue'] };
+/** Les alliés qui prennent des dégâts à votre place, en une phrase. */
+const partage = (env) => (env.survie?.allies || []).map(({ qui, part: p, vie }) => {
+  const [debut, inconnue] = ALLIES_DEVANT[qui];
+  return `${debut} ${nombre(p * 100)} % des dégâts à votre place${vie == null ? `, mais ${inconnue} : le calcul n’en tient pas compte` : ''}.`;
+}).join(' ');
 /** Ce qui reste d'une réserve une fois les aptitudes persistantes actives ; l'écart n'est dit que s'il ne suit pas le maximum. */
 const nonReserve = (cle, libelle) => ({
   id: `${cle}Unreserved`, libelle, reserve: cle, montre: (s) => s[`${cle}Unreserved`] < s[cle],
@@ -44,7 +59,8 @@ const nonReserve = (cle, libelle) => ({
 /**
  * Une ligne de la fiche : { id, libelle, stat, unite, decimales, ton, montre(s), noms (modificateurs qui la composent),
  * base (noms des ajouts, s'ils diffèrent), piece (défense portée par les pièces d'équipement), phrase(s, env) (ce qu'il
- * faut savoir pour la lire), ecart (nom court dans « +12 Vie » ; null : l'écart n'est pas annoncé), moinsMieux }.
+ * faut savoir pour la lire), parts(s) (groupes tout prêts pour « D'où ça vient »), ecart (nom court dans « +12 Vie » ; null :
+ * l'écart n'est pas annoncé), moinsMieux, infini (mot pour une valeur sans limite) }.
  */
 export const RUBRIQUES = [
   {
@@ -128,6 +144,36 @@ export const RUBRIQUES = [
     })),
   },
   {
+    id: 'survie',
+    titre: 'Ce que vous encaissez',
+    lignes: [
+      {
+        id: 'TotalEHP', libelle: "Dégâts qu'il faut pour vous tuer", ecart: 'Dégâts pour vous tuer', infini: 'Sans limite',
+        phrase: (s, env) => [`Ce qu'un Boss de niveau ${env.ennemi.niveau} doit envoyer, en coups ordinaires, avant votre mort : tout ce que vous évitez, bloquez ou réduisez est compté, mais pas ce que vous récupérez entre deux coups. Les joueurs parlent de « points de vie effectifs ».`, partage(env)].filter(Boolean).join(' '),
+        parts: (s) => [reserves(s), {
+          titre: 'Ce qui vous protège',
+          sources: [
+            s.Armour > 0 && part('Armure', nombre(s.Armour)), s.EvadeChance > 0 && part("Chances d'Éviter", `${nombre(s.EvadeChance)} %`), s.BlockChance > 0 && part('Chances de Blocage', `${nombre(s.BlockChance)} %`),
+            s.DeflectChance > 0 && part('Chances de Dévier', `${nombre(s.DeflectChance)} %`), ...ELEMENTS.map((e) => part(`Résistance ${e.de}`, `${nombre(s[`${e.cle}Resist`])} %`)),
+          ].filter(Boolean),
+        }],
+      },
+      ...[{ cle: 'Physical', ton: 'phys', quoi: 'Physique' }, { cle: 'Fire', ton: 'fire', quoi: 'de Feu' }, { cle: 'Cold', ton: 'cold', quoi: 'de Froid' }, { cle: 'Lightning', ton: 'light', quoi: 'de Foudre' }, { cle: 'Chaos', ton: 'chaos', quoi: 'de Chaos' }].map(({ cle, ton, quoi }) => ({
+        id: `${cle}MaximumHitTaken`, libelle: `Plus grosse Touche ${quoi} encaissée`, ton, ecart: null, infini: 'Immunisé',
+        phrase: (s) => (s[`${cle}MaximumHitTaken`] === Infinity
+          ? 'Ce type de dégâts ne peut pas vous tuer.'
+          : `Une seule Touche ${quoi} plus forte que ça vous tue, même en partant de votre Vie pleine. Elle est comptée avant vos défenses, sans Blocage ni Évasion.`),
+        parts: (s) => [reserves(s), {
+          titre: 'Ce qui réduit cette Touche',
+          sources: [
+            cle === 'Physical' ? s.Armour > 0 && part('Armure', nombre(s.Armour)) : part(`Résistance ${ELEMENTS.find((e) => e.cle === cle).de}`, `${nombre(s[`${cle}Resist`])} %`),
+            cle === 'Chaos' && s.EnergyShield > 0 && part("Dégâts de Chaos subis par le Bouclier d'énergie", 'doublés'),
+          ].filter(Boolean),
+        }],
+      })),
+    ],
+  },
+  {
     id: 'protection',
     titre: "Protection contre l'Étourdissement et les Altérations",
     lignes: [
@@ -154,7 +200,7 @@ for (const r of RUBRIQUES) for (const l of r.lignes) {
 }
 export const LIGNES = RUBRIQUES.flatMap((r) => r.lignes);
 // ce qu'on regarde d'abord dans un écart ; le reste en découle (seuils, régénération) ou sert moins souvent
-const PRINCIPALES = new Set(['Str', 'Dex', 'Int', 'Life', 'Mana', 'Spirit', 'LifeUnreserved', 'ManaUnreserved', 'SpiritUnreserved', 'EnergyShield', 'Ward', 'Armour', 'Evasion', 'DeflectionRating', 'BlockChance', 'BlockChanceMax', 'EffectiveMovementSpeedMod', 'PowerChargesMax', 'FrenzyChargesMax', 'EnduranceChargesMax']);
+const PRINCIPALES = new Set(['Str', 'Dex', 'Int', 'TotalEHP', 'Life', 'Mana', 'Spirit', 'LifeUnreserved', 'ManaUnreserved', 'SpiritUnreserved', 'EnergyShield', 'Ward', 'Armour', 'Evasion', 'DeflectionRating', 'BlockChance', 'BlockChanceMax', 'EffectiveMovementSpeedMod', 'PowerChargesMax', 'FrenzyChargesMax', 'EnduranceChargesMax']);
 for (const l of LIGNES) l.principale = PRINCIPALES.has(l.id) || !!l.element;
 export const LIGNE_PAR_ID = new Map(LIGNES.map((l) => [l.id, l]));
 export const RESISTANCES_FICHE = RUBRIQUES.find((r) => r.id === 'resistances').lignes;
@@ -164,7 +210,7 @@ const valeurDe = (ligne, s) => {
   const v = s[ligne.id] ?? 0;
   return ligne.modificateur ? (v - 1) * 100 : v;
 };
-const ecrire = (ligne, v) => (ligne.modificateur ? signe(v, ligne.decimales) : nombre(v, ligne.decimales)) + UNITES[ligne.unite || ''];
+const ecrire = (ligne, v) => (v === Infinity ? ligne.infini || '∞' : (ligne.modificateur ? signe(v, ligne.decimales) : nombre(v, ligne.decimales)) + UNITES[ligne.unite || '']);
 
 /** Texte d'une valeur : « 1 240 », « 75 % (112 %) », « +25 % ». */
 export function texteValeur(ligne, s) {
@@ -210,7 +256,20 @@ export function calculerFiche(build, data, calcul, { ensemble = 1, zone = null }
   if (calcul.aptitudes) creerAptitudes(env, build, { data, catalogue: calcul.aptitudes });
   env.permanentsSeulement = true;
   calculer(env);
+  survivre(env);
   return env;
+}
+
+/** Ajoute aux stats ce que le personnage encaisse face à un Boss (les autres lignes de la fiche parlent d'un monstre ordinaire). */
+function survivre(env) {
+  const { conditions } = env.ennemi.mods;
+  const { Unique, RareOrUnique } = conditions;
+  Object.assign(conditions, { Unique: true, RareOrUnique: true });
+  env.survie = survie(env, 'boss');
+  Object.assign(conditions, { Unique, RareOrUnique });
+  const { stats, mods } = env.joueur;
+  for (const [cle, v] of Object.entries(env.survie)) if (cle === 'TotalEHP' || /MaximumHitTaken$/.test(cle)) stats[cle] = v;
+  stats.manaPourVie = Math.min(mods.somme('BASE', null, 'DamageTakenFromManaBeforeLife'), 100);
 }
 
 /** Ensemble d'armes à tenir pour voir l'effet d'un emplacement : le sien pour une arme, sinon celui qu'on regarde. */
@@ -294,6 +353,7 @@ export function ecarts(avant, apres) {
     const libelle = typeof ligne.ecart === 'function' ? ligne.ecart(avant, apres) : ligne.ecart;
     if (!libelle) continue;
     const delta = difference(ligne, valeurDe(ligne, avant), valeurDe(ligne, apres));
+    if (!Number.isFinite(delta)) continue; // d'une valeur sans limite à une autre : pas d'écart à dire
     if (ligne.total) {
       const [maxA, maxB] = [avant[ligne.max], apres[ligne.max]];
       if (delta) poser(ligne, delta, { libelle });
@@ -314,6 +374,7 @@ const EFFET_FR = {
   LegacyOfGold: "Héritage d'or", LegacyOfGranite: 'Héritage de granite', LegacyOfJade: 'Héritage de jade', LegacyOfQuicksilver: 'Héritage de vif-argent',
   LegacyOfRuby: 'Héritage de rubis', LegacyOfSapphire: 'Héritage de saphir', LegacyOfSilver: "Héritage d'argent", LegacyOfStibnite: 'Héritage de stibnite',
   LegacyOfSulphur: 'Héritage de soufre', LegacyOfTopaz: 'Héritage de topaze',
+  Rage: 'Rage', Gigantic: 'Gigantesque', UnholyMight: 'Puissance impie', Mysticism: 'Mysticisme', Withered: 'Flétrissure', Incision: 'Incision', ArmourBreak: 'Armure Brisée', Chill: 'Frigorification', Freeze: 'Gel',
 };
 const RESERVE_FR = { Life: 'Vie', Mana: 'Mana', EnergyShield: "Bouclier d'énergie", Rage: 'Rage', Fire: 'Résistance au feu', Cold: 'Résistance au froid', Lightning: 'Résistance à la foudre', Chaos: 'Résistance au chaos' };
 
@@ -326,7 +387,7 @@ function gemmeDeLEffet(env, id) {
   }
   return null;
 }
-export const nomGemme = (gem, lang) => (lang === 'en' ? gem.nameEn : gem.name);
+export const nomGemme = (gem, lang) => (lang === 'en' ? gem.nameEn.replace(/: \{0\}$/, '') : gem.name);
 
 /** Source d'un modificateur, en mots : { cle (pour regrouper), nom, ids (passifs) ou slot (objet) }. */
 export function lireSource(source, { graph, build, lang = 'fr', env, ligne = {} }) {
@@ -345,6 +406,10 @@ export function lireSource(source, { graph, build, lang = 'fr', env, ligne = {} 
   if (genre === 'Skill') {
     const gem = gemmeDeLEffet(env, reste);
     return gem ? { cle: `g:${gem.id}`, nom: nomGemme(gem, lang), gemme: gem.id } : { cle: 'aptitude', nom: 'Aptitude' };
+  }
+  if (genre === 'Creature') {
+    const nom = env.catalogue?.creatures[reste]?.nom;
+    return { cle: source, nom: (lang === 'en' ? nom : env.catalogue?.noms[nom]) || 'Votre Créature' };
   }
   if (genre === 'Attribut') return { cle: source, nom: ATTRIBUT_FR[reste] || reste };
   if (genre === 'Effet') return { cle: source, nom: EFFET_FR[reste] || reste };
@@ -379,6 +444,7 @@ export function origines(env, ligne, ctx) {
     if (sources.length) groupes.push({ id, titre, total, sources: sources.map((x) => ({ ...x, nb: x.ids?.length || 1, texte: ecrireValeur(x.valeur) })) });
   };
   const detail = (type, noms) => (noms?.length ? mods.detail(type, null, ...noms).filter((d) => typeof d.valeur === 'number').map((d) => ({ source: d.mod.source, valeur: d.valeur })) : []);
+  if (ligne.parts) return { phrase: ligne.phrase?.(s, env) || null, groupes: ligne.parts(s).filter((g) => g.sources.length).map((g, i) => ({ id: `part${i}`, ...g })), formule: null, autre: false };
   const u = ligne.modificateur ? '%' : ligne.unite || '';
   const plat = (v) => signe(v, 2) + UNITES[u];
   const pct = (v) => signe(v, 2) + UNITES['%'];

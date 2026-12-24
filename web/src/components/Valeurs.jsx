@@ -2,7 +2,7 @@
 // vient de changer) sous chaque chiffre. La place de l'écart est réservée : rien ne bouge quand il apparaît.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ecarts as comparer, LIGNE_PAR_ID, nombre, RESISTANCES_FICHE, texteValeur } from '@core/calc/fiche.mjs';
-import { ecartDegats } from '@core/calc/fiche-degats.mjs';
+import { ecartDegats, unite } from '@core/calc/fiche-degats.mjs';
 import { useApercu, useCalcul } from '../calcul.js';
 import { useDegats } from '../degats.js';
 import { useEnsemble } from '../ensemble.js';
@@ -76,7 +76,7 @@ export default function Valeurs({ build, expliquer, resume = false }) {
     <div className="valeurs" role="group" aria-label="Valeurs du personnage">
       {degats && (
         <>
-          {valeur({ id: 'degats' }, 'Dégâts', nombre(valeurDegats), `${suivi.nomDe(suivi.suivie)}, dégâts théoriques par ${parSeconde ? 'seconde' : 'utilisation'}`)}
+          {valeur({ id: 'degats' }, 'Dégâts', nombre(valeurDegats), `${suivi.nomDe(suivi.suivie)}, dégâts théoriques ${unite(d)}`)}
           <span className="valeurs-trait" />
         </>
       )}

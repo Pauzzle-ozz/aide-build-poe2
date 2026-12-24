@@ -1,6 +1,6 @@
 # Sessions de travail — passage à la 1.0
 
-> ▶ **Prochaine session : S20 — Moteur v3 : Altérations et le reste** (Acte 3, A1)
+> ▶ **Prochaine session : S21 — Finitions de l'Atelier** (Acte 3, A6)
 >
 > ⚠ Le travail continue sur la branche **`passage-1.0`**, et ce fichier n'est à jour que là : `main` (= le site en
 > ligne, en 1.0 depuis le 22/12/2026) n'avance qu'aux mises en ligne, avec l'accord de l'utilisateur. Toujours changer
@@ -847,14 +847,29 @@ vérifiée contre PoB sur des builds de référence.
 - **Pour S20** : les nouveaux dégâts s'ajoutent à `chiffre()` et aux étapes ; retirer alors les phrases de `NON_COMPTES`, la note de
   la page Gemmes (« Les altérations ne sont pas encore comptées ») et la ligne « Pas encore comptés » de la page Aide.
 
-### S20 — Moteur v3 : Altérations et le reste (A1)
-- **À faire** : Altérations (Embrasement, Saignement, Poison…), Étourdissement, points de vie effectifs et coup
-  maximal, Créatures, Totems, déclenchements, uniques particuliers ; affichés dans les pages Dégâts et Personnage. Peut
-  demander deux sessions.
+### S20 — ✅ Moteur v3 : Altérations et le reste (A1)
+- **Fait (24/12/2026)**, en une seule session
+  - [x] Altérations (Embrasement, Saignement, Poison, Électrocution, Gel…) et Étourdissement ; dégâts sur la durée des aptitudes.
+  - [x] Ce que le personnage encaisse : points de vie effectifs et coup maximal par type de dégâts, dans la page Personnage
+    (« Ce que vous encaissez », avec le détail).
+  - [x] Créatures, Totems et Pièges, aptitudes déclenchées ; aptitudes conférées par les uniques.
+  - [x] Page Dégâts, gains des soutiens et page Aide accordés ; ce qui reste non calculé est nommé (ex. les Spectres).
+- **Comment c'est fait**
+  - `src/core/calc/` : `alterations.mjs`, `ennemi.mjs`, `survie.mjs`, `creatures.mjs` (une aptitude de Créature à la fois),
+    `declenchements.mjs` (source, énergie, délai) ; `calculerDegats` les appelle, `fiche-degats.mjs` les met en phrases.
+  - Comparé à Path of Building sans écart non expliqué : 817 aptitudes, 300 réglages, 87 cas liés (Totems, déclenchements :
+    `lies.json`), 78 Créatures (`creatures.json`), 2 679 valeurs de survie sur 47 builds. Les écarts voulus sont nommés avec leur
+    cause dans `ECARTS_VOULUS` (`scripts/calc/banc-degats.mjs`).
+  - Sans source de déclenchement trouvée, on fait comme Path of Building : l'aptitude est comptée comme lancée à la main.
+- **Ce que tu vérifies** : une aptitude qui inflige une Altération, une Créature, et « Ce que vous encaissez ».
 
 ### S21 — Finitions de l'Atelier (A6)
 - **À faire** : toutes tes corrections en attente ; cohérence entre les pages ; fluidité mesurée ; clavier, doigt et
   contrastes contrôlés avec la liste « C'est réussi quand » de [refonte-interface.md](refonte-interface.md).
+- **Relevé en S20** : l'aptitude qu'octroie la **base** d'une baguette, d'un bâton ou d'un sceptre (`base.octroie`, 57 bases) n'est
+  ni dans l'infobulle de l'objet, ni dans l'envoi à Path of Building, ni dans la page Dégâts (celles des uniques y sont) :
+  `decrireObjet` (items-model.mjs), `lignesObjet` (calc/objets.mjs), la lecture d'une copie (items-copie.mjs) ; trois
+  amulettes en proposent plusieurs au choix.
 
 ### S22 — Recette et mise en ligne de l'Atelier
 - **À faire** : tests, comparaison PoB finale, mise en ligne avec ton accord.

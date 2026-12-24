@@ -11,7 +11,7 @@ import { img } from '../api.js';
 import { armesParEnsemble, canSupportInGroup, checkSkills, ensemblesAptitude, supportRequirements } from '@core/gems-logic.mjs';
 import { classFilters, gemMatchesClass, classRank, obtainable, allFamilies } from '../gem-classes.js';
 import { isTouchInput, useIsMobile } from '../mobile.js';
-import { avecSoutien, gain, sansGemme, texteGain } from '@core/calc/fiche-degats.mjs';
+import { avecSoutien, gain, sansGemme, texteGain, unite } from '@core/calc/fiche-degats.mjs';
 import { nombre } from '@core/calc/fiche.mjs';
 import { useCalcul } from '../calcul.js';
 import { useDegats, useParTranches } from '../degats.js';
@@ -278,7 +278,7 @@ export default function SkillsPanel({ data, build, doOps, showToast, aller, dema
           </div>
           {gains.utile && sienne && (
             <p className="aptitude-degats">
-              <button className="lien" onClick={() => { degats.choisir(cible.cle); aller('degats'); }} title="Voir d'où ça vient"><b>{nombre(actuel.valeur)}</b> Dégâts par {actuel.parSeconde ? 'seconde' : 'utilisation'}</button>
+              <button className="lien" onClick={() => { degats.choisir(cible.cle); aller('degats'); }} title="Voir d'où ça vient"><b>{nombre(actuel.valeur)}</b> Dégâts {unite(actuel)}</button>
               <span className="muted">, valeur théorique</span>
             </p>
           )}
@@ -459,7 +459,7 @@ function GemPicker({ data, kind, active, compatibles = VIDES, gains, onPick, bui
           </div>
           <p className="muted gem-picker-note">
             {mesures.size ? (
-              <>Gain théorique de « {degats.nomDe(gains.cible)} » au Toucher{gains.remplace ? `, à la place de « ${gains.remplace} »` : ''}, avec les <button className="lien" onClick={() => aller('degats')}>conditions de la page Dégâts</button>. Les altérations ne sont pas encore comptées.</>
+              <>Gain théorique de « {degats.nomDe(gains.cible)} »{gains.remplace ? `, à la place de « ${gains.remplace} »` : ''}, avec les <button className="lien" onClick={() => aller('degats')}>conditions de la page Dégâts</button>.</>
             ) : (
               <span role="status">Calcul de ce que chaque soutien apporterait…</span>
             )}

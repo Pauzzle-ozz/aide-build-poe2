@@ -61,7 +61,7 @@ function creerDegats(raw, table) {
   /** Les aptitudes du build qui infligent des dégâts (voir candidats). */
   const aptitudes = (build, options = {}) => garder(build, cleDe('aptitudes', options), [], () => candidats(build, raw, table, options));
   /**
-   * Dégâts d'une aptitude : { valeur, parSeconde, ensemble, impossible, inconnues }, ou null si le build ne l'a pas. Comme en
+   * Dégâts d'une aptitude : { valeur, parSeconde, nombre, ensemble, impossible, inconnues }, ou null si le build ne l'a pas. Comme en
    * jeu, une aptitude que l'Ensemble d'armes tenu ne permet pas est utilisée avec un autre.
    */
   const degats = (build, cle, options = {}) => garder(build, cleDe(cle, options), null, () => {

@@ -329,7 +329,7 @@ export function buildGems({ tree }) {
     const id = `Metadata/Items/Gems/SkillGem${geRow.Id}`;
     const nom = nomDeGemme(sg);
     const nameEn = nom.en;
-    const name = nom.fr;
+    const name = nom.fr.replace(/\s*:\s*\{0\}$/, ''); // « Compagnon : {0} » : le jeu y met le nom du monstre capturé
     const description = descriptionDe(descBrute, ge.IsSupport ? effetsFr[geRow._i]?.SupportText : aptFr?.Description);
     // parties qui ne viennent pas du français officiel (voir maison.mjs)
     const parties = { nom, description, effets: {}, categorie: {} };

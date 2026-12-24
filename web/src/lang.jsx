@@ -5,6 +5,7 @@
 import { createContext, useContext } from 'react';
 import { TreeGraph } from '@core/tree-logic.mjs';
 import { brancherJoyaux } from '@core/joyaux.mjs';
+import { nomGemme } from '@core/calc/fiche.mjs';
 
 const KEY = 'aide-poe2-langue';
 export const readLang = () => {
@@ -68,6 +69,7 @@ export function englishView(data) {
 
   const gems = data.gems.map((g) => ({
     ...swap(g, [['name', 'nameEn'], ['tags', 'tagsEn'], ['description', 'descriptionEn'], ['tooltip', 'tooltipEn'], ['flavour', 'flavourEn'], ['tooltipHtml', 'tooltipHtmlEn']]),
+    name: nomGemme(g, 'en'),
   }));
 
   const ITEM = [['name', 'nameEn'], ['properties', 'propertiesEn'], ['requirements', 'requirementsEn'], ['implicits', 'implicitsEn']];

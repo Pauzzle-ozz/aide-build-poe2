@@ -2,7 +2,7 @@
 // ne fait que le rappeler (vert : mieux, rouge : moins bien).
 import { useMemo } from 'react';
 import { ecarts, ensembleDe, essaisPassif, nombre } from '@core/calc/fiche.mjs';
-import { parDefaut } from '@core/calc/fiche-degats.mjs';
+import { parDefaut, unite } from '@core/calc/fiche-degats.mjs';
 import { creerObjet } from '@core/items-model.mjs';
 import { estSlotJoyau } from '@core/joyaux.mjs';
 import { useCalcul, useMontrerApercu } from '../calcul.js';
@@ -112,7 +112,7 @@ export function EffetGemme({ build, gemme, niveau, aptitude, rang, place }) {
       const sienne = siennes.find((c) => c.cle === forte);
       const v = mesures.get(forte);
       const suite = out.filter((e) => e.id !== 'degats' || sienne?.cle !== degats.cle);
-      return v?.valeur ? [{ id: 'valeur', texte: nombre(v.valeur), libelle: `Dégâts par ${v.parSeconde ? 'seconde' : 'utilisation'}, valeur théorique${sienne.partie ? ` (${sienne.partie})` : ''}${aptitude ? '' : ', sans soutien'}`, sens: 0 }, ...suite] : suite;
+      return v?.valeur ? [{ id: 'valeur', texte: nombre(v.valeur), libelle: `Dégâts ${unite(v)}, valeur théorique${sienne.partie ? ` (${sienne.partie})` : ''}${aptitude ? '' : ', sans soutien'}`, sens: 0 }, ...suite] : suite;
     }
     const servie = degats.duGroupe(aptitude.id);
     const sien = servie && servie !== degats.suivie && degats.ecart(avant, apres, { aptitude: servie });

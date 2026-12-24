@@ -35,7 +35,8 @@ const auMaximum = (l) => l.replace(PLAGE, '$2').replace(/\+-/g, '-');
 const STATS_JOYAU = /^(local_jewel_(effect_base_radius|display_radius_change|small_passive_in_radius|notable_passive_in_radius|can_allocate_passives_from)|local_unique_jewel_passive_jewel_socket_|unique_jewel_grants_x_voices_)/;
 
 /**
- * Lignes anglaises d'un objet : [{ lignes: [texte…], locales: [bool…], origine, passifs? }] par effet.
+ * Lignes anglaises d'un objet : [{ lignes: [texte…], locales: [bool…], origine, passifs?, aptitude? }] par effet.
+ * aptitude : gemme de l'aptitude qu'un unique octroie (son nom seul ne suffit pas : deux gemmes s'appellent « Conjurateur de tempête »).
  * passifs ('mineurs' ou 'eminents') : effet qu'un joyau « perdu dans le temps » donne aux passifs de son rayon.
  */
 export function lignesObjet(o, item) {
@@ -48,7 +49,7 @@ export function lignesObjet(o, item) {
   const decrire = (stats) => decrireStatsObjet(o.statTexts, stats, { langue: 'English' }).lignes;
   const ajouter = (mod, valeurs, origine, texte = null) => {
     if (!mod.stats?.length) {
-      if (texte?.length) out.push({ lignes: texte.map(auMaximum), locales: texte.map(() => false), origine });
+      if (texte?.length) out.push({ lignes: texte.map(auMaximum), locales: texte.map(() => false), origine, aptitude: mod.aptitude });
       return;
     }
     const vals = valeurs || valeursMax(mod);
@@ -64,7 +65,7 @@ export function lignesObjet(o, item) {
     for (const [liste, origine] of [[u.implicites, 'implicite'], [u.mods, 'affixe']]) {
       for (const l of liste || []) {
         if (!ligneVisible(l, versions)) continue;
-        ajouter(l.aptitude ? { stats: [] } : l, l.mod ? choisies.get(l.mod) : null, origine, l.texte?.en);
+        ajouter(l.aptitude ? { stats: [], aptitude: l.aptitude } : l, l.mod ? choisies.get(l.mod) : null, origine, l.texte?.en);
       }
     }
     for (const l of modsAjoutes(o, u, item)) ajouter(o.mods.get(l.id), l.valeurs, 'affixe', o.mods.get(l.id).texte?.en);
@@ -135,6 +136,7 @@ export function lireObjetCalcul(data, table, item, slot, niveau) {
   const groupes = lignesObjet(o, item).map((g) => ({ ...g, ...traduireLignes(table, g.lignes, source, g.locales) }));
   // « x % d'Augmentation de l'effet des Runes enchâssées » : déjà dans les stats des runes d'un objet 1.0
   const effetRunes = item.v === 2 ? 0 : groupes.flatMap((g) => g.mods).reduce((s, m) => s + (m.n === 'SocketedRuneEffect' && m.t === 'INC' ? m.v : 0), 0);
+  for (const g of groupes) if (g.aptitude) for (const m of g.mods) if (m.n === 'ExtraSkill') m.v = { ...m.v, gemId: g.aptitude };
   const rayon = {};
   for (const r of groupes) {
     if (r.passifs) {

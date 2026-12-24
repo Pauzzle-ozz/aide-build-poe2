@@ -5,7 +5,8 @@
 // L'ordre des étapes compte : une stat peut servir à une autre (« 1 % d'Augmentation de l'Armure pour 10 de Force »).
 // Chaque étape range ses résultats dans joueur.stats, sous le nom anglais de PoB, et peut ajouter des modificateurs
 // (la Force donne de la Vie) avec leur origine.
-import { arrondir } from './mods.mjs';
+import { ModFlag } from './drapeaux.mjs';
+import { arrondir, mettreAEchelle } from './mods.mjs';
 import { appliquerEffets, conditionsPrincipale, decomposition, exposition, reservationsAptitudes } from './aptitudes-effets.mjs';
 
 const ELEMENTS = ['Fire', 'Cold', 'Lightning'];
@@ -57,9 +58,16 @@ function pieces({ joueur: { mods: m, stats: s, objets } }) {
   }
 }
 
-/** Effets donnés à l'ennemi par le personnage (« les ennemis dans votre Présence… »). */
+/**
+ * Effets donnés à l'ennemi par le personnage (« les ennemis dans votre Présence… »). Rappelé quand de nouvelles conditions sont
+ * connues : chaque effet ne se donne qu'une fois.
+ */
 function modificateursEnnemi({ joueur, ennemi }) {
-  for (const { valeur, mod } of joueur.mods.detail('LIST', null, 'EnemyModifier')) if (valeur?.mod) ennemi.mods.ajouter({ ...valeur.mod, source: valeur.mod.source || mod.source });
+  const donnes = (joueur.effetsDonnes ||= new Set());
+  for (const { valeur, mod } of joueur.mods.detail('LIST', null, 'EnemyModifier')) if (valeur?.mod && !donnes.has(valeur.mod)) {
+    donnes.add(valeur.mod);
+    ennemi.mods.ajouter({ ...valeur.mod, source: valeur.mod.source || mod.source });
+  }
 }
 
 function attributs({ joueur: { mods: m, stats: s } }) {
@@ -159,6 +167,27 @@ function heritages({ joueur: { mods: m } }) {
   for (const [h] of nombres) for (const [nom, type, v] of HERITAGES[h]) m.nouveau(nom, type, Math.floor(effet * v + 1e-9), `Effet:LegacyOf${h}`);
 }
 
+/** Auras tirées d'un objet ou d'un passif (« Vous et les Alliés dans votre Présence… ») : leur part pour le personnage. */
+function aurasEnPlus({ joueur: { mods: m } }) {
+  const mult = m.multiplicateurDe(null, 'BuffEffectOnSelf', 'AuraEffectOnSelf');
+  for (const { valeur, mod } of m.detail('LIST', null, 'ExtraAura')) {
+    if (valeur.onlyAllies) continue;
+    m.ajouter({ ...mettreAEchelle(valeur.mod, mult), source: valeur.mod.source || mod.source });
+    if (!valeur.notBuff) m.multiplicateurs.BuffOnSelf = (m.multiplicateurs.BuffOnSelf || 0) + 1;
+  }
+}
+
+/** Flétrissure et Incisions posées sur l'ennemi : ce que chaque cumul lui fait. */
+function fletrissureEtIncision({ mods: m }, { mods: E }) {
+  const effet = m.maximum(null, 'WitherEffectStack');
+  if (effet) {
+    m.nouveau('Condition:CanWither', 'FLAG', true, 'Config');
+    E.nouveau('DamageTakenOverTime', 'INC', effet, 'Effet:Withered', { type: 'Multiplier', var: 'WitheredStack', limit: 10 });
+    for (const t of ['Chaos', 'Fire']) if (m.drapeau(null, `WitheredAdds${t}HitDamageTaken`)) E.nouveau(`${t}DamageTaken`, 'INC', effet, 'Effet:Withered', ModFlag.Hit, { type: 'Multiplier', var: 'WitheredStack', limit: E.impose(null, 'WitheredStacksFromYou') ?? 10 });
+  }
+  if (m.drapeau(null, 'Condition:CanInflictIncision')) E.nouveau('SelfBleedChance', 'BASE', 10 * (1 + m.somme('INC', null, 'IncisionEffect') / 100), 'Effet:Incision', { type: 'Multiplier', var: 'IncisionStack', limit: 10 });
+}
+
 /** Effets nommés (Déferlement, Rage, Aveuglement…) actifs sur le personnage, et Aveuglement de l'ennemi. */
 function effets({ joueur, ennemi }) {
   const { mods: m, stats: s } = joueur;
@@ -170,7 +199,7 @@ function effets({ joueur, ennemi }) {
     m.nouveau('MovementSpeed', 'INC', e, 'Effet:Onslaught');
   }
   aveuglement(joueur);
-  aveuglement(ennemi);
+  if (!joueur.parent) aveuglement(ennemi); // une seule fois, pas pour chaque Créature
   heritages({ joueur });
   if (m.drapeau(null, 'ManaRegenAppliesToRageRegen')) for (const { valeur, mod } of m.detail('INC', null, 'ManaRegen')) m.ajouter({ ...mod, g: undefined, n: 'RageRegen', v: valeur });
   if (m.drapeau(null, 'Condition:CanGainRage') || m.somme('BASE', null, 'RageRegen') > 0) {
@@ -180,8 +209,20 @@ function effets({ joueur, ennemi }) {
     s.RageEffect = m.impose(null, 'RageEffect') ?? Math.floor(s.Rage * m.multiplicateurDe(null, 'RageEffect'));
     m.nouveau('Multiplier:Rage', 'BASE', s.Rage, 'Base');
     m.nouveau('Multiplier:RageEffect', 'BASE', s.RageEffect, 'Base');
+    if (s.RageEffect) m.nouveau('Damage', 'MORE', s.RageEffect, 'Effet:Rage', ModFlag.Attack);
     if (s.Rage === s.MaximumRage) m.conditions.HaveMaximumRage = true;
   }
+  const bienfait = (...noms) => 1 + m.somme('INC', null, 'BuffEffectOnSelf', ...noms) / 100;
+  if (m.drapeau(null, 'Gigantic')) for (const n of ['Life', 'Damage']) m.nouveau(n, 'MORE', 20, 'Effet:Gigantic');
+  if (m.drapeau(null, 'UnholyMight')) {
+    m.nouveau('Multiplier:UnholyMightMagnitude', 'BASE', 100, 'Effet:UnholyMight');
+    m.nouveau('DamageGainAsChaos', 'BASE', 0.3 * bienfait(), 'Effet:UnholyMight', { type: 'Multiplier', var: 'UnholyMightMagnitude' });
+  }
+  if (m.drapeau(null, 'Mysticism')) {
+    m.nouveau('Damage', 'MORE', Math.floor(15 * bienfait('MysticismEffect')), 'Effet:Mysticism', ModFlag.Spell);
+    m.nouveau('SpellCostESInsteadOfMana', 'FLAG', true, 'Effet:Mysticism');
+  }
+  if (!joueur.parent) fletrissureEtIncision(joueur, ennemi);
   // Vol qui continue une fois la réserve pleine : le personnage est toujours en train de voler
   if (m.drapeau(null, 'CanLeechLifeOnFullLife') && !m.drapeau(null, 'GhostReaver')) m.conditions.Leeching = m.conditions.LeechingLife = true;
   if (m.drapeau(null, 'CanLeechEnergyShieldOnFullEnergyShield')) m.conditions.Leeching = m.conditions.LeechingEnergyShield = true;
@@ -326,10 +367,13 @@ function blocage({ joueur: { mods: m, stats: s, objets }, ennemi, constantes: { 
   else if (m.drapeau(null, 'SpellBlockChanceIsBlockChance')) s.SpellBlockChance = s.BlockChance;
   else s.SpellBlockChance = Math.min(arrondir(s.BlockChance + m.somme('BASE', null, 'SpellBlockChance') * mult), maxSorts);
 
+  // Sorts lancés sous forme de Projectiles : la meilleure des deux chances
+  s.SpellProjectileBlockChance = Math.max(Math.min(s.SpellBlockChance + m.somme('BASE', null, 'ProjectileSpellBlockChance') * m.multiplicateurDe(null, 'SpellBlockChance'), maxSorts), s.ProjectileBlockChance, 0);
+
   if (m.drapeau(null, 'CannotBlockAttacks') || ennemi.mods.drapeau(null, 'CannotBeBlocked')) s.BlockChance = s.ProjectileBlockChance = 0;
-  if (m.drapeau(null, 'CannotBlockSpells') || ennemi.mods.drapeau(null, 'CannotBeBlocked')) s.SpellBlockChance = 0;
+  if (m.drapeau(null, 'CannotBlockSpells') || ennemi.mods.drapeau(null, 'CannotBeBlocked')) s.SpellBlockChance = s.SpellProjectileBlockChance = 0;
   // « votre chance de Blocage est chanceuse » : deux essais, le meilleur compte
-  for (const n of ['BlockChance', 'ProjectileBlockChance', 'SpellBlockChance']) {
+  for (const n of ['BlockChance', 'ProjectileBlockChance', 'SpellBlockChance', 'SpellProjectileBlockChance']) {
     let p = Math.max(s[n] - ennemi.mods.somme('BASE', null, 'reduceEnemyBlock'), 0);
     const [chance, malchance] = [m.drapeau(null, `${n}IsLucky`), m.drapeau(null, `${n}IsUnlucky`)];
     if (chance && !malchance) p = (1 - (1 - p / 100) ** 2) * 100;
@@ -516,6 +560,15 @@ function rechargeEtRecuperation({ joueur: { mods: m, stats: s }, constantes: { m
   }
 }
 
+/** Vitesse d'action d'un personnage ou d'un monstre (1 : normale). */
+function vitesseAction(m, misc) {
+  const ralenti = !m.drapeau(null, 'UnaffectedBySlows');
+  const somme = (n) => m.detail('INC', null, n).reduce((t, d) => t + (ralenti || d.valeur > 0 ? d.valeur : 0), 0);
+  const action = Math.max((m.maximum(null, 'MinimumActionSpeed') || 0) / 100, 1 + (Math.max(-misc.TemporalChainsEffectCap, somme('TemporalChainsActionSpeed')) + somme('ActionSpeed')) / 100);
+  const reduction = m.maximum(null, 'MaximumActionSpeedReduction');
+  return reduction ? Math.min((100 - reduction) / 100, action) : action;
+}
+
 /** Vitesse d'action et de déplacement, seuils d'Étourdissement et d'Altération. */
 function divers({ joueur: { mods: m, stats: s }, constantes: { misc } }) {
   // Frigorifié (30 %) ou Gelé (70 %) : il agit plus lentement
@@ -525,12 +578,7 @@ function divers({ joueur: { mods: m, stats: s }, constantes: { misc } }) {
     m.nouveau('ActionSpeed', 'INC', m.drapeau(null, 'SelfChillEffectIsReversed') ? force : -force * m.multiplicateurDe(null, 'SlowEffectOnSelf'), 'Effet:Chill');
   }
   if (m.drapeau(null, 'Freeze')) m.nouveau('ActionSpeed', 'INC', -Math.max(Math.floor(70 * m.multiplicateurDe(null, 'SelfChillEffect')), 0), 'Effet:Freeze');
-  const ralenti = !m.drapeau(null, 'UnaffectedBySlows');
-  const somme = (n) => m.detail('INC', null, n).reduce((t, d) => t + (ralenti || d.valeur > 0 ? d.valeur : 0), 0);
-  let action = Math.max((m.maximum(null, 'MinimumActionSpeed') || 0) / 100, 1 + (Math.max(-misc.TemporalChainsEffectCap, somme('TemporalChainsActionSpeed')) + somme('ActionSpeed')) / 100);
-  const reduction = m.maximum(null, 'MaximumActionSpeedReduction');
-  if (reduction) action = Math.min((100 - reduction) / 100, action);
-  s.ActionSpeedMod = action;
+  const action = (s.ActionSpeedMod = vitesseAction(m, misc));
   s.MovementSpeedMod = m.impose(null, 'MovementSpeed') ?? arrondir((1 + m.somme('BASE', null, 'MovementSpeed')) * m.multiplicateurDe(null, 'MovementSpeed'), 3);
   if (m.drapeau(null, 'MovementSpeedCannotBeBelowBase')) s.MovementSpeedMod = Math.max(s.MovementSpeedMod, 1);
   s.EffectiveMovementSpeedMod = arrondir(s.MovementSpeedMod * action, 3);
@@ -547,34 +595,51 @@ function divers({ joueur: { mods: m, stats: s }, constantes: { misc } }) {
   s.StunThreshold = (base + part('StunThreshold') + m.somme('BASE', null, 'StunThreshold')) * m.multiplicateurDe(null, 'StunThreshold');
 }
 
+/** Force des coups de l'ennemi, par genre (part des dégâts d'un monstre de son niveau). */
+const FORCE_ENNEMI = { ordinaire: 'normalEnemyDPSMult', boss: 'stdBossDPSMult', final: 'pinnacleBossDPSMult' };
+
 /**
- * Réduction des dégâts (Armure et autres) contre un coup d'un monstre du niveau choisi, par type de dégâts. L'Armure
- * protège surtout des petits coups : ce chiffre n'a de sens qu'avec le coup supposé (stats.EnemyHit).
+ * Coup moyen de l'ennemi, Touches critiques comprises : { base, total (tous types), subis (par type, une fois les « dégâts subis
+ * comme dégâts de… » appliqués), parts[de][vers] en %, mult[type], penetration[type] }.
  */
-function reductions({ joueur: { mods: m, stats: s }, ennemi, constantes: { misc, monstres, critiqueMonstre } }) {
+export function coupsEnnemi({ joueur: { mods: m, stats: s }, ennemi, constantes: { misc, monstres, critiqueMonstre } }, genre = ennemi.genre || 'ordinaire') {
   const E = ennemi.mods;
-  m.nouveau('ArmourAppliesToPhysicalDamageTaken', 'BASE', 100, 'Base');
   const eviter = 1 - Math.min(m.somme('BASE', null, 'AvoidAllDamageFromHitsChance'), misc.AvoidChanceCap) / 100;
-  const nonTouche = (g) => 100 - (1 - s[`${g}EvadeChance`] / 100) * eviter * 100;
+  const projectiles = TYPES_DEGATS.some((t) => m.somme('BASE', null, `Avoid${t}DamageChance`) > 0) ? 0 : Math.min(m.somme('BASE', null, 'AvoidProjectilesChance'), misc.AvoidChanceCap);
+  const nonTouche = (g) => 100 - (1 - s[`${g}EvadeChance`] / 100) * eviter * (g === 'SpellProjectile' ? 1 - projectiles / 100 : 1) * 100;
   const evite = (s.MeleeEvadeChance + s.ProjectileEvadeChance + nonTouche('Spell') + nonTouche('SpellProjectile')) / 4;
-  // coup moyen d'un monstre ordinaire, Touches critiques comprises
   let crit = borner(critiqueMonstre.chance * (1 + (m.somme('INC', null, 'EnemyCritChance') + E.somme('INC', null, 'CritChance')) / 100) * (1 - evite / 100), 0, 100);
   if (m.drapeau(null, 'EnemyUnluckyCrit')) crit = (crit / 100) * crit;
   const degatsCrit = Math.max((critiqueMonstre.degats + E.somme('BASE', null, 'CritMultiplier')) * E.multiplicateurDe({ flags: 0x4 }, 'CritMultiplier'), 0);
   const effetCrit = 1 + ((crit / 100) * degatsCrit * (1 - Math.min(m.somme('BASE', null, 'ReduceCritExtraDamage'), 100) / 100)) / 100;
-  s.EnemyHit = arrondir(monstres.degats[ennemi.niveau - 1] * 1.5 * misc.normalEnemyDPSMult);
-  const coups = Object.fromEntries(TYPES_DEGATS.map((t) => [t, (t === 'Chaos' ? arrondir(s.EnemyHit / 2.5) : s.EnemyHit) * E.multiplicateurDe(null, 'Damage', `${t}Damage`, ...elementaire(t, 'ElementalDamage')) * effetCrit]));
+  const base = arrondir(monstres.degats[ennemi.niveau - 1] * 1.5 * misc[FORCE_ENNEMI[genre]]);
+  const bruts = Object.fromEntries(TYPES_DEGATS.map((t) => [t, t === 'Chaos' ? arrondir(base / 2.5) : base]));
+  const mult = Object.fromEntries(TYPES_DEGATS.map((t) => [t, E.multiplicateurDe(null, 'Damage', `${t}Damage`, ...elementaire(t, 'ElementalDamage'))]));
   // « x % des dégâts physiques subis comme dégâts de Feu »
-  const subis = { ...coups };
-  for (const de of TYPES_DEGATS) for (const vers of TYPES_DEGATS) if (de !== vers) {
-    const noms = [`${de}DamageTakenAs${vers}`, `${de}DamageFromHitsTakenAs${vers}`];
-    if (ELEMENTS.includes(de)) noms.push(`ElementalDamageTakenAs${vers}`, `ElementalDamageFromHitsTakenAs${vers}`);
-    const part = (coups[de] * Math.min(m.somme('BASE', null, ...noms), 100)) / 100;
-    subis[de] -= part;
-    subis[vers] += part;
+  const parts = {};
+  const subis = Object.fromEntries(TYPES_DEGATS.map((t) => [t, 0]));
+  for (const de of TYPES_DEGATS) {
+    parts[de] = {};
+    let autres = 0;
+    for (const vers of TYPES_DEGATS) if (vers !== de) {
+      const noms = [`${de}DamageTakenAs${vers}`, `${de}DamageFromHitsTakenAs${vers}`];
+      if (ELEMENTS.includes(de)) noms.push(`ElementalDamageTakenAs${vers}`, `ElementalDamageFromHitsTakenAs${vers}`);
+      autres += parts[de][vers] = m.somme('BASE', null, ...noms);
+    }
+    parts[de][de] = Math.max(100 - autres, 0);
+    for (const vers of TYPES_DEGATS) subis[vers] += (bruts[de] * mult[de] * effetCrit * parts[de][vers]) / 100;
   }
+  const penetration = genre === 'final' ? Object.fromEntries(ELEMENTS.map((t) => [t, misc.pinnacleBossPen])) : {};
+  return { genre, base, total: Object.values(bruts).reduce((a, b) => a + b, 0), subis, parts, mult, penetration };
+}
+
+/**
+ * Ce qui réduit ces coups, par type : { armure (qui s'applique), base (réduction fixe, dégâts sur la durée compris), fixe (contre
+ * les Touches), max, reduction (en tout, Armure comprise) }.
+ */
+export function protections({ joueur: { mods: m, stats: s }, constantes: { misc } }, coups) {
   const maxGlobal = m.maximum(null, 'DamageReductionMax') ?? misc.DamageReductionCap;
-  for (const t of TYPES_DEGATS) {
+  return Object.fromEntries(TYPES_DEGATS.map((t) => {
     const max = Math.min(m.maximum(null, `${t}DamageReductionMax`) ?? misc.DamageReductionCap, maxGlobal);
     const base = Math.min(Math.max(0, m.somme('BASE', null, `${t}DamageReduction`, ...elementaire(t, 'ElementalDamageReduction'))), max);
     const fixe = Math.min(base + m.somme('BASE', null, `${t}DamageReductionWhenHit`), max);
@@ -582,10 +647,50 @@ function reductions({ joueur: { mods: m, stats: s }, ennemi, constantes: { misc,
     const partElem = ELEMENTS.includes(t) && !m.drapeau(null, 'ArmourDoesNotApplyToElementalDamageTaken') ? m.somme('BASE', null, 'ArmourAppliesToElementalDamageTaken') : 0;
     const armure = ((s.Armour * (part('Armour') + partElem)) / 100) * (1 + s.ArmourDefense)
       + Math.max((s.Evasion * part('Evasion')) / 100, 0) + Math.max((s.EnergyShield * part('EnergyShield')) / 100, 0);
-    s[`${t}EffectiveAppliedArmour`] = armure;
-    const parArmure = armure > 0 ? Math.min(max, reductionArmure(armure, subis[t], misc.ArmourRatio)) : 0;
-    s[`${t}DamageReduction`] = borner(parArmure + fixe, 0, max);
+    const parArmure = armure > 0 ? Math.min(max, reductionArmure(armure, coups.subis[t], misc.ArmourRatio)) : 0;
+    return [t, { armure, base, fixe, max, reduction: borner(parArmure + fixe, 0, max) }];
+  }));
+}
+
+/**
+ * Réduction des dégâts (Armure et autres) contre un coup de l'ennemi, par type de dégâts. L'Armure protège surtout des petits
+ * coups : ce chiffre n'a de sens qu'avec le coup supposé (stats.EnemyHit).
+ */
+function reductions(env) {
+  const { joueur: { mods: m, stats: s }, ennemi, constantes: { misc } } = env;
+  m.nouveau('ArmourAppliesToPhysicalDamageTaken', 'BASE', 100, 'Base');
+  const coups = coupsEnnemi(env);
+  s.EnemyHit = coups.base;
+  // temps entre deux coups de l'ennemi : 0,7 s, plus s'il est ralenti
+  s.enemySkillTime = 0.7 / (1 + ennemi.mods.somme('INC', null, 'Speed') / 100) / vitesseAction(ennemi.mods, misc);
+  for (const [t, p] of Object.entries(protections(env, coups))) {
+    s[`${t}EffectiveAppliedArmour`] = p.armure;
+    s[`${t}DamageReduction`] = p.reduction;
   }
+}
+
+/** Les stats d'une Créature (creatures.mjs) : env.joueur est la Créature, l'ennemi est déjà prêt. */
+export function calculerActeur(env) {
+  modificateursEnnemi(env);
+  conditionsPrincipale(env);
+  attributs(env);
+  charges(env);
+  effets(env);
+  reserves(env);
+  resistances(env);
+  reserves(env);
+  reservations(env);
+  blocage(env);
+  transferts(env);
+  defenses(env);
+  evasionDeviation(env);
+  reserves(env);
+  reservations(env);
+  regeneration(env);
+  rechargeEtRecuperation(env);
+  divers(env);
+  reductions(env);
+  return env.joueur.stats;
 }
 
 /**
@@ -610,7 +715,9 @@ export function calculer(env) {
     presence(env);
     charges(env);
   }
+  aurasEnPlus(env);
   effets(env);
+  modificateursEnnemi(env);
   etatsEnnemi(env);
   reserves(env);
   resistances(env);

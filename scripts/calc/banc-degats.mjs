@@ -6,6 +6,9 @@ import { pathToFileURL } from 'node:url';
 import { buildToPobXml } from '../../src/core/pob.mjs';
 import { armesDemandees, creerAptitudes } from '../../src/core/calc/aptitudes.mjs';
 import { calculerDegats } from '../../src/core/calc/degats.mjs';
+import { savoirsCreature } from '../../src/core/calc/creatures.mjs';
+import { ModFlag } from '../../src/core/calc/drapeaux.mjs';
+import { DECLENCHEES } from '../../src/core/calc/declenchements.mjs';
 import { COMPTEURS, COMPTEUR_LU, CONDITIONS, changerCompteur, changerCondition, optionsCalcul, reglagesPob } from '../../src/core/calc/hypotheses.mjs';
 import { penaliteResistances, rassembler } from '../../src/core/calc/personnage.mjs';
 import { suivreLectures } from '../../src/core/calc/mods.mjs';
@@ -14,7 +17,14 @@ import { lancerPobEnParts } from './pob-natif.mjs';
 
 const TYPES = ['Physical', 'Lightning', 'Cold', 'Fire', 'Chaos'];
 const PAR_MAIN = ['AverageDamage', 'Speed', 'CritChance', 'HitChance', ...TYPES.map((t) => `${t}HitAverage`)];
-export const STATS_DEGATS = ['AverageHit', 'TotalDPS', 'CritMultiplier', 'Cooldown', 'Duration', 'ProjectileCount', 'ManaCost', 'LifeCost', 'WardCost', 'ManaPerSecondCost', ...PAR_MAIN];
+const DOTS = TYPES.map((t) => `${t}Dot`);
+const ALTERATIONS = [
+  ...['Bleed', 'Poison', 'Ignite'].flatMap((a) => [`${a}DPS`, `${a}ChancePerHit`, `${a}Duration`]), 'ShockChance', 'ShockDuration', 'ShockEffectMod', 'ChillDuration', 'ChillEffectMod',
+  'FreezeBuildupAvg', 'ElectrocuteBuildupAvg', 'HeavyStunBuildupAvg', 'PinBuildupAvg',
+];
+const DUREE = [...DOTS, 'TotalDot', 'DecayDPS', 'BurningGroundDPS', 'CausticGroundDPS', 'TotalDotDPS', 'CullPercent', 'CombinedDPS'];
+const POSE = ['TrapThrowingSpeed', 'TrapCooldown', 'MineLayingSpeed', 'TotemPlacementSpeed', 'ActiveTotemLimit', 'TotemLife'];
+export const STATS_DEGATS = ['AverageHit', 'TotalDPS', 'CritMultiplier', 'Cooldown', 'Duration', 'ProjectileCount', 'ManaCost', 'LifeCost', 'WardCost', 'ManaPerSecondCost', ...PAR_MAIN, ...ALTERATIONS, ...DUREE, ...POSE];
 const PREFIXE = 'Metadata/Items/Gems/';
 
 /** Tirage toujours identique pour une même graine (mulberry32). */
@@ -63,13 +73,139 @@ export function fabriquerCas(data, catalogue, builds) {
   return cas;
 }
 
-function buildDuCas(cas, builds) {
+export function buildDuCas(cas, builds) {
   const b = builds.find((x) => x.id === cas.build);
-  return { ...b, skills: [{ label: '', enabled: true, gems: cas.gemmes.map(([id, level, quality]) => ({ gemId: PREFIXE + id, level, quality, enabled: true })) }] };
+  const groupe = (gemmes) => ({ label: '', enabled: true, gems: gemmes.map(([id, level, quality]) => ({ gemId: PREFIXE + id, level, quality, enabled: true })) });
+  return { ...b, skills: [groupe(cas.gemmes), ...(cas.avec || []).map(groupe)] };
+}
+
+/** Sorts simples, un par élément : ils déclenchent les autres. */
+const SOURCES = {
+  sorts: ['FireballPlayer', 'SparkPlayer', 'IceNovaPlayer', 'ArcPlayer', 'EssenceDrainPlayer', 'CometPlayer', 'FrostWallPlayer', 'BoneCagePlayer'],
+  maudire: ['DespairPlayer', 'EnfeeblePlayer', 'FlammabilityPlayer'],
+};
+
+/**
+ * Cas où plusieurs aptitudes du build comptent : méta-gemmes, aptitudes déclenchées par une autre, Cris de guerre.
+ * @returns comme fabriquerCas(), avec avec: [les autres groupes de gemmes]
+ */
+export function fabriquerCasLies(data, catalogue, builds) {
+  const T = catalogue.types;
+  const seuls = builds.filter((b) => !b.ensemble);
+  const court = (id) => id.replace(PREFIXE, '');
+  const gemmeDe = (effet) => {
+    const g = data.gems.find((x) => catalogue.gemmes[x.id]?.effets.includes(effet) && !/Royale|Unique/.test(x.id));
+    return g && court(g.id);
+  };
+  const classeDe = (it) => it && data.objets.bases.get(it.baseId || data.objets.uniques.get(it.uniqueId)?.base)?.classe;
+  const armeDe = (b) => {
+    const classe = classeDe(b.items['Weapon 1']);
+    return classe === 'Warstaff' ? 'Quarterstaff' : classe;
+  };
+  // une attaque pour l'arme de ce build : la première de la liste des gemmes qui la demande
+  const attaques = data.gems.map((g) => [g, catalogue.effets[catalogue.gemmes[g.id]?.principal]]).filter(([, e]) => e && !e.soutien && e.jeux[0]?.drapeaux?.attack && !e.types.includes(T.Triggered) && !e.types.includes(T.Totem) && !e.types.includes(T.Channel) && !e.types.includes(T.SummonsTotem));
+  const attaqueDe = (b, i, garder = () => true) => {
+    const l = attaques.filter(([, e]) => (armesDemandees(e) || []).includes(armeDe(b)) && garder(e));
+    return l.length ? court(l[i % l.length][0].id) : null;
+  };
+  const alea = hasard(2020);
+  const choisir = (l) => l[Math.floor(alea() * l.length)];
+  const melee = (e) => e.types.includes(T.Melee);
+  const aLaMelee = seuls.filter((b) => attaqueDe(b, 0, melee));
+  const deSort = SOURCES.sorts.map(gemmeDe).filter(Boolean);
+  const sortDe = (motif) => data.gems.filter((g) => g.tagIds.includes(motif) && deSort.includes(court(g.id))).map((g) => court(g.id));
+  const cas = [];
+  const poser = (nom, build, effet, gemmes, avec, jeu = 0, reglages) => cas.push({ id: `${nom}:${effet}${jeu ? `#${jeu}` : ''}/${build.id}`, build: build.id, effet, jeu, ...(reglages ? { reglages } : {}), gemmes: gemmes.map((g) => (Array.isArray(g) ? g : [g, 18, 10])), avec: avec.map((l) => l.map((g) => (Array.isArray(g) ? g : [g, 18, 10]))) });
+  const effetDe = (gemme) => catalogue.gemmes[PREFIXE + gemme].principal;
+  const soutien = (effet) => { const g = gemmeDe(effet); return g && [g, 1, 0]; };
+
+  // --- méta-gemmes
+  const metas = [
+    ['SupportMetaCastOnCritPlayer', deSort, 5], ['SupportMetaCastFireSpellOnHitPlayer', sortDe('fire'), 3, melee], ['SupportMetaCastLightningSpellOnHitPlayer', sortDe('lightning'), 3, melee],
+    ['SupportMetaCastOnElementalAilmentPlayer', deSort, 5], ['SupportElementalInvocationPlayer', deSort, 4], ['SupportMetaCastOnBlockPlayer', deSort, 2], ['SupportMetaCastOnDodgePlayer', deSort, 2], ['SupportMetaCastOnCharmUsePlayer', deSort, 1],
+  ];
+  for (const [effet, sorts, combien, genre] of metas) {
+    const g = data.gems.find((x) => catalogue.gemmes[x.id]?.effets.includes(effet));
+    for (let i = 0; g && sorts.length && i < combien; i++) {
+      const b = choisir(genre ? aLaMelee : seuls);
+      const declenche = sorts[i % sorts.length];
+      const source = [attaqueDe(b, i * 5 + 1, genre) || choisir(deSort), choisir(deSort)];
+      const autre = i % 2 ? [sorts[(i + 1) % sorts.length]] : [];
+      poser('meta', b, effetDe(declenche), [court(g.id), declenche, ...autre], source.map((x) => [x]));
+    }
+  }
+  // une attaque à deux armes qui gèle, puis déclenche : les deux mains comptent
+  const deuxArmes = seuls.filter((b) => b.items['Weapon 2'] && classeDe(b.items['Weapon 1']) === classeDe(b.items['Weapon 2']));
+  for (const b of deuxArmes) poser('deux armes', b, effetDe('SkillGemComet'), ['SkillGemCastOnElementalAilment', 'SkillGemComet'], [[attaqueDe(b, 1, melee), ['SkillGemAddedColdDamageSupport', 1, 0], ['SkillGemFreezeSupport', 1, 0]]]);
+  // --- déclenchées par l'aptitude que soutient leur gemme, ou par n'importe quelle autre
+  for (const effet of [...DECLENCHEES, 'PlagueBearerNovaPlayer']) {
+    const e = catalogue.effets[effet];
+    const g = data.gems.find((x) => catalogue.gemmes[x.id]?.effets.includes(effet));
+    if (!g || !e) continue;
+    const parSoutien = !!catalogue.effets[catalogue.gemmes[g.id].principal]?.soutien;
+    for (const genre of ['attaque', 'sort']) {
+      const b = choisir(genre === 'attaque' ? aLaMelee : seuls);
+      const s = genre === 'attaque' ? attaqueDe(b, cas.length) : choisir(parSoutien && /Hex|DoomBlast|Frog/.test(effet) ? SOURCES.maudire.map(gemmeDe).filter(Boolean) : deSort);
+      if (!s) continue;
+      const jeu = cas.length % e.jeux.length;
+      if (parSoutien) poser('soutien', b, effet, [s, [court(g.id), 1, 0]], [], jeu);
+      else poser('autre', b, effet, [court(g.id)], [[s]], jeu);
+    }
+  }
+  // --- Cris de guerre
+  const cris = ['InfernalCryPlayer', 'SeismicCryPlayer', 'AncestralCryPlayer', 'IntimidatingCryPlayer', 'RallyingCryPlayer'].map(gemmeDe).filter(Boolean);
+  for (const c of cris) {
+    for (let i = 0; i < (/Infernal/.test(c) ? 6 : 2); i++) {
+      const b = choisir(aLaMelee);
+      const a = attaqueDe(b, cas.length, melee);
+      const partie = Math.max(0, catalogue.effets[effetDe(a)].jeux.findIndex((x) => x.niveaux?.baseMultiplier));
+      poser(`cri ${c.replace('SkillGem', '')}`, b, effetDe(a), [a, ...(i % 2 ? [soutien('SupportFistOfWarPlayer')].filter(Boolean) : [])], [[[c, 6 + i * 3, i * 5]]], partie, i % 3 ? { ennemi: 'boss', conditions: {}, compteurs: {} } : undefined);
+    }
+  }
+  const vus = new Set();
+  return cas.filter((c) => !vus.has(c.id) && vus.add(c.id));
+}
+
+/** Statistiques comparées pour une Créature. */
+export const STATS_CREATURE = ['Life', 'Armour', 'Evasion', 'FireResist', 'ChaosResist', 'EnergyShield', 'BlockChance', ...STATS_DEGATS.filter((n) => !/Cost$|Totem|Trap|Mine/.test(n))];
+
+/** Cas des Créatures : chacune de celles qu'appelle une gemme, avec chacune de ses aptitudes et des soutiens tirés au sort. */
+export function fabriquerCasCreatures(data, catalogue, builds) {
+  const T = catalogue.types;
+  const seuls = builds.filter((b) => !b.ensemble);
+  const alea = hasard(1414);
+  const choisir = (l) => l[Math.floor(alea() * l.length)];
+  const court = (id) => id.replace(PREFIXE, '');
+  const principal = (g) => catalogue.effets[catalogue.gemmes[g.id]?.principal];
+  const soutiens = data.gems.filter((g) => principal(g)?.soutien && !principal(g).cache);
+  const pourCreatures = soutiens.filter((g) => /minion/i.test(JSON.stringify(principal(g).jeux.map((j) => j.stats?.map(([s]) => s)))) || principal(g).exige?.some((t) => t === T.Minion || t === T.CreatesMinion));
+  const armes = seuls.filter((b) => b.items['Weapon 1'] && !/Bow|Wand|Staff|Sceptre/.test(data.objets.bases.get(b.items['Weapon 1'].baseId)?.classe || 'Bow'));
+  const cas = [];
+  for (const g of data.gems) for (const effet of catalogue.gemmes[g.id]?.effets || []) {
+    const e = catalogue.effets[effet];
+    if (!e?.listeCreatures || e.soutien || e.cacheListe) continue;
+    const parSoutien = !!principal(g)?.soutien;
+    for (const creature of e.listeCreatures) {
+      if (!catalogue.creatures[creature] || creature === 'MistRaven') continue; // les corbeaux font planter Path of Building 0.28
+      const { savoirs } = catalogue.creatures[creature];
+      savoirs.forEach((savoir, i) => {
+        const b = choisir(e.equipementCreature ? armes : seuls);
+        const gemmes = [parSoutien ? [court(g.id), 1, 0] : [court(g.id), 10 + Math.floor(alea() * 11), Math.floor(alea() * 21)]];
+        for (let n = 0; n < (i ? 2 : 4); n++) gemmes.push([court(choisir(n % 2 ? soutiens : pourCreatures).id), 1, 0]);
+        cas.push({ id: `${effet}@${court(g.id)}/${creature}:${savoir}`, build: b.id, effet, jeu: 0, gemmes, creature, savoir: i + 1 });
+      });
+    }
+  }
+  // aptitudes qu'un soutien donne aux Créatures : elles viennent après les leurs
+  for (const [soutien, savoir] of [['SkillGemMinionInstabilitySupport', 'MinionInstability'], ['SkillGemInfernalLegionSupport', 'InfernalLegion']]) {
+    const [effet, creature] = ['SummonSkeletalWarriorsPlayer', 'RaisedSkeletonWarriors'];
+    cas.push({ id: `${effet}+${soutien}/${creature}:${savoir}`, build: seuls[12].id, effet, jeu: 0, gemmes: [['SkillGemSkeletalWarrior', 18, 20], [soutien, 1, 0]], creature, savoir: catalogue.creatures[creature].savoirs.length + 1 });
+  }
+  return cas;
 }
 
 /** Notre calcul d'un cas. */
-function calculerCas(cas, { data, commePob, catalogue, builds }, niveau) {
+export function calculerCas(cas, { data, commePob, catalogue, builds }, niveau) {
   const b = buildDuCas(cas, builds);
   const o = cas.reglages ? optionsCalcul(cas.reglages, b.level) : { niveauEnnemi: niveau };
   const env = rassembler(b, data, commePob, { ensemble: 1, niveauZone: b.level, ...o });
@@ -78,7 +214,8 @@ function calculerCas(cas, { data, commePob, catalogue, builds }, niveau) {
   if (!apt) return { env };
   env.principale = apt;
   calculer(env);
-  return { env, apt, r: calculerDegats(env, apt) };
+  const savoir = cas.creature && savoirsCreature(env, apt, cas.creature)[cas.savoir - 1];
+  return { env, apt, r: calculerDegats(env, apt, savoir ? { creature: { id: cas.creature, savoir } } : {}) };
 }
 
 /**
@@ -124,28 +261,32 @@ export function fabriquerCasReglages(degats, ref) {
 /** Fait calculer tous les cas par Path of Building. Ceux qu'il ne crée pas sont laissés de côté. */
 export async function construireDegats(data, catalogue, builds, cas = fabriquerCas(data, catalogue, builds)) {
   const pob = await lancerPobEnParts('degats.lua', {
-    stats: STATS_DEGATS, detail: false,
+    stats: [...new Set([...STATS_DEGATS, ...STATS_CREATURE])], detail: false,
     builds: cas.map((c) => {
       const b = buildDuCas(c, builds);
-      return { id: c.id, xml: buildToPobXml(b, data, {}), penalite: penaliteResistances(b.level), ensemble: 1, groupe: 1, effet: c.effet, jeu: c.jeu + 1, ...(c.reglages ? { config: reglagesPob(c.reglages) } : {}) };
+      return { id: c.id, xml: buildToPobXml(b, data, {}), penalite: penaliteResistances(b.level), ensemble: 1, groupe: 1, effet: c.effet, jeu: c.jeu + 1, creature: c.creature, savoir: c.savoir, ...(c.reglages ? { config: reglagesPob(c.reglages) } : {}) };
     }),
   });
+  const seulement = (o) => Object.fromEntries(STATS_DEGATS.map((n) => [n, o[n]]));
   const net = (o) => o && Object.fromEntries(Object.entries(o).filter(([, v]) => typeof v === 'number' && v !== 0).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => [k, Number(v.toPrecision(7))]));
   return cas.filter((c) => !pob[c.id].absente).map((c) => {
     const p = pob[c.id];
     const main = (o) => o && Object.fromEntries(Object.entries(net(o)).filter(([k]) => PAR_MAIN.includes(k)));
-    return { ...c, ennemi: p.ennemi, pob: p.impossible ? { impossible: true } : { stats: net(p.stats), ...(p.principale ? { principale: main(p.principale) } : {}), ...(p.secondaire ? { secondaire: main(p.secondaire) } : {}) } };
+    return { ...c, ennemi: p.ennemi, pob: p.impossible ? { impossible: true } : p.creature ? { creature: net(p.creature) } : { stats: net(seulement(p.stats)), ...(p.principale ? { principale: main(p.principale) } : {}), ...(p.secondaire ? { secondaire: main(p.secondaire) } : {}) } };
   });
 }
 
-/** Aptitudes données par un autre effet : leur vitesse de déclenchement se calcule en S20. */
-const DECLENCHEES = ['HollowResonancePlayer', 'PlagueBearerNovaPlayer', 'ElementalExpressionTriggeredPlayer', 'UniqueBreachLightningBoltPlayer', 'UniqueEarthboundTriggeredSparkPlayer', 'TriggeredElementalDischargePlayer', 'UniqueDuskVigilTriggeredBlazingClusterPlayer', 'RainOfBladesTriggeredPlayer'];
-const PAR_SECONDE = ['Speed', 'TotalDPS', 'ManaPerSecondCost'];
 /** Écarts connus et voulus : { cause, vaut(calcul), stats écartées de la comparaison }. */
 export const ECARTS_VOULUS = {
-  declenchement: { cause: 'vitesse des aptitudes déclenchées : session S20', vaut: ({ apt }) => DECLENCHEES.includes(apt.id), stats: PAR_SECONDE },
-  pose: { cause: 'vitesse de pose des Totems et des Pièges : session S20', vaut: ({ apt }) => apt.drapeaux.totem || apt.drapeaux.trap || apt.drapeaux.mine, stats: ['ManaPerSecondCost'] },
-  conferee: { cause: 'le build porte l’objet qui donne l’aptitude : nous prenons le niveau de l’objet, PoB celui du cas', vaut: ({ apt }) => !!apt.gemme?.conferee, stats: STATS_DEGATS },
+  deuxMains: { cause: 'deux armes : PoB garde la valeur de la seconde main, nous la moyenne des deux', vaut: ({ r }) => r.mains.length > 1, stats: ALTERATIONS.filter((n) => /ChancePerHit$|BuildupAvg$|Duration$/.test(n)) },
+  declencheur: { cause: 'l’attaque à deux armes qui déclenche gèle : PoB ne compte que la seconde main', vaut: ({ env, r }) => r.declenchement?.genre === 'alteration' && [...env.sources.values()].some((x) => x.apt.id === r.declenchement.source?.id && x.r.mains.length > 1 && x.r.stats.FreezeBuildupAvg), stats: ['Speed', 'TotalDPS', 'CombinedDPS', 'ManaPerSecondCost'] },
+  cumuls: { cause: 'deux armes et Poison qui se cumule : PoB montre la main la plus faible, puis compte la moyenne dans son total', vaut: ({ r }) => r.mains.length > 1 && r.stats.PoisonStacked, stats: ['PoisonDPS'] },
+  recharge: { cause: 'Attaque sans temps d’utilisation : PoB oublie sa Recharge en comptant les altérations déjà posées', vaut: ({ r, apt }) => apt.drapeaux.attack && r.stats.Cooldown && !r.stats.Speed, stats: ['IgniteDPS', 'PoisonDPS', 'BleedDPS', 'TotalDotDPS', 'CombinedDPS'] },
+  bifurcation: { cause: 'deux armes et Touches critiques dédoublées : PoB donne aussi à la seconde main le bonus de la première', vaut: ({ r, apt }) => r.mains.length > 1 && apt.mods.drapeau(apt.cfg, 'BifurcateCrit'), stats: ['IgniteDPS', 'TotalDotDPS'] },
+  immobilisation: { cause: 'seules les Touches critiques immobilisent : PoB compte aussi les coups ordinaires', vaut: ({ apt }) => apt.mods.detail('FLAG', { ...apt.cfg, skillCond: { CriticalStrike: true } }, 'CanPin').some((x) => x.mod.g?.some((t) => t.var === 'CriticalStrike')), stats: ['PinBuildupAvg'] },
+  epines: { cause: 'rien ne déclenche l’aptitude : PoB compte les Épines, qui ne partent que si l’ennemi frappe', vaut: ({ env, r }) => !!r.declenchement?.sansSource && ['Physical', 'Fire', 'Cold', 'Lightning', 'Chaos'].some((t) => env.joueur.mods.detail('BASE', { flags: ModFlag.Thorns }, `${t}Min`, `${t}Max`).some((x) => x.mod.f & ModFlag.Thorns)), stats: ['Speed', 'TotalDPS', 'ManaPerSecondCost', 'IgniteChancePerHit', 'IgniteDPS', 'TotalDotDPS', 'CombinedDPS'] },
+  temporaire: { cause: 'aptitude ajoutée par un soutien : PoB lit les étiquettes du soutien, et oublie que ces Créatures sont temporaires', vaut: ({ apt, cas, effets }) => !!cas.creature && !!apt.cfg.baseFlags.duration && !!effets[apt.gemme?.cat?.principal]?.soutien, stats: ['limite'] },
+  conferee: { cause: 'le build porte l’objet qui donne l’aptitude : nous prenons le niveau de l’objet, PoB celui du cas', vaut: ({ apt }) => !!apt.gemme?.conferee, stats: [...STATS_DEGATS, 'Life', 'Armour', 'Evasion', 'niveau'] },
 };
 
 const proche = (a, b) => Math.abs((a || 0) - (b || 0)) <= Math.max(0.011, Math.abs(b || 0) * 0.01);
@@ -157,7 +298,7 @@ export function comparerCas(cas, ref) {
   if (!apt) return { ecarts: [{ cle: 'aptitude', nous: 'absente', pob: 'présente' }], voulus: [], r: null };
   if (env.ennemi.niveau !== cas.ennemi) return { ecarts: [{ cle: "niveau de l'ennemi", nous: env.ennemi.niveau, pob: cas.ennemi }], voulus: [], r };
   if (r.impossible || cas.pob.impossible) return { ecarts: !!r.impossible === !!cas.pob.impossible ? [] : [{ cle: 'utilisable', nous: r.impossible || 'oui', pob: cas.pob.impossible ? 'non' : 'oui' }], voulus: [], r };
-  const regles = Object.entries(ECARTS_VOULUS).filter(([, e]) => e.vaut({ apt, r, cas, T: catalogue.types }));
+  const regles = Object.entries(ECARTS_VOULUS).filter(([, e]) => e.vaut({ env, apt, r, cas, T: catalogue.types, effets: catalogue.effets }));
   const ecarts = [];
   const voulus = new Set();
   const comparer = (nous, pob, noms, prefixe = '') => {
@@ -168,6 +309,13 @@ export function comparerCas(cas, ref) {
       else ecarts.push({ cle: prefixe + n, nous: nous?.[n], pob: pob[n] || 0 });
     }
   };
+  if (cas.creature) {
+    if (!r.creature) return { ecarts: [{ cle: 'Créature', nous: 'absente', pob: 'présente' }], voulus: [], r };
+    const { qui: c, r: savoir } = r.creature;
+    const nous = { ...c.stats, ...savoir.stats, niveau: c.niveau, limite: c.limite, parUtilisation: c.parUtilisation };
+    comparer(nous, cas.pob.creature, ['niveau', 'limite', 'parUtilisation', ...STATS_CREATURE.filter((n) => !savoir.mains.some((x) => x.main) || !/HitAverage$|^AverageHit$/.test(n))]);
+    return { ecarts, voulus: [...voulus], r };
+  }
   const deMain = r.mains.some((x) => x.main);
   comparer(r.stats, cas.pob.stats, deMain ? STATS_DEGATS.filter((n) => !/HitAverage$|^AverageHit$/.test(n)) : STATS_DEGATS);
   for (const main of ['principale', 'secondaire']) if (cas.pob[main]) comparer(r.mains.find((x) => x.main === main)?.stats, cas.pob[main], PAR_MAIN, `${main} `);

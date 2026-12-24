@@ -1,11 +1,11 @@
-// Banc de comparaison : 27 builds de référence (test/fixtures/calc/builds.json, un par ascendance, du niveau 12 au 98)
+// Banc de comparaison : les builds de référence (test/fixtures/calc/builds.json, un par ascendance, du niveau 12 au 98)
 // calculés par notre moteur et par Path of Building (pob.json, figé par `npm run donnees -- calcul`).
 // Pour voir les écarts un par un : node scripts/calc/comparer.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadData } from '../src/server/data.mjs';
 import { rassembler } from '../src/core/calc/personnage.mjs';
-import { calculerCommePob, chargerReference, comparerModificateurs, comparerObjets, comparerStats } from '../scripts/calc/comparer.mjs';
+import { calculerCommePob, chargerReference, comparerModificateurs, comparerObjets, comparerStats, comparerSurvie } from '../scripts/calc/comparer.mjs';
 
 const data = loadData();
 const { calcul, commePob, builds, pob, catalogue } = chargerReference(data);
@@ -36,6 +36,16 @@ for (const b of builds) {
     assert.ok(s.identiques >= 40, `${s.identiques} stats comparées`);
   });
 }
+
+test('même survie que Path of Building, à 1 % près : plus gros coup encaissé et dégâts qu’il faut pour tuer, contre chaque genre d’ennemi', () => {
+  let valeurs = 0;
+  for (const b of builds) {
+    const v = comparerSurvie(b, data, commePob, pob[b.id], catalogue);
+    assert.equal(v.ecarts.length, 0, `${b.id}\n${lisible(v.ecarts)}`);
+    valeurs += v.identiques;
+  }
+  assert.ok(valeurs > 2000, `${valeurs} valeurs comparées`);
+});
 
 test('calculer un build prend quelques millisecondes', () => {
   const t = performance.now();

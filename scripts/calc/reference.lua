@@ -1,6 +1,7 @@
 -- Calcule des builds dans Path of Building : résultats de référence du banc de comparaison.
--- Entrée (arg[1]) : { stats = [noms], builds = [{ id, xml, penalite, ensemble }] }
+-- Entrée (arg[1]) : { stats = [noms], survie = [noms], ennemis = { genre = nom PoB }, builds = [{ id, xml, penalite, ensemble }] }
 -- Sortie (arg[2]) : { [id] = { niveau, passifs, ennemi = niveau, conditions = [noms], stats = { nom = valeur }, objets = { emplacement = défenses },
+--   survie = { genre = { ennemi = niveau, stats = { nom = valeur } } } (contre chaque genre d'ennemi),
 --   sommes = { "nom|type|drapeaux|mots-clés|origine" = { somme, nombre } } } }
 local ENTREE, SORTIE = arg[1], arg[2]
 local ICI = arg[3]
@@ -84,7 +85,23 @@ for _, b in ipairs(entree.builds) do
 			esprit = it.spiritValue or nil, qualite = it.quality or nil,
 		})
 	end
+	-- survie contre chaque genre d'ennemi
+	local survie = {}
+	for genre, nom in pairs(entree.ennemis) do
+		build.configTab.input.enemyIsBoss = nom
+		build.configTab:BuildModList()
+		build.buildFlag = true
+		runCallback("OnFrame")
+		local e = build.calcsTab.mainEnv
+		local valeurs = {}
+		for _, n in ipairs(entree.survie) do
+			local v = e.player.output[n]
+			valeurs[n] = v == math.huge and "inf" or v -- « inf » : ce type de dégâts ne peut pas tuer
+		end
+		survie[genre] = { ennemi = e.enemyLevel, stats = commun.objet(valeurs) }
+	end
 	out[b.id] = {
+		survie = commun.objet(survie),
 		niveau = build.characterLevel, passifs = (function() local n = 0 for _ in pairs(env.allocNodes) do n = n + 1 end return n end)(),
 		ennemi = env.enemyLevel, conditions = commun.liste(conditions),
 		stats = commun.objet(stats), sommes = commun.objet(sommes), objets = commun.objet(objets),

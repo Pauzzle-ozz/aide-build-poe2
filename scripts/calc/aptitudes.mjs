@@ -16,15 +16,18 @@ const PARTIES_MAISON = {
   'Large Squall': 'Grande bourrasque', 'Mini Grenades': 'Mini-Grenades', 'Readied Spin': 'Tournoiement préparé', 'Sand-Enhanced': 'Amélioré par le sable', 'Small Squall': 'Petite bourrasque', Trap: 'Piège',
   'Ballista Bolt': 'Trait de baliste', "Death's Dagger": 'Dague de la mort', 'Brinerot Arc': 'Arc de Brinerot', 'Charged Bolts': 'Traits chargés', Shade: 'Ombre', 'Cloud of Vipers': 'Nuage de vipères',
   'Living Bolt (Attack)': 'Éclair vivant (Attaque)', 'Living Bolt (Spell)': 'Éclair vivant (Sort)', 'Molten Eruption': 'Éruption en fusion', 'Redblade Flare': 'Brasier de la Lame rouge', Spiritfire: 'Feu spirituel',
+  // aptitudes de Créatures
+  'Mace Slam': 'Fracas de masse', 'Spear Dash': 'Ruée à la lance', 'Quarterstaff Sweep': 'Balayage au bâton de combat', 'Talisman Rake': 'Râtissage au talisman', 'Cold Spell': 'Sort de Froid', 'Heal Buff': 'Soin',
+  'Projectile Spell': 'Sort à Projectile', 'Minion Instability': 'Créatures instables', 'Infernal Legion': 'Légion infernale', Attack: 'Attaque', Bite: 'Morsure',
   Stormhunt: 'Traque de la tempête', Stormshroud: 'Voile de la tempête', Thorns: 'Épines', 'Catalysing Discharge': 'Décharge catalytique', 'Catalysing Discharge ()': 'Décharge catalytique', 'Volatile Sparks': 'Étincelles volatiles',
   'Coursing Current': 'Courant déferlant', 'Fan the Flames': 'Attisement des flammes', 'Mana Flare': 'Embrasement de Mana', 'Shocking Rift': 'Faille électrisante', 'Static Shocks': 'Décharges statiques',
 };
 
-/** Noms français des parties d'une aptitude (« Explosion », « Onde de choc »…) et de ses effets secondaires : { anglais: français }. */
-export function nomsFrancais(effets) {
+/** Noms français des parties d'une aptitude (« Explosion », « Onde de choc »…), de ses effets secondaires et des Créatures : { anglais: français }. */
+export function nomsFrancais(effets, creatures = {}) {
   const out = {};
-  const voulus = new Set(Object.values(effets).flatMap((e) => (e.soutien ? [] : [e.nom, ...(e.jeux || []).map((j) => j.nom)])).filter(Boolean));
-  for (const [t, colonne] of [['GrantedEffectLabels', 'Text'], ['ActiveSkills', 'DisplayedName']]) {
+  const voulus = new Set([...Object.values(effets).flatMap((e) => (e.soutien ? [] : [e.nom, ...(e.jeux || []).map((j) => j.nom)])), ...Object.values(creatures).map((c) => c.nom)].filter(Boolean));
+  for (const [t, colonne] of [['GrantedEffectLabels', 'Text'], ['ActiveSkills', 'DisplayedName'], ['MonsterVarieties', 'Name']]) {
     const fr = table(t, 'French');
     table(t).forEach((l, i) => {
       const en = l[colonne];
@@ -37,5 +40,5 @@ export function nomsFrancais(effets) {
 
 export function construireAptitudes() {
   const r = lancerPob('aptitudes.lua', {});
-  return trier({ ...r, noms: nomsFrancais(r.effets) });
+  return trier({ ...r, noms: nomsFrancais(r.effets, r.creatures) });
 }

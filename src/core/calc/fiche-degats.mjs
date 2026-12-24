@@ -1,6 +1,6 @@
 // Page Dégâts : ce que le moteur a calculé pour une aptitude, dit dans l'ordre où l'on se le demande : combien, d'où ça vient,
 // comment faire mieux.
-//   - candidats()      les aptitudes du build qui infligent des dégâts au Toucher, partie par partie ;
+//   - candidats()      les aptitudes du build qui peuvent infliger des dégâts, partie par partie, et celles de ses Créatures ;
 //   - ficheDegats()    le chiffre, ses étapes et ce qui agit sur chacune ;
 //   - hypotheses()     ce que le calcul suppose, et ce que le joueur peut changer ;
 //   - essaisAide(), essaisSoutiens()…  des builds ou des réglages à peine changés ; mesurer() en donne le résultat.
@@ -9,6 +9,7 @@
 import { creerAptitudes, RAISONS } from './aptitudes.mjs';
 import { cleEffets } from './aptitudes-effets.mjs';
 import { calculerDegats, NON_COMPTES, TYPES } from './degats.mjs';
+import { creatureAuChoix, creaturesDe, savoirsCreature } from './creatures.mjs';
 import { lireSource, nombre, nomGemme, signe } from './fiche.mjs';
 import { changerCompteur, changerCondition, COMPTEUR_LU, COMPTEURS, CONDITIONS, ENNEMI_PAR_ID, maxCompteur, niveauEnnemi, optionsCalcul, REGLAGES_DEPART } from './hypotheses.mjs';
 import { suivreLectures } from './mods.mjs';
@@ -19,7 +20,7 @@ import { nombreEnsembles } from '../build-model.mjs';
 const INSECABLE = '\u00a0';
 const pct = (v, d = 1) => `${nombre(v, d)}${INSECABLE}%`;
 const pctSigne = (v, d = 1) => `${signe(v, d)}${INSECABLE}%`;
-const fois = (v) => `×${INSECABLE}${nombre(v, 2)}`;
+const fois = (v) => `×${INSECABLE}${nombre(v, v < 0.1 ? 4 : 2)}`;
 const moyenne = ([min, max]) => (min + max) / 2;
 
 /** Types de dégâts : nom, ton (couleur de l'interface), et « Dégâts … ». */
@@ -34,10 +35,11 @@ const NOM_MOD = { Damage: 'Dégâts', ElementalDamage: 'Dégâts élémentaires'
 
 // ---------------------------------------------------------------------------------------------------- Calcul
 
+// groupe | aptitude | partie, puis pour une Créature : | Créature | son aptitude
 const cleDe = (apt, jeu = apt.jeu) => `${apt.cleGroupe}|${apt.id}|${jeu}`;
 const lireCle = (cle) => {
-  const [groupe, effet, jeu] = String(cle).split('|');
-  return { groupe, effet, jeu: Number(jeu) || 0 };
+  const [groupe, effet, jeu, id, savoir] = String(cle).split('|');
+  return { groupe, effet, jeu: Number(jeu) || 0, creature: id ? { id, savoir } : undefined };
 };
 
 /** Prépare un build : personnage, ennemi, aptitudes. Une seule aptitude se calcule par préparation. */
@@ -48,32 +50,62 @@ function monter(build, data, calcul, { ensemble = 1, reglages, mods = [], jeux }
   return env;
 }
 
-/** Dégâts d'une aptitude (clé donnée par candidats()) : { env, apt, r } ou null si le build ne l'a plus. */
+/**
+ * Dégâts d'une aptitude (clé donnée par candidats()) : { env, apt, r }, ou null si le build ne l'a plus. Pour celle d'une
+ * Créature : r est son résultat, r.creature dit qui elle est, savoir est son aptitude (apt reste celle qui l'appelle).
+ */
 export function calculerCle(build, data, calcul, cle, options = {}) {
-  const { groupe, effet, jeu } = lireCle(cle);
+  const { groupe, effet, jeu, creature } = lireCle(cle);
   const i = (build.skills || []).findIndex((s, n) => (s.id ?? String(n)) === groupe);
   const env = monter(build, data, calcul, { ...options, jeux: { [`${i < 0 ? groupe : i}:${effet}`]: jeu } });
   const apt = env.aptitudes.find((a) => a.cleGroupe === groupe && a.id === effet);
   if (!apt) return null;
   env.principale = apt;
   calculer(env);
-  return { env, apt, r: calculerDegats(env, apt) };
+  const r = calculerDegats(env, apt, { creature });
+  if (!creature || r.impossible) return { env, apt, r, savoir: apt };
+  const c = r.creature;
+  return c ? { env, apt, savoir: c.savoir, r: { ...c.r, creature: c.qui, appel: r } } : null;
 }
 
-/** Le chiffre à montrer : dégâts par seconde, ou par utilisation quand la cadence n'a pas de sens pour cette aptitude. */
+/** Combien de fois l'aptitude frappe à la fois : { genre: 'Totem' | 'Créature', n (null : le jeu n'a pas de limite propre) }, ou null. */
+function combien({ stats: s, creature }) {
+  if (creature) return { genre: 'Créature', n: creature.limite };
+  return s.TotemsSummoned > 0 ? { genre: 'Totem', n: s.TotemsSummoned } : null;
+}
+
+/** Ce que le Coup de grâce et la Vie réservée de l'Ennemi multiplient. */
+const finition = (s) => (s.CullMultiplier || 1) * (s.ReservationDpsMultiplier || 1);
+
+/**
+ * Le chiffre à montrer : { valeur, parSeconde, nombre: { genre, n } ou null }. Dégâts par seconde (Touches et dégâts sur la durée,
+ * tous Totems ou Créatures réunis), ou par utilisation quand la cadence n'a pas de sens pour cette aptitude.
+ */
 export function chiffre(r) {
-  if (!r || r.impossible) return { valeur: 0, parSeconde: true };
+  if (!r || r.impossible) return { valeur: 0, parSeconde: true, nombre: null };
   const { stats: s, cadence: c } = r;
+  const nombre = combien(r);
+  const suite = finition(s);
   // déclenchée par autre chose, on ne sait pas à quelle fréquence : le chiffre est celui d'une utilisation
-  if (s.TotalDPS > 0 && !s.showAverage && !r.nonComptes.includes('declenchement')) return { valeur: s.TotalDPS, parSeconde: true };
-  return { valeur: (s.AverageDamage || 0) * (c ? c.multiplicateur * c.quantite : 1), parSeconde: false };
+  const connue = !s.showAverage && !['declenchement', 'sansSource', 'energie'].some((x) => r.nonComptes.includes(x));
+  if (connue && s.TotalDPS > 0) return { valeur: (s.TotalDPS * (nombre?.n || 1) + (s.TotalDotDPS || 0)) * suite, parSeconde: true, nombre };
+  if (!(s.AverageDamage > 0) && s.TotalDotDPS > 0) return { valeur: s.TotalDotDPS * suite, parSeconde: true, nombre: null };
+  return { valeur: (s.AverageDamage || 0) * (c ? c.multiplicateur * c.quantite : 1) * suite, parSeconde: false, nombre: nombre && { ...nombre, n: null } };
+}
+const pluriel = (genre, n) => (genre === 'Totem' ? (n > 1 ? 'Totems' : 'Totem') : n > 1 ? 'Créatures' : 'Créature');
+/** « par seconde », « par utilisation », « par seconde, avec 3 Totems », « par seconde et par Créature ». */
+export function unite({ parSeconde, nombre: x }) {
+  const temps = parSeconde ? 'par seconde' : 'par utilisation';
+  if (!x) return temps;
+  if (!x.n) return `${temps} et par ${x.genre}`;
+  return x.n > 1 ? `${temps}, avec ${nombre(x.n)} ${pluriel(x.genre, x.n)}` : temps;
 }
 /** Le chiffre seul, pour comparer deux états. */
 export const mesurer = (build, data, calcul, cle, options) => chiffre(calculerCle(build, data, calcul, cle, options)?.r).valeur;
 
 // ---------------------------------------------------------------------------------------------------- Aptitudes du build
 
-const enFrancais = (catalogue, nom) => (nom ? catalogue.noms?.[nom] || null : null);
+const enFrancais = (catalogue, nom) => (nom ? catalogue.noms?.[nom]?.replace(/\s*:\s*\{0\}$/, '') || null : null);
 
 /** Nom d'une aptitude et de la partie calculée : « Paume meurtrière », « Onde de choc ». */
 function nommer(apt, jeu, catalogue, lang) {
@@ -88,27 +120,44 @@ function nommer(apt, jeu, catalogue, lang) {
   return { nom, partie: [second, partie].filter(Boolean).join(', ') || null };
 }
 
+/** Nom d'une Créature dans la langue voulue (null : le jeu ne lui en donne pas). */
+const nomCreature = (catalogue, id, lang) => {
+  const { nom } = catalogue.creatures[id];
+  const vu = lang === 'en' ? nom : enFrancais(catalogue, nom);
+  return vu && !vu.startsWith('[DNT]') ? vu : null;
+};
+/** Partie d'une aptitude qui appelle des Créatures : quelle Créature et quelle attaque, quand il y en a plusieurs. */
+function nommerSavoir(env, apt, { id, savoir }, catalogue, lang) {
+  const effet = catalogue.effets[savoir];
+  const plusieurs = [creaturesDe(apt, catalogue).length > 1, savoirsCreature(env, apt, id).length > 1];
+  return [plusieurs[0] && nomCreature(catalogue, id, lang), plusieurs[1] && (lang === 'en' ? effet.nom : enFrancais(catalogue, effet.nom))].filter(Boolean).join(', ') || null;
+}
+
 /**
- * Aptitudes du build qui infligent des dégâts au Toucher, une entrée par partie. Celles qui ne servent qu'avec un autre Ensemble
- * d'armes sont calculées avec le leur.
- * @returns [{ cle, groupe, gemme, nom, partie, ensemble, impossible (phrase ou null) }]
+ * Aptitudes du build qui peuvent infliger des dégâts, une entrée par partie, et une par attaque de Créature. Celles qui ne servent
+ * qu'avec un autre Ensemble d'armes sont calculées avec le leur.
+ * @returns [{ cle, groupe, gemme, nom, partie, ensemble, impossible (phrase ou null), inconnue (vrai : l'outil ne sait pas la calculer) }]
  */
 export function candidats(build, data, calcul, { ensemble = 1, reglages, lang = 'fr' } = {}) {
   const T = calcul.aptitudes.types;
   const vues = new Map();
   const autres = [1, 2, 3].slice(0, nombreEnsembles(build, data.graph)).filter((n) => n !== ensemble);
   for (const n of [ensemble, ...autres]) {
-    for (const apt of monter(build, data, calcul, { ensemble: n, reglages }).aptitudes) {
+    const env = monter(build, data, calcul, { ensemble: n, reglages });
+    for (const apt of env.aptitudes) {
       const d = apt.drapeaux;
-      if (!apt.gemme?.gem || apt.cleGroupe === undefined || d.minion || !(d.attack || d.spell || apt.types.has(T.Damage))) continue;
-      apt.effet.jeux.forEach((partie, jeu) => {
-        const cle = cleDe(apt, jeu);
+      if (!apt.gemme?.gem || apt.cleGroupe === undefined) continue;
+      const poser = (cle, reste) => {
         const deja = vues.get(cle);
         if (deja && (!deja.impossible || apt.impossible)) return;
-        const f = partie.drapeaux || {};
-        if (f.hit === false) return;
-        vues.set(cle, { cle, groupe: apt.cleGroupe, gemme: apt.gemme.gem.id, ...nommer(apt, jeu, calcul.aptitudes, lang), ensemble: n, impossible: apt.impossible ? RAISONS[apt.impossible] || 'Cette Aptitude ne peut pas être utilisée.' : null });
-      });
+        vues.set(cle, { cle, groupe: apt.cleGroupe, gemme: apt.gemme.gem.id, ...nommer(apt, lireCle(cle).jeu, calcul.aptitudes, lang), ensemble: n, impossible: apt.impossible ? RAISONS[apt.impossible] || 'Cette Aptitude ne peut pas être utilisée.' : null, ...reste });
+      };
+      if (d.attack || d.spell || apt.types.has(T.Damage)) apt.effet.jeux.forEach((_, jeu) => poser(cleDe(apt, jeu)));
+      if (!d.minion) continue;
+      const ids = creaturesDe(apt, calcul.aptitudes);
+      for (const id of ids) for (const savoir of savoirsCreature(env, apt, id)) poser(`${cleDe(apt, 0)}|${id}|${savoir}`, { partie: nommerSavoir(env, apt, { id, savoir }, calcul.aptitudes, lang) });
+      // Spectres et Compagnons capturés : ils dépendent du monstre choisi, on le dit au lieu de les taire
+      if (!ids.length && !apt.impossible && creatureAuChoix(apt)) poser(cleDe(apt, 0), { impossible: `${NON_COMPTES.creatureAuChoix}.`, inconnue: true });
     }
   }
   // dans l'ordre des aptitudes du build, puis celles que donnent les objets et les passifs
@@ -121,7 +170,7 @@ export function candidats(build, data, calcul, { ensemble = 1, reglages, lang = 
 const SOURCES = {
   'Tree:PointBlank': "Distance de l'Ennemi", 'Tree:FarShot': "Distance de l'Ennemi", 'Keystone:HollowPalm': ['Hollow Palm Technique', 'Technique de la Paume vide'],
   Transfiguration: 'Transfiguration', Barrage: 'Projectiles en rafale', Grenade: 'Grenades qui explosent deux fois', 'Réarmement': 'Périls réarmés', 'Deux armes': 'Frappe avec les deux armes',
-  Sceaux: 'Sceaux', 'Répétitions': 'Répétitions', 'Précision': 'Précision en surplus', 'Attaques renforcées': 'Attaques améliorées', 'Boost ancestral': 'Boost ancestral',
+  Sceaux: 'Sceaux', 'Répétitions': 'Répétitions', 'Précision': 'Précision en surplus', 'Attaques renforcées': 'Attaques améliorées', 'Boost ancestral': 'Boost ancestral', Impitoyable: 'Impitoyable',
   'Faerie Fire': 'Feu féérique', 'Critical Weakness': 'Sensibilité aux critiques', Gem: 'Niveau de la gemme', Config: 'Vos réglages', Essai: 'Essai',
   'Effet:Shock': 'Électrocution', 'Effet:Chill': 'Frigorification', 'Effet:Freeze': 'Gel', 'Effet:ArmourBreak': 'Armure complètement Brisée', 'Effet:SacrificialZeal': 'Zèle sacrificiel',
 };
@@ -246,8 +295,25 @@ const NOMS_CONVERSION = {
   gain: (de, vers) => conversionsDe(de, 'gain').flatMap((p) => [`${p}DamageAs${vers}`, `${p}DamageGainAs${vers}`, `Skill${p}DamageGainAs${vers}`]),
 };
 
-/** Construit les étapes : [{ id, titre, valeur, facteur, texte, resume, groupes, notes }]. */
-function construireEtapes({ env, apt, r }, cadre) {
+/** Liste où chaque étape se pose sur la précédente : elle la multiplie, ou s'y ajoute (reste.ajoute). */
+function echelle() {
+  const out = [];
+  const poser = (id, titre, valeur, reste) => {
+    const avant = out.length ? out[out.length - 1].valeur : null;
+    const facteur = avant ? valeur / avant : 1;
+    const groupes = (reste.groupes || []).filter(Boolean);
+    // une étape qui ne change rien et que rien n'explique n'est pas montrée (le jeu arrondit au passage)
+    if (out.length && Math.abs(facteur - 1) < (groupes.length ? 5e-4 : 5e-3) && !reste.toujours) return;
+    out.push({
+      id, titre, valeur, facteur: out.length ? facteur : null, texte: !out.length ? nombre(valeur) : reste.ajoute ? `+${INSECABLE}${nombre(valeur - avant)}` : fois(facteur), ajoute: !!reste.ajoute,
+      resume: reste.resume ?? resumer(groupes), groupes, notes: (reste.notes || []).filter(Boolean),
+    });
+  };
+  return { out, poser };
+}
+
+/** Construit les étapes des Touches : [{ id, titre, valeur, facteur, texte, resume, groupes, notes }]. */
+function etapesTouches({ env, apt, r }, cadre, { out, poser: poserValeur }) {
   const { mains, cadence } = r;
   const E = env.ennemi.mods;
   const valeurs = mains.map((x) => paliers(x, r));
@@ -258,33 +324,24 @@ function construireEtapes({ env, apt, r }, cadre) {
   const detailDegats = (quoi, crit) => mains.flatMap((x) => actifs.map((t) => x.etapes.types[t]?.[crit ? 'critique' : 'ordinaire']?.detail?.[quoi]));
   const cfgs = [...new Set([apt.cfg, ...(attaque ? [apt.cfg1, apt.cfg2] : [])].filter(Boolean))];
   const lire = (base, type, ...noms) => uniques(cfgs.map((cfg) => base.detail(type, cfg, ...noms)));
-  const out = [];
-  const poser = (id, titre, reste) => {
-    const valeur = reunir(id);
-    const avant = out.length ? out[out.length - 1].valeur : null;
-    const facteur = avant ? valeur / avant : 1;
-    const groupes = (reste.groupes || []).filter(Boolean);
-    // une étape qui ne change rien et que rien n'explique n'est pas montrée (le jeu arrondit au passage)
-    if (out.length && Math.abs(facteur - 1) < (groupes.length ? 5e-4 : 5e-3) && !reste.toujours) return;
-    out.push({ id, titre, valeur, facteur: out.length ? facteur : null, texte: out.length ? fois(facteur) : nombre(valeur), resume: reste.resume ?? resumer(groupes), groupes, notes: (reste.notes || []).filter(Boolean) });
-  };
+  const poser = (id, titre, reste) => poserValeur(id, titre, reunir(id), reste);
   const lien = (x) => origine(x, cadre);
 
   // --- base
-  const nomGem = nommer(apt, apt.jeu, cadre.calcul.aptitudes, cadre.lang).nom;
+  const nomGem = cadre.nom;
   const niveau = `niveau ${apt.niveau}`;
-  const gemme = { cle: 'aptitude', nom: nomGem, precision: niveau, gemme: apt.gemme?.gem?.id, nb: 1 };
+  const gemme = { cle: 'aptitude', nom: nomGem, precision: niveau, gemme: cadre.gemme, nb: 1 };
   const base = [];
   if (armes) {
     const sources = mains.map((x) => {
       const place = x.main === 'secondaire' ? 'Weapon 2' : 'Weapon 1';
-      const lu = env.joueur.objets[place] ? lien(`Item:${place}`) : { cle: x.main, nom: 'Mains nues' };
+      const lu = apt.mods.acteur.objets?.[place] ? lien(`Item:${place}`) : r.creature ? { cle: 'creature', nom: cadre.creature, precision: `niveau ${r.creature.niveau}` } : { cle: x.main, nom: 'Mains nues' };
       return { ...lu, nb: 1, texte: parType((t) => x.etapes.base[t].propre) };
     }).filter((x) => x.texte);
-    if (sources.length) base.push({ titre: "Dégâts de l'arme", sources });
+    if (sources.length) base.push({ titre: r.creature ? 'Dégâts de la Créature' : "Dégâts de l'arme", sources });
     base.push({ titre: "Dégâts d'Attaque de l'Aptitude", sources: [{ ...gemme, texte: pct(Math.max(...TYPES.map((t) => mains[0].etapes.base[t].facteur)) * 100) }] });
   } else base.push({ titre: "Dégâts de l'Aptitude", sources: [{ ...gemme, texte: parType((t) => mains[0].etapes.base[t].propre.map((x) => x * mains[0].etapes.base[t].facteur)) }].filter((x) => x.texte) });
-  poser('base', armes ? "Base de l'arme et de l'Aptitude" : "Base de l'Aptitude", {
+  poser('base', armes ? (r.creature ? 'Base de la Créature et de son Aptitude' : "Base de l'arme et de l'Aptitude") : "Base de l'Aptitude", {
     groupes: base.filter((g) => g.sources.length), notes: [mains.length === 2 && (cadence.deuxMainsEnsemble ? 'Vos deux mains frappent ensemble : leurs dégâts s’additionnent.' : 'Vos deux mains frappent chacune leur tour : le chiffre est la moyenne des deux.')],
     resume: base.flatMap((g) => g.sources.map((s) => s.nom)).filter((x, i, l) => l.indexOf(x) === i).join(', '),
   });
@@ -321,6 +378,7 @@ function construireEtapes({ env, apt, r }, cadre) {
     }
     if (gains[de][vers] > 0 && mains.some((x) => x.etapes.base[de].total[1])) effetsGain.push(lire(apt.mods, 'BASE', ...NOMS_CONVERSION.gain(de, vers)));
   }
+  if (r.cri?.gain > 0 && r.cri.part > 0) notesConversion.push(`« Cri infernal » renforce ${pct(r.cri.part, 0)} de vos coups : le calcul compte leur part.`);
   poser('conversion', 'Conversion et Dégâts rajoutés', {
     toujours: notesConversion.length > 0, notes: notesConversion,
     groupes: [
@@ -373,13 +431,17 @@ function construireEtapes({ env, apt, r }, cadre) {
   const v = mains.map((x) => x.etapes.vitesse);
   const vDetail = (k) => uniques(v.map((x) => x.detail?.[k]));
   if (chiffre(r).parSeconde) {
-    poser('vitesse', attaque ? "Vitesse d'Attaque" : "Vitesse d'incantation", { toujours: true, groupes: [
+    const dec = expliquerDeclenchement(r.declenchement, cadre);
+    const p = expliquerPose(r, apt);
+    poser('vitesse', dec ? 'Fréquence de déclenchement' : p ? p.titre : attaque ? "Vitesse d'Attaque" : "Vitesse d'incantation", { toujours: true, groupes: [
+      p && grouper('Augmentation de la Vitesse de pose', uniques([r.pose.detail?.augmentation]), augmente, cadre, augmente(somme(uniques([r.pose.detail?.augmentation])))),
       grouper('Augmentation', vDetail('augmentation'), augmente, cadre, augmente(somme(vDetail('augmentation')))),
       grouper('Davantage et Moins', vDetail('davantage'), davantage, cadre, fois(produit(vDetail('davantage')))),
-    ], notes: [
+    ], notes: dec || p?.seul ? [...(dec || []), ...(p?.notes || [])] : [
+      ...(p?.notes || []),
       v[0].base && `Base : ${nombre(v[0].base, 2)} par seconde. Au final : ${nombre(cadence.parSeconde, 2)}.`,
       v[0].recharge && `La Recharge est de ${nombre(v[0].recharge, 2)} s : elle peut limiter la vitesse.`,
-      v[0].carreaux && Number.isFinite(v[0].carreaux) && `${nombre(v[0].carreaux, 1)} tirs à ${nombre(v[0].tir, 2)} par seconde, puis ${nombre(v[0].rechargement, 2)} s de rechargement.`,
+      v[0].carreaux && Number.isFinite(v[0].carreaux) && `${nombre(v[0].carreaux, 1)} tir${v[0].carreaux >= 2 ? 's' : ''} à ${nombre(v[0].tir, 2)} par seconde, puis ${nombre(v[0].rechargement, 2)} s de rechargement.`,
       v[0].action && `Vitesse d'action : ${pct(v[0].action * 100, 0)}.`,
     ] });
   }
@@ -413,7 +475,179 @@ function construireEtapes({ env, apt, r }, cadre) {
     const suite = y.penetration ? `, ${pct(y.effective)} après Pénétration` : '';
     return y.ignoree ? `${TYPE_FR[x].nom} : Résistance ignorée.` : `${TYPE_FR[x].nom} : ${pct(y.resistance)} de Résistance${suite}.`;
   }), s0.CritChance > 0 && recus.some(([x, y]) => !y.ignoree && mains.some((m) => m.etapes.types[x]?.critique?.ennemi?.ignoree)) && 'Vos Touches critiques ignorent la Résistance.'] });
+}
+
+/** « 1,2 fois par seconde », « une fois toutes les 14 s ». */
+const rythme = (v) => (v >= 0.5 ? `${nombre(v, 2)} fois par seconde` : v > 1e-3 ? `une fois toutes les ${v > 0.01 ? `${nombre(1 / v, 1)} s` : `${nombre(1 / v / 60, 1)} min`}` : 'presque jamais');
+
+/** Ce qui déclenche l'aptitude, et à quelle fréquence : des phrases, ou null si le joueur la lance lui-même. */
+function expliquerDeclenchement(d, { catalogue, lang, data }) {
+  if (!d || d.inconnu || d.sansSource || d.tropCher) return null;
+  const nomDe = (x) => x && nomSource(x, { catalogue, lang, data });
+  if (d.stockage) return [`« ${nomDe(d.source)} » la remplit : ${nombre(d.reserve)} dégâts stockés à relâcher, ${rythme(d.parSeconde)}.`];
+  if (!d.meta) return [`Déclenchée par « ${nomDe(d.source)} », ${rythme(d.parSeconde)}.`];
+  const evenement = {
+    critique: 'à chaque Touche critique', melee: 'à chaque Touche de mêlée', alteration: 'à chaque Altération élémentaire infligée', blocage: 'à chaque Blocage', roulade: 'pendant vos Roulades', charme: 'quand un Charme est utilisé',
+  }[d.genre];
+  return [
+    `Enchâssée dans « ${nomDe(d.meta)} » : elle ${d.parSeconde > 1e-3 ? 'part' : 'ne part'} ${rythme(d.parSeconde)}.`,
+    `La méta-gemme gagne ${nombre(d.energie, 1)} d'Énergie ${evenement || 'à chaque événement'}${d.source ? ` de « ${nomDe(d.source)} »` : ''}, et en dépense ${nombre(d.energieMax, 0)} pour lancer ses Aptitudes.`,
+    ['critique', 'melee', 'alteration'].includes(d.genre) && d.puissance && `Le calcul compte un Ennemi de Puissance ${nombre(d.puissance)} : un monstre ordinaire en donne moins.`,
+    d.genre === 'roulade' && 'Le calcul suppose que vous faites des Roulades sans arrêt.',
+    d.genre === 'blocage' && "Le calcul suppose que l'Ennemi vous attaque sans arrêt.",
+    d.limite && `La Recharge l'empêche de partir plus souvent.`,
+  ].filter(Boolean);
+}
+/** Nom d'une aptitude du build citée par une autre. */
+function nomSource(x, { catalogue, lang, data }) {
+  const gem = x.gemme && data.gemsById.get(x.gemme);
+  return gem ? nomGemme(gem, lang) : (lang === 'en' ? null : enFrancais(catalogue, x.nom)) || x.nom;
+}
+
+/** Totems, Pièges et Mines : le temps de les poser. */
+function expliquerPose({ pose, stats: s }, apt) {
+  if (!pose) return null;
+  const d = apt.drapeaux;
+  if (d.totem) return { titre: "Vitesse d'utilisation du Totem", notes: [`Poser un Totem prend ${nombre(s.TotemPlacementTime, 2)} s : ce temps n'est pas retiré du chiffre.`] };
+  const [quoi, v] = d.mine ? ['Mines', s.MineLayingSpeed * (s.MineThrowCount || 1)] : ['Pièges', s.TrapThrowingSpeed * (s.TrapThrowCount || 1)];
+  return { titre: `Vitesse de pose des ${quoi}`, seul: true, notes: [`${nombre(v, 2)} ${quoi} par seconde.`] };
+}
+
+// ---------------------------------------------------------------------------------------------------- Dégâts sur la durée et altérations
+
+const ALTERATION_FR = {
+  Bleed: { nom: 'Saignement', ton: 'phys' }, Poison: { nom: 'Poison', ton: 'chaos' }, Ignite: { nom: 'Embrasement', ton: 'fire' },
+  Freeze: { nom: 'Gel', ton: 'cold', fait: 'Geler' }, Electrocute: { nom: 'Foudroiement', ton: 'light', fait: 'Foudroyer' }, HeavyStun: { nom: 'Étourdissement massif', ton: null, fait: 'Étourdir massivement' }, Pin: { nom: 'Verrouillage', ton: null, fait: 'Verrouiller' },
+};
+/** Ce qui compose les dégâts sur la durée : [{ cle, nom, valeur }], le plus fort d'abord. */
+function surLaDureeDe({ stats: s }) {
+  return [
+    ['TotalDot', "L'Aptitude elle-même"], ['IgniteDPS', 'Embrasement'], ['PoisonDPS', 'Poison'], ['BleedDPS', 'Saignement'], ['DecayDPS', 'Décomposition'], ['BurningGroundDPS', 'Sol embrasé'], ['CausticGroundDPS', 'Sol empoisonné'],
+  ].map(([cle, nom]) => ({ cle, nom, valeur: s[cle] || 0 })).filter((x) => x.valeur > 0).sort((a, b) => b.valeur - a.valeur);
+}
+const parSec = (v) => `${nombre(v)} par seconde`;
+const listeSources = (titre, liste, total) => (liste.length ? { titre, total, sources: liste.map((x) => ({ cle: x.cle, nom: x.nom, nb: 1, texte: parSec(x.valeur) })) } : null);
+
+/** Étapes d'une aptitude qui n'inflige que des dégâts sur la durée. */
+function etapesDuree({ r, apt }, cadre, { out, poser }) {
+  const { duree, stats: s } = r;
+  const types = Object.entries(duree.types);
+  const total = types.reduce((x, [, e]) => x + e.parSeconde, 0);
+  if (!total) return;
+  const par = (f) => types.reduce((x, [, e]) => x + f(e), 0);
+  const detail = (k) => uniques(types.map(([, e]) => e.detail[k]));
+  const gemme = { cle: 'aptitude', nom: cadre.nom, precision: `niveau ${apt.niveau}`, gemme: cadre.gemme, nb: 1 };
+  const titreDe = (n) => NOM_MOD[n] || 'Dégâts';
+  poser('base', "Base de l'Aptitude, par seconde", par((e) => e.base), { resume: cadre.nom, groupes: [{ titre: "Dégâts sur la durée de l'Aptitude", sources: types.map(([t, e]) => ({ ...gemme, cle: t, texte: `${nombre(e.base)} ${TYPE_FR[t].nom}` })) }] });
+  const inc = (e) => e.base * (1 + e.augmentation / 100);
+  poser('augmentation', 'Augmentation des Dégâts', par(inc), { groupes: parNom(detail('augmentation'), titreDe, augmente, cadre, (l) => augmente(somme(l))), notes: ["Toutes les Augmentations s'additionnent entre elles, puis s'appliquent en une fois."] });
+  poser('davantage', 'Davantage de Dégâts', par((e) => inc(e) * e.davantage * e.mult), { groupes: parNom(detail('davantage'), titreDe, davantage, cadre, (l) => fois(produit(l))), notes: ['Chaque « Davantage » multiplie le résultat à part.'] });
+  poser('ennemi', "Défenses de l'Ennemi", total, { toujours: true, resume: cadre.contre, notes: ["Les Résistances de l'Ennemi réduisent les dégâts sur la durée ; la Pénétration ne les aide pas."] });
+  const cumules = s.TotalDot || Math.max(s.BurningGroundDPS || 0, s.CausticGroundDPS || 0);
+  if (duree.cumuls) poser('cumuls', 'Plusieurs en même temps', cumules, { notes: [`Vos utilisations se cumulent : ${nombre(duree.cumuls, 1)} à la fois en moyenne.`] });
+}
+
+/** Construit toutes les étapes. La dernière vaut le chiffre affiché. */
+function construireEtapes(x, cadre) {
+  const { r } = x;
+  const { stats: s } = r;
+  const c = chiffre(r);
+  const liste = echelle();
+  const { out, poser } = liste;
+  const touches = s.AverageDamage > 0;
+  if (touches) etapesTouches(x, cadre, liste);
+  else etapesDuree(x, cadre, liste);
+  const ici = () => (out.length ? out[out.length - 1].valeur : 0);
+  const n = touches && c.nombre?.n;
+  if (n > 1) poser('nombre', c.nombre.genre === 'Totem' ? 'Nombre de Totems' : 'Nombre de Créatures', ici() * n, { notes: [`Le chiffre compte vos ${nombre(n)} ${pluriel(c.nombre.genre, n)} en même temps, le maximum.`] });
+  const sources = surLaDureeDe(r);
+  if (c.parSeconde && s.TotalDotDPS > 0) {
+    // ce que l'aptitude inflige elle-même vient d'être détaillé
+    const autres = touches || !out.length ? sources : sources.slice(1);
+    const vise = (touches ? ici() : 0) + s.TotalDotDPS;
+    const somme = sources.reduce((t, y) => t + y.valeur, 0);
+    if (autres.length) {
+      poser('duree', autres.length === 1 && autres[0].cle !== 'TotalDot' ? autres[0].nom : 'Dégâts sur la durée', vise, {
+        ajoute: true, toujours: vise - ici() >= 0.5, resume: autres.length > 1 ? autres.map((y) => y.nom).join(', ') : '', groupes: [listeSources('Dégâts sur la durée', autres, parSec(vise - ici()))],
+        notes: ['Ils comptent tant que vous touchez le même Ennemi. Les altérations sont détaillées plus bas.', somme > s.TotalDotDPS * 1.001 && `Le jeu plafonne les dégâts sur la durée à ${parSec(s.TotalDotDPS)}.`],
+      });
+    }
+  }
+  const suite = finition(s);
+  if (suite > 1) {
+    poser('mort', 'Coup de grâce', ici() * suite, {
+      groupes: [grouper('Coup de grâce', uniques([x.savoir.mods.detail('INC', x.savoir.cfg, 'CullPercent')]), augmente, cadre)],
+      notes: [
+        s.CullPercent > 0 && `Vos Coups de grâce tuent cet Ennemi dès qu'il lui reste ${pct(s.CullPercent)} de sa Vie : autant de dégâts que vous n'avez pas à infliger.`,
+        s.ReservationDpsMultiplier > 1 && `Une part de la Vie de l'Ennemi est réservée : ${pct((1 - 1 / s.ReservationDpsMultiplier) * 100)} de dégâts en moins à infliger.`,
+      ],
+    });
+  }
   return out;
+}
+
+/**
+ * Ce que les Touches infligent en plus : { liste: [{ id, nom, ton, chance | jauge, texte, groupes, notes }], faibles: noms }. Saignement, Poison, Embrasement (dégâts),
+ * Électrocution et Frigorification (affaiblissent), Gel, Foudroiement, Étourdissement massif et Verrouillage (une jauge à remplir).
+ */
+function alterationsDe({ r }, cadre) {
+  const { mains, stats: s, cadence } = r;
+  const out = [];
+  const TITRES = {
+    chances: ['Augmentation des chances', 'Davantage de chances'], amplitude: ["Augmentation de l'Amplitude", "Davantage d'Amplitude"], duree: ['Augmentation de la Durée', 'Davantage de Durée'],
+    vitesse: ['Dégâts infligés plus vite', 'Dégâts infligés plus vite (Davantage)'], accumulation: ["Augmentation de l'Accumulation", "Davantage d'Accumulation"],
+  };
+  const detailles = (quoi, d) => (d ? [
+    d.ajouts && grouper('Chances', uniques([d.ajouts]), (v) => pctSigne(v, 1), cadre),
+    grouper(TITRES[quoi][0], uniques([d.augmentation]), augmente, cadre, augmente(somme(uniques([d.augmentation])))),
+    grouper(TITRES[quoi][1], uniques([d.davantage]), davantage, cadre),
+  ].filter(Boolean) : []);
+  const faibles = []; // trop peu pour compter dans ce combat : nommées, sans détail
+  const forte = (a, note) => mains.map((m) => m.etapes.alterations?.[a]).filter(Boolean).sort((x, y) => note(y) - note(x))[0];
+  const duree = (v) => `${nombre(v, 1)}${INSECABLE}s`;
+  for (const a of ['Ignite', 'Poison', 'Bleed']) {
+    const x = forte(a, (y) => y.parSeconde);
+    if (!x || !(s[`${a}DPS`] > 0)) continue;
+    const { nom, ton } = ALTERATION_FR[a];
+    if (s[`${a}ChancePerHit`] < 0.5 || s[`${a}DPS`] < 0.5) { faibles.push(nom); continue; }
+    const types = x.types.map((t) => TYPE_FR[t].degats).join(', ');
+    out.push({
+      id: a, nom, ton, chance: s[`${a}ChancePerHit`], texte: `${nombre(s[`${a}DPS`])} dégâts par seconde pendant ${duree(s[`${a}Duration`])}`,
+      groupes: [...detailles('chances', x.detailChance), ...detailles('amplitude', x.detail), ...detailles('duree', x.detailDuree), ...detailles('vitesse', x.detailRythme)],
+      notes: [
+        `Par seconde, ${nom === 'Embrasement' ? "l'" : 'le '}${nom} inflige ${pct(x.base * x.intensite * 100, 0)} des dégâts de la Touche qui l'a causé${types ? ` (${types})` : ''}, avant les défenses de l'Ennemi.`,
+        x.cumulable && x.cumulsMax > 1 ? `Il se cumule : ${nombre(x.cumuls, 1)} à la fois en moyenne${Number.isFinite(x.cumulsMax) ? `, ${nombre(x.cumulsMax)} au plus` : ''}.` : 'Un seul compte à la fois : le plus fort.',
+        a === 'Bleed' && "Il inflige le double quand l'Ennemi se déplace, ou s'il est Aggravé.",
+        a === 'Ignite' && "Ses chances dépendent des dégâts de vos Touches, et montent à force de toucher le même Ennemi.",
+      ].filter(Boolean),
+    });
+  }
+  const choc = forte('Shock', (y) => y.intensite);
+  if (choc && s.ShockChance < 0.5) faibles.push('Électrocution');
+  else if (choc?.intensite > 0) out.push({
+    id: 'Shock', nom: 'Électrocution', ton: 'light', chance: s.ShockChance, texte: `l'Ennemi subit ${pct(choc.intensite, 0)} de dégâts en plus pendant ${duree(s.ShockDuration)}`,
+    groupes: [...detailles('chances', choc.detailChance), ...detailles('amplitude', choc.detail), ...detailles('duree', choc.detailDuree)],
+    notes: ["Le chiffre du haut n'en profite que si vous cochez « L'Ennemi est Électrocuté » dans ce que le calcul suppose."],
+  });
+  const froid = forte('Chill', (y) => y.intensite);
+  if (froid?.intensite > 0) out.push({
+    id: 'Chill', nom: 'Frigorification', ton: 'cold', chance: s.ChillChance, texte: `l'Ennemi est Ralenti de ${pct(froid.intensite, 0)} pendant ${duree(s.ChillDuration)}`,
+    groupes: [...detailles('amplitude', froid.detail), ...detailles('duree', froid.detailDuree)], notes: ["Plus la Touche est forte, plus l'Ennemi est Ralenti."],
+  });
+  for (const a of ['Freeze', 'Electrocute', 'HeavyStun', 'Pin']) {
+    const v = s[`${a}BuildupAvg`];
+    if (!(v > 0)) continue;
+    const { nom, ton, fait } = ALTERATION_FR[a];
+    const fois = Math.ceil(100 / v - 1e-9);
+    const temps = chiffre(r).parSeconde && cadence.parSeconde > 0 ? (fois * 100) / (cadence.parSeconde * s.HitChance * (s.DpsMultiplier || 1)) : 0;
+    if (temps > 60 || fois > 200) { faibles.push(nom); continue; }
+    const x = forte(a, (y) => y.parTouche);
+    out.push({
+      id: a, nom, ton, jauge: v, texte: fois <= 1 ? `une seule Touche suffit à ${fait} l'Ennemi` : `${nombre(fois)} Touches pour ${fait} l'Ennemi${temps >= 1 ? `, soit environ ${nombre(temps, temps < 10 ? 1 : 0)} s` : ''}`,
+      groupes: detailles('accumulation', x?.detail), notes: [`Chaque Touche remplit en moyenne ${pct(v, v < 1 ? 2 : 1)} de la jauge. Une fois pleine, l'effet se produit et la jauge repart de zéro.`],
+    });
+  }
+  return { liste: out, faibles };
 }
 
 // ---------------------------------------------------------------------------------------------------- Fiche
@@ -422,41 +656,70 @@ function construireEtapes({ env, apt, r }, cadre) {
  * Tout ce que montre la page pour une aptitude.
  * @param options { ensemble, reglages, lang, etapes: faux pour le chiffre et les faits seulement }
  * @returns null (l'aptitude n'est plus dans le build), ou
- *   { cle, nom, partie, gemme, impossible, chiffre: { valeur, parSeconde, texte }, faits, types, etapes, nonComptes, contre, lectures, env, apt, r }
+ *   { cle, nom, partie, gemme, impossible, chiffre: { valeur, parSeconde, nombre, texte, unite }, faits, types, etapes, alterations,
+ *     nonComptes, contre, lectures, env, apt, savoir, r }
  */
 export function ficheDegats(build, data, calcul, cle, options = {}) {
   const { lang = 'fr', etapes = true } = options;
   const lu = suivreLectures(() => calculerCle(build, data, calcul, cle, options));
   if (!lu.resultat) return null;
-  const { env, apt, r } = lu.resultat;
+  const { env, apt, savoir, r } = lu.resultat;
   const reglages = { ...REGLAGES_DEPART, ...options.reglages };
   const c = chiffre(r);
   const ennemi = ENNEMI_PAR_ID.get(reglages.ennemi);
   const contre = `${ennemi.contre} de niveau ${niveauEnnemi(reglages, build.level)}`;
-  const cadre = { env, graph: data.graph, data, build, calcul, lang, contre };
-  const out = {
-    cle, ...nommer(apt, apt.jeu, calcul.aptitudes, lang), gemme: apt.gemme?.gem?.id || null, impossible: r.impossible ? RAISONS[r.impossible] || 'Cette Aptitude ne peut pas être utilisée.' : null,
-    chiffre: { ...c, texte: nombre(c.valeur) }, contre, lectures: { conditions: lu.conditions, compteurs: lu.compteurs }, env, apt, r, faits: [], types: [], etapes: [], nonComptes: [],
+  const titres = nommer(apt, apt.jeu, calcul.aptitudes, lang);
+  const deCreature = r.creature && lireCle(cle).creature;
+  if (deCreature) titres.partie = nommerSavoir(env, apt, deCreature, calcul.aptitudes, lang);
+  const gemme = apt.gemme?.gem?.id || null;
+  const cadre = {
+    env, graph: data.graph, data, build, calcul, catalogue: calcul.aptitudes, lang, contre, gemme,
+    nom: (deCreature && enFrancais(calcul.aptitudes, savoir.effet.nom)) || titres.nom, creature: deCreature && (nomCreature(calcul.aptitudes, deCreature.id, lang) || titres.nom),
   };
-  if (r.impossible || !r.mains.length) return out;
-  const { stats: s, mains } = r;
-  const attaque = !!apt.drapeaux.attack;
+  const out = {
+    cle, ...titres, gemme, impossible: r.impossible ? RAISONS[r.impossible] || 'Cette Aptitude ne peut pas être utilisée.' : null,
+    chiffre: { ...c, texte: nombre(c.valeur, c.valeur < 10 ? 1 : 0), unite: unite(c) }, contre, lectures: { conditions: lu.conditions, compteurs: lu.compteurs }, env, apt, savoir, r, faits: [], types: [], etapes: [], alterations: { liste: [], faibles: [] }, nonComptes: [],
+  };
+  if (r.impossible) return out;
+  if (!r.creature && !(c.valeur > 0) && r.nonComptes.some((k) => /^creature/.test(k))) out.impossible = `${NON_COMPTES[r.nonComptes.find((k) => /^creature/.test(k))]}.`;
+  if (out.impossible || !r.mains.length) return out;
+  const { stats: s, mains, creature } = r;
+  const attaque = !!savoir.drapeaux.attack;
+  const touches = s.AverageDamage > 0;
   const plage = mains.reduce(([a, b], x) => [Math.min(a, x.stats.TotalMin), Math.max(b, x.stats.TotalMax)], [Infinity, 0]);
+  const dec = r.declenchement;
+  const duree = c.parSeconde ? 0 : s.TotalDotDPS || 0;
+  const secondes = (v) => `${nombre(v, 2)}${INSECABLE}s`;
   out.faits = [
-    c.valeur > 0 && { id: 'touche', nom: 'Une Touche', texte: plageTexte(plage) },
-    s.CritChance > 0 && { id: 'critique', nom: 'Touche critique', texte: `${pct(s.CritChance)}, ${pctSigne((s.CritMultiplier - 1) * 100, 0)} de dégâts` },
-    c.parSeconde && r.cadence.parSeconde > 0 && { id: 'vitesse', nom: attaque ? 'Attaques par seconde' : 'Utilisations par seconde', texte: nombre(r.cadence.parSeconde, 2) },
-    attaque && s.HitChance < 100 && { id: 'toucher', nom: 'Chances de Toucher', texte: pct(s.HitChance) },
-    s.Cooldown > 0 && { id: 'recharge', nom: 'Recharge', texte: `${nombre(s.Cooldown, 2)}${INSECABLE}s` },
-    s.ProjectileCount > 1 && { id: 'projectiles', nom: 'Projectiles', texte: nombre(s.ProjectileCount) },
-    s.ManaCost > 0 && { id: 'mana', nom: 'Coût', texte: `${nombre(s.ManaCost)} Mana` },
+    touches && { id: 'touche', nom: 'Une Touche', texte: plageTexte(plage) },
+    touches && s.CritChance > 0 && { id: 'critique', nom: 'Touche critique', texte: `${pct(s.CritChance)}, ${pctSigne((s.CritMultiplier - 1) * 100, 0)} de dégâts` },
+    touches && c.parSeconde && dec && { id: 'vitesse', nom: 'Se déclenche', texte: rythme(r.cadence.parSeconde) },
+    touches && c.parSeconde && !dec && r.cadence.parSeconde > 0 && { id: 'vitesse', nom: attaque ? 'Attaques par seconde' : 'Utilisations par seconde', texte: nombre(r.cadence.parSeconde, 2) },
+    dec?.source && !dec.sansSource && { id: 'source', nom: 'Déclenchée par', texte: nomSource(dec.source, cadre) },
+    attaque && touches && s.HitChance < 100 && { id: 'toucher', nom: 'Chances de Toucher', texte: pct(s.HitChance) },
+    duree > 0 && { id: 'duree', nom: 'Dégâts sur la durée, en plus', texte: parSec(duree) },
+    s.Cooldown > 0 && { id: 'recharge', nom: 'Recharge', texte: secondes(s.Cooldown) },
+    s.Duration > 0 && !creature && s.TotalDot > 0 && { id: 'temps', nom: 'Durée', texte: secondes(s.Duration) },
+    s.ProjectileCount > 1 && touches && { id: 'projectiles', nom: 'Projectiles', texte: nombre(s.ProjectileCount, 1) },
+    s.TotemLife > 0 && !creature && { id: 'totem', nom: "Vie d'un Totem", texte: nombre(s.TotemLife) },
+    creature && { id: 'niveau', nom: 'Niveau de la Créature', texte: nombre(creature.niveau) },
+    creature?.vie > 0 && { id: 'vie', nom: 'Vie de la Créature', texte: nombre(creature.vie) },
+    s.ManaCost > 0 && !creature && { id: 'mana', nom: 'Coût', texte: `${nombre(s.ManaCost)} Mana` },
   ].filter(Boolean);
-  const recu = TYPES.map((t) => [t, mains.reduce((x, m) => x + (m.etapes.types[t]?.ordinaire?.moyenne || 0), 0)]).filter(([, v]) => v > 0);
+  const recu = (touches
+    ? TYPES.map((t) => [t, mains.reduce((x, m) => x + (m.etapes.types[t]?.ordinaire?.moyenne || 0), 0)])
+    : Object.entries(r.duree.types).map(([t, e]) => [t, e.parSeconde])).filter(([, v]) => v > 0);
   const total = recu.reduce((x, [, v]) => x + v, 0);
   out.types = recu.sort((a, b) => b[1] - a[1]).map(([t, v]) => ({ type: t, ...TYPE_FR[t], part: v / total }));
-  if (etapes && c.valeur > 0) out.etapes = construireEtapes({ env, apt, r }, cadre);
+  if (etapes && c.valeur > 0) out.etapes = construireEtapes({ env, apt: savoir, savoir, r }, cadre);
+  if (etapes) out.alterations = alterationsDe({ r }, cadre);
   out.nonComptes = r.nonComptes.map((k) => NON_COMPTES[k]).filter(Boolean);
-  if (s.ProjectileCount > 1) out.nonComptes.push("Plusieurs Projectiles qui touchent le même Ennemi : le chiffre en compte un seul");
+  if (creature) {
+    if (r.appel.nonComptes.includes('sansSource')) out.nonComptes.push("Rien dans ce build ne déclenche l'appel de ces Créatures pour l'instant");
+    if (savoirsCreature(env, apt, creature.id).length > 1) out.nonComptes.push('Cette Créature utilise ses Aptitudes à tour de rôle : le chiffre est celui de cette Aptitude seule, comme si elle ne faisait rien d’autre');
+  }
+  if (duree > 0) out.nonComptes.push('Les dégâts sur la durée : ils viennent en plus de ce chiffre, qui est celui d’une seule utilisation');
+  if (s.ProjectileCount > 1 && touches) out.nonComptes.push("Plusieurs Projectiles qui touchent le même Ennemi : le chiffre en compte un seul");
   for (const x of env.gemmesInconnues || []) {
     const gem = data.gemsById.get(x.gemme);
     if (gem) out.nonComptes.push(`« ${nomGemme(gem, lang)} » : cette gemme n'est pas encore dans le calcul`);
@@ -532,24 +795,35 @@ const essai = (n, t, v, reste) => ({ n, t, v, source: 'Essai', ...reste });
 
 /** Petits bonus à essayer : [{ id, texte, mods }] ou { id, texte, build }. */
 export function essaisAide(fiche, build) {
-  const { apt, r, impossible, types } = fiche;
+  const { apt, savoir, r, impossible, types } = fiche;
   if (impossible || !(fiche.chiffre.valeur > 0)) return [];
-  const attaque = !!apt.drapeaux.attack;
   const { stats: s } = r;
+  // une aptitude déclenchée part au rythme de celle qui la déclenche ; à celui d'un Blocage ou d'une Roulade, aucune vitesse ne sert
+  const source = r.declenchement && fiche.env.aptitudes.find((a) => a.id === r.declenchement.source?.id);
+  const attaque = !!savoir.drapeaux.attack;
+  const rapide = r.declenchement ? source && (source.drapeaux.attack ? 'attaque' : 'sort') : attaque ? 'attaque' : 'sort';
   const principal = types[0];
-  const out = [
+  const touches = s.AverageDamage > 0;
+  const alterations = ['Ignite', 'Poison', 'Bleed'].some((a) => s[`${a}DPS`] > 0);
+  let out = [
     { id: 'degats', texte: "10 % d'Augmentation des Dégâts", mods: [essai('Damage', 'INC', 10)] },
-    fiche.chiffre.parSeconde && { id: 'vitesse', texte: attaque ? "10 % d'Augmentation de la Vitesse d'Attaque" : "10 % d'Augmentation de la Vitesse d'incantation", mods: [essai('Speed', 'INC', 10)] },
-    s.CritChance > 0 && s.CritChance < 100 && { id: 'critique', texte: "10 % d'Augmentation des chances de Touche critique", mods: [essai('CritChance', 'INC', 10)] },
-    s.CritChance > 0 && { id: 'bonus', texte: "10 % d'Augmentation du Bonus de Dégâts critiques", mods: [essai('CritMultiplier', 'INC', 10)] },
+    fiche.chiffre.parSeconde && rapide && { id: 'vitesse', texte: rapide === 'attaque' ? "10 % d'Augmentation de la Vitesse d'Attaque" : "10 % d'Augmentation de la Vitesse d'incantation", mods: [essai('Speed', 'INC', 10)] },
+    touches && s.CritChance > 0 && s.CritChance < 100 && { id: 'critique', texte: "10 % d'Augmentation des chances de Touche critique", mods: [essai('CritChance', 'INC', 10)] },
+    touches && s.CritChance > 0 && { id: 'bonus', texte: "10 % d'Augmentation du Bonus de Dégâts critiques", mods: [essai('CritMultiplier', 'INC', 10)] },
     attaque && s.HitChance < 100 && { id: 'precision', texte: "10 % d'Augmentation de la Précision", mods: [essai('Accuracy', 'INC', 10)] },
-    principal && { id: 'rajout', texte: `10 % des Dégâts rajoutés sous forme de ${principal.degats}`, mods: [essai(`DamageGainAs${principal.type}`, 'BASE', 10)] },
-    principal && principal.type !== 'Physical' && principal.type !== 'Chaos' && { id: 'penetration', texte: `Pénétration de 10 % de la Résistance ${{ Fire: 'au Feu', Cold: 'au Froid', Lightning: 'à la Foudre' }[principal.type]}`, mods: [essai(`${principal.type}Penetration`, 'BASE', 10)] },
+    alterations && { id: 'amplitude', texte: "10 % d'Augmentation de l'Amplitude des Altérations", mods: [essai('AilmentMagnitude', 'INC', 10)] },
+    alterations && { id: 'alterations', texte: '+10 % de chances de Saignement et de Poison', mods: [essai('BleedChance', 'BASE', 10), essai('PoisonChance', 'BASE', 10)] },
+    touches && principal && { id: 'rajout', texte: `10 % des Dégâts rajoutés sous forme de ${principal.degats}`, mods: [essai(`DamageGainAs${principal.type}`, 'BASE', 10)] },
+    touches && principal && principal.type !== 'Physical' && principal.type !== 'Chaos' && { id: 'penetration', texte: `Pénétration de 10 % de la Résistance ${{ Fire: 'au Feu', Cold: 'au Froid', Lightning: 'à la Foudre' }[principal.type]}`, mods: [essai(`${principal.type}Penetration`, 'BASE', 10)] },
   ];
+  out = out.filter(Boolean);
+  // une Créature ne profite que de ce qui vise les Créatures
+  if (r.creature) out = out.map((x) => ({ ...x, texte: `${x.texte}, pour vos Créatures`, mods: x.mods.map((mod) => essai('MinionModifier', 'LIST', { mod })) }));
+  if (fiche.chiffre.nombre?.genre === 'Totem') out.push({ id: 'totem', texte: '+1 au nombre maximum de Totems Invoqués', mods: [essai('ActiveTotemLimit', 'BASE', 1)] });
   const i = (build.skills || []).findIndex((g, n) => (g.id ?? String(n)) === apt.cleGroupe);
   const j = i < 0 ? -1 : build.skills[i].gems.findIndex((g) => g.gemId === fiche.gemme);
   if (j >= 0 && !apt.gemme.conferee) out.push({ id: 'niveau', texte: "+1 au Niveau de l'Aptitude", build: { ...build, skills: build.skills.map((g, n) => (n !== i ? g : { ...g, gems: g.gems.map((x, k) => (k !== j ? x : { ...x, level: (x.level ?? 1) + 1 })) })) } });
-  return out.filter(Boolean);
+  return out;
 }
 
 // ---------------------------------------------------------------------------------------------------- Gemmes de soutien
@@ -590,11 +864,13 @@ export const texteGain = (g) => (g == null ? '' : Math.abs(g) < 0.05 ? 'aucun ef
 export function comparerFiches(a, b) {
   const [ea, eb] = [a, b].map((f) => new Map(f.etapes.map((e) => [e.id, e])));
   const facteur = (e, base) => (e ? e.facteur ?? e.valeur : base ? 0 : 1);
+  const ajoute = (id) => ea.get(id)?.ajoute || eb.get(id)?.ajoute;
+  const ecrire = (e, id) => e?.texte ?? (id === 'base' ? nombre(0) : ajoute(id) ? `+${INSECABLE}0` : fois(1));
   const etapes = [...new Set([...eb.keys(), ...ea.keys()])].map((id) => {
     const [x, y] = [facteur(ea.get(id), id === 'base'), facteur(eb.get(id), id === 'base')];
-    return { id, titre: (eb.get(id) || ea.get(id)).titre, avant: id === 'base' ? nombre(x) : fois(x), apres: id === 'base' ? nombre(y) : fois(y), gain: gain(x, y) };
+    return { id, titre: (eb.get(id) || ea.get(id)).titre, avant: ecrire(ea.get(id), id), apres: ecrire(eb.get(id), id), gain: gain(x, y) };
   }).filter((e) => e.avant !== e.apres).sort((x, y) => Math.abs(y.gain ?? 1e9) - Math.abs(x.gain ?? 1e9));
-  return { avant: a.chiffre, apres: b.chiffre, gain: a.chiffre.parSeconde === b.chiffre.parSeconde ? gain(a.chiffre.valeur, b.chiffre.valeur) : null, etapes };
+  return { avant: a.chiffre, apres: b.chiffre, gain: a.chiffre.parSeconde === b.chiffre.parSeconde && a.chiffre.nombre?.genre === b.chiffre.nombre?.genre ? gain(a.chiffre.valeur, b.chiffre.valeur) : null, etapes };
 }
 
 /** Écart de dégâts à mettre en tête des autres (« +120 (+4,1 %) Dégâts »), ou null. pourcent : le même, sans le nombre. */

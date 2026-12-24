@@ -133,6 +133,30 @@ export function fabriquerBuildsJoyaux(data) {
  * Builds de référence des Ensembles d'armes : des armes et des passifs propres à chaque ensemble. Le même build est calculé une
  * fois par ensemble tenu (champ « ensemble » : 2 ou 3 ; le n°1 est couvert partout ailleurs, et par le premier de la série).
  */
+/** Builds qui changent l'ordre dans lequel les réserves se vident : Mana avant la Vie, Bouclier d'énergie contourné, perte de Vie retardée… */
+export function fabriquerBuildsSurvie(data) {
+  const { graph, objets: o } = data;
+  const THEMES = [
+    { class: 'Sorceress', asc: 'Stormweaver', passifs: ['Force of Will', 'Mind Over Matter', 'Heavy Buffer'], armes: ['Wand', 'Focus'] },
+    { class: 'Witch', asc: 'Lich', passifs: ['Eternal Life', 'Soulless Form', 'Mental Perseverance'], armes: ['Wand', 'Focus'] },
+    { class: 'Witch', asc: 'Blood Mage', passifs: ['Grasping Wounds', 'Heavy Buffer', 'Lucidity'], armes: ['Staff'] },
+    { class: 'Sorceress', asc: 'Disciple of Varashta', passifs: ["Varashta's Intuition", 'Heavy Buffer', 'Mental Perseverance'], armes: ['Staff'] },
+    { class: 'Monk', passifs: ['Chakra of Thought', 'Lucidity'], armes: ['Warstaff'] },
+  ];
+  const id = (nom) => Object.values(graph.nodes).find((n) => n.nameEn === nom).id;
+  return THEMES.map((theme, i) => {
+    const alea = hasard(12000 + i);
+    const cls = graph.classes.find((c) => c.id === theme.class);
+    const b = createBuild({ name: `Survie ${i + 1}`, class: cls.id, ascendancy: cls.ascendancies.find((a) => a.nameEn === theme.asc)?.id || null, level: [92, 85, 77, 96, 58][i] });
+    b.createdAt = b.updatedAt = '2026-01-01T00:00:00.000Z';
+    for (const nom of theme.passifs) graph.allocate(b, id(nom));
+    for (const n of b.tree.nodes) if (graph.node(n)?.isAttribute) b.tree.attributes[n] = choisir(['Strength', 'Intelligence'], alea);
+    equipement(b, o, alea, theme.armes, 1);
+    b.id = `survie-${i + 1}`;
+    return b;
+  });
+}
+
 export function fabriquerBuildsEnsembles(data) {
   const { graph, objets: o } = data;
   const THEMES = [

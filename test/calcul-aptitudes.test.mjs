@@ -9,6 +9,7 @@ import { NON_COMPTES, calculerDegats, chanceToucher } from '../src/core/calc/deg
 import { ModFlag } from '../src/core/calc/drapeaux.mjs';
 import { rassembler } from '../src/core/calc/personnage.mjs';
 import { calculer } from '../src/core/calc/stats.mjs';
+import { finaliserObjet } from '../src/core/items-model.mjs';
 import { calculerCommePob, chargerReference } from '../scripts/calc/comparer.mjs';
 
 const data = loadData();
@@ -44,7 +45,7 @@ test('un sort seul : base, Touche critique, vitesse et coût', () => {
 test('chaque étape du calcul est gardée, et mène au total', () => {
   const { r } = lancer([[['Fireball', 10]]]);
   const [{ etapes }] = r.mains;
-  assert.deepEqual(Object.keys(etapes).sort(), ['base', 'conversion', 'critique', 'multiplicateurs', 'total', 'toucher', 'types', 'vitesse'].sort());
+  assert.deepEqual(Object.keys(etapes).sort(), ['alterations', 'base', 'conversion', 'critique', 'multiplicateurs', 'total', 'toucher', 'types', 'vitesse'].sort());
   assert.deepEqual(etapes.base.Fire.total, [66, 99]);
   assert.equal(etapes.critique.chance, 7);
   assert.equal(etapes.types.Fire.ordinaire.moyenne, 82.5);
@@ -52,7 +53,9 @@ test('chaque étape du calcul est gardée, et mène au total', () => {
   environ(etapes.total.ordinaire * 0.93 + etapes.total.critique * 0.07, etapes.total.moyenne);
   environ(etapes.total.moyenne * r.cadence.parSeconde * r.cadence.multiplicateur * r.cadence.quantite, r.stats.TotalDPS);
   assert.deepEqual(r.couts.ManaCost.total, 35);
-  assert.ok(r.nonComptes.length && r.nonComptes.every((k) => NON_COMPTES[k]), 'ce qui n’est pas compté est dit');
+  assert.deepEqual(r.nonComptes, [], 'un sort ordinaire est compté en entier');
+  const spectre = lancer([[['SummonSpectre', 10]]]).r;
+  assert.ok(spectre.nonComptes.length && spectre.nonComptes.every((k) => NON_COMPTES[k]), 'ce qui n’est pas compté est dit');
 });
 
 test('les gemmes de soutien : gain de dégâts, davantage, vitesse, et leur supplément de coût', () => {
@@ -158,6 +161,22 @@ test('chaque règle propre à une aptitude est écrite', () => {
   assert.ok(propres.length > 10);
   assert.deepEqual(propres.filter((id) => !AVANT_DEGATS[id]), []);
   assert.deepEqual(Object.keys(AVANT_DEGATS).filter((id) => !propres.includes(id)), [], 'règles qui ne servent plus');
+});
+
+test('un unique octroie son aptitude à lui, même si une autre gemme porte le même nom', () => {
+  const octroyees = (uniqueId, slot, variante) => {
+    const b = { ...env0, items: { [slot]: finaliserObjet(data.objets, { v: 2, rarity: 'UNIQUE', uniqueId, baseId: data.objets.uniques.get(uniqueId).base, ...(variante ? { variante } : {}), implicites: [], mods: [], runes: [] }) }, skills: [] };
+    const env = rassembler(b, data, calcul, { ensemble: 1 });
+    creerAptitudes(env, b, { data, catalogue });
+    return env.conferees.map((c) => c.gemId.split('/').pop());
+  };
+  assert.ok(octroyees('Byrnabas', 'Belt', 1).includes('SkillGemByrnabasTornadoLightning'));
+  assert.ok(octroyees('Byrnabas', 'Belt', 2).includes('SkillGemByrnabasTornadoCold'));
+  assert.ok(octroyees('Corpsewade', 'Boots').includes('SkillGemCorpsewadeCorpseCloud'));
+  assert.ok(octroyees('Choir_of_the_Storm', 'Amulet').includes('SkillGemUniqueBreachLightningBolt'));
+  // ses Hérauts à lui n'ont pas encore de calcul : ceux du même nom les remplacent
+  const herauts = octroyees('The_Coming_Calamity', 'Body Armour');
+  for (const x of ['Ash', 'Ice', 'Thunder']) assert.ok(herauts.includes(`SkillGemHeraldOf${x}`), x);
 });
 
 test('calculer ne modifie ni le build ni le catalogue', () => {

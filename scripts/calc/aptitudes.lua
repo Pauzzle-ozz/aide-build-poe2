@@ -116,8 +116,11 @@ local function suite(t)
 	return #out > 0 and liste(out) or nil
 end
 
-local function jeu(effet, set, ordre)
+-- deCreature : une aptitude de Créature à moins de 5 niveaux inflige des dégâts selon le niveau de la Créature, pas selon le sien
+local function jeu(effet, set, ordre, deCreature)
 	local valeurs, noms = {}, {}
+	local selonActeur = deCreature and #set.levels < 5
+	local efficaces
 	local function ajouter(stat, i, v)
 		if not valeurs[stat] then valeurs[stat] = {} noms[#noms + 1] = stat end
 		valeurs[stat][i] = (valeurs[stat][i] or 0) + v
@@ -129,7 +132,12 @@ local function jeu(effet, set, ordre)
 		for index, stat in ipairs(set.stats or {}) do
 			local v = n[index] or 1
 			local mode = n.statInterpolation and n.statInterpolation[index]
-			if mode == 3 then
+			if mode == 3 and selonActeur then
+				efficaces = efficaces or {}
+				efficaces[stat] = efficaces[stat] or {}
+				efficaces[stat][i] = n[index]
+				v = 0
+			elseif mode == 3 then
 				efficacite = efficacite or data.gameConstants["SkillDamageBaseEffectiveness"] * (set.baseEffectiveness or 1)
 					* (1 + (set.incrementalEffectiveness or 0) * (n.actorLevel - 1)) * (1 + (set.damageIncrementalEffectiveness or 0)) ^ (n.actorLevel - 1)
 				v = round(efficacite * n[index])
@@ -154,16 +162,21 @@ local function jeu(effet, set, ordre)
 		nom = set.label, drapeaux = drapeaux(set.baseFlags), mods = modsCourts(set.baseMods),
 		stats = #stats > 0 and liste(stats) or nil, carte = next(locales) and objet(locales) or nil,
 		niveaux = champs(set.levels or {}, ordre),
+		selonActeur = efficaces and (function()
+			local col = {}
+			for stat, c in pairs(efficaces) do col[stat] = colonne(c, #ordre) end
+			return objet({ base = data.gameConstants["SkillDamageBaseEffectiveness"] * (set.baseEffectiveness or 1), plus = set.incrementalEffectiveness or 0, puissance = set.damageIncrementalEffectiveness or 0, stats = objet(col) })
+		end)() or nil,
 	})
 end
 
-local function convertir(effet)
+local function convertir(effet, deCreature)
 	local ordre = {}
 	for l in pairs(effet.levels or {}) do if type(l) == "number" then ordre[#ordre + 1] = l end end
 	table.sort(ordre)
 	local suivis = ordre[1] == 1 and ordre[#ordre] == #ordre
 	local jeux = {}
-	for _, s in ipairs(effet.statSets) do jeux[#jeux + 1] = jeu(effet, s, ordre) end
+	for _, s in ipairs(effet.statSets) do jeux[#jeux + 1] = jeu(effet, s, ordre, deCreature) end
 	local function deQualite(l)
 		local out = {}
 		for _, q in ipairs(l or {}) do
@@ -191,6 +204,9 @@ local function convertir(effet)
 		end)()) or nil,
 		soutien = effet.support or nil, cache = effet.hidden or nil, cacheListe = effet.hideFromSideBar or nil, deObjet = effet.fromItem or nil, deArbre = effet.fromTree or nil,
 		exige = suite(effet.requireSkillTypes), exclut = suite(effet.excludeSkillTypes), ajoute = suite(effet.addSkillTypes), ajouteDrapeaux = drapeaux(effet.addFlags),
+		-- Créatures appelées (ids de « creatures ») ; celles que le joueur choisit lui-même (Spectres, Compagnons) n'y sont pas
+		listeCreatures = suite(effet.minionList), ajouteCreatures = suite(effet.addMinionList), equipementCreature = effet.minionHasItemSet or nil,
+		totem = effet.skillTotemId,
 		sansTypesCreature = effet.ignoreMinionTypes or nil, gemmesSeulement = effet.supportGemsOnly or nil, nonSoutenable = effet.cannotBeSupported or nil,
 		declencheur = effet.isTrigger or nil, familles = suite(effet.gemFamily), versionPlus = effet.plusVersionOf, contexte = effet.supportContext,
 		effetGlobal = effet.hasGlobalEffect or nil, creatures = (effet.minionList and true) or nil,
@@ -202,7 +218,7 @@ local function convertir(effet)
 end
 
 local effets, gemmes = {}, {}
-local function garderEffet(e) if e and e.statSets and not effets[e.id] then effets[e.id] = convertir(e) end end
+local function garderEffet(e, deCreature) if e and e.statSets and not effets[e.id] then effets[e.id] = convertir(e, deCreature) end end
 for _, id in ipairs(cles(data.gems)) do
 	local g = data.gems[id]
 	local l = {}
@@ -217,6 +233,37 @@ for _, id in ipairs(cles(data.skills)) do
 	if e.fromItem or e.fromTree then garderEffet(e) end
 end
 garderEffet(data.skills.MeleeUnarmedPlayer)
+
+-- Créatures appelées par ces aptitudes, et ce qu'elles savent faire
+local creatures = {}
+-- savoirs qu'un soutien ou un objet donne aux Créatures (« ExtraMinionSkill »)
+for _, id in ipairs({ "MinionInstability", "InfernalLegion", "ReplicaSiegebreakerBurningGround", "SiegebreakerCausticGround" }) do
+	if data.skills[id] then
+		garderEffet(data.skills[id], true)
+		effets[id].deCreature = true
+	end
+end
+local function garderCreature(id)
+	local d = data.minions[id]
+	if not d or creatures[id] then return end
+	local savoirs = {}
+	for _, s in ipairs(d.skillList) do
+		if data.skills[s] then
+			savoirs[#savoirs + 1] = s
+			garderEffet(data.skills[s], true)
+			effets[s].deCreature = true
+		end
+	end
+	creatures[id] = objet({
+		nom = d.name, vie = d.life, degats = d.damage, ecart = d.damageSpread, temps = d.attackTime, critique = d.critChance, arme = d.weaponType1, portee = d.attackRange,
+		fixe = d.baseDamageIgnoresAttackSpeed or nil, correction = d.damageFixup, limite = d.limit, bouclier = d.energyShield, armure = d.armour, evasion = d.evasion, hostile = d.hostile or nil,
+		resistances = liste({ d.fireResist, d.coldResist, d.lightningResist, d.chaosResist }), savoirs = liste(savoirs), mods = modsCourts(d.modList),
+	})
+end
+for _, id in ipairs(cles(effets)) do
+	local e = data.skills[id]
+	for _, l in ipairs({ e and e.minionList or {}, e and e.addMinionList or {} }) do for _, m in ipairs(l) do garderCreature(m) end end
+end
 newBuild()
 
 -- Attaque de base de chaque paire d'armes : id de gemme
@@ -250,5 +297,5 @@ commun.ecrire(SORTIE, objet({
 		end
 		return objet(out)
 	end)(),
-	niveauxCreatures = liste(data.minionLevelTable),
+	niveauxCreatures = liste(data.minionLevelTable), creatures = objet(creatures),
 }))

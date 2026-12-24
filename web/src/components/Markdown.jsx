@@ -3,7 +3,7 @@
 import { useTerms } from './Terms.jsx';
 
 // ponctuation française : pas de retour à la ligne avant « : ; ! ? » ni au bord des guillemets
-const insecables = (t) => t.replace(/ (?=[:;!?»])/g, '\u00a0').replace(/« /g, '«\u00a0');
+export const insecables = (t) => t.replace(/ (?=[:;!?»])/g, '\u00a0').replace(/« /g, '«\u00a0');
 
 function inline(texte, keyBase, terms) {
   const text = insecables(texte);

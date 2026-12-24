@@ -11,7 +11,7 @@
 //   effets    ce qu'elle donne au personnage ou à l'ennemi : [{ type: 'Buff' | 'Aura' | 'Debuff' | 'Curse'…, nom, mods }]
 //   impossible raison pour laquelle elle ne s'utilise pas (RAISONS), ou null
 import { ModFlag, KeywordFlag, et, motsClesVrais, ou } from './drapeaux.mjs';
-import { BaseMods, copier } from './mods.mjs';
+import { BaseMods, arrondir, copier } from './mods.mjs';
 import { INFO_ARMES } from './objets.mjs';
 
 export const RAISONS = {
@@ -46,11 +46,19 @@ export function niveauEffet(effet, niveau, max) {
   return [n, liste.indexOf(n)];
 }
 
-/** Statistiques d'une partie de l'aptitude à un niveau et une Qualité : { stat: valeur }. autre : la Qualité donne aussi son second effet. */
-export function statsEffet(effet, jeu, rang, qualite = 0, autre = false) {
+/**
+ * Statistiques d'une partie de l'aptitude à un niveau et une Qualité : { stat: valeur }. autre : la Qualité donne aussi son second
+ * effet. niveauActeur : niveau de la Créature, dont dépendent les dégâts de ses Sorts.
+ */
+export function statsEffet(effet, jeu, rang, qualite = 0, autre = false, niveauActeur = null) {
   const out = {};
   if (qualite > 0) for (const [stat, v] of [...(effet.qualite || []), ...((autre && effet.qualiteAutre) || [])]) out[stat] = (out[stat] || 0) + Math.trunc(v * qualite);
   for (const [stat, c] of jeu.stats || []) out[stat] = (out[stat] || 0) + (valeur(c, rang) || 0);
+  if (jeu.selonActeur && niveauActeur) {
+    const { base, plus, puissance, stats } = jeu.selonActeur;
+    const efficacite = base * (1 + plus * (niveauActeur - 1)) * (1 + puissance) ** (niveauActeur - 1);
+    for (const [stat, c] of Object.entries(stats)) out[stat] = (out[stat] || 0) + arrondir(efficacite * (valeur(c, rang) || 0));
+  }
   return out;
 }
 
@@ -118,7 +126,7 @@ function avecValeur(modele, v, source) {
 }
 
 /** Ajoute à `mods` les modificateurs d'un effet (aptitude ou soutien) ; jeuChoisi : seulement cette partie, et les effets globaux des autres. */
-function fusionner(mods, { effet, rang, qualite, autre }, carte, jeuChoisi = null, statsEnPlus = []) {
+function fusionner(mods, { effet, rang, qualite, autre, niveauActeur }, carte, jeuChoisi = null, statsEnPlus = []) {
   const source = `Skill:${effet.id}`;
   const vus = new Set();
   const facteur = (x) => {
@@ -126,7 +134,7 @@ function fusionner(mods, { effet, rang, qualite, autre }, carte, jeuChoisi = nul
     return echelle ? 1 + mods.somme('BASE', null, `Multiplier:${echelle}`) / 100 : 1;
   };
   const partie = (jeu, globauxSeuls) => {
-    const stats = statsEffet(effet, jeu, rang, qualite, autre);
+    const stats = statsEffet(effet, jeu, rang, qualite, autre, niveauActeur);
     for (const s of statsEnPlus) stats[s.key] = (stats[s.key] || 0) + s.value;
     for (const [stat, x] of Object.entries(stats)) {
       const e = jeu.carte?.[stat] || carte[stat];
@@ -161,7 +169,7 @@ export const armesDemandees = (effet) => {
 export const INFO_TYPES = { ...Object.fromEntries(Object.entries(INFO_ARMES).filter(([t]) => t !== 'Staff' && t !== 'Sceptre').map(([t, i]) => [typeArme(t), i])), None: ['Unarmed', true, true] };
 const TYPES_DEGATS = ['Physical', 'Lightning', 'Cold', 'Fire', 'Chaos'];
 
-function donneesArme(lu, main) {
+export function donneesArme(lu, main) {
   const a = lu?.arme;
   if (!a) return null;
   const out = { type: typeArme(a.type), AttackRate: a.attaquesParSeconde, CritChance: a.critique, ReloadTime: a.rechargement, source: `Item:Weapon ${main}` };
@@ -239,8 +247,11 @@ function ajouterSoutien(liste, s) {
   if (ajouter) liste.push(s);
 }
 
-/** Crée une aptitude active avec les soutiens de son groupe. */
-function creerAptitude(effet, instance, soutiens, { catalogue, groupe, jeu = 0 }) {
+/**
+ * Crée une aptitude active avec les soutiens de son groupe. invocation : pour l'aptitude d'une Créature, celle qui l'a appelée ;
+ * c'est elle que les gemmes soutiennent.
+ */
+function creerAptitude(effet, instance, soutiens, { catalogue, groupe, jeu = 0, invocation = null }) {
   const T = catalogue.types;
   const partie = effet.jeux[jeu] || effet.jeux[0];
   const apt = {
@@ -249,6 +260,13 @@ function creerAptitude(effet, instance, soutiens, { catalogue, groupe, jeu = 0 }
   };
   const d = apt.drapeaux;
   if (d.hit === undefined) d.hit = apt.types.has(T.Attack) || apt.types.has(T.Damage) || apt.types.has(T.Projectile);
+  if (invocation) {
+    apt.invocation = invocation;
+    apt.soutiens = soutiens.filter((s) => !s.effet.declencheur && !s.effet.gemmesSeulement && peutSoutenir(s.effet, invocation, T));
+    apt.soutiensListe = apt.soutiensGemme = soutiens;
+    for (const s of apt.soutiens) for (const t of s.effet.ajoute || []) apt.types.add(t);
+    return apt;
+  }
   // les types ajoutés par un soutien peuvent en rendre un autre compatible : on recommence tant que la liste grandit
   const restants = new Set(soutiens);
   for (let encore = true; encore;) {
@@ -369,15 +387,14 @@ export function aptitudesConferees(env, build, { data, catalogue }) {
   for (const { valeur: v, mod } of mods.detail('LIST', null, 'ExtraSkill')) {
     const [genre, place] = String(mod.source).split(':');
     const deLArbre = genre === 'Tree';
-    if (/^Weapon/.test(place || '') && deBase.has(v.skillId)) continue;
-    const gemId = gemmeDeLEffet(catalogue, v.skillId);
-    const effet = catalogue.effets[v.skillId];
-    if (!gemId || !effet) continue;
+    const gemId = catalogue.gemmes[v.gemId] ? v.gemId : gemmeDeLEffet(catalogue, v.skillId);
+    const effet = catalogue.effets[catalogue.gemmes[gemId]?.principal];
+    if (!effet || (/^Weapon/.test(place || '') && deBase.has(effet.id))) continue;
     const { max } = catalogue.gemmes[gemId];
     out.push({
-      gemId, effet: v.skillId, source: mod.source, emplacement: deLArbre ? undefined : place,
+      gemId, effet: effet.id, source: mod.source, emplacement: deLArbre ? undefined : place,
       niveau: deLArbre ? niveauConfere(effet, max, build.level) : niveauConfere(effet, v.level || 1, build.level, data.gemsById.get(gemId)?.req || {}, attributs),
-      sansSoutiens: v.noSupports, declenchee: v.triggered, sansReservation: !deLArbre && catalogue.sansReservation?.includes(objets[place]?.base?.id),
+      sansSoutiens: v.noSupports, declenchee: v.triggered, chance: v.triggerChance, sansReservation: !deLArbre && catalogue.sansReservation?.includes(objets[place]?.base?.id),
     });
   }
   return out;
@@ -394,6 +411,7 @@ function construireMods(env, apt, catalogue, toutes) {
   const { joueur } = env;
   const { effet, types, drapeaux: d } = apt;
   const { armes } = joueur;
+  const { invocation } = apt;
   // ses propres résultats (Projectiles, Durée…) passent avant les stats du personnage, sans les toucher
   const acteur = Object.assign(Object.create(joueur), { stats: Object.create(joueur.stats) });
   const mods = (apt.mods = new BaseMods(acteur, joueur.mods));
@@ -411,13 +429,14 @@ function construireMods(env, apt, catalogue, toutes) {
     }
   }
 
-  if ((types.has(T.RequiresShield) || d.shieldAttack) && joueur.objets['Weapon 2']?.type !== 'Shield') refuser('bouclier');
+  if ((types.has(T.RequiresShield) || d.shieldAttack) && !invocation && joueur.objets['Weapon 2']?.type !== 'Shield') refuser('bouclier');
   let [f1, f2] = [0, 0];
-  const grenadeArme = types.has(T.Grenade) && types.has(T.Attack) && mods.drapeau(null, 'GrenadesUseMainHandMartialWeapon');
+  const grenadeArme = !invocation && types.has(T.Grenade) && types.has(T.Attack) && mods.drapeau(null, 'GrenadesUseMainHandMartialWeapon');
   if (d.shieldAttack) d.weapon2Attack = true;
   else {
     const listes = [!grenadeArme && armesDemandees(effet), ...apt.soutiens.map((s) => armesDemandees(s.effet))].filter(Boolean);
-    const [d1, i1] = drapeauxArme(armes[1], listes, etiquettes);
+    let [d1, i1] = drapeauxArme(armes[1], listes, etiquettes);
+    if (invocation && d1 == null) [d1, i1] = [ModFlag.Unarmed, INFO_TYPES.None]; // une Créature se passe de l'arme demandée
     const sansArme = grenadeArme && !joueur.objets['Weapon 1']?.arme;
     if (d1 != null && !sansArme) {
       if (d.attack || d.dotFromAttack) {
@@ -427,6 +446,7 @@ function construireMods(env, apt, catalogue, toutes) {
         else if (!i1[2] && d.projectile) delete d.melee;
       }
     } else if (sansArme || types.has(T.DualWieldOnly) || types.has(T.MainHandOnly) || d.forceMainHand || i1) refuser('main1');
+    // (jamais pour une Créature : son arme convient toujours)
     if (!grenadeArme && !types.has(T.MainHandOnly) && !d.forceMainHand) {
       const [d2, i2] = drapeauxArme(armes[2], listes, etiquettes);
       if (d2 != null) {
@@ -435,17 +455,22 @@ function construireMods(env, apt, catalogue, toutes) {
           f2 = d.unarmed ? ModFlag.Unarmed : d2;
           d.weapon2Attack = true;
         }
-      } else if (types.has(T.DualWieldOnly) || i2) refuser('main2');
+      } else if (!invocation && (types.has(T.DualWieldOnly) || i2)) refuser('main2');
     }
     if (d.attack) d.bothWeaponAttack = !!(d.weapon1Attack && d.weapon2Attack);
   }
 
+  // Sols en feu et autres Sorts qui n'embrasent que par leurs flammes
+  if (d.fakeHit) apt.alterationSansTouche = 'Ignite';
   const rang = () => niveauEffet(effet, apt.niveau, apt.gemme?.cat?.max);
   [apt.niveau, apt.rang] = rang();
   for (const [stat, v] of Object.entries(statsEffet(effet, apt.partie, apt.rang, apt.qualite, env.qualiteAutre))) {
     const e = v !== 0 && (apt.partie.carte?.[stat] || catalogue.carte[stat]);
     if (e?.drapeau) d[e.drapeau] = true;
-    if (e?.alteration) d.fakeHit = true;
+    if (e?.alteration) {
+      d.fakeHit = true;
+      apt.alterationSansTouche = e.alteration;
+    }
   }
 
   let fl = d.hit ? ModFlag.Hit : 0;
@@ -476,7 +501,7 @@ function construireMods(env, apt, catalogue, toutes) {
   const cfg = (apt.cfg = {
     flags: ou(fl, f1), keywordFlags: k, skillName: nom, skillId: effet.id, skillTypes: types, skillCond: {}, gemTags: etiquettes,
     baseFlags: catalogue.effets[apt.gemme?.cat?.principal]?.jeux[0]?.drapeaux || apt.effet.jeux[0].drapeaux || {},
-    skillDist: env.distance,
+    skillDist: env.distance, summonSkillName: invocation?.effet.nom,
   });
   if (d.weapon1Attack) apt.cfg1 = { ...cfg, flags: ou(fl, f1), skillCond: Object.assign(Object.create(cfg.skillCond), { MainHandAttack: true }) };
   if (d.weapon2Attack) apt.cfg2 = { ...cfg, flags: ou(fl, f2), skillCond: Object.assign(Object.create(cfg.skillCond), { OffHandAttack: true }) };
@@ -488,10 +513,23 @@ function construireMods(env, apt, catalogue, toutes) {
     return;
   }
 
+  // --- Totem : son niveau est celui de la gemme qui l'invoque (l'aptitude, ou le soutien qui la confie à un Totem)
+  if (d.totem) {
+    const soutien = !types.has(T.SummonsTotem) && !effet.types?.includes(T.UsedByTotem) && apt.soutiens.find((s) => s.effet.ajoute?.includes(T.UsedByTotem));
+    const parent = soutien ? soutien.instance : types.has(T.SummonsTotem) ? null : apt.gemme;
+    const invoque = catalogue.effets[parent?.cat?.principal] || soutien?.effet || effet;
+    apt.totem = { niveau: catalogue.niveauxCreatures[(soutien ? soutien.niveau : apt.niveau) - 1] || 1, genre: effet.totem || invoque.totem || (effet.couleur === 2 || effet.couleur === 3 ? effet.couleur : 1) };
+  }
+
   // --- soutiens
   let declencheur = null;
   for (const s of apt.soutiens) {
     fusionner(mods, s, catalogue.carte);
+    if (s.effet.id === 'SupportMetaTotemSpellTotemPlayer') {
+      const invoque = catalogue.effets[s.instance?.cat?.principal];
+      const totems = invoque && statsEffet(invoque, invoque.jeux[0], s.rang, s.qualite, env.qualiteAutre).base_number_of_totems_allowed;
+      if (totems) mods.nouveau('ActiveTotemLimit', 'BASE', totems, `Skill:${invoque.id}`);
+    }
     const n = champs(s.effet.parNiveau, s.rang);
     const source = `Skill:${s.effet.id}`;
     if (n.manaMultiplier) mods.nouveau('SupportManaMultiplier', 'MORE', n.manaMultiplier, source);
@@ -527,7 +565,7 @@ function construireMods(env, apt, catalogue, toutes) {
 
   // --- l'aptitude elle-même
   [apt.niveau, apt.rang] = rang();
-  fusionner(mods, { effet, rang: apt.rang, qualite: apt.qualite, autre: env.qualiteAutre }, catalogue.carte, apt.partie, mods.liste(cfg, 'ExtraSkillStat'));
+  fusionner(mods, { effet, rang: apt.rang, qualite: apt.qualite, autre: env.qualiteAutre, niveauActeur: invocation && joueur.niveau }, catalogue.carte, apt.partie, mods.liste(cfg, 'ExtraSkillStat'));
   const n = (apt.niveauDonnees = { ...champs(effet.parNiveau, apt.rang), ...champs(apt.partie.niveaux, apt.rang) });
   if (apt.gemme?.conferee?.sansReservation) for (const k of Object.keys(n)) if (/Reservation(Flat|Percent)$/.test(k)) n[k] = 0;
   if (apt.gemme?.conferee?.declenchee) apt.donnees.triggered = true;
@@ -537,7 +575,8 @@ function construireMods(env, apt, catalogue, toutes) {
   if (n.damageMultiplier) mods.nouveau('Damage', 'MORE', n.damageMultiplier, source, ModFlag.Attack);
   for (const c of ['attackTime', 'attackSpeedMultiplier', 'additionalAttackTime', 'cooldown', 'storedUses']) if (n[c]) apt.donnees[c] = n[c];
 
-  for (const v of mods.liste(cfg, 'ExtraSkillMod')) mods.ajouter({ ...copier(v.mod), source: v.mod.source || source });
+  apt.modsEnPlus = mods.liste(cfg, 'ExtraSkillMod').map((v) => ({ ...copier(v.mod), source: v.mod.source || source }));
+  mods.ajouterListe(apt.modsEnPlus);
   modsDesAttaquesRenforcees(mods, cfg);
 
   // --- phases (« Empyrée » : 1 à n)
@@ -567,6 +606,16 @@ function construireMods(env, apt, catalogue, toutes) {
   for (const v of joueur.mods.liste(cfg, 'SkillData')) apt.donnees[v.key] = v.value;
   for (const v of mods.liste(cfg, 'SkillData')) apt.donnees[v.key] = v.value;
   separerEffetsGlobaux(apt);
+}
+
+/** Aptitude d'une Créature, appelée par l'aptitude invocation du personnage. env.joueur est alors la Créature (creatures.mjs). */
+export function creerSavoir(env, effet, niveau, invocation) {
+  const { catalogue } = env;
+  const instance = { niveau, qualite: 0, base: { niveau, qualite: 0 }, etiquettes: new Set(), cat: null };
+  const apt = creerAptitude(effet, instance, invocation.soutiens, { catalogue, groupe: invocation.groupe, invocation });
+  construireMods(env, apt, catalogue, []);
+  Object.assign(apt.drapeaux, { minion: true, minionSkill: true, haveMinion: true });
+  return apt;
 }
 
 /** « Les Attaques renforcées ont aussi… » : l'effet suit les conditions de celui qui renforce. */
@@ -599,11 +648,12 @@ function separerEffetsGlobaux(apt) {
         e = {
           type: t.effectType, nom: nomEffet, pourTotem: t.allowTotemBuff, condition: t.effectCond, conditionEnnemi: t.effectEnemyCond,
           cumul: t.effectStackVar, cumulMax: t.effectStackLimit, cumulMaxVar: t.effectStackLimitVar, pasPourJoueur: t.applyNotPlayer,
-          allies: t.remnant && mods.drapeau(cfg, 'RemnantsAffectAllies'), mods: [],
+          pourCreatures: t.applyMinions, allies: t.remnant && mods.drapeau(cfg, 'RemnantsAffectAllies'), mods: [],
         };
         if (m.source === `Skill:${effet.id}`) {
           e.deLAptitude = true;
           e.pasPourJoueur ||= apt.donnees.buffNotPlayer;
+          e.pourCreatures ||= apt.donnees.buffMinions;
           e.pourTotem = apt.donnees.allowTotemBuff;
         }
         apt.effets.push(e);
@@ -628,6 +678,11 @@ const utilisable = (groupe, ensemble) => !groupe.ensembles?.length || groupe.ens
  */
 export function creerAptitudes(env, build, { data, catalogue, jeux, phases, sansEffets }) {
   const { joueur } = env;
+  env.copier = () => {
+    const e = env.refaire();
+    creerAptitudes(e, build, { data, catalogue, jeux, phases, sansEffets });
+    return e;
+  };
   if (sansEffets?.length) env.sansEffets = new Set(sansEffets);
   // le fichier range les effets par id, sans le répéter dans chacun
   if (!catalogue.effets.MeleeUnarmedPlayer.id) for (const [id, e] of Object.entries(catalogue.effets)) e.id = id;

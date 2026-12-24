@@ -67,7 +67,9 @@ export function rassembler(build, data, calcul, options = {}) {
   // --- l'ennemi choisi et l'état du combat
   const vise = modsDeLEnnemi(options.ennemi);
   ennemi.final = vise.final;
+  ennemi.genre = options.ennemi || 'ordinaire';
   ennemi.mods.ajouterListe(vise.ennemi);
+  mods.ajouterListe(vise.modsJoueur || []);
   ennemi.mods.ajouterListe(options.modsEnnemi || []);
   Object.assign(ennemi.mods.conditions, vise.conditions, options.conditionsEnnemi);
   Object.assign(ennemi.mods.multiplicateurs, options.multiplicateursEnnemi);
@@ -197,7 +199,13 @@ export function rassembler(build, data, calcul, options = {}) {
 
   effetDesBagues(joueur);
   conditionsEquipement(joueur);
-  return { joueur, ennemi, niveau, ensemble, nonCompris, donnes, cles, desactives, constantes: base };
+  // Clé de voûte donnée aux Créatures (« Vos Créatures ont … »)
+  const modsDeCle = (nom) => {
+    const n = parNom(String(nom), ['keystone']);
+    return n ? modsPassif(n, build, graph, table).mods : [];
+  };
+  // refaire : le même personnage, à neuf, pour calculer une autre de ses aptitudes (declenchements.mjs)
+  return { joueur, ennemi, niveau, ensemble, nonCompris, donnes, cles, desactives, modsDeCle, constantes: base, refaire: () => rassembler(build, data, calcul, options) };
 }
 
 /** « Reflète la Bague opposée » (Toucher de Kalandra) : la Bague prend les effets de celle de l'autre main. */

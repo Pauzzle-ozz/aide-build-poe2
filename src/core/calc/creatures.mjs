@@ -1,0 +1,195 @@
+// Créatures (moteur de calcul, S20) : leurs statistiques et les dégâts de chacune de leurs aptitudes. Suit
+// createMinionSkills et initMinionModDB de Path of Building (Modules/CalcActiveSkill.lua et CalcPerform.lua).
+//
+// Une Créature se calcule comme un personnage : on lui fabrique un « env » à elle, où env.joueur est la Créature, et le reste du
+// moteur (stats.mjs, degats.mjs) s'en sert sans le savoir. Elle ne reçoit du personnage que ce qui vise les Créatures : les
+// effets « vos Créatures ont… », ceux des gemmes de soutien, et les bienfaits et Auras qui s'étendent aux alliés.
+//
+// Les Spectres et les Compagnons capturés dépendent du monstre choisi par le joueur : l'outil ne les connaît pas.
+import { creerSavoir, donneesArme } from './aptitudes.mjs';
+import { BaseMods, arrondir, mettreAEchelle } from './mods.mjs';
+import { calculerActeur } from './stats.mjs';
+import { ModFlag } from './drapeaux.mjs';
+
+const ELEMENTS = ['Fire', 'Cold', 'Lightning', 'Chaos'];
+const SANS_SAVOIR = 'MeleeAtAnimationSpeed';
+
+/** Ids des Créatures qu'appelle une aptitude (vide : inconnues de Path of Building, ou au choix du joueur). */
+export function creaturesDe(apt, catalogue) {
+  const ids = [...(apt.effet.listeCreatures || []), ...apt.soutiens.flatMap((s) => s.effet.ajouteCreatures || [])];
+  return [...new Set(ids)].filter((id) => catalogue.creatures[id]);
+}
+/** Le joueur choisit lui-même le monstre (Spectre, Compagnon capturé). */
+export const creatureAuChoix = (apt) => /^(Spectre|Companion): /.test(apt.effet.nom);
+
+/** Combien de ces Créatures peuvent exister en même temps (null : le jeu n'a pas de limite propre, l'Esprit décide). */
+export function limiteCreatures(env, apt, id) {
+  const { limite } = env.catalogue.creatures[id];
+  if (!limite) return null;
+  const { mods: m, cfg } = apt;
+  const val = (nom) => m.somme('BASE', cfg, nom) * m.multiplicateurDe(cfg, nom);
+  return Math.floor(env.joueur.mods.impose(null, limite) ?? val(limite) + val('ActiveMinionLimit')) || null;
+}
+
+/** Niveau de la Créature : celui que donne la gemme qui l'appelle, entre 1 et 100. */
+function niveauCreature(env, apt) {
+  const { minionLevel, minionLevelIsEnemyLevel, minionLevelIsPlayerLevel } = apt.donnees;
+  const n = minionLevelIsEnemyLevel ? env.ennemi.niveau : minionLevelIsPlayerLevel ? Math.min(env.niveau, minionLevelIsPlayerLevel) : minionLevel || env.catalogue.niveauxCreatures[apt.niveau - 1];
+  return Math.max(1, Math.min(100, n || 1));
+}
+
+/** La Créature telle qu'elle est appelée : { id, nom, niveau, mods, stats, objets, armes, parent, ennemi }. */
+function appeler(env, apt, id) {
+  const { catalogue, constantes: { monstres, creature: depart }, joueur, ennemi } = env;
+  const d = catalogue.creatures[id];
+  const niveau = niveauCreature(env, apt);
+  const de = (table) => monstres[table][niveau - 1];
+  const c = { id, nom: d.nom, niveau, stats: {}, objets: {}, parent: joueur, ennemi };
+  const m = (c.mods = new BaseMods(c));
+  c.joueur = c; // le moteur calcule cet acteur-là ; « player » dans une condition désigne toujours le personnage (parent)
+  m.multiplicateurs.Level = niveau;
+  m.ajouterListe(depart.mods);
+  const base = (nom, v, type = 'BASE', ...reste) => m.nouveau(nom, type, v, 'Base', ...reste);
+  base('Life', Math.floor(de(d.hostile ? 'vie' : 'vieAllie') * d.vie));
+  if (d.bouclier) base('LifeConvertToEnergyShield', d.bouclier * 100);
+  base('Armour', arrondir(de('armure') * (d.armure || 1)));
+  base('Evasion', arrondir(de('evasion') * (d.evasion || 1)));
+  const val = (nom) => joueur.mods.somme('BASE', null, nom) * joueur.mods.multiplicateurDe(null, nom);
+  if (joueur.mods.drapeau(null, 'MinionAccuracyEqualsAccuracy')) base('Accuracy', val('Accuracy'));
+  else base('CannotBeEvaded', true, 'FLAG');
+  base('CritMultiplier', depart.critique);
+  // Puits ombral : ces Créatures sont remplacées par des Âmes ombrales
+  if (joueur.mods.drapeau(null, 'UmbralWell') && apt.mods.somme('BASE', apt.cfg, 'UmbralWellBuffValue') > 0) base('DealNoDamage', true, 'FLAG');
+  ELEMENTS.forEach((e, i) => base(`${e}Resist`, d.resistances[i]));
+  base('ProjectileCount', 1);
+  base('PhysicalHeavyStunBuildup', depart.etourdissementPhysique, 'MORE');
+  base('EnemyHeavyStunBuildup', depart.etourdissementMelee, 'MORE', ModFlag.Melee);
+  m.ajouterListe((d.mods || []).map((x) => ({ ...x, source: `Creature:${id}` })));
+  m.ajouterListe(apt.modsEnPlus || []);
+
+  // --- son arme : la sienne, ou celle du personnage
+  const degats = Math.floor(de(d.hostile ? 'degats' : 'degatsAllie')) * d.degats * (d.fixe ? 1 : d.temps);
+  c.armes = { 1: { type: d.arme || 'None', AttackRate: 1 / d.temps, CritChance: d.critique, PhysicalMin: Math.floor(degats * (1 - d.ecart)), PhysicalMax: Math.floor(degats * (1 + d.ecart)), source: `Creature:${id}` }, 2: {} };
+  const arme = joueur.objets['Weapon 1'];
+  if (apt.effet.equipementCreature && arme) {
+    c.armes[1] = donneesArme(arme, 1) || c.armes[1];
+    c.objets['Weapon 1'] = arme;
+    m.ajouterListe(arme.mods);
+  }
+
+  // --- attributs partagés par le personnage
+  const compagnon = apt.types.has(catalogue.types.Companion);
+  for (const [drapeau, a, part] of [['StrengthAddedToMinions', 'Str', 1], ['HalfStrengthAddedToMinions', 'Str', 0.5], ['DexterityAddedToMinions', 'Dex', 1], ...(compagnon ? [['StrengthAddedToCompanions', 'Str', 1], ['DexterityAddedToCompanions', 'Dex', 1]] : [])]) {
+    if (joueur.mods.drapeau(null, drapeau)) base(a, arrondir(joueur.stats[a] * part));
+  }
+  return c;
+}
+
+const colle = (nom) => nom.replace(/ /g, '');
+const aEchelle = (mods, mult) => mods.map((m) => mettreAEchelle(m, mult));
+
+/** Bienfaits et Auras du personnage que reçoit aussi la Créature. */
+function bienfaits(env, c) {
+  const { joueur } = env;
+  const J = joueur.mods;
+  const m = c.mods;
+  const cachee = m.drapeau(null, 'HiddenMonster');
+  const aurasPourSoi = J.drapeau(null, 'SelfAurasCannotAffectAllies', 'SelfAurasOnlyAffectYou', 'SelfAuraSkillsCannotAffectAllies');
+  const recus = new Map();
+  for (const apt of env.aptitudes) {
+    if (apt.impossible || (env.sansEffets?.has(`${apt.cleGroupe}:${apt.id}`) && apt !== env.principale)) continue;
+    const { mods: A, cfg, drapeaux: d } = apt;
+    for (const e of apt.effets) {
+      if (e.condition && !A.condition(e.condition, cfg)) continue;
+      if (e.conditionEnnemi && !env.ennemi.mods.condition(e.conditionEnnemi)) continue;
+      let liste = null;
+      if (e.type === 'Buff' && (!d.totem || e.pourTotem) && (e.pourCreatures || (e.allies && !cachee) || (A.drapeau(null, 'BuffAppliesToAllies') && !cachee))) {
+        const [qui, avec] = e.deLAptitude ? [A, cfg] : [J, null];
+        const mult = (1 + (qui.somme('INC', avec, 'BuffEffect') + m.somme('INC', null, 'BuffEffectOnSelf')) / 100) * qui.plus(avec, 'BuffEffect') * m.plus(null, 'BuffEffectOnSelf') * qui.multiplicateurDe(avec, 'Magnitude');
+        liste = aEchelle(e.mods, mult);
+      } else if (e.type === 'Aura' && !cachee && !aurasPourSoi) {
+        const mult = (1 + (A.somme('INC', cfg, 'AuraEffect', 'BuffEffect') + m.somme('INC', cfg, 'BuffEffectOnSelf', 'AuraEffectOnSelf')) / 100) * A.plus(cfg, 'AuraEffect', 'BuffEffect') * m.plus(cfg, 'BuffEffectOnSelf', 'AuraEffectOnSelf') * A.multiplicateurDe(cfg, 'Magnitude');
+        liste = aEchelle([...e.mods, ...J.liste(cfg, 'ExtraAuraEffect').map((x) => x.mod)], mult);
+        m.conditions.AffectedByAura = true;
+      }
+      if (!liste) continue;
+      m.conditions[`AffectedBy${colle(e.nom)}`] = true;
+      const deja = recus.get(e.nom);
+      if (!deja) recus.set(e.nom, liste);
+      else for (const x of liste) {
+        const i = x.t === 'LIST' ? -1 : deja.findIndex((y) => y.n === x.n && y.t === x.t && (y.f || 0) === (x.f || 0) && (y.k || 0) === (x.k || 0) && JSON.stringify(y.g || []) === JSON.stringify(x.g || []));
+        if (i < 0) deja.push(x);
+        else if (typeof x.v === 'number' && x.v > deja[i].v) deja[i] = x;
+      }
+    }
+  }
+  for (const liste of recus.values()) m.ajouterListe(liste);
+  // « Les Alliés dans votre Présence… » (Sceptres, passifs)
+  if (cachee || J.drapeau(null, 'SelfAurasCannotAffectAllies')) return;
+  const mult = m.multiplicateurDe(null, 'BuffEffectOnSelf', 'AuraEffectOnSelf');
+  for (const { valeur, mod } of J.detail('LIST', null, 'ExtraAura')) m.ajouter({ ...mettreAEchelle(valeur.mod, mult), source: valeur.mod.source || mod.source });
+}
+
+/** Ids des aptitudes de la Créature id : les siennes, et celles que lui donnent un soutien ou un objet. */
+export function savoirsCreature(env, apt, id) {
+  const { effets, creatures } = env.catalogue;
+  const ids = [...creatures[id].savoirs];
+  for (const v of apt.mods.liste(apt.cfg, 'ExtraMinionSkill')) if (!v.minionList || v.minionList.includes(id)) ids.push(v.skillId);
+  const connus = ids.filter((id) => effets[id]);
+  return connus.length ? connus : [SANS_SAVOIR].filter((id) => effets[id]);
+}
+
+/** Niveau d'une de ses aptitudes : le plus haut que permet le niveau de la Créature. */
+function niveauSavoir(effet, niveau) {
+  const n = typeof effet.niveaux === 'number' ? effet.niveaux : effet.niveaux.length;
+  if (n <= 1) return 1;
+  const requis = effet.parNiveau?.levelRequirement;
+  let out = 1;
+  for (let i = 0; i < n; i++) {
+    if ((Array.isArray(requis) ? requis[i] : requis) > niveau) break;
+    out = i + 1;
+  }
+  return out;
+}
+
+/** L'« env » d'une Créature, avec tout ce qu'elle reçoit du personnage : il ne reste qu'à lui donner ses aptitudes. */
+function preparer(env, apt, id) {
+  const c = appeler(env, apt, id);
+  const m = c.mods;
+  for (const { valeur, mod } of apt.mods.detail('LIST', apt.cfg, 'MinionModifier')) if (!valeur.type || valeur.type === id) m.ajouter({ ...valeur.mod, source: valeur.mod.source || mod.source });
+  for (const nom of m.liste(null, 'Keystone')) m.ajouterListe(env.modsDeCle(nom));
+  bienfaits(env, c);
+  return { ...env, joueur: c, niveau: c.niveau, creature: true, racine: null, sources: null, enCours: null, copier: null, aptitudes: [], principale: null, permanentsSeulement: false };
+}
+
+/** Vie maximale d'une Créature : elle peut prendre des dégâts à la place du personnage (survie.mjs). */
+export const vieCreature = (env, apt, id) => calculerActeur(preparer(env, apt, id)).Life || 0;
+
+/**
+ * Une aptitude (savoirsCreature) d'une Créature. À appeler une fois, après calculer(env) : elle profite des effets du
+ * personnage, et ce qu'elle change à l'ennemi s'ajoute à lui.
+ * @returns { qui: { id, nom, niveau, limite, parUtilisation, vie, stats }, savoir: son aptitude, r: résultat de calculerDegats }, ou null
+ */
+export function calculerCreature(env, apt, id, choisie, calculerDegats) {
+  const d = env.catalogue.creatures[id];
+  const lui = preparer(env, apt, id);
+  const c = lui.joueur;
+  const { effets } = env.catalogue;
+  for (const s of savoirsCreature(env, apt, id)) {
+    const savoir = creerSavoir(lui, effets[s], niveauSavoir(effets[s], c.niveau), apt);
+    savoir.donnees.damageEffectiveness = 1 + (apt.donnees.minionDamageEffectiveness || 0) / 100;
+    if (d.correction) {
+      savoir.mods.nouveau('Damage', 'MORE', -100 * d.correction, 'Base', ModFlag.Attack);
+      savoir.mods.nouveau('Speed', 'MORE', 100 * d.correction, 'Base', ModFlag.Attack);
+    } else if (d.degats !== 1 && !creatureAuChoix(apt)) savoir.mods.nouveau('AddedDamage', 'MORE', (d.degats - 1) * 100, `Creature:${id}`, ModFlag.Attack);
+    lui.aptitudes.push(savoir);
+  }
+  const savoir = lui.aptitudes.find((a) => a.id === choisie);
+  if (!savoir) return null;
+  lui.principale = savoir; // comme pour le personnage, elle décide de ce que la Créature a fait récemment
+  calculerActeur(lui);
+  c.stats.Life ??= 0;
+  const parUtilisation = Math.floor(apt.mods.somme('BASE', apt.cfg, 'MinionPerCastCount') * apt.mods.multiplicateurDe(apt.cfg, 'MinionPerCastCount')) || 1;
+  const qui = { id, nom: d.nom, niveau: c.niveau, limite: limiteCreatures(env, apt, id), parUtilisation, vie: c.stats.Life, stats: { ...c.stats } };
+  return { qui, savoir, r: calculerDegats(lui, savoir) };
+}

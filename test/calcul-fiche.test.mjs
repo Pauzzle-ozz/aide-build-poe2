@@ -193,6 +193,22 @@ test('plus d’Esprit réservé que le personnage n’en a : il est dit combien 
   assert.match(o.phrase, /Il manque 30 Esprit/);
 });
 
+test('« Ce que vous encaissez » : la Touche qui tue, ce qui protège, et « Immunisé »', () => {
+  const b = reference.find((x) => x.level > 80 && !x.ensemble);
+  const env = calculerFiche(b, data, calcul);
+  const s = env.joueur.stats;
+  const { lignes } = ficheDe(s).find((r) => r.id === 'survie');
+  assert.deepEqual(lignes.map((l) => l.ligne.id), ['TotalEHP', ...['Physical', 'Fire', 'Cold', 'Lightning', 'Chaos'].map((t) => `${t}MaximumHitTaken`)]);
+  const feu = origines(env, LIGNE_PAR_ID.get('FireMaximumHitTaken'), { graph, build: b });
+  assert.match(feu.phrase, /Une seule Touche de Feu/);
+  assert.ok(feu.groupes.some((g) => g.sources.some((x) => x.nom === 'Résistance au feu')));
+  const l = LIGNE_PAR_ID.get('ChaosMaximumHitTaken');
+  assert.equal(texteValeur(l, { ...s, ChaosMaximumHitTaken: Infinity }), 'Immunisé');
+  assert.match(origines({ ...env, joueur: { ...env.joueur, stats: { ...s, ChaosMaximumHitTaken: Infinity } } }, l, { graph, build: b }).phrase, /ne peut pas vous tuer/);
+  assert.ok(ecarts(s, { ...s, TotalEHP: s.TotalEHP * 1.2 }).some((e) => e.id === 'TotalEHP' && e.sens === 1));
+  assert.deepEqual(ecarts(s, { ...s, TotalEHP: Infinity }).filter((e) => /NaN|Infinity/.test(e.texte)), [], 'une valeur sans limite ne casse pas l’écart');
+});
+
 test('une valeur imposée par un objet est expliquée ; les Héritages de mage portent leur nom du jeu', () => {
   const b = structuredClone(reference.find((x) => x.level > 60 && !x.ensemble));
   b.items.Helmet = { v: 1, rarity: 'UNIQUE', baseEn: 'Rusted Greathelm', name: 'Essai', explicits: ['You have no Elemental Resistances'] };
