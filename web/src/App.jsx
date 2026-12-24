@@ -361,7 +361,7 @@ export default function App() {
   const contenu = {
     builds: () => <BuildsPanel {...ctx} premiereVisite={premiereVisite} />,
     items: () => <ItemsPanel {...ctx} selectedSlot={itemsSlot} setSelectedSlot={ouvrirCase} />,
-    skills: () => <SkillsPanel {...ctx} demande={aptitudeVue} />,
+    skills: () => <SkillsPanel {...ctx} demande={aptitudeVue} voirObjet={voirObjet} />,
     stats: () => <StatsPanel {...ctx} valeur={valeur} voirObjet={voirObjet} calculAbsent={tableCalcul === false} />,
     degats: () => <DegatsPanel {...ctx} voirObjet={voirObjet} calculAbsent={tableCalcul === false} />,
     notes: () => <NotesPanel key={build.id} {...ctx} />,

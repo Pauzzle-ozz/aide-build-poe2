@@ -2,7 +2,7 @@
 
 /* ---------- Gemmes : trois colonnes qui défilent chacune de leur côté */
 .gemmes .page-corps { overflow: hidden; padding-bottom: 0; }
-.gemmes-colonnes { height: 100%; display: grid; grid-template-columns: 270px minmax(360px, 1fr) minmax(330px, 460px); gap: 28px; }
+.gemmes-colonnes { height: 100%; display: grid; grid-template-columns: 250px minmax(380px, 1.3fr) minmax(320px, 1fr); gap: 28px; }
 .gemmes-colonnes > * { min-height: 0; overflow-y: auto; padding: 2px 8px 32px 2px; }
 .gemmes-colonnes h2 { margin: 0; font-size: 21px; font-weight: 700; line-height: 1.2; }
 .gemmes-colonnes h3 { margin: 22px 0 8px; font-size: var(--t-grand); color: var(--white); }
@@ -17,6 +17,7 @@
 .ligne-aptitude.off .gem-icon, .soutien.off .gem-icon { filter: grayscale(1) brightness(0.6); }
 .ligne-aptitude.off [class^='gem-'], .soutien.off [class^='gem-']:not(.gem-icon) { color: var(--text-dim); text-decoration: line-through; }
 .ligne-aptitude-texte { flex: 1; min-width: 0; line-height: 1.25; }
+.ligne-aptitude-sous b { color: var(--white); font-weight: 500; font-variant-numeric: lining-nums tabular-nums; }
 .ligne-aptitude-sous { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .aptitude-tete { display: flex; align-items: center; gap: 16px; }
 .aptitude-tete .gem-icon { width: 64px; height: 64px; }

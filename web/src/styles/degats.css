@@ -2,10 +2,10 @@
 
 :root { --barre: #7d8698; } /* longueur d'une valeur : une seule teinte, neutre (l'or reste à ce qui est choisi) */
 
-.degats h2 { margin: 0 0 6px; font-size: 20px; font-weight: 700; line-height: 1.25; color: var(--white); }
-.degats h3 { margin: 20px 0 2px; font-size: var(--t-grand); color: var(--white); }
-.degats section { margin-top: 36px; }
-.degats section > .muted, .degats-hypotheses .muted { max-width: 70ch; margin: 0 0 8px; }
+:is(.degats, .degats-fiche) h2 { margin: 0 0 6px; font-size: 20px; font-weight: 700; line-height: 1.25; color: var(--white); }
+:is(.degats, .degats-fiche) h3 { margin: 20px 0 2px; font-size: var(--t-grand); color: var(--white); }
+:is(.degats, .degats-fiche) section { margin-top: 36px; }
+:is(.degats, .degats-fiche) section > .muted, .degats-hypotheses .muted { max-width: 70ch; margin: 0 0 8px; }
 .degats-colonnes { display: grid; grid-template-columns: 250px minmax(0, 1fr) minmax(300px, 360px); gap: 36px; align-items: start; max-width: 1560px; }
 
 /* ---------- les aptitudes du build */
@@ -87,8 +87,18 @@
 .degats-hypotheses > .btn, .degats-conditions > .btn { margin-top: 16px; }
 
 /* ---------- page Gemmes */
-.aptitude-degats { margin: 14px 0 0; }
-.aptitude-degats b { font-size: 20px; font-variant-numeric: lining-nums tabular-nums; }
+.aptitude-degats { margin: 18px 0 0; }
+.aptitude-degats > select { margin-bottom: 10px; max-width: 100%; }
+.aptitude-degats > .muted { margin: 4px 0 0; }
+.gemmes .degats-chiffre b { font-size: 36px; }
+.gemmes .degats-faits { gap: 12px 28px; margin-top: 14px; }
+.gemmes .degats-hypotheses { position: static; max-height: none; margin-top: 28px; }
+.gemmes :is(.degats-etape, .degats-alteration) { width: 100%; margin: 0; padding-inline: 8px; }
+.gemmes .degats-alteration { grid-template-columns: minmax(0, 1fr) auto; }
+.gemmes .degats-alteration-texte { grid-column: 1 / -1; grid-row: 2; }
+.conditions-ouvrir { margin-top: 24px; }
+.soutien-gain, .soutien-par { font-size: 15px; }
+.soutien-par { color: var(--text); }
 .gain-soutien { font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
 .gain-soutien.gain { color: var(--gain); } .gain-soutien.perte { color: var(--perte); }
 .gemme-possible-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
@@ -105,6 +115,7 @@
   .degats-principal { display: contents; }
   .degats-choix { align-self: stretch; }
   .degats section { margin-top: 12px; }
+  .degats-fiche section { margin-top: 28px; }
   /* le chiffre, ce qu'il suppose, puis le reste */
   .degats-tete { order: 1; } .degats .degats-comparaison { order: 2; margin-top: 0; } .degats-hypotheses { order: 3; } .degats-principal > section { order: 4; } .degats-principal > p { order: 1; }
   .degats-hypotheses { position: static; max-height: none; padding: 14px; }
