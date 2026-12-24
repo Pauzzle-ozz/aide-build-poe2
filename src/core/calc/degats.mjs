@@ -833,7 +833,7 @@ export function calculerDegats(env, apt) {
   if (m.drapeau(null, 'Condition:SacrificialZeal') && sortie.ManaCost) for (const b of ['Min', 'Max']) m.nouveau(`Physical${b}`, 'BASE', Math.floor(sortie.ManaCost * 0.25), 'Effet:SacrificialZeal', ModFlag.Spell);
   if (apt.effet.propre) {
     const f = AVANT_DEGATS[apt.id];
-    if (f) f(m, cfg, don, sortie);
+    if (f) f(m, cfg, don, sortie, apt);
     else entete.nonComptes.push('propre');
   }
   if (don.explodeCorpse) {
@@ -887,7 +887,7 @@ function duree(env, m, cfg, don, sortie) {
   const { misc } = env.constantes;
   const base = (don.duration || 0) + m.somme('BASE', cfg, 'Duration', 'PrimaryDuration');
   if (base <= 0) return;
-  let v = base * Math.max(m.multiplicateurDe(cfg, 'Duration', 'PrimaryDuration', 'DamagingAilmentDuration'), 0);
+  let v = base * Math.max(m.multiplicateurDe(cfg, 'Duration', 'PrimaryDuration'), 0);
   if (don.debuff) v /= Math.max(misc.BuffExpirationSlowCap, env.ennemi.mods.multiplicateurDe(cfg, 'BuffExpireFaster'));
   sortie.Duration = Math.ceil(v * misc.ServerTickRate) / misc.ServerTickRate;
 }

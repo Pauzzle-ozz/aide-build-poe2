@@ -6,6 +6,8 @@
 //
 // Options : --schema-recent   télécharge le dernier schéma, vérifie les tables utilisées, remplace la copie
 //           --sortie <dossier> exporte ailleurs (sans changer sources/jeu-courant.txt)
+//           --libelle 1.0.1   nomme l'export courant quand le jeu n'a pas été lancé depuis la mise à jour (son numéro
+//                             n'est alors écrit nulle part) : renomme le dossier, sans relire le jeu
 //
 // Séparée de `npm run data` pendant la transition vers la 1.0 (voir docs/plan-1.0/SESSIONS.md).
 import fs from 'node:fs';
@@ -72,14 +74,29 @@ async function verifierSchema(index, schemaParNom) {
   return problemes;
 }
 
+/** Donne son numéro de version à un export nommé d'après le build Steam, sans relire le jeu. */
+async function nommerExport(libelle) {
+  if (!/^\d+\.\d+\.\d+[a-z]?$/.test(libelle)) throw new Error(`Numéro de version inattendu : « ${libelle} » (exemple : 1.0.1).`);
+  const dossier = dossierExport();
+  const meta = metaExport(dossier);
+  if (meta.libelle) throw new Error(`L'export courant a déjà un numéro : ${meta.libelle} (${relatif(dossier)}).`);
+  const sortie = path.join(ROOT, 'sources', `jeu-${libelle}`);
+  if (fs.existsSync(sortie)) throw new Error(`${relatif(sortie)} existe déjà.`);
+  await renommer(dossier, sortie);
+  await fsp.writeFile(path.join(sortie, 'meta.json'), JSON.stringify({ ...meta, version: libelle, libelle, sourceLibelle: 'donné à la main' }, null, 2));
+  fs.writeFileSync(FICHIER_COURANT, relatif(sortie) + '\n');
+  console.log(`Export nommé ${libelle} (build Steam ${meta.buildid}) : ${relatif(sortie)}`);
+}
+
 async function main() {
+  if (option('--libelle')) return nommerExport(valeur('--libelle') ?? '');
   const debut = Date.now();
   const jeu = trouverJeu();
   const precedent = dossierExport({ obligatoire: false });
   const v = versionJeu(jeu, precedent ? metaExport(precedent) : null);
   console.log(`Jeu : ${v.libelle ?? '(libellé inconnu)'} — build Steam ${v.buildid ?? '?'}${v.sourceLibelle ? ` (libellé : ${v.sourceLibelle})` : ''}`);
   if (v.majEnAttente) console.warn(`ATTENTION : mise à jour Steam en attente (build ${v.buildCible}). Lancez-la puis le jeu, et recommencez.`);
-  if (!v.libelle) console.warn('Libellé de version inconnu (le jeu n\'a pas été lancé depuis la mise à jour) : dossier nommé d\'après le build.');
+  if (!v.libelle) console.warn('Libellé de version inconnu (le jeu n\'a pas été lancé depuis la mise à jour) : dossier nommé d\'après le build. Pour le nommer : npm run jeu -- --libelle 1.0.1');
 
   const index = await ouvrirIndex(jeu.dossier);
 

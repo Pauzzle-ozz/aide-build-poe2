@@ -1,4 +1,4 @@
-<!-- Généré par scripts/generer_references.mjs depuis data/tree.json (jeu 1.0.0c). Ne pas éditer à la main. -->
+<!-- Généré par scripts/generer_references.mjs depuis data/tree.json (jeu 1.0.1). Ne pas éditer à la main. -->
 # Chasseresse (Huntress) — ascendances
 
 Notables d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel » = le jeu affiche encore l'anglais, traduction de l'outil. 8 points d'ascendance au total (Épreuves d'ascendance).
@@ -119,7 +119,7 @@ Petits nœuds (en général 2 avant chaque notable) : +10 d'Esprit | Les Compagn
 ### Dévouement envers le Roi (Devotion to the King) — id 38813
 - Octroie l'Aptitude : Procession de la reine
 - EN : Grants Skill: Queen's Procession
-  - ↳ Aptitude « Procession de la reine » (Queen's Procession) [Effet bénéfique, Attaque, Persistant, Zone d'effet, Physique] : Tant que cette aptitude est active, sprinter vous transforme en une nuée de sauterelles qui inflige des dégâts d'Attaque Physiques, qui ne sont pas basés sur les dégâts de votre Arme, dans une zone autour de vous. Vous subissez des dégâts et une accumulation d'Étourdissement massif si la nuée Touche une cible, mais les dégâts que vous subissez provenant d'autres sources pendant que vous sprintez n'appliquent pas d'Étourdissement massif et n'interrompent pas votre sprint.
+  - ↳ Aptitude « Procession de la reine » (Queen's Procession) [Effet bénéfique, Attaque, Persistant, Zone d'effet, Physique] : Tant que cette aptitude est active, sprinter vous transforme en une nuée de sauterelles qui inflige des dégâts d'Attaque Empalants dans une zone autour de vous. Vous subissez des dégâts et une accumulation d'Étourdissement massif si la nuée Touche une cible, mais les dégâts que vous subissez provenant d'autres sources pendant que vous sprintez n'appliquent pas d'Étourdissement massif et n'interrompent pas votre sprint.
 
 ### Phylactères spirituels (Mind Phylacteries) — id 18280
 - Peut à la place Consommer 20% de votre Mana maximum afin d'activer les Charmes n'ayant pas assez de Charges

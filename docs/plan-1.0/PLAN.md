@@ -12,7 +12,7 @@ fin). Ce fichier-ci garde la vue d'ensemble, les règles, les décisions et le j
 
 ## Point de départ (21/12/2026)
 
-- **Jeu installé** : Path of Exile 2 **1.0.0c** (Steam, `Bundles2` mis à jour le 17/12/2026).
+- **Jeu installé** : Path of Exile 2 **1.0.1** (Steam, build 27643583). Données de l'outil à la même version.
 - **Outil actuel** : données de la **0.5** — arbre PoB `0_5`, textes FR poe2db `4.5`, clone de PoB du 10/11/2026.
   Les statistiques du personnage sont une simple addition des lignes de texte (`src/core/stats.mjs`) ; aucun calcul de
   dégâts ni de défenses.
@@ -209,3 +209,4 @@ Moteur et interface avancent ensemble. Choix d'interface : [refonte-interface.md
 | 22/12/2026 | S. S17 | **Ensembles d'armes** : l'ensemble tenu se choisit dans le bandeau et vaut sur toutes les pages (valeurs, écarts, équipement, arbre) ; comparaison des ensembles dans Personnage ; arme verrouillée à tous les ensembles ; aptitudes réservées à certains ; import et export Path of Building. Banc de référence porté à 42 builds, aucun écart. 358 tests. A4 terminé |
 | 22/12/2026 | S. E2 | **Personnage lu directement dans la réponse de Path of Exile**, à la demande de l'utilisateur : conversion reprise de Path of Building (licence MIT), personnage importé dès que PoB l'a reçu, sans l'enregistrer ; connexion directe au compte écrite et essayée contre un faux serveur, inactive tant que l'outil n'a pas son propre identifiant. 378 tests. Reste à voir avec un vrai personnage |
 | 24/12/2026 | S. S18 | **Dégâts au Toucher** (`src/core/calc/degats.mjs`) : chaque aptitude, ses soutiens, ses coûts et chaque étape du calcul ; 815 cas à moins de 1 % de Path of Building, écarts voulus nommés avec leur cause. Aptitudes conférées, réservations et bonus permanents comptés dans Personnage ; Esprit Non Réservé ; effet d'une gemme sur sa carte. Les dégâts ne sont pas encore à l'écran (S19). 399 tests. Le jeu a été mis à jour par Steam (`buildid` 27643583, notre export est du 27491293) : session faite avec l'export existant, relecture à décider par l'utilisateur |
+| 24/12/2026 | Données 1.0.1 | **Jeu relu en 1.0.1** (build 27643583, avec l'accord de l'utilisateur) et Path of Building 0.28.0 : 17 passifs en plus, 41 modifiés, 2 gemmes de soutien, 8 armes runeforgées, 49 textes traduits par le projet, 275 traductions retirées car le jeu les a maintenant. Moteur accordé : types d'armes et de boucliers renommés par PoB, Héritages de mage, niveau donné par un soutien à toute la gemme, Seuils d'Altération et d'Étourdissement ; bases de même nom départagées par leurs défenses. 42 builds et 817 aptitudes sans écart. 403 tests |

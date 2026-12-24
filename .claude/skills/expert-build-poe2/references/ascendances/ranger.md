@@ -1,4 +1,4 @@
-<!-- Généré par scripts/generer_references.mjs depuis data/tree.json (jeu 1.0.0c). Ne pas éditer à la main. -->
+<!-- Généré par scripts/generer_references.mjs depuis data/tree.json (jeu 1.0.1). Ne pas éditer à la main. -->
 # Rôdeuse (Ranger) — ascendances
 
 Notables d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel » = le jeu affiche encore l'anglais, traduction de l'outil. 8 points d'ascendance au total (Épreuves d'ascendance).

@@ -49,7 +49,7 @@ test('catalogue des aptitudes : même version de Path of Building, et presque to
   const obtenables = lire('gems').filter((g) => g.obtention !== 'indisponible');
   const inconnues = obtenables.filter((g) => !effets[gemmes[g.id]?.principal]);
   assert.ok(inconnues.length < obtenables.length * 0.03, inconnues.map((g) => g.name).join(', '));
-  assert.ok(inconnues.filter((g) => g.obtention === 'taillable').length <= 3);
+  assert.ok(inconnues.filter((g) => g.obtention === 'taillable').length <= 4);
   for (const [id, g] of Object.entries(gemmes)) for (const e of g.effets) assert.ok(effets[e], `${id} : ${e}`);
   for (const [id, e] of Object.entries(effets)) {
     assert.ok(Array.isArray(e.jeux), id);

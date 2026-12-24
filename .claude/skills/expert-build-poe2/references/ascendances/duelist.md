@@ -1,4 +1,4 @@
-<!-- Généré par scripts/generer_references.mjs depuis data/tree.json (jeu 1.0.0c). Ne pas éditer à la main. -->
+<!-- Généré par scripts/generer_references.mjs depuis data/tree.json (jeu 1.0.1). Ne pas éditer à la main. -->
 # Duelliste (Duelist) — ascendances
 
 Notables d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel » = le jeu affiche encore l'anglais, traduction de l'outil. 8 points d'ascendance au total (Épreuves d'ascendance).
@@ -13,6 +13,12 @@ Notables d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel
 - EN : 20% more Ignite duration · 20% increased Cooldown Recovery Rate · 20% less Movement Speed Penalty from using Skills while moving
 - ⚑ S'alloue dans un Ensemble d'armes (points d'Ensemble d'armes, effet seulement avec cet ensemble)
 
+### Maîtrise d'arme : Ruine (Weapon Mastery: Ruin) *(nom non officiel)* — id 32805
+- Les Frappes infligent des Dégâts collatéraux · Vous générez 1 de Gloire lorsque vous tuez un ennemi · Les Cris de guerre Améliorent une Attaque supplémentaire
+- EN : Strikes deal Splash Damage · Generate 1 Glory when you kill an enemy · Warcries Empower an additional Attack
+- ⚑ S'alloue dans un Ensemble d'armes (points d'Ensemble d'armes, effet seulement avec cet ensemble)
+  - ⓘ Dégâts collatéraux : Les Aptitudes de Frappe peuvent infliger des dégâts Collatéraux en touchant un ennemi, entraînant une Touche supplémentaire sur les autres ennemis autour de celui touché par la Frappe. Le rayon de base des dégâts Collatéraux est de 1,5 mètre.
+
 ### Maîtrise d'arme : Conviction (Weapon Mastery: Conviction) *(nom non officiel)* — id 13437
 - 20% de la Perte de sang des ennemis est Drainée sous forme de Vie lors d'un Coup fatal · Les Dégâts Physiques au Toucher sont Favorables · Les Frappes finales peuvent être effectuées deux fois d'affilée *(traduction non officielle)*
 - EN : 20% of Blood Loss on enemies Leeched as Life on Killing Blow · Physical Damage with Hits is Lucky · Final Strikes can be performed twice in succession
@@ -22,12 +28,6 @@ Notables d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel
   - ⓘ Favorable : Les choses Favorables sont tirées au sort deux fois et le meilleur des deux résultats est utilisé.
   - ⓘ Frappe finale : Les Aptitudes qui possèdent ce prérequis utilisent le terme « Frappe finale » pour désigner la dernière frappe de leur séquence.
 
-### Maîtrise d'arme : Ruine (Weapon Mastery: Ruin) *(nom non officiel)* — id 32805
-- Les Frappes infligent des Dégâts collatéraux · Vous générez 1 de Gloire lorsque vous tuez un ennemi · Les Cris de guerre Améliorent une Attaque supplémentaire
-- EN : Strikes deal Splash Damage · Generate 1 Glory when you kill an enemy · Warcries Empower an additional Attack
-- ⚑ S'alloue dans un Ensemble d'armes (points d'Ensemble d'armes, effet seulement avec cet ensemble)
-  - ⓘ Dégâts collatéraux : Les Aptitudes de Frappe peuvent infliger des dégâts Collatéraux en touchant un ennemi, entraînant une Touche supplémentaire sur les autres ennemis autour de celui touché par la Frappe. Le rayon de base des dégâts Collatéraux est de 1,5 mètre.
-
 ### Maîtrise d'arme : Malice (Weapon Mastery: Malice) *(nom non officiel)* — id 8478
 - Les Touches des Attaques Améliorées Empalent · Les Touches d'Embuscade infligent un montant de Sang corrompu équivalent à 30% des Dégâts · +5 aux Ténèbres maximales *(traduction non officielle)*
 - EN : Hits with Empowered Attacks Impale · Ambushing Hits inflict Corrupted Blood equal to 30% of Damage · +5 to Maximum Darkness
@@ -35,19 +35,19 @@ Notables d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel
   - ⓘ Sang corrompu : Le Sang corrompu est un Effet néfaste qui entraîne une Perte de Vie supplémentaire lorsque des dégâts sont subis. Par défaut, la quantité maximale de Sang corrompu qui peut être infligée à un joueur ou à un monstre est égale à la moitié de sa Vie maximale. La perte de Vie due aux dégâts subis retire une quantité équivalente de Sang corrompu afin de doubler la quantité de Vie perdue. Si les dégâts entraînent une Perte…
   - ⓘ Ténèbres : Les Attaques en Embuscade dépensent toutes vos Ténèbres pour infliger 2% Davantage de dégâts par montant de Ténèbres dépensé. Par défaut, vous avez 30 de Ténèbres maximales, et vos Ténèbres ne diminuent que si vous n'en gagnez pas pendant 30 secondes. Les Ténèbres et la Rage se disputent le contrôle de vos émotions. Gagner des Ténèbres tant que vous avez de la Rage vous fait perdre de la Rage s'il n'y a pas assez de …
 
-### Maîtrise d'arme : Bombardement (Weapon Mastery: Bombardment) *(nom non officiel)* — id 18378
-- Les Attaques Répétables ont 20% de chances de se Répéter une fois de plus · Les Projectiles ont 50% d'Augmentation de chances de Ricocher · Les cibles peuvent être affectées par +1 de vos Poisons à la fois *(traduction non officielle)*
-- EN : Repeatable Attacks have 20% chance to Repeat an additional time · Projectiles have 50% additional chance to Chain · Targets can be affected by +1 of your Poisons at the same time
-- ⚑ S'alloue dans un Ensemble d'armes (points d'Ensemble d'armes, effet seulement avec cet ensemble)
-  - ⓘ Aptitudes à répétition : Certains effets peuvent permettre aux Aptitudes Répétables de se Répéter, vous faisant ainsi exécuter la partie de l'aptitude qui tire des projectiles ou d'autres effets plusieurs fois de suite en une seule utilisation de l'aptitude. Les Aptitudes Déclenchées, Instantanées, et de Canalisation ne peuvent pas se Répéter. Chaque Répétition augmente le temps d'exécution des Aptitudes de 5%.
-  - ⓘ Ricochet : Les effets qui Ricochent sont redirigés vers une autre cible à proximité après avoir heurté un ennemi. Les effets de Division, de Transpercement et de Scindement des Projectiles ont la priorité sur le Ricochet. Les Projectiles ont une distance de Ricochet de base de 6 mètres, tandis que les autres effets ont une distance de Ricochet de 4 mètres. Les ennemis ne peuvent pas être Ciblés plus d'une fois par le même Ricoc…
-
 ### Maîtrise d'arme : Détermination (Weapon Mastery: Determination) *(nom non officiel)* — id 46444
 - Vous Intimidez les ennemis dans votre Présence en tuant · L'Effet néfaste Paré dure +1 seconde de plus · Vos Frappes sont Vampiriquement Renforcées une fois toutes les 6 secondes *(traduction non officielle)*
 - EN : Intimidate enemies in your Presence on kill · Parried Debuff lasts for an additional +1 second · Your Strikes are Vampirically Boosted once every 6 seconds
 - ⚑ S'alloue dans un Ensemble d'armes (points d'Ensemble d'armes, effet seulement avec cet ensemble)
   - ⓘ Intimidation : Intimidation est un Effet néfaste qui inflige 10% d'augmentation des dégâts subis et 10% de réduction des dégâts infligés. Par défaut, sa durée est de 4 secondes.
   - ⓘ Vampiriquement Renforcée : Le Renforcement Vampirique est un Renforcement qui peut Améliorer les aptitudes qui Touchent des cibles. Les Aptitudes Vampiriquement Renforcées infligent 30% Davantage de Dégâts Physiques et Drainent 30% des Dégâts Physiques sous forme de Vie.
+
+### Maîtrise d'arme : Bombardement (Weapon Mastery: Bombardment) *(nom non officiel)* — id 18378
+- Les Attaques Répétables ont 20% de chances de se Répéter une fois de plus · Les Projectiles ont 50% d'Augmentation de chances de Ricocher · Les cibles peuvent être affectées par +1 de vos Poisons à la fois *(traduction non officielle)*
+- EN : Repeatable Attacks have 20% chance to Repeat an additional time · Projectiles have 50% additional chance to Chain · Targets can be affected by +1 of your Poisons at the same time
+- ⚑ S'alloue dans un Ensemble d'armes (points d'Ensemble d'armes, effet seulement avec cet ensemble)
+  - ⓘ Aptitudes à répétition : Certains effets peuvent permettre aux Aptitudes Répétables de se Répéter, vous faisant ainsi exécuter la partie de l'aptitude qui tire des projectiles ou d'autres effets plusieurs fois de suite en une seule utilisation de l'aptitude. Les Aptitudes Déclenchées, Instantanées, et de Canalisation ne peuvent pas se Répéter. Chaque Répétition augmente le temps d'exécution des Aptitudes de 5%.
+  - ⓘ Ricochet : Les effets qui Ricochent sont redirigés vers une autre cible à proximité après avoir heurté un ennemi. Les effets de Division, de Transpercement et de Scindement des Projectiles ont la priorité sur le Ricochet. Les Projectiles ont une distance de Ricochet de base de 6 mètres, tandis que les autres effets ont une distance de Ricochet de 4 mètres. Les ennemis ne peuvent pas être Ciblés plus d'une fois par le même Ricoc…
 
 ### Maîtrise d'arme : Réflexion (Weapon Mastery: Consideration) *(nom non officiel)* — id 18262
 - +15% aux chances de Bloquer · 10% d'Augmentation d'Esprit · Les Fissures se ramifient une fois de plus *(traduction non officielle)*
@@ -100,10 +100,10 @@ Notables d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel
 - ⚑ Variante à choisir (une seule) :
   - Rougelame (Redblade) *(nom non officiel)* : Octroie l'Aptitude : Forge du Grand fondu
     - ↳ Aptitude « Forge du Grand fondu » (Forge of the Molten One) [Attaque, Déclenchement, Mêlée, Zone d'effet, Feu, Durée] : Vous faites surchauffer votre arme et la jetez à l'emplacement ciblé, l'encapsulant dans une sphère en fusion. Rester à proximité de cette sphère vous confère périodiquement des cumuls de Forgé par les Rougelame, qui sont Consommés par vos Frappes pour libérer une gerbe de flammes. Les Fracas qui touchent la sphère provoquent une éruption de lave. Réutiliser cette Aptitude rappelle vos armes.
-  - Ventmuet (Mutewind) *(nom non officiel)* : Octroie l'Aptitude : Tempête des pics enneigés
-    - ↳ Aptitude « Tempête des pics enneigés » (Tempest of the Snowy Peaks) [Attaque, Déclenchement, Mêlée, Zone d'effet, Froid, Durée] : Enduisez votre arme de givre et projetez-la à l'emplacement ciblé, l'enveloppant d'une Tempête glacée. Les Projectiles qui ne Reviennent pas et qui touchent la Tempête sont copiés et Déclenchent une explosion de glace à la fin de leur vol. Fracasser la Tempête Déclenche des explosions de glace sous les ennemis proches. Réutiliser cette Aptitude rappelle votre arme.
-  - Selrance (Brinerot) *(nom non officiel)* : Octroie l'Aptitude : Conduit des mers tempétueuses
-    - ↳ Aptitude « Conduit des mers tempétueuses » (Conduit of the Stormy Seas) [Attaque, Déclenchement, Mêlée, Projectile, Zone d'effet, Foudre, Durée, Ricochet] : Chargez votre arme et projetez-la à l'emplacement ciblé, créant un Conduit électrifié. Frapper le Conduit Déclenche l'apparition de Conduits vivants qui projettent des éclairs de foudre sur les ennemis. Les Projectiles qui traversent le Conduit lui font Déclencher de mortels Arcs électriques des Selrance. Réutiliser cette Aptitude rappelle votre arme.
+  - Ventmuet (Mutewind) *(nom non officiel)* : Octroie l'Aptitude : Tempête des cimes enneigées
+    - ↳ Aptitude « Tempête des cimes enneigées » (Tempest of the Snowy Peaks) [Attaque, Déclenchement, Mêlée, Zone d'effet, Froid, Durée] : Enduisez votre arme de givre et projetez-la à l'emplacement ciblé, l'enveloppant d'une Tempête glacée. Les Flèches, les Lances projetées et les carreaux d'Arbalète qui touchent la Tempête sont copiés et Déclenchent une explosion de glace à la fin de leur vol. Fracasser la Tempête Déclenche des explosions de glace sous les ennemis proches. Réutiliser cette Aptitude rappelle votre arme. Les Projectiles qui Reviennent ne peuvent pas être copiés.
+  - Selrance (Brinerot) *(nom non officiel)* : Octroie l'Aptitude : Conduit des mers déchaînées
+    - ↳ Aptitude « Conduit des mers déchaînées » (Conduit of the Stormy Seas) [Attaque, Déclenchement, Mêlée, Projectile, Zone d'effet, Foudre, Durée, Ricochet] : Chargez votre arme et projetez-la à l'emplacement ciblé, créant un Conduit électrifié. Frapper le Conduit Déclenche l'apparition de Conduits vivants qui projettent des éclairs de foudre sur les ennemis. Les Flèches, les Lances projetées et les carreaux d'Arbalète qui traversent le Conduit lui font Déclencher de mortels Arcs électriques des Selrance. Réutiliser cette Aptitude rappelle votre arme.
 
 ### Forgé dans la douleur (Forged in Pain) *(nom non officiel)* — id 52449
 - Les Éruptions en fusion octroient Forgé par les Rougelame au Toucher *(traduction non officielle)*
@@ -198,9 +198,9 @@ Petits nœuds (en général 2 avant chaque notable) : 15% d'Augmentation de Scor
   - ⓘ Autel : Les Autels sont des artéfacts des Prédécesseurs qui améliorent les monstres dans leur Présence en leur conférant divers effets. Terrassez tous les monstres Vénérant un Autel et interagissez avec ce dernier pour en obtenir temporairement les pouvoirs.
 
 ### Lié par l'honneur (Honourbound) — id 39210
-- Vous gagnez 4 de Vaillance toutes les 2 secondes tant qu'un monstre Rare ou Unique est dans votre Présence · Vous gagnez 4 de Vaillance tous les 10 cumuls de Gloire consommés · Octroie l'Aptitude : Lié par l'honneur
+- Vous gagnez 4 de Vaillance toutes les 2 secondes tant qu'un monstre Rare ou Unique est dans votre Présence · Vous gagnez 4 de Vaillance tous les 10 cumuls de Gloire consommés · Octroie l'Aptitude : Lame liée par l'honneur
 - EN : Gain 4 Valour every 2 seconds while a Rare or Unique monster is in your Presence · Gain 4 Valour per 10 Glory consumed · Grants Skill: Honourbound Blade
-  - ↳ Aptitude « Lié par l'honneur » (Honourbound Blade) [Attaque, Déclenchement, Mêlée, Zone d'effet] : Générez de la Vaillance au combat pour devenir Lié par l'honneur, permettant à vos Frappes de consommer de la Vaillance pour projeter des Vagues de justice vers l'avant.
+  - ↳ Aptitude « Lame liée par l'honneur » (Honourbound Blade) [Attaque, Déclenchement, Mêlée, Zone d'effet] : Générez de la Vaillance au combat pour devenir Lié par l'honneur, permettant à vos Frappes de consommer de la Vaillance pour projeter des Vagues de justice vers l'avant.
   - ⓘ Vaillance : Chaque cumul de Vaillance octroie 1% Davantage d'Armure et d'Évasion. Par défaut, vous pouvez accumuler jusqu'à 40 de Vaillance au maximum. Tant que vous avez de la Vaillance, vous ne pouvez pas gagner de Rage ni de Ténèbres. Toute Vaillance gagnée alors que vous avez de la Rage retire à la place une quantité équivalente de Rage, et il en va de même pour les Ténèbres. Vous perdez tous vos cumuls de Vaillance si vous …
   - ⓘ Honneur : L'Honneur est une ressource supplémentaire que vous devez gérer au sein de l'Épreuve des Sekhemas. Durant l'Épreuve, un pourcentage des dégâts ennemis que vous subissez est subis par votre Honneur. Si votre Honneur tombe à zéro, l'Épreuve prend fin. Votre Honneur de départ et votre Honneur maximal correspondent à la somme de votre Vie maximale, de votre Bouclier d'énergie et de votre Sauvegarde runique. Votre Mana ma…
 
@@ -214,7 +214,7 @@ Petits nœuds (en général 2 avant chaque notable) : 15% d'Augmentation de Scor
 ### Entrée triomphale (Glorious Entrance) — id 7040
 - Octroie l'Aptitude : Char du libérateur
 - EN : Grants Skill: Liberator's Chariot
-  - ↳ Aptitude « Char du libérateur » (Liberator's Chariot) [Étendard, Attaque, Mêlée, Zone d'effet, Physique, Durée, Canalisation, Trajet, Conditionnel] : Accumulez de la Gloire en Attaquant des ennemis. Lorsque vous atteignez le maximum de Gloire, vous pouvez Canaliser cette Aptitude pour chevaucher le Char du libérateur et foncer au combat, entraînant une importante accumulation d'Étourdissement, repoussant les ennemis sur votre passage et provoquant une explosion lorsque vous percutez des obstacles qui ne peuvent pas être repoussés. Confère une Aura d'Étendard pendant la Canalisation, qui est placé une fois la charge terminée. La vitesse de cette Aptitude est affectée par la vitesse de déplacement plutôt que par la vitesse d'Attaque.
+  - ↳ Aptitude « Char du libérateur » (Liberator's Chariot) [Étendard, Attaque, Mêlée, Zone d'effet, Physique, Durée, Canalisation, Trajet, Conditionnel] : Accumulez de la Gloire en Attaquant des ennemis. Lorsque vous atteignez le maximum de Gloire, vous pouvez Canaliser cette Aptitude pour chevaucher le Char du libérateur et foncer au combat, entraînant une importante accumulation d'Étourdissement et provoquant une explosion lorsque vous percutez des obstacles. Confère une Aura d'Étendard pendant la Canalisation, qui est placé une fois la charge terminée. La vitesse de cette Aptitude est affectée par la vitesse de déplacement plutôt que par la vitesse d'Attaque.
 
 ### Seigneur des étendards (Bannerlord) — id 36189
 - 
@@ -239,6 +239,7 @@ Petits nœuds (en général 2 avant chaque notable) : 15% d'Augmentation de Scor
 - Vous gagnez un montant de Garde pendant 4 secondes équivalent à 25% des Dégâts Bloqués
 - EN : Gain Guard for 4 seconds equal to 25% of Damage Blocked
   - ⓘ Garde : Garde est un Effet bénéfique qui octroie une protection contre les dégâts des Touches, subissant les dégâts avant qu'ils n'affectent votre Vie ou Bouclier d'énergie jusqu'à ce que l'effet bénéfique expire ou soit épuisé. Vous ne pouvez avoir qu'un seul effet bénéfique de Garde à la fois. Si vous obtenez Garde alors que vous l'avez déjà, seul l'effet bénéfique ayant l'amplitude la plus élevée est conservé, et la durée…
+  - ⓘ Bloquer : Le Blocage neutralise complètement les dégâts d'une Touche subie. Vous subirez tout de même les Étourdissements infligés par les touches Bloquées. Vous ne pouvez pas Bloquer lorsque vous êtes Étourdi ou Gelé. Certaines Aptitudes utilisées par les Boss ne peuvent pas être bloquées. Celles-ci sont signalées par une lueur rouge et un signal audio pendant la préparation de l'Aptitude.
 
 Petits nœuds (en général 2 avant chaque notable) : Les Aptitudes d'Étendard ont 25% d'Augmentation de Durée | Les Compagnons ont 15% d'Augmentation de Dégâts | 8% d'Augmentation des chances de Bloquer | Les Aptitudes d'Étendard ont 15% d'Augmentation de Zone d'effet | 15% d'Augmentation de Score d'Armure et Évasion | Les Aptitudes qui requièrent de la Gloire génèrent 1 de Gloire toutes les 2 secondes
 

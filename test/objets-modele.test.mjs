@@ -103,7 +103,7 @@ test('texte de Path of Building (anglais) : aller-retour sans perte', () => {
 test('objet magique : nom fait du préfixe et du suffixe accordés, relu depuis son texte', () => {
   const base = trouverBase(o, 'Dread Longsword');
   const it = creerObjet(o, { baseId: base.id, rarity: 'MAGIC', mods: [{ id: 'LocalIncreasedPhysicalDamagePercent4', valeurs: [100] }, { id: 'LocalCriticalMultiplier4', valeurs: [19] }] });
-  assert.equal(it.name, "Épée longue d'effroi Vicieuse de la Furie");
+  assert.equal(it.name, "Épée longue de l'effroi Vicieuse de la Furie");
   const r = lireTexteObjet(o, itemToPobText(it));
   assert.equal(r.objet.baseId, base.id);
   assert.deepEqual(resume(r.objet), [['LocalIncreasedPhysicalDamagePercent4', [100]], ['LocalCriticalMultiplier4', [19]]]);
@@ -111,10 +111,10 @@ test('objet magique : nom fait du préfixe et du suffixe accordés, relu depuis 
 
 test('textes traduits par le projet : signalés, et l\'objet se relit depuis le client (anglais) ou depuis l\'outil (français)', () => {
   const { objet } = lireTexteObjet(o, SCIE);
-  assert.deepEqual(decrireObjet(o, objet, 'fr').maison, ['base', 'effets']);
+  assert.deepEqual(decrireObjet(o, objet, 'fr').maison, ['effets']);
   assert.deepEqual(decrireObjet(o, objet, 'en').maison, []);
   // même copie avec les textes de l'outil au lieu de l'anglais du client
-  const outil = SCIE.replace('Dread Longsword', "Épée longue d'effroi").replace('Intimidate enemies in your Presence on kill', 'Vous Intimidez les ennemis dans votre Présence en tuant');
+  const outil = SCIE.replace('Dread Longsword', "Épée longue de l'effroi").replace('Intimidate enemies in your Presence on kill', 'Vous Intimidez les ennemis dans votre Présence en tuant');
   assert.notEqual(outil, SCIE);
   const r = lireTexteObjet(o, outil);
   assert.deepEqual(r.inconnues, []);
@@ -217,9 +217,9 @@ test('équiper : objet construit, texte copié, unique, base + lignes ; refus si
   assert.equal(resolveSlot("arme principale ensemble 3"), 'Weapon 1 Set 3');
 });
 
-test('vue de la bibliothèque : 1 609 bases et 499 uniques au format des listes', () => {
+test('vue de la bibliothèque : 1 618 bases et 499 uniques au format des listes', () => {
   const v = vueObjets(o);
-  assert.equal(v.bases.length, 1609);
+  assert.equal(v.bases.length, 1618);
   assert.equal(v.uniques.length, 499);
   const tiare = v.bases.find((b) => b.nameEn === 'Kamasan Tiara');
   assert.equal(tiare.name, 'Tiare kamasienne');

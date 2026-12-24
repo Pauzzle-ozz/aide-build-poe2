@@ -1,6 +1,6 @@
 # Ressources et systèmes : Esprit, mana, attributs, points, Ensembles d'armes, gemmes, méta-gemmes
 
-Sources : fichiers du jeu 1.0.0c (arbre, gemmes, récompenses de quête), glossaire du jeu 1.0, PoB PoE2 0.27,
+Sources : fichiers du jeu 1.0.1 (arbre, gemmes, récompenses de quête), glossaire du jeu 1.0, PoB PoE2 0.27,
 notes de patch 1.0, mémoire du projet (règles vérifiées dans les données). Valeurs de coût à revérifier avec
 `details_gemme` (elles varient avec le niveau de la gemme).
 
@@ -75,7 +75,7 @@ notes de patch 1.0, mémoire du projet (règles vérifiées dans les données). 
 - Ascendance : « Guidez-moi à travers la Grâce... » (Évocateur, Esprit selon l'ES ou l'évasion du torse), Flux
   sacré (Chaman, +40 par emplacement de Charme vide), Volonté de Beidat (Infernaliste, Esprit selon la Vie
   réservée), Tacticien (réductions de coût). Étreinte de la Nuit (Ombre) : **plus d'Esprit du tout**.
-- **Coûts de réservation (1.0.0c, niveau 1)** :
+- **Coûts de réservation (1.0.1, niveau 1)** :
   | Coût | Gemmes |
   |---|---|
   | 30 | Héraut de la glace, Héraut du tonnerre, Héraut de la cendre, Héraut de la peste, Héraut du sang, Danseur du vent, Danse fantomatique, Régulation des charges, Reliquats de Mana, Armure arctique, Berserk, Frénésie du combat, Convalesence, Siphonnage des éléments, Attrition, Festin sinistre, Esprits enragés, Étendard de guerre, Déclenchement lors de la mort d'une Créature, Évocation de barrière, Évocation de Ravageur |
@@ -139,7 +139,7 @@ notes de patch 1.0, mémoire du projet (règles vérifiées dans les données). 
 ## 7. Méta-gemmes et Énergie
 
 Une méta-gemme héberge des aptitudes et les déclenche quand son **Énergie** atteint le maximum, puis repart à 0.
-Méta-gemmes taillables en 1.0.0c : Déclenchement lors de Critiques, lors d'Altérations élémentaires, lors de
+Méta-gemmes taillables en 1.0.1 : Déclenchement lors de Critiques, lors d'Altérations élémentaires, lors de
 l'Esquive, lors de la mort d'une Créature ; Évocation élémentaire / de barrière / de Ravageur / féroce ; Totem
 incantateur, Totem Guerrier ancestral ; Canon mortier ; Bondissement ; Mirage projeté. D'autres viennent d'objets
 ou d'ascendances (Déclenchement en Bloquant, lors de l'utilisation d'un Charme, Projection de sortilèges, Forme

@@ -3,9 +3,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadData } from '../src/server/data.mjs';
-import { RAISONS, creerAptitudes, niveauConfere, niveauEffet, peutSoutenir, statsEffet } from '../src/core/calc/aptitudes.mjs';
+import { INFO_TYPES, RAISONS, armesDemandees, creerAptitudes, niveauConfere, niveauEffet, peutSoutenir, statsEffet } from '../src/core/calc/aptitudes.mjs';
 import { AVANT_DEGATS } from '../src/core/calc/aptitudes-propres.mjs';
 import { NON_COMPTES, calculerDegats, chanceToucher } from '../src/core/calc/degats.mjs';
+import { ModFlag } from '../src/core/calc/drapeaux.mjs';
 import { rassembler } from '../src/core/calc/personnage.mjs';
 import { calculer } from '../src/core/calc/stats.mjs';
 import { calculerCommePob, chargerReference } from '../scripts/calc/comparer.mjs';
@@ -164,4 +165,20 @@ test('calculer ne modifie ni le build ni le catalogue', () => {
   const avant = JSON.stringify(b) + JSON.stringify(catalogue).length;
   calculerCommePob(b, data, commePob, pob[b.id], catalogue);
   assert.equal(JSON.stringify(b) + JSON.stringify(catalogue).length, avant);
+});
+
+test('chaque arme demandée par une aptitude est un type connu du moteur', () => {
+  // Path of Building renomme parfois ses types : sans ce test, les aptitudes concernées ne seraient plus jamais utilisables
+  const demandees = new Set(Object.values(catalogue.effets).flatMap((e) => armesDemandees(e) || []));
+  assert.deepEqual([...demandees].filter((t) => !INFO_TYPES[t] && t !== 'Staff'), []);
+  for (const [t, [drapeau]] of Object.entries(INFO_TYPES)) assert.ok(ModFlag[drapeau], t);
+  assert.ok(demandees.has('Quarterstaff'));
+});
+
+test('un soutien qui convient à un seul effet d’une gemme augmente le niveau de toute la gemme', () => {
+  const niveaux = (...soutiens) => Object.fromEntries(lancer([[['Apocalypse', 10], ...soutiens]]).env.aptitudes.filter((a) => a.groupe === 0).map((a) => [a.id, a.niveau]));
+  const seul = niveaux();
+  const avec = niveaux(['LightningMasterySupport']);
+  assert.ok(Object.keys(seul).length > 2);
+  for (const id in seul) assert.deepEqual([seul[id], avec[id]], [10, 11], id);
 });

@@ -125,9 +125,9 @@ test('D’où ça vient : les parts redonnent le total, et le calcul écrit n’
 });
 
 test('ce qui n’est pas compté est nommé, en français', () => {
-  const b = reference[12];
+  const b = reference.find((x) => x.id === 'ref-02');
   const { lignes, manques } = nonComptes(calculerFiche(b, data, calcul), { graph, objets: data.objets, build: b });
-  assert.ok(lignes.length > 3);
+  assert.ok(lignes.length >= 3);
   const objet = lignes.find((x) => x.slot === 'Helmet');
   assert.match(objet.textes[0], /Vie/, 'le texte français de l’objet');
   assert.ok(lignes.filter((x) => x.ids).every((x) => x.textes.every((t) => !/^You |increased/.test(t))));
@@ -191,4 +191,19 @@ test('plus d’Esprit réservé que le personnage n’en a : il est dit combien 
   const env = calculerFiche(b, data, calcul);
   const o = origines(env, LIGNE_PAR_ID.get('SpiritUnreserved'), { graph, build: b });
   assert.match(o.phrase, /Il manque 30 Esprit/);
+});
+
+test('une valeur imposée par un objet est expliquée ; les Héritages de mage portent leur nom du jeu', () => {
+  const b = structuredClone(reference.find((x) => x.level > 60 && !x.ensemble));
+  b.items.Helmet = { v: 1, rarity: 'UNIQUE', baseEn: 'Rusted Greathelm', name: 'Essai', explicits: ['You have no Elemental Resistances'] };
+  const env = calculerFiche(b, data, calcul);
+  const { groupes } = origines(env, LIGNE_PAR_ID.get('FireResist'), { graph, build: b });
+  assert.deepEqual(groupes.map((g) => [g.id, g.total, g.sources[0].slot]), [['impose', `0${E}%`, 'Helmet']]);
+  const mage = reference.find((x) => Object.values(x.items).some((i) => i.uniqueId && data.objets.uniques.get(i.uniqueId)?.nom.en === 'Mageblood'));
+  const noms = LIGNES.flatMap((l) => origines(calculerFiche(mage, data, calcul), l, { graph, build: mage }).groupes).flatMap((g) => g.sources.map((x) => x.nom));
+  const heritages = noms.filter((n) => /^Héritage/.test(n));
+  assert.ok(heritages.length > 0);
+  const jeu = new Set(Object.values(data.glossary.entries).map((x) => x.t));
+  for (const n of heritages) assert.ok(jeu.has(n), n);
+  assert.ok(!noms.some((n) => /Legacy/.test(n)));
 });

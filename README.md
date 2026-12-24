@@ -47,7 +47,8 @@ Path of Exile 2 installé avec **Steam** (le client autonome n'est pas pris en c
 positions de l'arbre et les images : `npm run setup` le télécharge la première fois (`npm run setup -- --update` le met à jour).
 
 1. Laissez Steam installer la mise à jour, puis **lancez le jeu une fois** (jusqu'à l'écran de connexion suffit) :
-   c'est ce qui écrit le numéro de version (« 1.0.0c ») dans le journal du jeu.
+   c'est ce qui écrit le numéro de version (« 1.0.1 ») dans le journal du jeu. Si vous l'oubliez, `npm run jeu -- --libelle 1.0.1`
+   donne ce nom à l'export sans rien relire.
 2. Dans le dossier de l'outil :
 
    ```bash
@@ -224,7 +225,7 @@ Tout est affiché en français. Ordre de priorité : les textes officiels des fi
 
 ## Sources et crédits
 
-- **Fichiers du jeu** (Path of Exile 2 1.0.0c) : passifs, gemmes, objets, affixes, glossaire, en anglais et en français.
+- **Fichiers du jeu** (Path of Exile 2 1.0.1) : passifs, gemmes, objets, affixes, glossaire, en anglais et en français.
 - [Path of Building Community — PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) : positions de l'arbre, liste des uniques, images.
 - [poe2db.tw](https://poe2db.tw/fr/) : icônes des gemmes et des objets.
 - API officielle du site d'échange (fr.pathofexile.com) : quelques noms d'uniques en français.

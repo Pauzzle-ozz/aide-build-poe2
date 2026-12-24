@@ -132,6 +132,33 @@ function aveuglement({ mods: m }) {
   for (const n of ['Accuracy', 'Evasion']) m.nouveau(n, 'MORE', Math.floor((m.drapeau(null, 'BlindEffectReversed') ? 20 : -20) * e), 'Effet:Blind');
 }
 
+/** Héritages de mage (ceinture unique) : ce que donne chacun, d'après sa définition dans le jeu. */
+const HERITAGES = {
+  Amethyst: [['ChaosResist', 'BASE', 45]],
+  Basalt: [['Armour', 'INC', 150]],
+  Bismuth: [['ElementalResist', 'BASE', 45]],
+  Diamond: [['CritChance', 'INC', 75]],
+  Gold: [['LootRarity', 'INC', 45]],
+  Granite: [['Armour', 'BASE', 2000]],
+  Jade: [['Evasion', 'BASE', 2000]],
+  Quicksilver: [['MovementSpeed', 'INC', 30]],
+  Ruby: [['FireResist', 'BASE', 60], ['FireResistMax', 'BASE', 5]],
+  Sapphire: [['ColdResist', 'BASE', 60], ['ColdResistMax', 'BASE', 5]],
+  Silver: [['Speed', 'INC', 30], ['WarcrySpeed', 'INC', 30], ['TotemPlacementSpeed', 'INC', 30]],
+  Stibnite: [['Evasion', 'INC', 150]],
+  Sulphur: [['Damage', 'INC', 60]],
+  Topaz: [['LightningResist', 'BASE', 60], ['LightningResistMax', 'BASE', 5]],
+};
+
+/** Chaque Héritage ne compte qu'une fois ; ceux que l'on a en double renforcent tous les autres. */
+function heritages({ joueur: { mods: m } }) {
+  if (!m.drapeau(null, 'MagebloodEquipped')) return;
+  const nombres = Object.keys(HERITAGES).map((h) => [h, m.somme('BASE', null, `LegacyOf${h}`)]).filter(([, n]) => n > 0);
+  const doubles = nombres.reduce((s, [, n]) => s + n - 1, 0);
+  const effet = 1 + (doubles * m.somme('INC', null, 'MagesLegacyEffect')) / 100;
+  for (const [h] of nombres) for (const [nom, type, v] of HERITAGES[h]) m.nouveau(nom, type, Math.floor(effet * v + 1e-9), `Effet:LegacyOf${h}`);
+}
+
 /** Effets nommés (Déferlement, Rage, Aveuglement…) actifs sur le personnage, et Aveuglement de l'ennemi. */
 function effets({ joueur, ennemi }) {
   const { mods: m, stats: s } = joueur;
@@ -144,6 +171,7 @@ function effets({ joueur, ennemi }) {
   }
   aveuglement(joueur);
   aveuglement(ennemi);
+  heritages({ joueur });
   if (m.drapeau(null, 'ManaRegenAppliesToRageRegen')) for (const { valeur, mod } of m.detail('INC', null, 'ManaRegen')) m.ajouter({ ...mod, g: undefined, n: 'RageRegen', v: valeur });
   if (m.drapeau(null, 'Condition:CanGainRage') || m.somme('BASE', null, 'RageRegen') > 0) {
     s.MaximumRage = m.somme('BASE', null, 'MaximumRage') * m.multiplicateurDe(null, 'MaximumRage');
@@ -169,8 +197,10 @@ function reserves({ joueur: { mods: m, stats: s } }) {
     const gagne = m.somme('BASE', null, `Extra${r}`);
     const ajout = m.somme('BASE', null, `${r}Total`);
     const v = arrondir((base * (1 - conv / 100) + gagne) * m.multiplicateurDe(null, r) + ajout);
-    s[r] = m.impose(null, r) ?? Math.max(v, r === 'Spirit' ? 0 : 1);
+    // Inoculation du Chaos passe après : certains effets se servent de la Vie d'avant
+    s[r] = (r === 'Life' && s.ChaosInoculation ? null : m.impose(null, r)) ?? Math.max(v, r === 'Spirit' ? 0 : 1);
   }
+  s.LifeBeforeChaosInoculation = s.Life;
   if (s.ChaosInoculation) {
     s.Life = 1;
     m.conditions.FullLife = true;
@@ -471,13 +501,15 @@ function divers({ joueur: { mods: m, stats: s }, constantes: { misc } }) {
   s.EffectiveMovementSpeedMod = arrondir(s.MovementSpeedMod * action, 3);
   s.Accuracy = Math.max(0, Math.floor(m.somme('BASE', null, 'Accuracy') * m.multiplicateurDe(null, 'Accuracy')));
 
-  s.AilmentThreshold = m.somme('BASE', null, 'AilmentThreshold') * m.multiplicateurDe(null, 'AilmentThreshold');
+  // part du Bouclier d'énergie (ou de la Mana, avec Volonté indomptable) ajoutée aux Seuils, arrondie vers le bas
+  const reserve = m.drapeau(null, 'IndomitableWill') ? s.Mana : s.EnergyShield;
+  const part = (seuil) => Math.floor((reserve * m.somme('BASE', null, `${seuil}FromEnergyShield`)) / 100 + 1e-9);
+  s.AilmentThreshold = (m.somme('BASE', null, 'AilmentThreshold') + part('AilmentThreshold')) * m.multiplicateurDe(null, 'AilmentThreshold');
   let base = s.Life;
   if (m.drapeau(null, 'StunThresholdBasedOnEnergyShieldInsteadOfLife')) base = (s.EnergyShield * m.somme('BASE', null, 'StunThresholdEnergyShieldPercent')) / 100;
   else if (m.drapeau(null, 'StunThresholdBasedOnManaInsteadOfLife')) base = (s.Mana * m.somme('BASE', null, 'StunThresholdManaPercent')) / 100;
-  else if (s.ChaosInoculation) base = m.somme('BASE', null, 'Life');
-  if (m.drapeau(null, 'AddESToStunThreshold')) base += (s.EnergyShield * m.somme('BASE', null, 'ESToStunThresholdPercent')) / 100;
-  s.StunThreshold = (base + m.somme('BASE', null, 'StunThreshold')) * m.multiplicateurDe(null, 'StunThreshold');
+  else if (s.ChaosInoculation) base = s.LifeBeforeChaosInoculation;
+  s.StunThreshold = (base + part('StunThreshold') + m.somme('BASE', null, 'StunThreshold')) * m.multiplicateurDe(null, 'StunThreshold');
 }
 
 /**

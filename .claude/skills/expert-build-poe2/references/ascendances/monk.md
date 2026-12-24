@@ -1,4 +1,4 @@
-<!-- Généré par scripts/generer_references.mjs depuis data/tree.json (jeu 1.0.0c). Ne pas éditer à la main. -->
+<!-- Généré par scripts/generer_references.mjs depuis data/tree.json (jeu 1.0.1). Ne pas éditer à la main. -->
 # Moine (Monk) — ascendances
 
 Notables d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel » = le jeu affiche encore l'anglais, traduction de l'outil. 8 points d'ascendance au total (Épreuves d'ascendance).
@@ -146,11 +146,6 @@ Petits nœuds (en général 2 avant chaque notable) : Les Sorts Déclenchés ont
   - Tissage de la foudre (Weaving Lightning) *(nom non officiel)* : Les Dégâts de Chaos au Toucher Contribuent aussi aux chances d'Électrocuter
   - Désagrégation (Unravelling) : Octroie Désagrégation
 
-### Ordre des Gardiens (Order of the Keepers) — id 18826
-- Octroie l'Aptitude : Gardien de la flamme
-- EN : Grants Skill: Keeper of the Flame
-  - ↳ Aptitude « Gardien de la flamme » (Keeper of the Flame) [Créature, Compagnon, Persistant, Méta] : Invoquez un Compagnon Récurrent pour vous aider au combat. Le Gardien utilise les Aptitudes de Bâton de combat enchâssées.
-
 ### Rêve lucide (Lucid Dreaming) — id 52395
 - Les Reliquats que vous créez ont 50% d'Augmentation d'effet · Les vestiges peuvent être récupérés 50 % plus loin.
 - EN : Remnants you create have 50% increased effect · Remnants can be collected from 50% further away
@@ -158,6 +153,11 @@ Petits nœuds (en général 2 avant chaque notable) : Les Sorts Déclenchés ont
   - Choix du Pouvoir (Choice of Power) : Les Reliquats que vous créez ont 50% d'Augmentation d'effet · Les vestiges peuvent être récupérés 50 % plus loin. · Toutes les Flammes de Chayula que vous manifestez sont Pourpres
   - Choix du Mana (Choice of Mana) : Les Reliquats que vous créez ont 50% d'Augmentation d'effet · Les vestiges peuvent être récupérés 50 % plus loin. · Toutes les Flammes de Chayula que vous manifestez sont Bleues
   - Choix de la Vie (Choice of Life) : Les Reliquats que vous créez ont 50% d'Augmentation d'effet · Les vestiges peuvent être récupérés 50 % plus loin. · Toutes les Flammes de Chayula que vous manifestez sont Rouges
+
+### Ordre des Gardiens (Order of the Keepers) — id 18826
+- Octroie l'Aptitude : Gardien de la flamme
+- EN : Grants Skill: Keeper of the Flame
+  - ↳ Aptitude « Gardien de la flamme » (Keeper of the Flame) [Créature, Compagnon, Persistant, Méta] : Invoquez un Compagnon Récurrent pour vous aider au combat. Le Gardien utilise les Aptitudes de Bâton de combat enchâssées.
 
 ### Enseignements partagés (Shared Teachings) — id 41076
 - Vos Touches de Mêlée et celles de votre Gardien de la Flamme octroient à l'autre Entraînement de la Flamme · Octroie l'Aptitude : Voie du Rêveur

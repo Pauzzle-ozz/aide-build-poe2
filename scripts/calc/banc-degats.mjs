@@ -4,7 +4,7 @@
 // `node scripts/calc/banc-degats.mjs [filtre]` affiche les écarts un par un.
 import { pathToFileURL } from 'node:url';
 import { buildToPobXml } from '../../src/core/pob.mjs';
-import { creerAptitudes } from '../../src/core/calc/aptitudes.mjs';
+import { armesDemandees, creerAptitudes } from '../../src/core/calc/aptitudes.mjs';
 import { calculerDegats } from '../../src/core/calc/degats.mjs';
 import { penaliteResistances, rassembler } from '../../src/core/calc/personnage.mjs';
 import { calculer } from '../../src/core/calc/stats.mjs';
@@ -33,7 +33,7 @@ export function fabriquerCas(data, catalogue, builds) {
   const arme = (b) => {
     const it = b.items['Weapon 1'];
     const classe = it && data.objets.bases.get(it.baseId || data.objets.uniques.get(it.uniqueId)?.base)?.classe;
-    return classe === 'Warstaff' ? 'Staff' : classe === 'Staff' ? null : classe; // comme PoB : le Bâton de combat y est « Staff »
+    return classe === 'Warstaff' ? 'Quarterstaff' : classe; // comme PoB
   };
   const effetsDe = (gem) => catalogue.gemmes[gem.id]?.effets.map((id) => [id, catalogue.effets[id]]) || [];
   const estSoutien = (gem) => !!catalogue.effets[catalogue.gemmes[gem.id]?.principal]?.soutien;
@@ -47,7 +47,8 @@ export function fabriquerCas(data, catalogue, builds) {
       if (!f.attack && !f.spell && !e.types?.includes(T.Damage)) continue;
       const alea = hasard(++graine);
       const choisir = (l) => l[Math.floor(alea() * l.length)];
-      const possibles = seuls.filter((b) => !e.armes || e.armes.includes(arme(b)));
+      const armes = armesDemandees(e);
+      const possibles = seuls.filter((b) => !armes || armes.includes(arme(b)));
       if (!possibles.length) continue;
       e.jeux.forEach((_, jeu) => {
         const court = (id) => id.replace(PREFIXE, '');
@@ -89,12 +90,8 @@ const PAR_SECONDE = ['Speed', 'TotalDPS', 'ManaPerSecondCost'];
 /** Écarts connus et voulus : { cause, vaut(calcul), stats écartées de la comparaison }. */
 export const ECARTS_VOULUS = {
   declenchement: { cause: 'vitesse des aptitudes déclenchées : session S20', vaut: ({ apt }) => DECLENCHEES.includes(apt.id), stats: PAR_SECONDE },
-  carreaux: { cause: 'PoB lit le coût d’un Carreau sur ses munitions, où le jeu 1.0 ne l’écrit plus : il trouve 0', vaut: ({ apt, T }) => apt.types.has(T.CrossbowSkill) && !apt.types.has(T.Grenade), stats: ['ManaCost', 'LifeCost', 'WardCost', 'ManaPerSecondCost'] },
   pose: { cause: 'vitesse de pose des Totems et des Pièges : session S20', vaut: ({ apt }) => apt.drapeaux.totem || apt.drapeaux.trap || apt.drapeaux.mine, stats: ['ManaPerSecondCost'] },
   conferee: { cause: 'le build porte l’objet qui donne l’aptitude : nous prenons le niveau de l’objet, PoB celui du cas', vaut: ({ apt }) => !!apt.gemme?.conferee, stats: STATS_DEGATS },
-  sansPhase: { cause: 'PoB compte 0 phase pour l’explosion de Detonating Arrow : temps du coup nul, donc 30 coups par seconde', vaut: ({ cas }) => cas.effet === 'DetonatingArrowPlayer' && cas.jeu === 1, stats: ['TotalDPS'] },
-  // calcAncestralBoost écrit FistOfWarDamageEffect dans les résultats communs aux deux mains, et le calcul le lit dans ceux de la main (1)
-  boostAncestral: { cause: 'PoB calcule le bonus des Coups au sol renforcés par les Ancêtres, puis l’oublie pour les Attaques', vaut: ({ r }) => r.mains.some((x) => x.main && x.etapes.multiplicateurs?.some((b) => /^(FistOfWar|Ancestral)/.test(b.nom))), stats: ['AverageHit', 'AverageDamage', 'TotalDPS', ...TYPES.map((t) => `${t}HitAverage`)] },
 };
 
 const proche = (a, b) => Math.abs((a || 0) - (b || 0)) <= Math.max(0.011, Math.abs(b || 0) * 0.01);

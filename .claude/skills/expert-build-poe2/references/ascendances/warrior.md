@@ -1,4 +1,4 @@
-<!-- Généré par scripts/generer_references.mjs depuis data/tree.json (jeu 1.0.0c). Ne pas éditer à la main. -->
+<!-- Généré par scripts/generer_references.mjs depuis data/tree.json (jeu 1.0.1). Ne pas éditer à la main. -->
 # Guerrier (Warrior) — ascendances
 
 Notables d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel » = le jeu affiche encore l'anglais, traduction de l'outil. 8 points d'ascendance au total (Épreuves d'ascendance).
@@ -87,6 +87,7 @@ Petits nœuds (en général 2 avant chaque notable) : 18% d'Augmentation d'Accum
 ### Charme de la tortue (Turtle Charm) — id 52068
 - Vous subissez 15% des Dégâts des Touches que vous Bloquez · Vos chances de Bloquer maximales sont de 75%
 - EN : You take 15% of damage from Blocked Hits · Maximum Block chance is 75%
+  - ⓘ Bloquer : Le Blocage neutralise complètement les dégâts d'une Touche subie. Vous subirez tout de même les Étourdissements infligés par les touches Bloquées. Vous ne pouvez pas Bloquer lorsque vous êtes Étourdi ou Gelé. Certaines Aptitudes utilisées par les Boss ne peuvent pas être bloquées. Celles-ci sont signalées par une lueur rouge et un signal audio pendant la préparation de l'Aptitude.
 
 Petits nœuds (en général 2 avant chaque notable) : 20% d'Augmentation de la Vitesse des Cris de guerre | 8% d'Augmentation des chances de Bloquer | 20% d'Augmentation de l'Armure | 25% d'Augmentation de l'Armure Brisée | 20% d'Augmentation de la Vie des Totems
 

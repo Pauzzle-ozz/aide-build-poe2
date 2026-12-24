@@ -1,6 +1,6 @@
 # Théorie : défenses (PoE2, 1.0)
 
-Sources : glossaire du jeu 1.0 (outil `glossaire`), fichiers du jeu 1.0.0c (table de pénalité de résistance,
+Sources : glossaire du jeu 1.0 (outil `glossaire`), fichiers du jeu 1.0.1 (table de pénalité de résistance,
 récompenses de quête de l'arbre), code PoB PoE2 0.27 (`CalcDefence.lua`), notes de patch 1.0. Les formules
 d'Armure, d'Évasion, de Déviation, de Blocage et de Bouclier d'énergie n'ont **pas** changé en 1.0.
 Principe : **aucune couche ne suffit seule**. Un build doit répondre aux trois menaces — gros coups physiques,

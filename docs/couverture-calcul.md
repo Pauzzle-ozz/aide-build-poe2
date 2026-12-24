@@ -1,20 +1,20 @@
 # Couverture du moteur de calcul
 
 > Généré par `npm run donnees -- calcul` : ne pas modifier à la main.
-> Jeu 1.0.0c, Path of Building 0.27.0.
+> Jeu 1.0.1, Path of Building 0.28.0.
 
 Une ligne est « comprise » quand le moteur sait la traduire en modificateurs (table `data/calc/lignes.json`). Les
 lignes non comprises sont listées plus bas : l’outil doit les signaler, jamais les compter en silence.
 
 | Source | Lignes | Comprises | dont traduites par le projet |
 |---|---|---|---|
-| Passifs de l’arbre | 6603 | 91,9 % | 305 |
-| Affixes qu’on peut avoir | 3479 | 94,8 % | 197 |
-| Tous les affixes des données | 5174 | 93,1 % | 218 |
-| Objets uniques | 3069 | 84,9 % | 30 |
-| Runes et autres Augmentations | 617 | 84,1 % | 28 |
+| Passifs de l’arbre | 6641 | 92,0 % | 305 |
+| Affixes qu’on peut avoir | 3491 | 94,6 % | 199 |
+| Tous les affixes des données | 5193 | 93,0 % | 220 |
+| Objets uniques | 3070 | 85,5 % | 28 |
+| Runes et autres Augmentations | 620 | 83,7 % | 24 |
 
-## Lignes non comprises (1068 textes différents)
+## Lignes non comprises (1052 textes différents)
 
 « # » remplace les nombres. Fréquence = nombre de passifs, d’affixes possibles, d’uniques et d’Augmentations.
 
@@ -83,10 +83,12 @@ lignes non comprises sont listées plus bas : l’outil doit les signaler, jamai
 | 2 | #% increased Immobilisation buildup against Constructs | passif |
 | 2 | #% increased Magnitude of Unholy Might buffs you grant | affixe, unique |
 | 2 | #% of Blood Loss on enemies Leeched as Life on Killing Blow | passif, affixe |
+| 2 | #% of Damage from Hits is taken from your nearest Shade's Life before you | passif, affixe |
 | 2 | #% of Melee Physical Damage taken reflected to Attacker | unique, augmentation |
 | 2 | +# to maximum Fire Infusions | passif, unique |
 | 2 | Adapt to the highest Elemental Damage Type of each Hit you take | passif, affixe |
 | 2 | After spending # mana your next Plant skill will be Overgrown | unique, augmentation |
+| 2 | Allies in your Presence Regenerate # Rage per second if you have gained Rage Recently | passif, affixe |
 | 2 | Allies in your Presence Regenerate Life equal to #% of your maximum Life per second | unique, augmentation |
 | 2 | Allies in your Presence Regenerate Mana equal to #% of your maximum Mana per second | unique, augmentation |
 | 2 | Area contains # additional Abysses | affixe |
@@ -94,10 +96,10 @@ lignes non comprises sont listées plus bas : l’outil doit les signaler, jamai
 | 2 | Boosted Skills have #% increased Area of Effect | passif |
 | 2 | Break Armour equal to #% of Physical Damage dealt | affixe |
 | 2 | Breaks # Armour on Hit | unique |
-| 2 | Cold Damage from Hits also Contributes to Flammability and Ignite Magnitudes | passif, unique |
 | 2 | Curses you inflict have infinite Duration | passif, unique |
 | 2 | Dagger Skills have #% chance to double number of Projectiles fired | passif, affixe |
 | 2 | Deal #% of Overkill damage to enemies within # metres of the enemy killed | unique, augmentation |
+| 2 | Echoed Spells have #% increased Area of Effect | passif |
 | 2 | Effect is not removed when Unreserved Life is Filled | unique |
 | 2 | Enemies you Heavy Stun are permanently Crushed | unique, augmentation |
 | 2 | Gain # Druidic Prowess for every # total Rage spent | unique, augmentation |
@@ -132,7 +134,8 @@ lignes non comprises sont listées plus bas : l’outil doit les signaler, jamai
 | 2 | Reveal Weaknesses against Rare and Unique enemies | passif, unique |
 | 2 | Runic Influx | unique, augmentation |
 | 2 | Skills can build and retain Combo regardless of Weapon Set | passif, affixe |
-| 2 | Skills which Throw Traps have +# Cooldown Use | passif, affixe |
+| 2 | Skills detonated by Detonators deal #% more Damage | passif, affixe |
+| 2 | Skills which Throw Traps have +# Cooldown use | passif, affixe |
 | 2 | Slam Skills you use yourself have #% increased Aftershock Area of Effect | passif, affixe |
 | 2 | Spells which do not already consume Power Charges consume a Power Charge if able to deal #% more Damage | passif, affixe |
 | 2 | the enemy's Power for # seconds, up to a total of # | unique, augmentation |
@@ -196,6 +199,7 @@ lignes non comprises sont listées plus bas : l’outil doit les signaler, jamai
 | 1 | #% increased Attack Damage for each different Non-Instant Spell you've used in the past # seconds | passif |
 | 1 | #% increased Attack Speed with Maces or Sceptres | affixe |
 | 1 | #% Increased Blind Effect per Darkness spent in the last # seconds up to #% | passif |
+| 1 | #% increased Cast Speed per Spell Echoed Recently, up to #% | passif |
 | 1 | #% increased Chaos Damage over Time per #% Capped Chaos Resistance | passif |
 | 1 | #% Increased Chaos Damage per Darkness spent in the last # seconds up to #% | passif |
 | 1 | #% increased Cold Damage if you've collected a Cold Infusion in the past # seconds | affixe |
@@ -252,12 +256,10 @@ lignes non comprises sont listées plus bas : l’outil doit les signaler, jamai
 | 1 | #% of Chaos damage you prevent when Hit Recouped as Life and Mana during effect | unique |
 | 1 | #% of Charges consumed by used Charms are granted to your Life Flasks | unique |
 | 1 | #% of Charges consumed by used Life Flasks are granted to your Charms | unique |
-| 1 | #% of Damage from Hits is taken from your nearest Shade's Life before you | passif |
 | 1 | #% of Damage taken during effect Recouped as Life | unique |
 | 1 | #% of damage taken from enemies with an Open Weakness Recouped as Life | unique |
 | 1 | #% of Fire Damage prevented Recouped as Life | unique |
 | 1 | #% of Life Flask Recovery applied Instantly when on Low Life | passif |
-| 1 | #% of Non-Fire Damage is taken as Fire damage | unique |
 | 1 | #% of Physical damage dealt by your Hits causes Blood Loss | unique |
 | 1 | #% of Physical Damage prevented Recouped as Energy Shield per monster Power | passif |
 | 1 | #% of that amount as Guard for # seconds | unique |
@@ -275,7 +277,6 @@ lignes non comprises sont listées plus bas : l’outil doit les signaler, jamai
 | 1 | #% reduced Sand Disk Travel Distance | passif |
 | 1 | #% Surpassing chance per enemy Power to gain Mountain's Teachings on Immobilising an enemy, up to a maximum of # | passif |
 | 1 | #% Surpassing chance per monster Power for Freeze you inflict to be Consumable +# time before being removed | passif |
-| 1 | +# maximum Rage if you've used a Skill that Requires Glory in the past # seconds | passif |
 | 1 | +# to Armour per Undead Minion | unique |
 | 1 | +# to Limit for Cold Skills | affixe |
 | 1 | +# to Limit for Fire Skills | affixe |
@@ -315,7 +316,6 @@ lignes non comprises sont listées plus bas : l’outil doit les signaler, jamai
 | 1 | Allies in your Presence gain #% of the total Evasion on your equipped Armour Items | unique |
 | 1 | Allies in your Presence have #% increased Glory generation | passif |
 | 1 | Allies in your Presence have Block Chance equal to yours | unique |
-| 1 | Allies in your Presence Regenerate # Rage per second if you have gained Rage Recently | passif |
 | 1 | Allies in your Presence Regenerate #% of their Maximum Life per second | unique |
 | 1 | Allies in your Presence share Charges with you | augmentation |
 | 1 | also be Boosted by Blood Ground | affixe |
@@ -326,7 +326,6 @@ lignes non comprises sont listées plus bas : l’outil doit les signaler, jamai
 | 1 | Ammunition Skills load #% increased number of Bolts | unique |
 | 1 | Ancestral Boost has #% increased effect on your skills per summoned Spirit of Ngamahu | unique |
 | 1 | apply to amount of Mana Recovered by Flasks | passif |
-| 1 | apply to Ignite Magnitude | unique |
 | 1 | Archon Buffs also grant #% increased Critical Damage Bonus | passif |
 | 1 | Archon Buffs also grant #% increased Movement Speed | passif |
 | 1 | Archon Buffs also grant +#% to all Elemental Resistances | passif |
@@ -356,7 +355,6 @@ lignes non comprises sont listées plus bas : l’outil doit les signaler, jamai
 | 1 | Benefits granted by Archmage also apply to Attacks | unique |
 | 1 | Benefits granted by Mana Tempest also apply to Attacks | unique |
 | 1 | Bleeding Enemies you Kill with Hits Shatter | unique |
-| 1 | Blind Chilled enemies on Hit | unique |
 | 1 | Blind enemies # metres in front of you every # seconds while Blocking | passif |
 | 1 | Blind Targets when you Poison them | unique |
 | 1 | Blind you inflict with Hits against Enemies is also applied to You | passif |
@@ -386,16 +384,16 @@ lignes non comprises sont listées plus bas : l’outil doit les signaler, jamai
 | 1 | Cannot be Light Stunned by Deflected Hits | unique |
 | 1 | Cannot be Light Stunned while Channeling | unique |
 | 1 | Cannot be Used manually | unique |
+| 1 | Cannot be used more than once per second | unique |
 | 1 | Cannot inflict non-Necrotic Poison on targets already inflicted with non-Necrotic Poison | passif |
 | 1 | Cannot use Life Flasks | unique |
 | 1 | Central Projectile of Owl Feather-Empowered Skills leaves a trail of Soaring Ground | passif |
 | 1 | Chance is doubled against Undead and Demons | passif |
 | 1 | Chance to Deflect Hits is Lucky if Stealth has broken Recently | unique |
 | 1 | Chaos area damage dealt when Extracting Impales inflicts Neurotoxin | passif |
-| 1 | Chaos Damage from Hits also Contributes to Flammability and Ignite Magnitudes | passif |
 | 1 | Charms applied to you have #% increased Effect per empty Charm slot | passif |
 | 1 | Choose a culture from which to learn and unlock passive benefits | passif |
-| 1 | Chosen Skill has #% increased Runic Ward Cost Efficiency and no Reservation | passif |
+| 1 | Chosen Skill has #% increased Runic Ward Cost Efficiency and no base Reservation | passif |
 | 1 | Collect all Remnants in your Presence when Stealth breaks | passif |
 | 1 | Companions deal #% more Damage for each different type of dead Companion you have | augmentation |
 | 1 | Companions gain Onslaught for # seconds on Hitting your Marked targets | augmentation |
@@ -428,7 +426,6 @@ lignes non comprises sont listées plus bas : l’outil doit les signaler, jamai
 | 1 | Consume all Power Charges every # seconds to cause Mana Flasks to gain # Flask Charges per Power Charge Consumed | unique |
 | 1 | Consume all Power Charges when you enter Stealth to gain equivalent Reaper's Touch | affixe |
 | 1 | Consume all Rage when Shapeshifting to Human form to recover #% of maximum life per Rage Consumed | passif |
-| 1 | Consumes all charges when used to grant Bloodwell for # seconds | unique |
 | 1 | Consuming Glory grants you #% increased Attack damage per Glory consumed for # seconds, up to #% | passif |
 | 1 | Consuming Redblade-Forged causes a Forged Mirage to Echo the Strike | passif |
 | 1 | Convert #% of Fire Damage with Mace Skills to Cold Damage | unique |
@@ -443,7 +440,6 @@ lignes non comprises sont listées plus bas : l’outil doit les signaler, jamai
 | 1 | Critical Hit chance is Lucky against Parried enemies | augmentation |
 | 1 | Critical Hits Break # Armour | unique |
 | 1 | Critical Hits Impale | unique |
-| 1 | Critical Hits with Spells apply # Stack of Critical Weakness | unique |
 | 1 | Culling Strike against Beasts while your Companion is in your Presence | passif |
 | 1 | Curses on Enemies Pinned by you do not expire | passif |
 | 1 | Curses you inflict are reflected back to you | unique |
@@ -478,10 +474,10 @@ lignes non comprises sont listées plus bas : l’outil doit les signaler, jamai
 | 1 | Dodge Roll passes through Enemies | unique |
 | 1 | Dodging can expend up to # Owl Feathers, granting Primal Bounty #% more | passif |
 | 1 | Double Adaptation Effect | passif |
+| 1 | Drop Blood Ground while moving, dealing #% of your | augmentation |
 | 1 | Drop Shocked Ground while moving, lasting # seconds | unique |
 | 1 | Each Arrow fired is a Crescendo, Splinter, Reversing, Diamond, Covetous, or Blunt Arrow | unique |
 | 1 | Eat a Soul when you Hit an enemy with an Open Weakness | unique |
-| 1 | Echoed Spells have #% increased Area of Effect | passif |
 | 1 | Electrocute you inflict with Hazards can be Consumed an additional time | passif |
 | 1 | Empowered Attacks Gain #% of Damage as Extra Cold Damage | passif |
 | 1 | Empowered Attacks Gain #% of Physical Damage as Extra Fire damage | passif |
@@ -559,7 +555,7 @@ lignes non comprises sont listées plus bas : l’outil doit les signaler, jamai
 | 1 | Fragment Skills have #% increased Area of Effect per second of Detonation Time | passif |
 | 1 | Fragments have a #% chance to Detonate a second time | passif |
 | 1 | Freeze you inflict with Hazards can be Consumed an additional time | passif |
-| 1 | Freezes targets with Opening Blows | unique |
+| 1 | Freezes targets with Opening Blows, no more than once per enemy | unique |
 | 1 | Fully Armour Broken enemies you kill with Hits Shatter | unique |
 | 1 | Fully Broken Armour | unique |
 | 1 | gain # Cold Surges or # Fire Surges | unique |
@@ -608,7 +604,6 @@ lignes non comprises sont listées plus bas : l’outil doit les signaler, jamai
 | 1 | Gain an additional Charge when you gain a Charge | unique |
 | 1 | Gain an Endurance Charge when you Heavy Stun a Rare or Unique Enemy | passif |
 | 1 | Gain Arcane Surge when you Shapeshift to Human form after | passif |
-| 1 | Gain Arcane Surge when you use a Mana Flask | unique |
 | 1 | Gain Armour equal to #% of Life Lost from Hits in the past # seconds | augmentation |
 | 1 | Gain Champion of Sarn for # seconds when you enter a Sand Stance | passif |
 | 1 | Gain Champion of Theopolis for # seconds when you enter a Blood Stance | passif |
@@ -659,9 +654,7 @@ lignes non comprises sont listées plus bas : l’outil doit les signaler, jamai
 | 1 | Grants Skill: Ruzhan's Gambit | passif |
 | 1 | Grants Skill: Ruzhan's Reckoning | passif |
 | 1 | Grants Thaumaturgical Dynamism | passif |
-| 1 | Grants up to your maximum Rage on use | unique |
 | 1 | Grenade Skills require consuming # Mana Flask charges | passif |
-| 1 | have inflicted Recently, up to a maximum of #% | unique |
 | 1 | Hazards gain #% Critical Damage Bonus per second while armed, up to #% | passif |
 | 1 | Heavy Stuns targets with Opening Blows | unique |
 | 1 | Hit damage is taken from Mana before Life if your current Mana is higher than your current Life | passif |
@@ -671,13 +664,13 @@ lignes non comprises sont listées plus bas : l’outil doit les signaler, jamai
 | 1 | Hits ignore Physical Damage Reduction of Pinned Enemy Monsters | passif |
 | 1 | Hits taken while Sprinting only cause #% Heavy Stun buildup | passif |
 | 1 | Hits that Freeze targets always inflict Bleeding | unique |
-| 1 | Hits treat Frozen Enemy Monster Elemental Resistance values as inverted | unique |
 | 1 | Hits which inflict Wind Blades on Unique targets inflict +# Wind Blade | unique |
 | 1 | Hits with this weapon do not count towards the number of Hits Bells take to destroy | unique |
 | 1 | Hits with this Weapon have #% chance to Trigger Molten Shower per # Strength | unique |
 | 1 | Hits with this Weapon Impale # times | unique |
 | 1 | Hits with this Weapon Impale Frozen Enemies # times | unique |
 | 1 | Hits with this Weapon inflict # Gruelling Madness | unique |
+| 1 | Hulking Form | affixe |
 | 1 | Ice Crystals have #% reduced maximum Life per #% Cold Resistance you have | unique |
 | 1 | If you would gain a Charge, Allies in your Presence gain that Charge instead | passif |
 | 1 | If you would gain a Frenzy Charge, Allies in your Presence gain that Charge instead | augmentation |
@@ -686,9 +679,7 @@ lignes non comprises sont listées plus bas : l’outil doit les signaler, jamai
 | 1 | If you would lose Energy Shield or Life from taking Damage, Reserve that much Nightguard instead if able | passif |
 | 1 | Ignites inflicted with this Weapon Spread to other | unique |
 | 1 | Ignites you cause are reflected back to you | passif |
-| 1 | Ignites you inflict deal Damage #% faster per Ignite you | unique |
 | 1 | Ignore Attribute Requirements to equip Gloves | passif |
-| 1 | Ignore Strength Requirements of main hand Weapon | unique |
 | 1 | Immune to Bleeding while affected by an Archon Buff | passif |
 | 1 | Immune to Freeze and Chill while affected by an Archon Buff | passif |
 | 1 | Immune to Shock while affected by an Archon Buff | passif |
@@ -696,7 +687,6 @@ lignes non comprises sont listées plus bas : l’outil doit les signaler, jamai
 | 1 | Impales inflicted are Spectral | passif |
 | 1 | Impales inflicted on targets Pinned by you have #% increased Magnitude | passif |
 | 1 | Inactive Ammunition Skills Overload a bolt every second | unique |
-| 1 | Increases and Reductions to Light Radius also | unique |
 | 1 | Increases and reductions to Magnitude of Bleeding also apply to Blood Ground damage over time | passif |
 | 1 | Increases Movement Speed by #%, plus #% per # Evasion Rating, up to a maximum of #% | unique |
 | 1 | Incubating a new Modifier on drop | unique |
@@ -721,10 +711,8 @@ lignes non comprises sont listées plus bas : l’outil doit les signaler, jamai
 | 1 | Invoked Spells consume #% less Energy | passif |
 | 1 | Karui Stone Hook | affixe |
 | 1 | Knocks Back Enemies on Hit | unique |
-| 1 | Leech #% of Physical Attack Damage as Life against Ignited Enemies | unique |
 | 1 | Leeching Life from your Hits causes Allies in your Presence to | unique |
 | 1 | Leeching Life from your Hits causes your Companion to also Leech the same amount of Life | passif |
-| 1 | Life and Mana Flasks can be equipped in either slot | unique |
 | 1 | life as Physical Damage to enemies within # metres | unique |
 | 1 | Life Flask Effects do not Queue | passif |
 | 1 | Life Flasks also recover Mana | passif |
@@ -741,7 +729,6 @@ lignes non comprises sont listées plus bas : l’outil doit les signaler, jamai
 | 1 | Lose # Life when you use a Skill | unique |
 | 1 | Lose #% of current Runic Ward when Effect ends to gain | unique |
 | 1 | Lose #% of maximum Life and Energy Shield when you use a Chaos Skill | passif |
-| 1 | Lose #% of maximum Life per second while you have a Soul | unique |
 | 1 | Lose #% of your maximum Mana when you Block | unique |
 | 1 | Lose a Mountain's Teaching when you are Hit, or when you use or Sustain an Attack that benefits from Mountain's Teachings | passif |
 | 1 | Lose all Entropic Wasting when you Perfectly Time a Skill | unique |
@@ -758,6 +745,7 @@ lignes non comprises sont listées plus bas : l’outil doit les signaler, jamai
 | 1 | Mana Recovery other than Regeneration cannot Recover Mana | unique |
 | 1 | Mark Skills have +# to Limit | unique |
 | 1 | Maximum base Critical Hit Chance for Spells is #% | affixe |
+| 1 | maximum Life per second as Physical Damage | augmentation |
 | 1 | Minion to deal #% more Damage | unique |
 | 1 | Minions Break Armour equal to #% of Physical damage dealt | affixe |
 | 1 | Minions explode on death, dealing #% of their maximum | unique |
@@ -765,10 +753,10 @@ lignes non comprises sont listées plus bas : l’outil doit les signaler, jamai
 | 1 | Minions have #% chance to inflict Gruelling Madness on Hit | unique |
 | 1 | Minions have +#% Surpassing chance to fire an additional Projectile | affixe |
 | 1 | Minions in your Presence have Onslaught while you are on Low Runic Ward | augmentation |
+| 1 | Minions Leech #% of Physical Attack Damage as Life | augmentation |
 | 1 | Minions' Strikes have Melee Splash | affixe |
 | 1 | Mirrored | unique |
 | 1 | Modifiers gained this way are lost after # seconds or when you next Shapeshift | unique |
-| 1 | Modifiers which add a percentage of maximum Energy Shield to your Stun or Ailment Threshold add a percentage of maximum Mana to your Stun or Ailment Threshold instead | passif |
 | 1 | Modifiers which make Ignite deal damage faster also affect how quickly it Spreads | unique |
 | 1 | Molten Eruptions grant Redblade-Forged on Hit | passif |
 | 1 | Monsters inflict # Grasping Vine on Hit | affixe |
@@ -778,10 +766,10 @@ lignes non comprises sont listées plus bas : l’outil doit les signaler, jamai
 | 1 | Natural Rare Monsters in Area have # extra Abyssal Modifier | affixe |
 | 1 | Nightguard Reservation lasts for # seconds | passif |
 | 1 | No Charge requirement for placing Totems | passif |
-| 1 | No Mana Recovery | unique |
 | 1 | No Movement Speed Penalty from Blocking Skills | unique |
-| 1 | Non-Channelling Skills deal #% increased Spell Damage per # maximum Life | unique |
-| 1 | Non-Instant Skills with Cooldowns have +# Cooldown Use | passif |
+| 1 | Non-Channelling Spells cost an additional #% of your maximum Mana | affixe |
+| 1 | Non-Channelling Spells Gain #% of Damage as extra Fire damage for each # current Mana you have | affixe |
+| 1 | Non-Instant Skills with Cooldowns have +# Cooldown use | passif |
 | 1 | Non-Necrotic Poison you inflict has #% chance to be re-inflicted as Necrotic Poison after expiring, with an unscalable duration of # seconds | passif |
 | 1 | Non-Persistent Area Fire Skills are Detonators | passif |
 | 1 | Non-Unique Life Flasks apply their Effects constantly | unique |
@@ -875,7 +863,6 @@ lignes non comprises sont listées plus bas : l’outil doit les signaler, jamai
 | 1 | Remove Poison on you when you use a Life Flask | passif |
 | 1 | Remove Shock on you when you use a Mana Flask | passif |
 | 1 | Repeatable Attacks with this Bow Repeat +# times if no enemies are in your Presence | unique |
-| 1 | Requires no charge to use | unique |
 | 1 | Rhoa Feather Lure | affixe |
 | 1 | Rolls only the minimum or maximum Damage value for each Damage Type | unique |
 | 1 | Rolls only the minimum or maximum Damage value for Physical Damage | augmentation |
@@ -906,7 +893,6 @@ lignes non comprises sont listées plus bas : l’outil doit les signaler, jamai
 | 1 | Skills can store up to double their maximum Glory | passif |
 | 1 | Skills consuming Heat Gain #% of Damage as Extra Fire damage | passif |
 | 1 | Skills Cost Divinity instead of Mana or Life | unique |
-| 1 | Skills detonated by Detonators deal #% more Damage | passif |
 | 1 | Skills gain # Glory every # seconds for each Rare or Unique monster in your Presence | passif |
 | 1 | Skills gain # Glory when you use a Boosted Skill | passif |
 | 1 | Skills generate # Glory when you Warcry | affixe |
@@ -929,7 +915,6 @@ lignes non comprises sont listées plus bas : l’outil doit les signaler, jamai
 | 1 | Slams have #% chance to cause an additional Aftershock | passif |
 | 1 | Spear Skills inflict a Bloodstone Lance on Hit, up to a maximum of # on each target | unique |
 | 1 | Spells fire Projectiles in a circle | unique |
-| 1 | Spells have a #% chance to inflict Withered for # seconds on Hit | unique |
 | 1 | Spells you cast remove #% of your maximum Life from a nearby | unique |
 | 1 | Spend a Power Charge if able when you Hit an enemy to Trigger Moonbeams | affixe |
 | 1 | Spend an Endurance Charge if able when you Slam to Trigger Crater | affixe |
@@ -1040,7 +1025,6 @@ lignes non comprises sont listées plus bas : l’outil doit les signaler, jamai
 | 1 | Wind Skills which can be boosted by Elemental Ground Surfaces have: | unique |
 | 1 | Withered also causes enemies to deal #% reduced Damage | passif |
 | 1 | Withered does not expire on Enemies Ignited by you | unique |
-| 1 | Withered you inflict also increases Fire Hit Damage Taken | unique |
 | 1 | Withered you inflict has infinite Duration | unique |
 | 1 | You and your Keeper of the Flame Melee Hits grant the other Flame Training | passif |
 | 1 | You are Blood-Soaked | unique |

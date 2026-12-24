@@ -308,7 +308,13 @@ export function ecarts(avant, apres) {
 
 // ---------------------------------------------------------------------------------------------------- D'où ça vient
 
-const EFFET_FR = { Onslaught: 'Assaut', ArcaneSurge: 'Éruption arcanique', Blind: 'Aveuglement', ConsecratedGround: 'Sol consacré' };
+const EFFET_FR = {
+  Onslaught: 'Assaut', ArcaneSurge: 'Éruption arcanique', Blind: 'Aveuglement', ConsecratedGround: 'Sol consacré',
+  LegacyOfAmethyst: "Héritage d'améthyste", LegacyOfBasalt: 'Héritage de basalte', LegacyOfBismuth: 'Héritage de bismuth', LegacyOfDiamond: 'Héritage de diamant',
+  LegacyOfGold: "Héritage d'or", LegacyOfGranite: 'Héritage de granite', LegacyOfJade: 'Héritage de jade', LegacyOfQuicksilver: 'Héritage de vif-argent',
+  LegacyOfRuby: 'Héritage de rubis', LegacyOfSapphire: 'Héritage de saphir', LegacyOfSilver: "Héritage d'argent", LegacyOfStibnite: 'Héritage de stibnite',
+  LegacyOfSulphur: 'Héritage de soufre', LegacyOfTopaz: 'Héritage de topaze',
+};
 const RESERVE_FR = { Life: 'Vie', Mana: 'Mana', EnergyShield: "Bouclier d'énergie", Rage: 'Rage', Fire: 'Résistance au feu', Cold: 'Résistance au froid', Lightning: 'Résistance à la foudre', Chaos: 'Résistance au chaos' };
 
 /** Gemme qui porte cet effet dans le build : l'aptitude elle-même, ou un de ses soutiens. */
@@ -381,6 +387,14 @@ export function origines(env, ligne, ctx) {
     const max = s[ligne.reserve];
     const liste = (env.reservations || []).filter((r) => r.reserve === ligne.reserve).map((r) => ({ source: `Skill:${r.aptitude}`, valeur: r.fixe + Math.ceil((max * r.pourcent) / 100) }));
     grouper('reserves', 'Réservé par vos aptitudes', liste, (v) => nombre(v), nombre(liste.reduce((t, x) => t + x.valeur, 0)));
+  }
+  const impose = ligne.noms?.length && !ligne.modificateur ? mods.imposePar(null, ...ligne.noms) : null;
+  if (typeof impose?.valeur === 'number') {
+    // un effet fixe la valeur (« Vos Résistances sont de 0 % ») : le reste ne compte plus
+    const lu = lireSource(impose.mod.source, cadre);
+    const texte = `${nombre(impose.valeur, 2)}${UNITES[u]}`;
+    groupes.push({ id: 'impose', titre: 'Valeur imposée', total: texte, sources: [{ ...lu, valeur: impose.valeur, nb: 1, texte }] });
+    return { phrase: ligne.phrase?.(s, env) || null, groupes, formule: null, autre: false };
   }
   const ajouts = detail('BASE', ligne.base || ligne.noms);
   if (ligne.modificateur) for (const a of ajouts) a.valeur *= 100;

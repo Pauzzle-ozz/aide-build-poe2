@@ -1,5 +1,5 @@
-<!-- Généré par scripts/generer_references.mjs depuis data/tree.json (jeu 1.0.0c). Ne pas éditer à la main. -->
-# Clés de voûte (38) — jeu 1.0.0c
+<!-- Généré par scripts/generer_references.mjs depuis data/tree.json (jeu 1.0.1). Ne pas éditer à la main. -->
+# Clés de voûte (38) — jeu 1.0.1
 
 Texte FR (fichiers du jeu, ou traduction de l'outil quand elle est signalée) puis texte EN. Les clés de voûte d'ascendance n'en font pas partie (voir ascendances/).
 
@@ -69,7 +69,7 @@ Texte FR (fichiers du jeu, ou traduction de l'outil quand elle est signalée) pu
 - EN : 5% of Physical Damage prevented Recouped as Energy Shield per monster Power · Energy Shield does not Recharge · You cannot Recover Energy Shield from Regeneration · You cannot Recover Energy Shield to above Armour
 
 ## Incantation déferlante (Wildsurge Incantation) — id 49363
-- Les Sorts de Tempête et de Plante : · • ont 50% Davantage de Dégâts · • ont 50% de Perte de Coût · • ont 75% de Perte de Durée
+- Les Sorts de Tempête et de Plante ont : · • 50% Davantage de Dégâts · • 50% de Perte de Coût · • 75% de Perte de Durée
 - EN : Storm and Plant Spells: · • deal 50% more damage · • cost 50% less · • have 75% less duration
 
 ## Ingéniosité trarthienne (Trarthan Ingenuity) — id 33420

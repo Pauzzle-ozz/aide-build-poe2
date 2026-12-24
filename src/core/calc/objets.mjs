@@ -20,11 +20,11 @@ export const typeObjet = (classe) => TYPES[classe] || classe;
 /** Armes de Path of Building (data.weaponTypeInfo) : drapeau de condition (« UsingBow »), une main, mêlée. */
 export const INFO_ARMES = {
   Bow: ['Bow', false, false], Crossbow: ['Crossbow', false, false], Claw: ['Claw', true, true], Dagger: ['Dagger', true, true],
-  Spear: ['Spear', true, true], Flail: ['Flail', true, true], Trap: ['Trap', false, false], Warstaff: ['Staff', false, true],
+  Spear: ['Spear', true, true], Flail: ['Flail', true, true], Trap: ['Trap', false, false], Warstaff: ['Quarterstaff', false, true],
   'One Hand Axe': ['Axe', true, true], 'One Hand Mace': ['Mace', true, true], 'One Hand Sword': ['Sword', true, true],
   'Two Hand Axe': ['Axe', false, true], 'Two Hand Mace': ['Mace', false, true], 'Two Hand Sword': ['Sword', false, true],
   Talisman: ['Talisman', false, true], 'Fishing Rod': ['Fishing', false, true],
-  Wand: ['Wand', true, false], Staff: ['CasterStaff', false, false], Sceptre: ['Sceptre', true, false],
+  Wand: ['Wand', true, false], Staff: ['Staff', false, false], Sceptre: ['Sceptre', true, false],
 };
 
 const PLAGE = /\((-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)\)/g;
@@ -157,6 +157,7 @@ export function lireObjetCalcul(data, table, item, slot, niveau) {
     const m = mods[i];
     // prérequis d'attributs de l'objet : déjà comptés dans son infobulle
     if (m.local !== false && /Requirement/.test(m.n)) mods.splice(i, 1);
+    else if (m.n === 'SocketCount') mods.splice(i, 1); // « Possède 3 emplacements » : une règle de l'objet, pas du personnage
     else if (m.g?.some((t) => (t.type === 'SlotNumber' || t.type === 'InSlot') && t.num !== main)) mods.splice(i, 1);
     else if (m.g) m.g = m.g.filter((t) => t.type !== 'InSlot').map((t) => Object.fromEntries(Object.entries(t).map(([k, v]) => [k, typeof v === 'string' ? remplacer(v) : v])));
   }
@@ -190,7 +191,7 @@ export function lireObjetCalcul(data, table, item, slot, niveau) {
     const main1 = { type: 'Condition', var: main === 1 ? 'MainHandAttack' : 'OffHandAttack' };
     for (const m of mods) if (propreALArme(m)) m.g = [...(m.g || []), main1];
   }
-  else if (base.defenses || base.blocage) {
+  else if (base.etiquettes?.includes('armour')) { // même sans défense propre (Habillement)
     const L = (n, t) => retirerLocal(mods, n, t);
     const commun = Object.fromEntries(['ArmourAndEvasion', 'ArmourAndEnergyShield', 'EvasionAndEnergyShield'].map((n) => [n, [L(n, 'BASE'), L(n, 'INC')]]));
     const defInc = L('Defences', 'INC');

@@ -6,6 +6,9 @@ import { loadData } from '../src/server/data.mjs';
 import { pobXmlToBuild, buildToPobXml, encodePobCode, decodePobCode } from '../src/server/pob.mjs';
 import { applyOp } from '../src/core/ops.mjs';
 import { createBuild, normalizeBuild } from '../src/core/build-model.mjs';
+import { lireTexteObjet } from '../src/core/items-copie.mjs';
+import { creerObjet } from '../src/core/items-model.mjs';
+import { itemToPobText } from '../src/core/items-text.mjs';
 
 const data = loadData();
 const g = data.graph;
@@ -156,4 +159,18 @@ test('classe et ascendance retrouvées par les noms quand les identifiants manqu
   const { build: r } = pobXmlToBuild(xml, data);
   assert.deepEqual([r.class, r.ascendancy, r.level], ['Monk', 'Invoker', 12]);
   assert.throws(() => pobXmlToBuild('<Autre/>', data), /Code PoB invalide/);
+});
+
+test('deux bases du même nom : la bonne revient, de Path of Building comme d’une copie en jeu', () => {
+  const o = data.objets;
+  for (const [id, evasion] of [['FourShieldDex11', 124], ['FourShieldDex3Endgame', 148]]) {
+    const baseId = `Metadata/Items/Armours/Shields/${id}`;
+    const objet = creerObjet(o, { rarity: 'RARE', baseId, nom: 'Essai', implicites: o.bases.get(baseId).implicites.map((i) => ({ id: i })), mods: [] });
+    assert.equal(objet.nameEn, 'Essai');
+    assert.equal(lireTexteObjet(o, itemToPobText(objet)).objet.baseId, baseId, 'Path of Building écrit l’identifiant');
+    for (const [classe, rarete, nom, defense] of [['Item Class: Bucklers', 'Rarity: Rare', 'Ornate Buckler', 'Evasion Rating'], [`Classe d'objet: ${o.classes.get('Buckler').nom.fr}`, 'Rareté: Rare', 'Bocle orné', "Score d'Évasion"]]) {
+      const lu = lireTexteObjet(o, [classe, rarete, 'Essai', nom, '--------', `${defense}: ${evasion}`, '--------', 'Item Level: 80'].join('\n'));
+      assert.deepEqual([lu.objet.baseId, lu.avertissements], [baseId, []], `${nom} : ${evasion} d’Évasion`);
+    }
+  }
 });

@@ -1,6 +1,6 @@
 # Progression : campagne → premières cartes → fin de jeu (1.0)
 
-Sources : fichiers du jeu 1.0.0c (niveaux des zones, récompenses de quête, paliers de gemmes), notes de patch 1.0,
+Sources : fichiers du jeu 1.0.1 (niveaux des zones, récompenses de quête, paliers de gemmes), notes de patch 1.0,
 et pour les conseils de jeu, guides de leveling 0.5 (maxroll, domistae, mobalytics, game8) dont les principes
 restent valables. **Les guides 1.0 n'ont pas été relus** : pour la méta (quelle aptitude, quelle ascendance, seuils
 de dégâts), fais une recherche web récente avant d'affirmer. Les seuils chiffrés de vie et de dégâts par seconde

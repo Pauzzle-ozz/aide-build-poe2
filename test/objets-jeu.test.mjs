@@ -100,7 +100,8 @@ test('affixes possibles identiques à Path of Building (base la plus haute de ch
       .filter(([, m]) => (m.poids.find(([c]) => etiquettesPob.has(c))?.[1] ?? 0) > 0)
       .map(([id]) => id)
       .sort();
-    const obtenu = affixesPossibles(b, mods).map((m) => m.id).sort();
+    // « Marionnettiste » des Sceptres : l'étiquette du jeu était mal écrite en 1.0.0c, corrigée en 1.0.1 (pas encore dans PoB)
+    const obtenu = affixesPossibles(b, mods).map((m) => m.id).filter((id) => pob.has(id) || !/^PuppetMasterChance\d$/.test(id)).sort();
     assert.deepEqual(obtenu, attendu, `${b.nom.en} (${b.classe})`);
     comparees++;
   }

@@ -182,11 +182,14 @@ export class BaseMods {
   }
 
   /** Valeur imposée, ou undefined. */
-  impose(cfg, ...noms) {
+  impose(cfg, ...noms) { return this.imposePar(cfg, ...noms)?.valeur; }
+
+  /** Valeur imposée et le modificateur qui l'impose : { valeur, mod }, ou undefined. */
+  imposePar(cfg, ...noms) {
     for (let b = this; b; b = b.parent) {
       for (const m of b.#trouver('OVERRIDE', cfg, noms)) {
         const v = m.g ? this.evaluer(m, cfg) : m.v;
-        if (v !== undefined && v !== false) return v;
+        if (v !== undefined && v !== false) return { valeur: v, mod: m };
       }
     }
     return undefined;

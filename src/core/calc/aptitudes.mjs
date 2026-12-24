@@ -150,8 +150,13 @@ function fusionner(mods, { effet, rang, qualite, autre }, carte, jeuChoisi = nul
 
 // --- armes tenues, telles que les voit une aptitude
 
-/** Type d'arme de PoB : le Bâton de combat s'y appelle « Staff ». */
-const typeArme = (t) => (t === 'Warstaff' ? 'Staff' : t);
+/** Type d'arme de PoB : le Bâton de combat s'y appelle « Quarterstaff ». */
+const typeArme = (t) => (t === 'Warstaff' ? 'Quarterstaff' : t);
+/** Armes demandées par un effet. Les boucliers n'y sont pas : l'aptitude dit elle-même qu'elle en veut un (RequiresShield). */
+export const armesDemandees = (effet) => {
+  const l = effet.armes?.filter((t) => t !== 'Targe' && t !== 'Buckler');
+  return l?.length ? l : null;
+};
 /** Drapeau, une main, mêlée : par type d'arme de PoB (« None » : mains nues). */
 export const INFO_TYPES = { ...Object.fromEntries(Object.entries(INFO_ARMES).filter(([t]) => t !== 'Staff' && t !== 'Sceptre').map(([t, i]) => [typeArme(t), i])), None: ['Unarmed', true, true] };
 const TYPES_DEGATS = ['Physical', 'Lightning', 'Cold', 'Fire', 'Chaos'];
@@ -170,15 +175,16 @@ export function armesTenues(env, catalogue, classe) {
   const { joueur } = env;
   const { objets, mods } = joueur;
   const nues = () => ({ ...(catalogue.mainsNues[classe] || catalogue.mainsNues.Warrior), source: 'Base' });
-  const a1 = donneesArme(objets['Weapon 1'], 1) || nues();
+  // baguette, bâton, sceptre : rien pour frapper, mais une aptitude peut demander de les tenir
+  const a1 = donneesArme(objets['Weapon 1'], 1) || { ...nues(), tenue: objets['Weapon 1']?.type };
   let a2 = null;
   if (a1.countsAsDualWielding) a2 = donneesArme(objets['Weapon 1'], 2);
   else if (objets['Weapon 2']) a2 = donneesArme(objets['Weapon 2'], 2);
   else if (!objets['Weapon 1']) {
     if (env.cles.has('Hollow Palm Technique')) {
       a2 = nues();
-      a1.commeSi = { Staff: true };
-      a2.commeSi = { Staff: true };
+      a1.commeSi = { Quarterstaff: true };
+      a2.commeSi = { Quarterstaff: true };
       mods.conditions.HollowPalm = true;
     }
     if (mods.drapeau(null, 'CanAttackAsOneHandMaceUnarmed')) a1.commeSi = { ...a1.commeSi, 'One Hand Mace': true };
@@ -198,7 +204,7 @@ function drapeauxArme(arme, listes, etiquettes) {
   if (!info) return [null, null];
   if (arme.cannotUseGemTag && etiquettes.has(arme.cannotUseGemTag)) return [null, info];
   for (const l of listes) {
-    if (l.includes(arme.type)) continue;
+    if (l.includes(arme.type) || l.includes(arme.tenue)) continue;
     if (arme.countsAsAll1H && ARMES_UNE_MAIN.some((t) => l.includes(t))) continue;
     if (arme.commeSi && listes.some((x) => x.some((t) => arme.commeSi[t]))) continue;
     return [null, info];
@@ -290,6 +296,8 @@ function aptitudesDuGroupe(env, groupe, indice, { data, catalogue, jeux }) {
       out.push(creerAptitude(effet, inst, soutiens, { catalogue, groupe: indice, jeu: jeux?.[`${indice}:${id}`] || 0 }));
     }
   }
+  // un soutien qui convient à l'un des effets d'une gemme compte pour le niveau de toute la gemme
+  for (const a of out) a.soutiensGemme = soutiens.filter((s) => out.some((x) => x.gemme === a.gemme && x.soutiens.includes(s)));
   // soutien qui donne une aptitude en version Attaque et en version Sort : celle des aptitudes soutenues, sinon la première
   const contextes = new Map();
   for (const a of out) {
@@ -408,7 +416,7 @@ function construireMods(env, apt, catalogue, toutes) {
   const grenadeArme = types.has(T.Grenade) && types.has(T.Attack) && mods.drapeau(null, 'GrenadesUseMainHandMartialWeapon');
   if (d.shieldAttack) d.weapon2Attack = true;
   else {
-    const listes = [!grenadeArme && effet.armes, ...apt.soutiens.map((s) => s.effet.armes)].filter(Boolean);
+    const listes = [!grenadeArme && armesDemandees(effet), ...apt.soutiens.map((s) => armesDemandees(s.effet))].filter(Boolean);
     const [d1, i1] = drapeauxArme(armes[1], listes, etiquettes);
     const sansArme = grenadeArme && !joueur.objets['Weapon 1']?.arme;
     if (d1 != null && !sansArme) {
@@ -506,9 +514,8 @@ function construireMods(env, apt, catalogue, toutes) {
   if (base.qualite) mods.nouveau('GemQuality', 'BASE', base.qualite, 'Gem');
   if (apt.gemme?.gem && !etiquettes.has('support')) {
     const propres = new BaseMods(joueur, joueur.mods);
-    const soutenue = new Map(apt.soutiens.map((s) => [s, true]));
-    for (const s of soutenue.keys()) fusionner(propres, s, catalogue.carte);
-    propres.nouveau('Multiplier:SupportCount', 'BASE', apt.soutiens.filter((s) => !s.effet.cache).length, 'Gem');
+    for (const s of apt.soutiensGemme) fusionner(propres, s, catalogue.carte);
+    propres.nouveau('Multiplier:SupportCount', 'BASE', apt.soutiensGemme.filter((s) => !s.effet.cache).length, 'Gem');
     for (const { valeur: v, mod } of propres.detail('LIST', { skillName: apt.gemme.gem.nameEn, gemTags: etiquettes }, 'SupportedGemProperty')) {
       if (v.keyword !== 'grants_active_skill') continue;
       if (v.key === 'level') apt.niveau += v.value;
@@ -550,7 +557,7 @@ function construireMods(env, apt, catalogue, toutes) {
   }
 
   // --- Technique de la paume creuse : dégâts physiques selon le niveau de la gemme
-  if (joueur.mods.conditions.HollowPalm && !(mods.drapeau(null, 'UseFacebreakerItemDamage') && effet.armes?.includes('One Hand Mace')) && (effet.armes?.includes('Staff') || mods.drapeau(cfg, 'UseHollowPalmDamage'))) {
+  if (joueur.mods.conditions.HollowPalm && !(mods.drapeau(null, 'UseFacebreakerItemDamage') && effet.armes?.includes('One Hand Mace')) && (effet.armes?.includes('Quarterstaff') || mods.drapeau(cfg, 'UseHollowPalmDamage'))) {
     const [min, max] = catalogue.paume[apt.niveau - 1] || catalogue.paume[0];
     mods.nouveau('PhysicalMin', 'BASE', min, 'Keystone:HollowPalm', ModFlag.Attack);
     mods.nouveau('PhysicalMax', 'BASE', max, 'Keystone:HollowPalm', ModFlag.Attack);

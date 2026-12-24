@@ -1,5 +1,5 @@
-<!-- Généré par scripts/generer_references.mjs depuis data/tree.json (jeu 1.0.0c). Ne pas éditer à la main. -->
-# Classes et ascendances — jeu 1.0.0c
+<!-- Généré par scripts/generer_references.mjs depuis data/tree.json (jeu 1.0.1). Ne pas éditer à la main. -->
+# Classes et ascendances — jeu 1.0.1
 
 - Sorcière (Witch) : Infernaliste (Infernalist), Mage de sang (Blood Mage), Liche (Lich), Liche abyssale (Abyssal Lich) → ascendances/witch.md
 - Rôdeuse (Ranger) : Sagittaire (Deadeye), Exploratrice (Pathfinder) → ascendances/ranger.md

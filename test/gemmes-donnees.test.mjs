@@ -20,9 +20,9 @@ const compte = (f) => gems.filter(f).length;
 test('gemmes 1.0 : ids uniques, comptes de l\'Artisanat de gemmes', () => {
   assert.equal(new Set(gems.map((g) => g.id)).size, gems.length, 'ids uniques');
   assert.ok(gems.every((g) => g.id.startsWith('Metadata/Items/Gems/SkillGem')));
-  // listes de taille du jeu (recoupées avec poe2db) : 486 soutiens et 291 aptitudes de palier > 0
-  assert.equal(compte((g) => g.obtention === 'taillable'), 777);
-  assert.equal(compte((g) => g.obtention === 'taillable' && g.kind === 'support'), 486);
+  // listes de taille du jeu (recoupées avec poe2db) : 488 soutiens et 291 aptitudes de palier > 0
+  assert.equal(compte((g) => g.obtention === 'taillable'), 779);
+  assert.equal(compte((g) => g.obtention === 'taillable' && g.kind === 'support'), 488);
   assert.equal(compte((g) => g.kind === 'lineage'), 93);
   // « Gemmes d'Aptitude d'Esprit » : 60 taillables, dont 10 Méta
   assert.equal(compte((g) => g.obtention === 'taillable' && g.spiritGem), 60);

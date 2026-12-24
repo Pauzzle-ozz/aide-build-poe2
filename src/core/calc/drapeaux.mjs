@@ -6,7 +6,7 @@ export const ModFlag = {
   Melee: 0x100, Area: 0x200, Projectile: 0x400, SourceMask: 0x600, Ailment: 0x800, MeleeHit: 0x1000, Weapon: 0x2000,
   Axe: 0x10000, Bow: 0x20000, Claw: 0x40000, Dagger: 0x80000, Mace: 0x100000, Staff: 0x200000, Sword: 0x400000,
   Wand: 0x800000, Unarmed: 0x1000000, Fishing: 0x2000000, Crossbow: 0x4000000, Flail: 0x8000000, Spear: 0x10000000,
-  Warstaff: 0x20000000, Talisman: 0x40000000, Trap: 0x80000000,
+  Quarterstaff: 0x20000000, Talisman: 0x40000000, Trap: 0x80000000,
   WeaponMelee: 0x100000000, WeaponRanged: 0x200000000, Weapon1H: 0x400000000, Weapon2H: 0x800000000,
   WeaponMask: 0xf5fff0000,
 };

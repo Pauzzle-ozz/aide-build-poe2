@@ -1,4 +1,4 @@
-<!-- Généré par scripts/generer_references.mjs depuis data/tree.json (jeu 1.0.0c). Ne pas éditer à la main. -->
+<!-- Généré par scripts/generer_references.mjs depuis data/tree.json (jeu 1.0.1). Ne pas éditer à la main. -->
 # Druide (Druid) — ascendances
 
 Notables d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel » = le jeu affiche encore l'anglais, traduction de l'outil. 8 points d'ascendance au total (Épreuves d'ascendance).
@@ -39,8 +39,8 @@ Notables d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel
   - ↳ Aptitude « Alignement du destin » (Align Fate) [Effet bénéfique, Persistant] : Tant que cette aptitude est active, des visages de vous-même issus de lignes temporelles alternatives apparaissent occasionnellement et lancent l'un des Sorts de votre premier Ensemble d'armes valide. Jusqu'à l'apparition du prochain visage, votre prochain lancement du même Sort aligne votre destin, Améliorant ce Sort. Les visages peuvent uniquement lancer des Sorts infligeant des dégâts que vous pourriez lancer, et qui ne sont pas de Canalisation, à Effet bénéfique, et qui n'ont pas de temps de recharge.
 
 ### Réalités entrelacées (Entwined Realities) — id 32905
-- Les Talents (hors Talents charnières) dans un Rayon Moyen autour des Talents charnières attribués peuvent être attribués sans être connectés à votre arbre
-- EN : Non-Keystone Passive Skills in Medium Radius of allocated Keystone Passive Skills can be allocated without being connected to your tree
+- Les Talents passifs autres que les Clés de voûte situés dans un très grand Rayon autour des Clés de voûte attribuées peuvent être attribués sans être connectés à votre arbre *(traduction non officielle)*
+- EN : Non-Keystone Passive Skills in Very Large Radius of allocated Keystone Passive Skills can be allocated without being connected to your tree
 
 ### Point de talent (Passive Point) — id 11335
 - Octroie 1 point de Talent
@@ -88,6 +88,11 @@ Petits nœuds (en général 2 avant chaque notable) : 12% d'Augmentation des Cha
   - ⓘ Rune : Les Runes sont des Augmentations d'origine et de fabrication kalguurienne.
   - ⓘ Idole : Les Idoles sont un type d'Augmentation façonné par les Azmériens.
 
+### Croissance réactive (Reactive Growth) — id 58646
+- Vous vous Adaptez au Type de Dégâts élémentaires le plus élevé de chaque Touche que vous subissez · 10% de Perte de Dégâts élémentaires subis · 10% de Perte de Dégâts subis de chaque Type de Dégâts élémentaires par Adaptation correspondante
+- EN : Adapt to the highest Elemental Damage Type of each Hit you take · 10% less Elemental Damage taken · 10% less Damage taken of each Elemental Damage Type per matching Adaptation
+  - ⓘ Adaptation : Les Adaptations sont obtenues en subissant des Dégâts élémentaires au Toucher et vous permettent de subir moins de dégâts du Type correspondant lors des Touches suivantes. Sauf indication contraire, vous pouvez avoir 3 Adaptations à la fois. Les Adaptations n'ont pas de durée.
+
 ### Cycle des saisons (Turning of the Seasons) — id 62523
 - Vous Rajoutez 10% de vos Dégâts sous forme de Dégâts d'un Élément aléatoire · Les Ennemis dans votre Présence ont Exposition
 - EN : Gain 10% of Damage as Extra Damage of a random Element · Enemies in your Presence have Exposure
@@ -95,11 +100,6 @@ Petits nœuds (en général 2 avant chaque notable) : 12% d'Augmentation des Cha
 ### Champion druidique (Druidic Champion) — id 56933
 - Tous les 2 cumuls de Rage octroient également 1% Davantage de Dégâts des Sorts
 - EN : Every 2 Rage also grants 1% more Spell damage
-
-### Croissance réactive (Reactive Growth) — id 58646
-- Vous vous Adaptez au Type de Dégâts élémentaires le plus élevé de chaque Touche que vous subissez · 10% de Perte de Dégâts élémentaires subis · 10% de Perte de Dégâts subis de chaque Type de Dégâts élémentaires par Adaptation correspondante
-- EN : Adapt to the highest Elemental Damage Type of each Hit you take · 10% less Elemental Damage taken · 10% less Damage taken of each Elemental Damage Type per matching Adaptation
-  - ⓘ Adaptation : Les Adaptations sont obtenues en subissant des Dégâts élémentaires au Toucher et vous permettent de subir moins de dégâts du Type correspondant lors des Touches suivantes. Sauf indication contraire, vous pouvez avoir 3 Adaptations à la fois. Les Adaptations n'ont pas de durée.
 
 Petits nœuds (en général 2 avant chaque notable) : 20% d'Augmentation de la Récupération de Vie et de Mana des Flacons | 12% d'Augmentation des Dégâts élémentaires | 10% d'Augmentation de l'Armure, de l'Évasion et du Bouclier d'énergie | +3 à la Rage maximale | +3% à toutes les Résistances Élémentaires
 

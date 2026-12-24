@@ -2,8 +2,9 @@
 // d'aptitudes de Path of Building). L'export en donne la liste (champ « propre » de data/calc/aptitudes.json) :
 // test/calcul-aptitudes.test.mjs vérifie qu'il n'en manque pas.
 //
-// m : modificateurs de l'aptitude ; don : ses valeurs (temps, dégâts…) ; s : ses résultats déjà connus (Durée, Projectiles).
+// m : modificateurs de l'aptitude ; don : ses valeurs (temps, dégâts…) ; s : ses résultats déjà connus (Durée, Projectiles) ; apt : elle.
 import { ModFlag } from './drapeaux.mjs';
+import { statsEffet } from './aptitudes.mjs';
 
 /** Phases accumulées en canalisant : le coup part après n temps d'utilisation. */
 const phases = (nom, { coup = true } = {}) => (m, cfg, don) => {
@@ -24,7 +25,11 @@ function rafale(m, source, coups, plusVite) {
 }
 
 export const AVANT_DEGATS = {
-  DetonatingArrowPlayer: phases('DetonatingArrowStage'),
+  DetonatingArrowPlayer(m, cfg, don, s, apt) {
+    // l'explosion n'a lieu qu'à la dernière phase : elle les compte toutes
+    if (apt.jeu > 0) m.nouveau('Multiplier:DetonatingArrowStage', 'BASE', statsEffet(apt.effet, apt.effet.jeux[0], apt.rang, apt.qualite).detonating_arrow_max_number_of_stages, 'Skill:DetonatingArrowPlayer');
+    phases('DetonatingArrowStage')(m, cfg, don);
+  },
   SuperchargedSlamPlayer: phases('SuperchargedSlamStage'),
   FlameblastPlayer: phases('FlameblastStage'),
   IncineratePlayer: phases('IncinerateStage', { coup: false }),

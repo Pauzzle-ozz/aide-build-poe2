@@ -2,7 +2,7 @@
 
 Sources : glossaire du jeu 1.0 (outil `glossaire`, valeurs « par défaut » du jeu), infobulles des gemmes 1.0
 (`details_gemme`), code de Path of Building PoE2 0.27 (`CalcOffence.lua`, constantes « (PoB) ») et notes de
-patch 1.0. Les chiffres de gemmes et de passifs ci-dessous ont été relevés dans les données 1.0.0c : revérifie
+patch 1.0. Les chiffres de gemmes et de passifs ci-dessous ont été relevés dans les données 1.0.1 : revérifie
 avec `details_gemme` / `details_passif` avant de les citer (un correctif peut les changer).
 
 ## Sommaire
@@ -48,7 +48,7 @@ avec `details_gemme` / `details_passif` avant de les citer (un correctif peut le
 - Conséquence : diversifier les axes. Quand le pot d'Augmentation est gros, un point vaut mieux en vitesse,
   Pénétration, défense, ou dans un notable qui ouvre un nouvel axe.
 
-Soutiens « Davantage » courants (valeurs 1.0.0c, à revérifier avec `details_gemme`) :
+Soutiens « Davantage » courants (valeurs 1.0.1, à revérifier avec `details_gemme`) :
 - Brutalité pure (palier 5) : 30 % Davantage de dégâts Physiques, plus aucun dégât de Chaos ni élémentaire.
   **Brutalité I / II ne sont plus des Davantage** : elles Rajoutent 25 / 30 % des dégâts sous forme de dégâts
   Physiques, avec 50 % de Perte de dégâts élémentaires.
@@ -183,7 +183,7 @@ Valeurs du glossaire 1.0 et de PoB 0.27 :
 - **Chance d'Embraser** : via l'Inflammabilité, 1 % par tranche de 5 % du Seuil d'Altération de la cible infligée
   en feu ; **Électrocution** : 1 % par tranche de 4 %. Les gros coups infligent donc les altérations plus
   facilement ; les monstres uniques ont des seuils très élevés.
-- Soutiens typiques (1.0.0c) : Flamme calcinante I / II / III (−10 / −20 / −40 % au Toucher pour +50 / +75 / +150 %
+- Soutiens typiques (1.0.1) : Flamme calcinante I / II / III (−10 / −20 / −40 % au Toucher pour +50 / +75 / +150 %
   d'Amplitude de l'Embrasement), Embrasement I / II / III (dégâts 20 / 25 / 30 % plus rapides, +30 / 40 / 50 %
   d'Amplitude de l'Inflammabilité), Flamme éternelle II (+100 % de durée), Poison mortel I / II, Plaie béante
   (+15 % de dégâts Physiques subis par les cibles qui Saignent), Fracture ouverte (ex-*Rupture* : Aggrave le

@@ -16,7 +16,6 @@ const parMultiple = (nom, div) => ({ type: 'Multiplier', var: nom, ...(div ? { d
 
 export const LIGNES_MAISON = {
   // --- Défenses, réserves, seuils
-  '+# to Stun and Ailment Threshold': [mod('StunThreshold', 'BASE', n()), mod('AilmentThreshold', 'BASE', n())],
   '#% increased Stun Threshold while Parrying': inc('StunThreshold', si('Parrying')),
   '#% increased Stun Threshold during Empowered Attacks': inc('StunThreshold', si('Empowered')),
   'Stun Threshold is Doubled while Blocking': [mod('StunThreshold', 'MORE', 100, si('Blocking'))],
@@ -35,7 +34,6 @@ export const LIGNES_MAISON = {
   'Regenerate #% of maximum Life per second if you have collected a Remnant Recently': base('LifeRegenPercent', si('CollectedRemnantRecently')),
   'Regenerate #% of maximum Mana per second if you have collected a Remnant Recently': base('ManaRegenPercent', si('CollectedRemnantRecently')),
   '#% increased Life Recovery rate per #% missing Unreserved Life': [mod('LifeRecoveryRate', 'INC', n(), { type: 'PerStat', stat: 'MissingUnreservedLifePercent', div: n(2) })],
-  '#% increased Life Regeneration rate per Soul': inc('LifeRegen', parMultiple('SoulEater')),
   "#% increased Chance to Block if you've Blocked a Hit with a Blocking Skill Recently": inc('BlockChance', si('BlockedWithSkillRecently')),
   '#% of Damage taken from Hits bypasses Energy Shield if Energy Shield is below half': base('EnergyShieldBypassFromHits', si('EnergyShieldBelowHalf')),
   "#% reduced Slowing Potency of Debuffs on You if you've used a Charm Recently": red('SlowEffectOnSelf', si('UsedCharmRecently')),

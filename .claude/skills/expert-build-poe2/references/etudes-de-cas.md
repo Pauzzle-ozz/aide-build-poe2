@@ -5,7 +5,7 @@ Forbidden Rites, **patch 0.5**). **Ce n'est pas la méta de la 1.0 ni une liste 
 de montrer *la mécanique* qui rend chaque build fort, pour savoir reproduire ce raisonnement sur une autre
 aptitude. Les **leçons** restent valables ; les détails ont souvent changé.
 
-Relecture 1.0 (21/12/2026) : chaque nom a été recherché dans les données 1.0.0c. La ligne **« En 1.0 »** de chaque
+Relecture 1.0 (21/12/2026) : chaque nom a été recherché dans les données 1.0.0c, puis comparé à la 1.0.1. La ligne **« En 1.0 »** de chaque
 cas dit ce qui a changé ; un nom marqué « ? » est introuvable dans les données 1.0 (retiré ou renommé). Pour la
 méta 1.0 (quelle aptitude est forte, tier lists), fais une **recherche web récente** : les guides 1.0 n'ont pas
 été relus ici.
@@ -128,7 +128,8 @@ Noms : FR officiel (EN). Vérifie toujours un nom avec les outils de recherche a
   exploser → énormément de Touches critiques → Énergie pour Déclenchement lors de Critiques → Comète + Bombe vivante.
 - **Mécanique méta-gemme** : l'Énergie gagnée dépend de la Puissance de l'ennemi touché (Normal 1, Magique 2,
   Rare 5, Unique 20) ; une Comète coûte beaucoup d'Énergie → il faut *beaucoup de coups*, pas de gros coups.
-- **Réalités entrelacées** : alloue les notables autour d'une clé de voûte *sans* la prendre.
+- **Réalités entrelacées** : alloue les Talents (sauf Clés de voûte) dans un très grand Rayon autour d'une Clé de voûte *sans*
+  s'y connecter (agrandi en 1.0.1).
 - **En 1.0** : Touches critiques inévitables = **50 % de Perte de Bonus de Dégâts critiques par relance** ; l'arbre
   perd presque toutes ses Chances de Touche critique ; Déclenchement lors de Critiques perd son multiplicateur caché
   et son Énergie est plafonnée au Seuil d'Altération de la cible ; Résultat forcé revu (notes 1.0). À revalider

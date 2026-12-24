@@ -43,7 +43,7 @@ export function translateLines(lines, translations) {
   return (lines || []).map((l) => translateLine(l, translations) || l);
 }
 
-const HEADER_KEYS = /^(Unique ID|Item Level|Quality|Sockets|LevelReq|Level|Requires.*|Radius|Limited to|Item Class|Rune|Selected Variant|Selected Alt Variant|Has Alt Variant|Variant|League|Source|Armour|Evasion|Evasion Rating|Energy Shield|Ward|Spirit|Catalyst|Talisman Tier|Charm Slots|Prefix|Suffix|Crafted|Note|Implicits|Physical Damage|Elemental Damage|Critical Hit Chance|Attacks per Second|Reload Time|Block chance|Stack Size)\s*:/i;
+const HEADER_KEYS = /^(Unique ID|Base Type Id|Item Level|Quality|Sockets|LevelReq|Level|Requires.*|Radius|Limited to|Item Class|Rune|Selected Variant|Selected Alt Variant|Has Alt Variant|Variant|League|Source|Armour|Evasion|Evasion Rating|Energy Shield|Ward|Spirit|Catalyst|Talisman Tier|Charm Slots|Prefix|Suffix|Crafted|Note|Implicits|Physical Damage|Elemental Damage|Critical Hit Chance|Attacks per Second|Reload Time|Block chance|Stack Size)\s*:/i;
 
 /**
  * Parse un objet texte. Accepte le format PoB (« Rarity: RARE ») et le format du jeu
@@ -115,6 +115,7 @@ export function itemToPobText(item) {
     const L = [`Rarity: ${item.rarity}`];
     if (item.rarity === 'RARE' || item.rarity === 'UNIQUE') L.push(item.nameEn || item.name || 'Item');
     L.push(item.baseEn || item.base || '');
+    if (item.baseId) L.push(`Base Type Id: ${item.baseId}`); // plusieurs bases portent le même nom (« Ornate Buckler »)
     if (item.niveauObjet) L.push(`Item Level: ${item.niveauObjet}`);
     if (item.qualite) L.push(`Quality: ${item.qualite}`);
     const chasses = Math.max(item.pob?.chasses ?? item.chasses ?? 0, item.runes?.length || 0);

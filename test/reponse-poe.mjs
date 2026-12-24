@@ -62,7 +62,7 @@ export function reponsePoe(build, data, { identifiants = true, ligue = 'Standard
       ilvl: item.niveauObjet || 0,
       ...(item.corrompu ? { corrupted: true } : {}),
       ...(item.reflete ? { duplicated: true } : {}),
-      properties: [{ name: base.nom.en, values: [], displayMode: 0 }, ...(item.qualite ? [{ name: '[Quality]', values: [[`+${item.qualite}%`, 1]], displayMode: 0, type: 6 }] : [])],
+      properties: [{ name: base.nom.en, values: [], displayMode: 0 }, ...(item.qualite ? [{ name: '[Quality]', values: [[`+${item.qualite}%`, 1]], displayMode: 0, type: 6 }] : []), ...(item.propertiesEn || []).map((t) => t.split(': ')).filter(([n]) => /^(Armour|Evasion Rating|Energy Shield|Runic Ward)$/.test(n)).map(([n, v]) => ({ name: `[${n.split(' ')[0]}|${n}]`, values: [[v, 0]], displayMode: 0 }))],
       ...(nbRunes || nbJoyaux
         ? {
             sockets: [...Array.from({ length: nbRunes }, () => ({ group: 0, type: 'rune' })), ...Array.from({ length: nbJoyaux }, () => ({ group: 0, type: 'jewel' }))],
@@ -133,7 +133,7 @@ export function reponsePoe(build, data, { identifiants = true, ligue = 'Standard
         jewel_data: {},
         quest_stats: ['+30 to [Spirit|Spirit]'],
       },
-      metadata: { version: '1.0.0c' },
+      metadata: { version: '1.0.1' },
     },
   };
 }

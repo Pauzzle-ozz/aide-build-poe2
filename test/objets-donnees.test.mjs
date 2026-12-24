@@ -42,11 +42,11 @@ test('39 classes d\'objets avec les libellés officiels du client français', ()
   for (const x of classes) assert.ok(x.bases > 0, x.id);
 });
 
-test('bases : 1 609 proposées (1 077 normales + 532 runeforgées), ids du jeu uniques', () => {
+test('bases : 1 618 proposées (1 078 normales + 540 runeforgées), ids du jeu uniques', () => {
   assert.equal(new Set(bases.map((b) => b.id)).size, bases.length);
   const proposees = bases.filter((b) => !b.cachee);
-  assert.equal(proposees.length, 1609);
-  assert.equal(proposees.filter((b) => b.runeforgee).length, 532);
+  assert.equal(proposees.length, 1618);
+  assert.equal(proposees.filter((b) => b.runeforgee).length, 540);
   for (const b of bases) {
     for (const i of b.implicites || []) assert.ok(modParId.has(i), `${b.id} : implicite ${i}`);
     assert.ok(b.etiquettes.includes('default'), b.id);
@@ -63,8 +63,8 @@ test('bases vérifiées pendant la recherche (Tiare kamasienne, Arc de fanatique
   assert.deepEqual(arc.arme, { min: 45, max: 75, critique: 6.5, attaquesParSeconde: 1.2, portee: 120 });
   assert.deepEqual(arc.implicites, ['BowImplicitBaseChaosDamage3']);
   const epee = base('Dread Longsword');
-  assert.equal(epee.nom.fr, "Épée longue d'effroi", 'pas de nom français dans le jeu : traduit par le projet');
-  assert.deepEqual(epee.maison, ['nom']);
+  assert.equal(epee.nom.fr, "Épée longue de l'effroi", 'traduit par le jeu depuis la 1.0.1');
+  assert.equal(epee.maison, undefined);
   assert.equal(epee.genre, 'F');
   assert.equal(tiare.maison, undefined);
   assert.deepEqual(epee.attributs, { for: 75, dex: 53 });
@@ -142,11 +142,11 @@ test('stat-texts : chaque description renvoyée par l\'index existe', () => {
   }
 });
 
-test('Augmentations : 226 Runes, 52 Noyaux d\'âme, 35 Idoles, 4 Yeux abyssaux, 1 Brume figée', () => {
+test('Augmentations : 226 Runes, 52 Noyaux d\'âme, 36 Idoles, 4 Yeux abyssaux, 1 Brume figée', () => {
   const { types, categories, augmentations } = socketables;
   assert.deepEqual(types.map((x) => x.nom.fr), ['Rune', "Noyau d'âme", 'Idole', 'Œil abyssal', 'Brume figée']);
   const par = (ty) => augmentations.filter((a) => a.type === ty).length;
-  assert.deepEqual([par('Rune'), par('SoulCore'), par('Idol'), par('AbyssalEye'), par('CongealedMist')], [226, 52, 35, 4, 1]);
+  assert.deepEqual([par('Rune'), par('SoulCore'), par('Idol'), par('AbyssalEye'), par('CongealedMist')], [226, 52, 36, 4, 1]);
   const ids = new Set(categories.map((c) => c.id));
   for (const a of augmentations) for (const e of a.effets) assert.ok(ids.has(e.categorie), `${a.id} : ${e.categorie}`);
   const desert = augmentations.find((a) => a.nom.en === 'Lesser Desert Rune');

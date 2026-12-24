@@ -15,7 +15,7 @@ shock, AoE, leech, buff, DPS, minion, skill…). Le terme officiel se trouve ave
 du jeu, `data/glossary.json`) et les outils de recherche ; `references/glossaire-fr.md` liste les pièges :
 Shock = Électrocution, Electrocute = Foudroiement, Exposure = Exposition, more = Davantage, increased =
 Augmentation, Minions = Créatures, Recoup = Recouvrement. Cas particulier : les textes que le jeu n'a pas
-encore traduits (environ 8 % dans la 1.0.0c) sont traduits par l'outil et marqués « traduction non officielle » :
+encore traduits (environ 9 % dans la 1.0.1) sont traduits par l'outil et marqués « traduction non officielle » :
 utilise ce nom français **suivi du nom anglais** à la première mention — « Leçons de guerre » (*Lessons in War*) —
 car le jeu affiche encore l'anglais. **N'invente jamais ta propre traduction** d'un nom propre (récompense de
 quête, nœud, unique) : reprends toujours celle des données.
@@ -64,7 +64,7 @@ Ce qui change d'un joueur à l'autre, c'est la profondeur demandée, pas la rigu
    des builds de la 0.5** : leurs leçons restent valables, pas leur place dans la méta.
 3. **Ta mémoire** : utile pour les principes, peu fiable pour les chiffres d'un patch précis.
 
-Version : **jeu 1.0.0c** (sortie de la 1.0 le 11 décembre 2026), arbre `1_0`. `etat_outil` donne
+Version : **jeu 1.0.1** (sortie de la 1.0 le 11 décembre 2026), arbre `1_0`. `etat_outil` donne
 `versionDuJeu` et l'en-tête des fiches générées dit pour quelle version elles ont été écrites. Si l'outil affiche
 une autre version (nouveau patch), traite les chiffres des références comme potentiellement obsolètes, relance
 `scripts/generer_references.mjs` et vérifie par une recherche web avant d'affirmer quoi que ce soit de chiffré.

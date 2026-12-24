@@ -1,4 +1,4 @@
-<!-- Généré par scripts/generer_references.mjs depuis data/tree.json (jeu 1.0.0c). Ne pas éditer à la main. -->
+<!-- Généré par scripts/generer_references.mjs depuis data/tree.json (jeu 1.0.1). Ne pas éditer à la main. -->
 # Magicienne (Sorceress) — ascendances
 
 Notables d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel » = le jeu affiche encore l'anglais, traduction de l'outil. 8 points d'ascendance au total (Épreuves d'ascendance).
@@ -26,14 +26,8 @@ Notables d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel
 - EN : Targets can be affected by two of your Chills at the same time · Your Chills can Slow targets by up to a maximum of 35% · 25% less Magnitude of Chill you inflict
 
 ### Façonneuse de tempêtes (Shaper of Storms) — id 39640
-- Tous les Dégâts au Toucher Contribuent aux chances d'Électrocuter
-- EN : All Damage from Hits Contributes to Shock Chance
-  - ⓘ Types de Dégâts : Les types de Dégâts sont : les Dégâts Physiques, de Feu, de Froid, de Foudre et de Chaos.
-  - ⓘ Dégâts Contribuant aux Altérations : Par défaut, les Altérations spécifiques sont calculées uniquement en fonction d'un Type de dégâts spécifique. Par exemple, seuls les dégâts de Feu d'une Touche sont pris en compte lorsque vous infligez un Embrasement. Permettre à un autre type de dégâts de contribuer à une Altération signifie que tous les dégâts des types pertinents sont additionnés lors des calculs pour cette Altération. Pour les Altérations qui uti…
-
-### Façonneuse d'hiver (Shaper of Winter) — id 18849
-- Tous les Dégâts au Toucher Contribuent à l'Amplitude de la Frigorification
-- EN : All Damage from Hits Contributes to Chill Magnitude
+- Tous les Dégâts au Toucher Contribuent à l'Amplitude de la Frigorification · Tous les Dégâts au Toucher Contribuent aux chances d'Électrocuter
+- EN : All Damage from Hits Contributes to Chill Magnitude · All Damage from Hits Contributes to Shock Chance
   - ⓘ Types de Dégâts : Les types de Dégâts sont : les Dégâts Physiques, de Feu, de Froid, de Foudre et de Chaos.
   - ⓘ Dégâts Contribuant aux Altérations : Par défaut, les Altérations spécifiques sont calculées uniquement en fonction d'un Type de dégâts spécifique. Par exemple, seuls les dégâts de Feu d'une Touche sont pris en compte lorsque vous infligez un Embrasement. Permettre à un autre type de dégâts de contribuer à une Altération signifie que tous les dégâts des types pertinents sont additionnés lors des calculs pour cette Altération. Pour les Altérations qui uti…
 

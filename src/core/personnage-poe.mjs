@@ -10,7 +10,7 @@
 // connaît tous ses modificateurs, sinon l'objet se lit d'après son texte, comme un objet copié en jeu.
 import { createBuild, newId, nomEmplacement, normalizeBuild, SLOT_IDS, slotEnsemble } from './build-model.mjs';
 import { creerObjet, lignesMod } from './items-model.mjs';
-import { lireTexteObjet } from './items-copie.mjs';
+import { baseSelonProprietes, lireTexteObjet } from './items-copie.mjs';
 import { genreChasse, slotJoyau } from './joyaux.mjs';
 import { verifierImport } from './pob.mjs';
 import { norm } from './text.mjs';
@@ -102,16 +102,17 @@ function ligneExacte(m, stats, aptitude = false) {
 /** Ligne sans ses nombres ni ses plages, pour comparer deux textes. */
 const gabarit = (l) => l.replace(/\(-?[\d.]+--?[\d.]+\)|[\d.]+/g, '#');
 
-/** Base d'un objet ; plusieurs bases portent parfois le même nom (Two-Stone Ring) : leur implicite les départage. */
-function baseDe(o, it, nom, implicites) {
+/** Bases possibles d'un objet : plusieurs portent parfois le même nom (Two-Stone Ring), leur implicite les départage. */
+function basesDe(o, it, nom, implicites) {
   const n = norm(nom);
   const memes = o.basesListe.filter((b) => norm(b.nom.en) === n);
-  if (memes.length < 2) return memes[0] || null;
+  if (memes.length < 2) return memes;
   const ids = modsExacts(it).filter((m) => m.groupe === 'implicit').map((m) => m.id);
   const lignes = implicites.map(gabarit);
   const texte = (b) => (b.implicites || []).flatMap((id) => o.mods.get(id)?.texte?.en || []).map(gabarit);
   const note = (b) => (ids.length ? (b.implicites || []).filter((id) => ids.includes(id)).length : texte(b).filter((l) => lignes.includes(l)).length) * 10 - (b.cachee ? 5 : 0);
-  return [...memes].sort((a, b) => note(b) - note(a))[0];
+  const mieux = Math.max(...memes.map(note));
+  return memes.filter((b) => note(b) === mieux);
 }
 
 const lignesDe = (liste) => (liste || []).flatMap((m) => {
@@ -128,7 +129,8 @@ const lignesDe = (liste) => (liste || []).flatMap((m) => {
 export function objetDeApi(o, it) {
   const implicites = lignesDe(it.implicitMods);
   const nomBase = texteApi(it.baseType || it.typeLine).replace(/^Superior /, '');
-  const base = baseDe(o, it, nomBase, implicites);
+  const bases = basesDe(o, it, nomBase, implicites);
+  const base = bases[0];
   if (!base) return null;
   const rarete = it.rarity || CADRES[it.frameType] || 'Normal';
   const nom = texteApi(it.name);
@@ -180,6 +182,7 @@ export function objetDeApi(o, it) {
     spec.implicites = valeurs(x.implicites, unique.implicites || []);
     spec.mods = valeurs(x.mods, unique.mods || []);
   }
+  if (!unique) spec.baseId = baseSelonProprietes(o, bases, spec, (it.properties || []).map((p) => `${texteApi(p.name)}: ${valeur(p)}`), 'en').id;
   if (!unique) spec.implicites = [...deLaBase.filter((id) => !spec.implicites.some((l) => l.id === id)).map((id) => ({ id })), ...spec.implicites];
   return { objet: creerObjet(o, spec), inconnues: lu.inconnues, avertissements: lu.avertissements };
 }

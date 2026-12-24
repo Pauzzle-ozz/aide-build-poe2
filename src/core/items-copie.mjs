@@ -249,7 +249,7 @@ function versionsDuTexte(o, u, lignes, langue) {
 
 const RARETE = { normal: 'NORMAL', magique: 'MAGIC', magic: 'MAGIC', rare: 'RARE', unique: 'UNIQUE' };
 const MARQUES = /\s*\((augmented|rune|implicit|enchant|crafted|desecrated|fractured|lightning|fire|cold|chaos|physical|unmet)\)\s*$/i;
-const ENTETES_POB = /^(Unique ID|Item Level|Quality|Sockets|LevelReq|Radius|Limited to|Item Class|Rarity|Rune|Selected Variant|Selected Alt Variant|Has Alt Variant|Variant|League|Source|Prefix|Suffix|Crafted|Note|Implicits|Catalyst|Talisman Tier|Charm Slots|Armour|Evasion|Evasion Rating|Energy Shield|Ward|Spirit|Block chance|Stack Size|(Armour|Evasion|EnergyShield|Ward)BasePercentile)\s*:/i;
+const ENTETES_POB = /^(Unique ID|Base Type Id|Item Level|Quality|Sockets|LevelReq|Radius|Limited to|Item Class|Rarity|Rune|Selected Variant|Selected Alt Variant|Has Alt Variant|Variant|League|Source|Prefix|Suffix|Crafted|Note|Implicits|Catalyst|Talisman Tier|Charm Slots|Armour|Evasion|Evasion Rating|Energy Shield|Ward|Spirit|Block chance|Stack Size|(Armour|Evasion|EnergyShield|Ward)BasePercentile)\s*:/i;
 
 function lireEnTete(t) {
   const m = /^\{\s*(.*?)\s*\}$/.exec(t);
@@ -276,6 +276,17 @@ function libellesProprietes(o, lang) {
   const T = o.libelles[LANGUE[lang]].textes;
   return ['qualite', 'physique', 'elementaire', 'chaos', 'feu', 'froid', 'foudre', 'critique', 'attaquesParSeconde', 'rechargement', 'allonge', 'blocage', 'armure', 'evasion', 'bouclierEnergie', 'sauvegarde']
     .map((k) => T[k]).concat(lang === 'en' ? ['Spirit'] : ['Esprit']);
+}
+
+/**
+ * Plusieurs bases portent le même nom (« Bocle orné » : 124 ou 148 d'Évasion). Celle dont les propriétés calculées
+ * (Évasion, Armure…) retrouvent le mieux celles de l'objet, la première à égalité.
+ */
+export function baseSelonProprietes(o, candidates, spec, proprietes, lang) {
+  if (candidates.length < 2 || !proprietes.length) return candidates[0];
+  const lues = new Set(proprietes.map(norm));
+  const notes = candidates.map((b) => decrireObjet(o, creerObjet(o, { ...spec, baseId: b.id }), lang).proprietes.filter((p) => lues.has(norm(p.texte))).length);
+  return candidates[notes.indexOf(Math.max(...notes))];
 }
 
 /**
@@ -317,14 +328,15 @@ export function lireTexteObjet(o, texte, { variante = null } = {}) {
   // classe d'objet (libellé du client)
   const classe = classeTexte ? o.classesListe.find((c) => [c.nom.fr, c.nom.en, c.singulier.fr, c.singulier.en].some((n) => norm(n) === norm(classeTexte))) : null;
 
-  // base et unique
+  // base et unique (Path of Building écrit l'identifiant de la base : il départage celles qui portent le même nom)
   let u = null;
   let base = null;
+  const parId = o.bases.get(corps.map((l) => /^Base Type Id\s*:\s*(Metadata\S+)$/i.exec(l.t)?.[1]).find(Boolean));
   if (rarete === 'UNIQUE') {
     u = trouverUnique(o, noms[0], noms[1]);
     base = u ? o.bases.get(u.base) : trouverBase(o, noms[1]);
     if (!u) avertissements.push(`Unique inconnu : « ${noms[0]} » (enregistré comme objet rare).`);
-  } else if (rarete === 'RARE') base = trouverBase(o, noms[1]) || trouverBase(o, noms[0]);
+  } else base = parId || (rarete === 'RARE' && (trouverBase(o, noms[1]) || trouverBase(o, noms[0]))) || null;
   if (!base) {
     // objet magique ou normal : son nom contient celui de la base (« Tiare kamasienne Féconde du Phoque »)
     const ligne = norm(noms.join(' '));
@@ -344,13 +356,14 @@ export function lireTexteObjet(o, texte, { variante = null } = {}) {
 
   const spec = { rarity: rarete, baseId: base.id };
   if (u) spec.uniqueId = u.id;
-  if (rarete === 'RARE' && noms[0] && trouverBase(o, noms[0]) !== base) spec.nom = noms[0];
+  if (rarete === 'RARE' && noms[0] && ![base.nom.fr, base.nom.en].some((n) => norm(n) === norm(noms[0]))) spec.nom = noms[0];
 
   // corps : propriétés, niveau, châsses, en-têtes d'affixes, lignes de mods, runes, états
   const props = new Set(libellesProprietes(o, lang).map(norm));
   const emplois = [T.emploiJoyau, T.emploiFlacon, T.emploiCharme].map(norm); // mode d'emploi en bas de l'objet
   const flacons = new Set(['vieSur', 'manaSur', 'dure', 'consomme', 'charges'].map((c) => squelette(T[c].replace(/\{\d\}/g, '0'))));
   const proprietes = [];
+  const entetes = []; // mêmes lignes en anglais, que Path of Building écrit aussi : elles départagent deux bases du même nom
   const lignesMods = [];
   const lignesRunes = [];
   const runes = [];
@@ -387,6 +400,7 @@ export function lireTexteObjet(o, texte, { variante = null } = {}) {
     if (/^(Sanctifié|Sanctified)$/i.test(l)) { spec.sanctifie = true; continue; }
     if (/^(Non identifié|Unidentified)$/i.test(l)) { spec.nonIdentifie = true; continue; }
     if (/^(Objet fissuré|Fractured Item)$/i.test(l)) { spec.fissure = true; continue; }
+    if (ENTETES_POB.test(l)) entetes.push(l.replace(MARQUES, '').trim());
     if (/^(Note|Commentaire)\s*:/i.test(l) || ENTETES_POB.test(l)) continue;
     const lib = /^([^:]+?)\s*:\s*(.+)$/.exec(l);
     if (lib && [T.rayon, T.limite].some((x) => norm(x) === norm(lib[1]))) continue; // donnés par le joyau lui-même
@@ -506,6 +520,10 @@ export function lireTexteObjet(o, texte, { variante = null } = {}) {
     else spec.lignesRunes = { [lang]: lignesRunes };
   }
   if (inconnues.length) spec.inconnues = inconnues;
+  if (!u && !parId) {
+    const memes = o.basesListe.filter((b) => b !== base && b.nom.en === base.nom.en && b.classe === base.classe && !b.cachee && String(b.implicites) === String(base.implicites));
+    spec.baseId = baseSelonProprietes(o, [base, ...memes], spec, [...proprietes, ...entetes], lang).id;
+  }
 
   const objet = creerObjet(o, spec);
   // propriétés copiées (Dégâts Physiques…) : gardées seulement si notre calcul ne les retrouve pas
