@@ -29,7 +29,7 @@ export const RARETES = Object.keys(RARETE_DONNEES);
 // ---------------------------------------------------------------------------------------------------------
 
 /** Index des fichiers d'objets 1.0 (une fois au chargement). */
-export function indexerObjets10({ bases, mods, statTexts, socketables, uniques }) {
+export function indexerObjets10({ bases, mods, statTexts, socketables, uniques, artisanat = { objets: [] } }) {
   const o = {
     classesListe: bases.classes,
     classes: new Map(bases.classes.map((c) => [c.id, c])),
@@ -47,6 +47,8 @@ export function indexerObjets10({ bases, mods, statTexts, socketables, uniques }
     typesAug: socketables.types,
     uniquesListe: uniques.uniques,
     uniques: new Map(uniques.uniques.map((u) => [u.id, u])),
+    artisanatListe: artisanat.objets,
+    artisanat: new Map(artisanat.objets.map((a) => [a.id, a])),
     basesParNom: new Map(),
     uniquesParNom: new Map(),
     augParNom: new Map(),

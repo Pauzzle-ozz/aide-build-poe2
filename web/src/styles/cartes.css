@@ -31,6 +31,8 @@
 .tt-rare .tt-header > div { color: var(--rare); }
 .tt-unique .tt-header > div { color: var(--unique); }
 .tt-gem .tt-header > div { color: var(--gem); }
+.tt-artisanat .tt-header > div { color: var(--gold-2); }
+.tt-garantit { display: flex; flex-direction: column; gap: 6px; }
 .tt-passive .tt-header > div, .tt-keystone .tt-header > div, .tt-notable .tt-header > div { color: #f3e8cf; }
 .tt-variants { margin-top: 6px; }
 .tt-variant { margin-top: 4px; }

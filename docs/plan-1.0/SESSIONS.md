@@ -1,6 +1,6 @@
 # Sessions de travail — passage à la 1.0
 
-> ▶ **Prochaine session : S22 — Recette et mise en ligne de l'Atelier** (Acte 3)
+> ▶ **Prochaine session : S22 (suite) — Mise en ligne de l'Atelier** (Acte 3) : recette et corrections E3 faites, il reste l'accord de l'utilisateur
 >
 > ⚠ Le travail continue sur la branche **`passage-1.0`**, et ce fichier n'est à jour que là : `main` (= le site en
 > ligne, en 1.0 depuis le 22/12/2026) n'avance qu'aux mises en ligne, avec l'accord de l'utilisateur. Toujours changer
@@ -904,16 +904,30 @@ vérifiée contre PoB sur des builds de référence.
 
 ### E3 — Corrections après essai (demandées le 24/12/2026, avant la mise en ligne)
 - **À faire** (mots de l'utilisateur, résumés)
-  - [ ] **Bibliothèque** : quand on ouvre un élément, voir son image en grand, puis dessous ses effets.
-  - [ ] **Arbre** : un passif caché (affiché mais pas disponible) dit la marche à suivre pour l'atteindre, avec les passifs exacts
+  - [x] **Bibliothèque** : quand on ouvre un élément, voir son image en grand, puis dessous ses effets.
+  - [x] **Arbre** : un passif caché (affiché mais pas disponible) dit la marche à suivre pour l'atteindre, avec les passifs exacts
     à prendre.
-  - [ ] **Personnage** : plus de valeurs « par acte » ; tout se calcule pour le personnage tel qu'il est (niveau, passifs, ascendance).
-  - [ ] **Équipement** : ce que chaque objet apporte aux dégâts.
-  - [ ] **Gemmes** : choisir une gemme montre ses dégâts comme sur la page Dégâts ; chaque soutien dit aussi combien de dégâts il
+  - [x] **Personnage** : plus de valeurs « par acte » ; tout se calcule pour le personnage tel qu'il est (niveau, passifs, ascendance).
+  - [x] **Équipement** : ce que chaque objet apporte aux dégâts.
+  - [x] **Gemmes** : choisir une gemme montre ses dégâts comme sur la page Dégâts ; chaque soutien dit aussi combien de dégâts il
     ajoute, pas seulement le pourcentage.
-  - [ ] **Équipement du jeu** : après l'import du personnage, son équipement ne se modifie plus ; un équipement « théorique » à côté
+  - [x] **Équipement du jeu** : après l'import du personnage, son équipement ne se modifie plus ; un équipement « théorique » à côté
     se modifie librement.
-  - [ ] **Artisanat** : pour un objet théorique, les objets d'artisanat nécessaires (avec leur fiche) et l'ordre pour les utiliser.
+  - [x] **Artisanat** : pour un objet théorique, les objets d'artisanat nécessaires (avec leur fiche) et l'ordre pour les utiliser.
+- **Fait le 24/12/2026** (503 tests ; pages vues sur ordinateur et téléphone) :
+  - **Arbre** : les 197 passifs entourés sur la capture de l'utilisateur sont les « Voies inexplorées » de l'Oracle (Druide),
+    ouvertes par « La Voie invisible » ; 16 autres passifs cachés demandent une paire ou un trio de Talents. « Débloquer »
+    donne les étapes et leur coût (`marcheASuivre`, `Deblocage.jsx`).
+  - **Équipement** : `build.equipement` garde l'équipement du jeu et le théorique (`src/core/equipement.mjs`) ; celui du jeu
+    ne se modifie plus, un objet choisi ailleurs va dans le théorique.
+  - **Gemmes** : la fiche de la page Dégâts (`FicheDegats.jsx`) sert aux deux pages ; chaque soutien dit ce qu'il ajoute.
+  - **Artisanat** : `data/artisanat.json` (230 objets, `scripts/data/artisanat.mjs`), recette dans `src/core/artisanat.mjs`,
+    « Comment le fabriquer » dans l'éditeur, onglet Artisanat dans la Bibliothèque.
+  - **À retenir** : le jeu ne donne pas les chances des affixes (poids 0 ou 1), donc jamais de pourcentage : on dit combien
+    d'affixes différents peuvent tomber. Un orbe majeur ou parfait retire les Paliers trop bas, pas l'affixe (règle décrite par
+    les joueurs, pas par les fichiers du jeu). Un seul Modificateur d'artisanat et un seul Profané par objet. Seuls les
+    Présages actifs dans la ligue sont gardés (table `CurrencyExchange`).
+  - Pas fait : partir de l'objet qu'on porte déjà ; Marques de sang ; bonus des Catalyseurs dans le calcul.
 
 ### B. Wiki
 

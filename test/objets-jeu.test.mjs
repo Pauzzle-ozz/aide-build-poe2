@@ -34,6 +34,11 @@ test('data/bases.json, mods.json, stat-texts.json, socketables.json, uniques.jso
   assert.deepEqual(r._bilan.uniques.sansBase, []);
 });
 
+test('data/artisanat.json est à jour (npm run donnees -- objets)', { skip: sauter }, async () => {
+  const { buildArtisanat } = await import('../scripts/data/artisanat.mjs');
+  assert.deepEqual(lire('artisanat.json'), JSON.parse(JSON.stringify(buildArtisanat())));
+});
+
 /** Bases de PoB (Data/Bases/*.lua) : niveau requis, étiquettes, qualité. */
 function basesPob() {
   const dir = path.join(POB_DATA, 'Bases');

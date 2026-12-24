@@ -78,13 +78,13 @@ range en miniature dans le menu.
 | Raccourci | Page |
 |---|---|
 | `M` | Mes builds, l'accueil : reprendre le build ouvert, en ouvrir un autre, en créer un en trois choix (classe, ascendance, niveau), importer, sauvegarder |
-| `P` / `Échap` | Arbre passif : glisser pour se déplacer, molette pour zoomer, survol = aperçu du chemin et du coût, clic = allouer / retirer, clic droit sur un nœud d'attribut = Force / Dextérité / Intelligence, barre de recherche (anneaux jaunes comme en jeu) |
-| `I` | Équipement, disposé comme l'inventaire du jeu : une case vide propose quoi y mettre ; éditeur d'objets avec seulement les affixes, les Paliers, les runes et les effets de corruption possibles ; objet copié dans le jeu (Ctrl+C) à coller avec Ctrl+V ; joyaux de l'arbre et des objets |
-| `G` | Gemmes : les aptitudes du build, celle qu'on a choisie avec ses soutiens (5 au plus), et les soutiens possibles avec le gain de dégâts de chacun, côte à côte. Aptitudes filtrées par classe (familles officielles du jeu), soutiens selon leur compatibilité réelle. L'aptitude que donne un objet ou un passif (baguettes, bâtons, sceptres, certains uniques…) y apparaît toute seule, et peut recevoir des soutiens |
-| `C` | Personnage : attributs, Vie, Mana, Esprit, Bouclier d'énergie, Armure, Évasion, Blocage, Résistances, et ce que vous encaissez avant de mourir, calculés en direct ; un clic sur une valeur montre d'où elle vient (niveau, passifs, objets). Avec plusieurs Ensembles d'armes, celui qu'on tient se choisit en haut de l'écran et vaut sur toutes les pages. Les Résistances tiennent compte de la zone choisie |
+| `P` / `Échap` | Arbre passif : glisser pour se déplacer, molette pour zoomer, survol = aperçu du chemin et du coût, clic = allouer / retirer, clic droit sur un nœud d'attribut = Force / Dextérité / Intelligence, passif caché = les étapes exactes pour le débloquer, barre de recherche (anneaux jaunes comme en jeu) |
+| `I` | Équipement, disposé comme l'inventaire du jeu : une case vide propose quoi y mettre ; éditeur d'objets avec seulement les affixes, les Paliers, les runes et les effets de corruption possibles ; « Comment le fabriquer » : les objets d'artisanat qu'il faut pour obtenir l'objet voulu, et dans quel ordre ; ce que chaque objet apporte aux dégâts ; objet copié dans le jeu (Ctrl+C) à coller avec Ctrl+V ; joyaux de l'arbre et des objets. Après l'import d'un personnage, son équipement du jeu ne se modifie pas : les essais se font dans un équipement théorique à côté, comparé au vrai |
+| `G` | Gemmes : les aptitudes du build, celle qu'on a choisie avec ses soutiens (5 au plus), ses dégâts comme sur la page Dégâts, et les soutiens possibles avec les dégâts que chacun ajoute, côte à côte. Aptitudes filtrées par classe (familles officielles du jeu), soutiens selon leur compatibilité réelle. L'aptitude que donne un objet ou un passif (baguettes, bâtons, sceptres, certains uniques…) y apparaît toute seule, et peut recevoir des soutiens |
+| `C` | Personnage : attributs, Vie, Mana, Esprit, Bouclier d'énergie, Armure, Évasion, Blocage, Résistances, et ce que vous encaissez avant de mourir, calculés en direct ; un clic sur une valeur montre d'où elle vient (niveau, passifs, objets). Avec plusieurs Ensembles d'armes, celui qu'on tient se choisit en haut de l'écran et vaut sur toutes les pages. Tout part du personnage tel qu'il est : classe, ascendance, niveau, passifs, objets et aptitudes |
 | `D` | Dégâts théoriques de chaque aptitude, Créatures et Totems compris : le chiffre, ce que vos Touches provoquent (Embrasement, Poison, Gel…), « D'où ça vient » étape par étape avec les passifs, objets et gemmes de chacune, ce que le calcul suppose (ennemi, conditions, Charges : tout se change), « Ce qui aiderait le plus », et un repère pour comparer deux états |
 | `N` | Notes du build (Markdown), modifiées sur place ; le texte est gardé dans le brouillon dès qu'on quitte la page |
-| `B` | Bibliothèque rangée par personnage : choisissez une classe (portraits en haut) et tout est trié pour elle, avec un sommaire cliquable. **Passifs** : ses ascendances, puis l'arbre commun trié par distance depuis son départ (et par thème). **Gemmes** : sa famille officielle par palier (aptitudes 1→13, esprit 4→14), ses aptitudes d'ascendance, puis les soutiens communs par couleur et palier. **Uniques / Bases** : ses armes, les armures adaptées à ses attributs (par emplacement et type de défense, triées par niveau), puis bijoux, flacons et charmes communs, et enfin les autres armes |
+| `B` | Bibliothèque rangée par personnage : choisissez une classe (portraits en haut) et tout est trié pour elle, avec un sommaire cliquable. **Passifs** : ses ascendances, puis l'arbre commun trié par distance depuis son départ (et par thème). **Gemmes** : sa famille officielle par palier (aptitudes 1→13, esprit 4→14), ses aptitudes d'ascendance, puis les soutiens communs par couleur et palier. **Artisanat** : orbes, Essences, Présages, os, Catalyseurs…, ce que chacun fait et ce qu'il garantit selon l'objet. **Uniques / Bases** : ses armes, les armures adaptées à ses attributs (par emplacement et type de défense, triées par niveau), puis bijoux, flacons et charmes communs, et enfin les autres armes |
 | `H` | Aide + configuration de Claude |
 
 **Importer mon personnage** (page Mes builds) : l'outil ouvre [Path of Building PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases),
@@ -158,7 +158,7 @@ scripts/            génération des données (fichiers du jeu + PoB) et des ima
   build-data.mjs      ancienne chaîne 0.5 (désactivée)
   jeu.mjs             npm run jeu : export des fichiers du jeu installé -> sources/jeu-<version>/
   donnees.mjs         npm run donnees [-- arbre|gemmes|objets|glossaire] : data/ 1.0 depuis l'export du jeu + PoB
-                      (data/tree.mjs, gems.mjs, items.mjs + uniques.mjs, glossary.mjs)
+                      (data/tree.mjs, gems.mjs, items.mjs + uniques.mjs + artisanat.mjs, glossary.mjs)
   calc/               npm run donnees -- calcul : fait lire tous les textes du jeu par PoB (data/calc/), refait les
                       résultats de référence (test/fixtures/calc/) ; comparer.mjs (stats) et banc-degats.mjs (dégâts)
                       affichent les écarts avec PoB
@@ -170,7 +170,8 @@ src/core/           logique partagée navigateur / serveur : arbre, stats, modè
                     items-logic (affixes, Paliers), items-model (objet en structure, infobulle, emplacements),
                     items-copie (lecture d'un objet copié en jeu ou depuis PoB),
                     items-editeur (rareté, base, affixes et Paliers modifiables, bases conseillées),
-                    joyaux (Châsses de Joyau, rayon, passifs touchés) ;
+                    joyaux (Châsses de Joyau, rayon, passifs touchés), equipement (équipement du jeu et théorique),
+                    artisanat (recette d'un objet : ce qu'il faut et dans quel ordre) ;
                     calc/ = moteur de calcul (modificateurs avec leur provenance, objets, personnage, défenses ;
                     fiche.mjs = valeurs affichées, écarts, « D'où ça vient » ; degats.mjs = dégâts au Toucher,
                     alterations.mjs = altérations et dégâts sur la durée, declenchements.mjs = aptitudes déclenchées,

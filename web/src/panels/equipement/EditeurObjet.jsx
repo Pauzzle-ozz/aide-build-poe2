@@ -15,6 +15,7 @@ import { combinaisonsRunes, creerObjet, decrireObjet, effetRune, lignesMod, nbVa
 import { affixesEnTrop, ajouterAffixe, changerBase, changerChasses, changerCorrompu, changerPalier, changerRarete, chassesMaxObjet, chassesObjet, corruptionsPossibles, famillesAffixes, lignesReglables, NIVEAU_OBJET_MAX, niveauManquant, poserCorruption, poserRune, prerequisManquants, raretesDeBase, reglerLigne, specDe } from '@core/items-editeur.mjs';
 import ChoixAffixe from './ChoixAffixe.jsx';
 import ChoixRune from './ChoixRune.jsx';
+import Recette from './Recette.jsx';
 import { ListeBases } from './ChoixObjet.jsx';
 import { ensembleDuSlot, slotEnsemble, WEAPON_SLOTS } from '@core/build-model.mjs';
 import { CLASSE_JOYAU, chassesDeJoyau, chasseDuSlot, genrePassif, noeudDuSlot } from '@core/joyaux.mjs';
@@ -28,9 +29,9 @@ const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 
 /**
  * Deux colonnes : l'objet, et à côté sa carte (ou ce qu'on peut y ajouter).
- * @param cote ce que montre la colonne de droite : null (la carte), 'prefixe', 'suffixe', 'corruption', 'base' ou 'rune:0' (Châsse 1)
+ * @param cote ce que montre la colonne de droite : null (la carte), 'prefixe', 'suffixe', 'corruption', 'base', 'recette' ou 'rune:0' (Châsse 1)
  */
-export default function EditeurObjet({ data, build, slot, doOps, showToast, cote, setCote, changerObjet, retour, mobile, chasses, choisir, montrer }) {
+export default function EditeurObjet({ data, build, slot, doOps, showToast, cote, setCote, changerObjet, retour, mobile, chasses, choisir, montrer, voirArtisanat }) {
   const o = data.objets;
   const { lang } = useLang();
   const calcul = useCalcul();
@@ -127,6 +128,7 @@ export default function EditeurObjet({ data, build, slot, doOps, showToast, cote
         {noeud && <button className="btn small" onClick={() => montrer([noeud], { zoom: 0.16 })}>Voir dans l'arbre</button>}
         <button className="btn small" onClick={changerObjet}>{estJoyau ? 'Changer de joyau' : "Changer d'objet"}</button>
         {!unique && <button className={`btn small ${cote === 'base' ? 'active' : ''}`} onClick={() => setCote(cote === 'base' ? null : 'base')}>Changer de base</button>}
+        <button className={`btn small ${cote === 'recette' ? 'active' : ''}`} onClick={() => setCote(cote === 'recette' ? null : 'recette')}>{unique ? "Comment l'obtenir" : 'Comment le fabriquer'}</button>
         <button className="btn small ghost danger" onClick={() => doOps({ op: 'unequip', slot })}>Retirer</button>
       </div>
       {modifie && (
@@ -252,6 +254,24 @@ export default function EditeurObjet({ data, build, slot, doOps, showToast, cote
           <TeteCote titre="Changer de base" joyau={estJoyau} fermer={() => setCote(null)} mobile={mobile} />
           <p className="muted">Les affixes qui existent aussi sur la nouvelle base sont gardés.</p>
           <ListeBases data={data} build={build} slot={slot} classe={base.classe} sauf={base.id} choisir={(b) => prendreBase(o.bases.get(b.id))} specDeBase={(b) => changerBase(o, d, b).spec} />
+        </div>
+      </>
+    );
+  }
+  if (cote === 'recette') {
+    // objet Normal : choisir des affixes le rend Rare (Magique si sa base ne peut pas l'être)
+    const rarete = d.rarity !== 'NORMAL' ? null : raretes.includes('RARE') ? 'RARE' : raretes.includes('MAGIC') ? 'MAGIC' : null;
+    const libre = rarete || places.maxPrefixes ? 'prefixe' : places.maxSuffixes ? 'suffixe' : null;
+    const choisirAffixes = () => {
+      if (rarete) changer(changerRarete(o, d, rarete));
+      setCote(libre);
+    };
+    return (
+      <>
+        {!mobile && objet}
+        <div className="objet-cote" data-bord="">
+          <TeteCote titre={unique ? "Comment l'obtenir" : 'Comment le fabriquer'} joyau={estJoyau} fermer={() => setCote(null)} mobile={mobile} />
+          <Recette data={data} build={build} slot={slot} d={d} lang={lang} voirArtisanat={voirArtisanat} ajouter={libre && choisirAffixes} />
         </div>
       </>
     );

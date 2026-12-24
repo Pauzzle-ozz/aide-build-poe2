@@ -4,6 +4,7 @@
 //   data/stat-texts.json   descriptions des stats utilisées (rendu EN / FR avec src/core/stat-format.mjs)
 //   data/socketables.json  Augmentations : Runes, Noyaux d'âme, Idoles, Yeux abyssaux, Brume figée
 //   data/uniques.json      uniques (liste de PoB, mods du jeu : voir uniques.mjs)
+// (data/artisanat.json, les objets qui servent à en fabriquer, vient de artisanat.mjs)
 // Méthode, tables et validation : docs/plan-1.0/recherche/06-objets.md. Règles : src/core/items-logic.mjs.
 //
 //   BaseItemTypes ─ ItemClasses / ItemClassCategories (libellés), ArmourTypes, WeaponTypes, ShieldTypes,
@@ -86,7 +87,7 @@ const TEXTES_INFOBULLE = {
 const PASSIFS_RAYON = { 1: 'mineurs', 2: 'eminents' };
 
 const nettoyer = (s) => retirerBalises(retirerMarquage(String(s ?? '').replace(/\r/g, ''))).replace(/\s+/g, ' ').trim();
-const iconUrl = (dds) => (dds ? CDN + dds.replace(/\.dds$/i, '.webp') : null);
+export const iconUrl = (dds) => (dds ? CDN + dds.replace(/\.dds$/i, '.webp') : null);
 const arrondi2 = (x) => Math.round(x * 100) / 100;
 /** Nom ou libellé d'une table : { fr, en, maison?, anglais? } (domaine du dictionnaire : voir maison.mjs). */
 function libelle(domaine, en, fr, options) {
@@ -112,7 +113,7 @@ export function marquesDe(parties) {
   };
 }
 /** Champs nuls retirés (fichier plus petit). */
-function compact(o) {
+export function compact(o) {
   for (const k of Object.keys(o)) {
     const v = o[k];
     if (v === undefined || v === null || v === false || (Array.isArray(v) && v.length === 0)) delete o[k];

@@ -1,6 +1,7 @@
 // Rangement de la bibliothèque par personnage (classe) : sections hiérarchiques pour
 // les passifs, gemmes, uniques et bases. Les éléments communs à toutes les classes sont en bas.
 import { classFamilies, obtainable } from './gem-classes.js';
+import { lignesMod } from '@core/items-model.mjs';
 
 const isSupport = (g) => g.kind === 'support' || g.kind === 'lineage';
 
@@ -327,6 +328,36 @@ const initiale = (t) => {
 };
 
 /** Glossaire officiel du jeu (data/glossary.json, table KeywordPopups), rangé par lettre. */
+const ARTISANAT = [
+  ['orbe', 'Orbes', "changer la Rareté d'un objet et ses affixes"],
+  ['essence', 'Essences', 'font passer un objet Magique en Rare, avec un affixe garanti'],
+  ['essenceParfaite', 'Essences parfaites', "remplacent un affixe d'un objet Rare par un affixe garanti"],
+  ['essenceCorrompue', 'Essences corrompues', "remplacent un affixe d'un objet Rare par un affixe garanti"],
+  ['alliage', 'Alliages', "remplacent un affixe d'un objet Rare par un affixe garanti"],
+  ['presage', 'Présages', 'actifs dans votre inventaire, ils changent ce que fait le prochain orbe'],
+  ['os', 'Profanation', 'ajoute un Modificateur Profané, à révéler au Puits des Âmes'],
+  ['qualite', 'Qualité et Châsses'],
+  ['catalyseur', 'Catalyseurs', 'la Qualité des bagues, des amulettes et des joyaux'],
+  ['emotion', 'Émotions liquides', "remplacent un affixe d'un joyau Rare par un affixe garanti"],
+  ['flux', 'Flux', 'changent le type d\'une Résistance'],
+  ['vaal', 'Objets corrompus', 'dernières améliorations, souvent risquées'],
+  ['gemme', "Gemmes d'aptitude"],
+];
+/** Objets d'artisanat (orbes, Essences, Présages…), communs à toutes les classes. */
+export function artisanatSections(data, lang = 'fr') {
+  const o = data.objets;
+  const autre = lang === 'en' ? 'fr' : 'en';
+  const texteMod = (id) => (o.mods.has(id) ? lignesMod(o, o.mods.get(id), null, lang).join(', ') : '');
+  const items = (o?.artisanatListe || []).map((a) => ({
+    ...a, name: a.nom[lang], nameEn: a.nom[autre], iconUrl: a.icone, description: a.texte[lang],
+    stats: (a.garantit || []).flatMap((g) => g.mods.map(texteMod)),
+  }));
+  return [
+    { id: 'art', depth: 1, title: "Objets d'artisanat", hint: 'ce qui sert à fabriquer et à améliorer un objet, communs à toutes les classes', items: [] },
+    ...ARTISANAT.map(([genre, title, hint]) => ({ id: `art-${genre}`, depth: 2, title, hint, items: items.filter((x) => x.genre === genre) })),
+  ];
+}
+
 export function glossarySections(data) {
   const termes = Object.entries(data.glossary?.entries || {})
     .map(([id, e]) => ({ id, name: e.t, nameEn: e.tEn, d: e.d, maison: e.maison, frManquant: e.frManquant, description: texteSimple(e.d) }))

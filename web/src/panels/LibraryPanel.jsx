@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Page from '../components/Page.jsx';
-import { PassiveTooltip, ItemTooltip, GemTooltip } from '../components/Tooltips.jsx';
+import { PassiveTooltip, ItemTooltip, GemTooltip, ArtisanatTooltip } from '../components/Tooltips.jsx';
 import PassiveIcon from '../components/PassiveIcon.jsx';
 import { NonOfficiel } from '../components/NonOfficiel.jsx';
 import { GemIcon } from './SkillsPanel.jsx';
@@ -8,16 +8,20 @@ import { img } from '../api.js';
 import { gemClassLabel } from '../gem-classes.js';
 import { SLOT_LABEL, ensembleDuSlot, nombreEnsembles } from '@core/build-model.mjs';
 import { pressable } from '../a11y.js';
-import { passiveSections, gemSections, uniqueSections, baseSections, glossarySections, THEMES, itemLevel, defenceLabel } from '../library-sections.js';
+import { passiveSections, gemSections, uniqueSections, baseSections, glossarySections, artisanatSections, THEMES, itemLevel, defenceLabel } from '../library-sections.js';
 import { useLang } from '../lang.jsx';
+import { lignesMod } from '@core/items-model.mjs';
 
 const TABS = [
   ['passives', 'Passifs'],
   ['gems', 'Gemmes'],
   ['uniques', 'Uniques'],
   ['bases', 'Bases'],
+  ['artisanat', 'Artisanat'],
   ['glossary', 'Glossaire'],
 ];
+/** Onglets sans choix de personnage : la même chose pour tous. */
+const COMMUNS = ['artisanat', 'glossary'];
 const TYPE_FR = { notable: 'Notable', keystone: 'Clé de voûte', normal: 'Petit passif', jewel: 'Châsse de joyau' };
 const KIND_FR = { skill: 'Aptitude', support: 'Soutien', spirit: 'Esprit', meta: 'Méta', lineage: 'Lignage' };
 const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/œ/g, 'oe');
@@ -25,7 +29,8 @@ const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toL
 export default function LibraryPanel({ data, build, doOps, aller, montrer, query }) {
   const { graph } = data;
   const [cls, setCls] = useState(build.class);
-  const [tab, setTab] = useState('gems');
+  const [tab, setTab] = useState(query?.artisanat ? 'artisanat' : 'gems');
+  const { lang } = useLang();
   const [q, setQ] = useState('');
   const [theme, setTheme] = useState('all');
   const [sel, setSel] = useState(null);
@@ -42,6 +47,19 @@ export default function LibraryPanel({ data, build, doOps, aller, montrer, query
     setSel(null);
     listRef.current?.scrollTo(0, 0);
   }, [cls, tab]);
+  // ouvert depuis une recette : la fiche de cet objet d'artisanat
+  useEffect(() => {
+    if (!query?.artisanat) return;
+    const sec = artisanatSections(data, lang).find((s) => s.items.some((x) => x.id === query.artisanat));
+    if (!sec) return;
+    setQ('');
+    setTab('artisanat');
+    const t = setTimeout(() => {
+      setSel({ it: sec.items.find((x) => x.id === query.artisanat), sec });
+      document.getElementById(`lib-${sec.id}`)?.scrollIntoView({ block: 'start' });
+    });
+    return () => clearTimeout(t);
+  }, [query]);
 
   const lib = useMemo(() => ({ ...data, baseSubType: new Map(data.items.bases.map((b) => [b.nameEn, b.pob?.subType])) }), [data]);
   const dist = useMemo(() => (cls === 'all' ? null : graph.distances({ class: cls, ascendancy: null, tree: { nodes: [] } })), [cls, graph]);
@@ -52,6 +70,7 @@ export default function LibraryPanel({ data, build, doOps, aller, montrer, query
     else if (tab === 'gems') secs = gemSections(lib, cls);
     else if (tab === 'uniques') secs = uniqueSections(lib, cls);
     else if (tab === 'glossary') secs = glossarySections(lib);
+    else if (tab === 'artisanat') secs = artisanatSections(lib, lang);
     else secs = baseSections(lib, cls);
     const n = norm(q.trim());
     if (n) {
@@ -70,7 +89,7 @@ export default function LibraryPanel({ data, build, doOps, aller, montrer, query
       } else if (s.items.length) out.push(s);
     }
     return out;
-  }, [tab, cls, q, theme, lib, dist]);
+  }, [tab, cls, q, theme, lib, dist, lang]);
 
   const total = sections.filter((s) => s.depth === 2).reduce((a, s) => a + s.items.length, 0);
   const firstCommon = sections.find((s) => s.common)?.id;
@@ -86,8 +105,8 @@ export default function LibraryPanel({ data, build, doOps, aller, montrer, query
 
   return (
     <Page titre="Bibliothèque" className="library">
-      {/* Choix du personnage (inutile pour le glossaire, commun à tous) */}
-      {tab !== 'glossary' && <div className="lib-classes">
+      {/* Choix du personnage (inutile pour l'artisanat et le glossaire, communs à tous) */}
+      {!COMMUNS.includes(tab) && <div className="lib-classes">
         <span className="lib-label">Personnage</span>
         {graph.classes.map((c) => (
           <button key={c.id} className={`lib-class ${cls === c.id ? 'on' : ''}`} onClick={() => setCls(c.id)} title={`${c.name} : ${c.ascendancies.map((a) => a.name).join(', ')}`}>
@@ -194,7 +213,7 @@ export default function LibraryPanel({ data, build, doOps, aller, montrer, query
             <div className="empty">
               Choisissez un élément.
               <p className="small">
-                Le personnage choisi en haut range tout : d'abord ce qui est propre à la classe (ascendances, famille de gemmes, armes et armures adaptées), puis, en bas, ce qui est commun à toutes les classes.
+                {COMMUNS.includes(tab) ? '' : <>Le personnage choisi en haut range tout : d'abord ce qui est propre à la classe (ascendances, famille de gemmes, armes et armures adaptées), puis, en bas, ce qui est commun à toutes les classes.</>}
               </p>
             </div>
           ) : (
@@ -247,6 +266,17 @@ function Entry({ tab, it, graph, build, sprites, dist, on, onClick }) {
       </div>
     );
   }
+  if (tab === 'artisanat') {
+    return (
+      <div className={`lib-entry ${on ? 'on' : ''}`} {...pressable(onClick, { 'aria-pressed': on })}>
+        <img className="thumb" src={img(it.iconUrl)} alt="" loading="lazy" />
+        <div style={{ minWidth: 0 }}>
+          <div className="title">{it.name}</div>
+          <div className="sub">{[...new Set(it.stats)].slice(0, 2).join(', ') || it.description}</div>
+        </div>
+      </div>
+    );
+  }
   const unique = tab === 'uniques';
   return (
     <div className={`lib-entry ${on ? 'on' : ''}`} {...pressable(onClick, { 'aria-pressed': on })}>
@@ -263,7 +293,7 @@ function Entry({ tab, it, graph, build, sprites, dist, on, onClick }) {
 
 function Detail({ tab, sel, data, build, cls, dist, doOps, openPanel, montrer, showInTree, lib, selectTerm }) {
   const { graph } = data;
-  const { L } = useLang();
+  const { L, lang } = useLang();
   const it = sel.it;
   if (tab === 'glossary') {
     return (
@@ -299,6 +329,26 @@ function Detail({ tab, sel, data, build, cls, dist, doOps, openPanel, montrer, s
           {canAlloc && <button className="btn small" onClick={() => doOps({ op: 'allocate', nodes: [it.id] })}>Allouer (avec chemin)</button>}
         </div>
         {!sameClass && <p className="small muted" style={{ textAlign: 'center' }}>Le build ouvert est un {graph.classById[build.class]?.name} : allocation possible seulement pour sa classe.</p>}
+      </>
+    );
+  }
+  if (tab === 'artisanat') {
+    const o = data.objets;
+    const donne = (it.garantit || []).map((g) => ({
+      sur: `${g.sur?.[lang] || o.bases.get(g.base)?.nom[lang]}${g.mods.length > 1 ? " (l'un de ceux-ci, au hasard)" : ''}`,
+      effets: g.mods.map((id) => lignesMod(o, o.mods.get(id), null, lang).join(', ')),
+    }));
+    const conditions = [
+      it.modMin && `Le modificateur ajouté est au moins de niveau ${it.modMin} : ses Paliers les plus faibles ne tombent pas.`,
+      it.objetMax && `Seulement sur un objet de niveau ${it.objetMax} ou moins.`,
+      it.niveau > 1 && `Tombe dans les zones de niveau ${it.niveau} et plus.`,
+    ].filter(Boolean);
+    return (
+      <>
+        <div className="lib-where">{sel.sec?.title || "Objet d'artisanat"}</div>
+        {it.iconUrl && <div className="lib-image"><img className="artisanat" src={img(it.iconUrl)} alt="" /></div>}
+        <ArtisanatTooltip objet={it} donne={donne} conditions={conditions} />
+        <p className="small muted" style={{ textAlign: 'center' }}>Pour savoir quand l'utiliser : page Équipement, ouvrez un objet, puis « Comment le fabriquer ».</p>
       </>
     );
   }

@@ -452,6 +452,35 @@ function GemTooltipBody({ t, gem, lang }) {
   );
 }
 
+/** Objet d'artisanat : ce qu'il fait, ce qu'il garantit selon l'objet, et ses conditions. donne : [{ sur, effets: [texte] }]. */
+export function ArtisanatTooltip({ objet, donne = [], conditions = [] }) {
+  const { L } = useLang();
+  return (
+    <Frame floating={false} className="tt-artisanat">
+      <Header prefix="itemsheaderwhite" double={false}><span>{objet.name}</span></Header>
+      <div className="tt-body">
+        {objet.description.split('\n').map((l, i) => <div key={i} className="desc"><Lk>{l}</Lk></div>)}
+        {conditions.map((c, i) => <div key={i} className="prop"><Lk>{c}</Lk></div>)}
+        {donne.length > 0 && (
+          <>
+            <Sep />
+            <div className="tt-garantit">
+              {donne.map((g, i) => (
+                <div key={i}>
+                  <div className="prop">{g.sur}</div>
+                  {g.effets.map((t, k) => <div key={k} className="line"><Lk>{t}</Lk></div>)}
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+        {objet.nameEn !== objet.name && <div className="en" style={{ marginTop: 6 }}>{L.otherName} : {objet.nameEn}</div>}
+        <NonOfficiel maison={objet.maison} anglais={objet.frManquant} />
+      </div>
+    </Frame>
+  );
+}
+
 export function GemTooltip({ gem, x, y, floating = true, level, card, effet }) {
   const [ref, pos] = useFloating(x || 0, y || 0, card);
   const { L, lang } = useLang();

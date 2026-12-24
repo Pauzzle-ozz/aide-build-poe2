@@ -134,6 +134,36 @@
 .objet-changement { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 12px; padding: 8px 12px; background: var(--panel); border-radius: var(--rayon); }
 .objet-changement b { font-variant-numeric: lining-nums tabular-nums; }
 
+/* ---------- Comment le fabriquer : ce qu'il faut, puis les étapes numérotées */
+.recette { line-height: 1.4; }
+.recette p { margin: 4px 0; }
+.recette section { margin-top: 20px; }
+.recette section:first-child { margin-top: 0; }
+.recette h3 { margin: 0 0 4px; }
+.recette-vide { padding: 12px; background: var(--or-voile); border-radius: var(--rayon); }
+.recette-objets { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+.recette-objets button, .recette-base { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 12px; background: var(--panel); border: 1px solid transparent; border-radius: var(--rayon); color: var(--text); font: inherit; line-height: 1.3; text-align: left; cursor: pointer; }
+.recette-base { cursor: default; box-sizing: border-box; }
+.recette-objets button:hover { background: var(--panel-2); border-color: var(--line-2); }
+.recette-objets img { width: 44px; height: 44px; object-fit: contain; flex: none; }
+.recette-objet-texte { min-width: 0; display: flex; flex-direction: column; }
+.recette-objet-texte .nom { color: var(--gold-2); }
+.recette-objet-texte .muted { font-size: 15px; }
+.recette-etapes { display: flex; flex-direction: column; gap: 20px; margin: 10px 0 0; padding: 0; list-style: none; counter-reset: etape; }
+.recette-etapes > li { position: relative; padding-left: 40px; counter-increment: etape; }
+.recette-etapes > li::before { content: counter(etape); position: absolute; left: 0; top: 0; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--or-voile); color: var(--gold-2); font-weight: 700; }
+.recette-etapes h4 { margin: 0 0 6px; font-size: 18px; line-height: 28px; color: var(--white); }
+.recette-puces { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.recette-puce { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 2px 12px 2px 6px; background: var(--panel); border: 1px solid var(--line-2); border-radius: var(--rayon); color: var(--white); font: inherit; line-height: 1.2; text-align: left; }
+button.recette-puce { cursor: pointer; }
+button.recette-puce:hover { border-color: var(--gold); color: var(--gold-2); }
+.recette-puce img { width: 30px; height: 30px; object-fit: contain; flex: none; }
+.recette-puce .muted { font-size: 15px; }
+.recette-vise { margin-top: 6px; }
+.recette-vise ul { margin: 2px 0; padding: 0; list-style: none; }
+.recette-vise li { padding: 0; color: var(--magic); }
+.recette-aide + .recette-aide { margin-top: 14px; }
+
 /* ---------- À côté : affixes possibles, bases, objets à choisir */
 .objet-cote-tete { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; min-height: 36px; margin-bottom: 10px; }
 .objet-cote-tete .objet-actions { margin-top: 0; }

@@ -24,6 +24,15 @@ export default function HelpPanel({ connected, aller }) {
           <li><b>À la souris</b> : glissez pour vous déplacer, molette pour zoomer. Survoler un passif montre le chemin et son coût, cliquer le prend ou le retire. Un clic droit sur un passif d'attribut choisit Force, Dextérité ou Intelligence.</li>
           <li><b>Au doigt</b> : glissez pour vous déplacer, pincez pour zoomer. Toucher un passif ouvre sa carte, et rien n'est pris tant que vous n'appuyez pas sur « Allouer ».</li>
           <li><b>Joyaux</b> : attribuez une Châsse de Joyau, puis cliquez dessus pour choisir le joyau. Vos Châsses sont aussi listées sous l'équipement. Un cercle montre le rayon d'un joyau qui agit sur les passifs autour de lui.</li>
+          <li><b>Passif caché</b> : certains passifs ne se débloquent qu'après d'autres. Cliquez dessus : l'outil donne les étapes exactes pour l'atteindre.</li>
+        </ul>
+
+        <h2>L'équipement</h2>
+        <ul>
+          <li><b>Fabriquer un objet</b> : dans <button className="lien" onClick={() => aller('items')}>Équipement</button>, choisissez les affixes que vous cherchez, puis « Comment le fabriquer ». L'outil donne les objets qu'il vous faut et l'ordre pour les utiliser. Touchez un orbe ou une Essence pour ouvrir sa fiche.</li>
+          <li>Le jeu ne dit pas quelles sont les chances de chaque affixe. L'outil dit donc combien d'affixes différents peuvent tomber, sans inventer de pourcentage.</li>
+          <li><b>Personnage importé du jeu</b> : son équipement reste tel quel. Passez à « Équipement théorique » pour essayer d'autres objets sans toucher aux vrais.</li>
+          <li>Sous les cases, l'outil montre ce que chaque objet apporte à vos dégâts.</li>
         </ul>
 
         <h2>Les aptitudes données par un objet</h2>
@@ -46,7 +55,7 @@ export default function HelpPanel({ connected, aller }) {
           <li>Le chiffre est <b>théorique</b> : il suppose un ennemi et une situation de combat. Les deux sont affichés à côté, et vous pouvez les changer. Il sert surtout à comparer deux choix.</li>
           <li>Cliquez sur une étape de « D'où ça vient » pour voir les passifs, les objets et les gemmes qui y participent.</li>
           <li>« Garder comme repère » retient l'état actuel : changez ensuite ce que vous voulez, la page dit ce que vous y gagnez.</li>
-          <li>Dans <button className="lien" onClick={() => aller('skills')}>Gemmes</button>, chaque soutien possible montre ce qu'il ajouterait aux dégâts de l'aptitude.</li>
+          <li>Dans <button className="lien" onClick={() => aller('skills')}>Gemmes</button>, le même calcul s'affiche pour l'aptitude choisie, avec les dégâts que chaque soutien ajoute ou ajouterait.</li>
           <li>Les altérations (Embrasement, Poison, Saignement…) comptent dans le chiffre, et la page dit combien de Touches il faut pour Geler ou Étourdir l'Ennemi. Avec des Totems, le chiffre les compte tous. Pour vos Créatures, il compte leur nombre maximum quand le jeu en fixe un, sinon une seule.</li>
           <li>Pas calculés : les Spectres et les Compagnons capturés, qui dépendent du monstre que vous avez choisi.</li>
         </ul>

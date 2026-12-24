@@ -8,6 +8,7 @@ import ChoixObjet from './equipement/ChoixObjet.jsx';
 import ColleObjet, { lireColle } from './equipement/ColleObjet.jsx';
 import { CaseVideDuJeu, ChoixEquipement, ObjetDuJeu } from './equipement/EquipementDuJeu.jsx';
 import ApportDegats from './equipement/ApportDegats.jsx';
+import { oublierRecette, reprendreRecette } from './equipement/Recette.jsx';
 import { useIsMobile } from '../mobile.js';
 import { useCalcul } from '../calcul.js';
 import { useEnsemble } from '../ensemble.js';
@@ -32,7 +33,7 @@ function useAlertes(data, build) {
   }, [data.objets, build, calcul, ensemble]);
 }
 
-export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelectedSlot, showToast, montrer, aller }) {
+export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelectedSlot, showToast, montrer, aller, voirArtisanat }) {
   const mobile = useIsMobile();
   const page = useRef(null);
   const { ensemble } = useEnsemble();
@@ -63,6 +64,11 @@ export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelect
     setCote(null);
     if (MEMBRES.includes(slot)) setMembres(true);
   }
+  // de retour de la Bibliothèque : la recette qu'on suivait
+  useEffect(() => {
+    if (reprendreRecette(build.id, slot)) setCote('recette');
+    oublierRecette();
+  }, []);
   useEffect(() => {
     if (mobile) page.current?.closest('.page-corps')?.scrollTo(0, 0);
   }, [etape, mode, slot, mobile]);
@@ -121,7 +127,7 @@ export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelect
   };
 
   let contenu = null;
-  const commun = { data, build, slot, doOps, showToast, mobile, retour, chasses, choisir, montrer };
+  const commun = { data, build, slot, doOps, showToast, mobile, retour, chasses, choisir, montrer, voirArtisanat };
   if (mode === 'coller') contenu = <ColleObjet key={`colle${serie}`} {...commun} texte={colle} visible={visible} equiper={equiper} annuler={() => setMode(null)} />;
   else if (slot && verrouille) contenu = item ? <ObjetDuJeu {...commun} /> : <CaseVideDuJeu {...commun} />;
   else if (slot && (!item || mode === 'changer')) contenu = <ChoixObjet key={`${build.id}|${slot}`} {...commun} equiper={equiper} annuler={item ? () => setMode(null) : null} />;

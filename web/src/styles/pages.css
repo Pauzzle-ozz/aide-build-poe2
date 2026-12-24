@@ -274,7 +274,7 @@ textarea.notes { width: 100%; min-height: 60vh; resize: vertical; line-height: 1
 /* l'élément choisi, en grand, au-dessus de sa carte */
 .lib-image { display: grid; place-items: center; height: 148px; margin-bottom: 8px; border-radius: var(--rayon); background: radial-gradient(closest-side, #2b2f39, transparent); }
 .lib-image img { max-width: 60%; max-height: 132px; object-fit: contain; }
-.lib-image img.gemme { width: 96px; height: 96px; }
+.lib-image img.gemme, .lib-image img.artisanat { width: 96px; height: 96px; }
 /* écran moyen : liste en haut, détail en dessous */
 @media (max-width: 1240px) {
   .lib-body { grid-template-columns: minmax(280px, 1fr) minmax(300px, 380px); }

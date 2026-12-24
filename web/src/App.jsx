@@ -120,7 +120,7 @@ export default function App() {
   useEffect(() => {
     (async () => {
       try {
-        const [tree, gems, bases, mods, statTexts, socketables, uniques, sprites, state, list, glossary] = await Promise.all([
+        const [tree, gems, bases, mods, statTexts, socketables, uniques, artisanat, sprites, state, list, glossary] = await Promise.all([
           get('/data/tree.json'),
           get('/data/gems.json'),
           get('/data/bases.json'),
@@ -128,6 +128,7 @@ export default function App() {
           get('/data/stat-texts.json'),
           get('/data/socketables.json'),
           get('/data/uniques.json'),
+          get('/data/artisanat.json').catch(() => undefined),
           get('/assets/sprites.json'),
           get('/api/state'),
           get('/api/builds'),
@@ -135,7 +136,7 @@ export default function App() {
         ]);
         const graph = new TreeGraph(tree);
         // objets 1.0 : index (modèle d'objet, infobulles, éditeur) et listes au format de la bibliothèque
-        const objets = indexerObjets10({ bases, mods, statTexts, socketables, uniques });
+        const objets = indexerObjets10({ bases, mods, statTexts, socketables, uniques, artisanat });
         brancherJoyaux(graph, objets);
         const items = vueObjets(objets);
         const gemsById = new Map(gems.map((g) => [g.id, g]));
@@ -181,6 +182,7 @@ export default function App() {
 
   // --- Pages : aller à une page, et tenir l'adresse à jour (« retour » du navigateur, rechargement au même endroit)
   const aller = useCallback((id) => {
+    if (id === 'library') setLibraryQuery(null); // par le menu : la Bibliothèque entière
     if (pageParId.has(id)) setPage(id);
   }, []);
   useEffect(() => {
@@ -234,6 +236,10 @@ export default function App() {
   const ouvrirCase = useCallback((slot) => {
     if (ensembleDuSlot(slot)) tenuRef.current.choisir(ensembleDuSlot(slot));
     setItemsSlot(slot);
+  }, []);
+  const voirArtisanat = useCallback((id) => {
+    setLibraryQuery({ artisanat: id, t: Date.now() });
+    setPage('library');
   }, []);
   const voirObjet = useCallback((slot) => {
     ouvrirCase(slot);
@@ -357,7 +363,7 @@ export default function App() {
 
   visitees.current.add(page);
   const duBuild = PAGE_DU_BUILD.has(page);
-  const ctx = { data, build, doOps, showToast, aller, montrer, switchBuild, builds, refreshList, setBuild, showReport: setRapport, prevenir, expliquer, voirAptitude };
+  const ctx = { data, build, doOps, showToast, aller, montrer, switchBuild, builds, refreshList, setBuild, showReport: setRapport, prevenir, expliquer, voirAptitude, voirArtisanat };
   const contenu = {
     builds: () => <BuildsPanel {...ctx} premiereVisite={premiereVisite} />,
     items: () => <ItemsPanel {...ctx} selectedSlot={itemsSlot} setSelectedSlot={ouvrirCase} />,
