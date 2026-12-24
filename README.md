@@ -174,7 +174,8 @@ src/core/           logique partagée navigateur / serveur : arbre, stats, modè
                     calc/ = moteur de calcul (modificateurs avec leur provenance, objets, personnage, défenses ;
                     fiche.mjs = valeurs affichées, écarts, « D'où ça vient » ; degats.mjs = dégâts au Toucher,
                     alterations.mjs = altérations et dégâts sur la durée, declenchements.mjs = aptitudes déclenchées,
-                    creatures.mjs = Créatures, survie.mjs = ce que le personnage encaisse,
+                    creatures.mjs = Créatures, octroyees.mjs = aptitudes données par l'équipement et les passifs,
+                    survie.mjs = ce que le personnage encaisse,
                     hypotheses.mjs = ennemi et conditions, fiche-degats.mjs = ce que montre la page Dégâts)
 test/               npm test (node --test) ; les tests qui demandent le jeu ou son export sont sautés sans eux
 src/server/         serveur local : Express, WebSocket temps réel, fichiers builds/*.json, dossiers de PoB et du jeu (echanges)
