@@ -31,6 +31,7 @@ export default function HelpPanel({ connected, aller, allerWiki }) {
           <li>La grande recherche de <button className="lien" onClick={() => allerWiki()}>son accueil</button> cherche partout à la fois : passifs, gemmes, objets, artisanat et mots du jeu, en français ou en anglais, par le nom ou par l'effet. Une faute de frappe est corrigée, et un mot de joueur est traduit : « shock » donne Électrocution.</li>
           <li>Dans une rubrique, les filtres gardent un type d'objet, un acte, un niveau, un attribut ou une étiquette. Le nombre entre parenthèses dit combien il en restera.</li>
           <li>Dans une rubrique, la recherche ne regarde que là, et vous dit combien il y en a dans les autres.</li>
+          <li><button className="lien" onClick={() => allerWiki('affixes')}>Affixes</button> : tout ce qu'un objet peut avoir au hasard ou par artisanat, avec ses Paliers. La fiche d'une base montre tous les affixes qu'elle peut avoir.</li>
           <li><button className="lien" onClick={() => allerWiki('delire')}>Recettes de Délire</button> : cliquez sur vos Émotions liquides pour voir tout ce qu'elles donnent, sur une amulette ou un joyau.</li>
           <li><button className="lien" onClick={() => allerWiki('ameliorations')}>Uniques à améliorer</button> : les armures, armes et bijoux qui peuvent évoluer, avec l'endroit, les étapes, et s'il faut équiper l'objet.</li>
           <li>Chaque fiche a sa propre adresse : le bouton « retour » du navigateur marche, et un clic avec Ctrl l'ouvre dans un autre onglet.</li>

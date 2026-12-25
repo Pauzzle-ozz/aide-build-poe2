@@ -112,6 +112,9 @@ const simple = (id, nom, tous, noms, valeurs) => ({ id, nom, tous, valeurs, ordr
 const SORTES_PASSIFS = { keystone: 'Clés de voûte', notable: 'Notables', ascendance: "Passifs d'ascendance", normal: 'Petits passifs', jewel: 'Châsses de joyau', quete: 'Récompenses de quête' };
 const SORTES_GEMMES = { skill: "Gemmes d'aptitude", spirit: "Gemmes d'Esprit", meta: 'Gemmes Méta', support: 'Gemmes de soutien', lineage: 'Soutiens de Lignage' };
 const OBTENTIONS = { taillable: 'À graver', kalguurienne: 'Vestiges de Vérisium', lignage: 'Trouvées en jeu', objet: 'Octroyées par un objet', ascendance: 'Octroyées par une ascendance' };
+const SORTES_AFFIXES = { prefixe: 'Préfixes', suffixe: 'Suffixes', corruption: 'Effets de la corruption' };
+/** D'où vient un affixe : ce qui le fait apparaître sur un objet. */
+export const ORIGINES_AFFIXES = { naturel: 'Au hasard', artisanat: 'Seulement par artisanat', corruption: 'Effets de la corruption', profane: 'Modificateurs Profanés', sang: 'Marques de sang' };
 const FAMILLES = { armures: "Pièces d'armure", armes: 'Armes', bijoux: 'Amulettes, bagues et ceintures' };
 
 const parEtiquette = {
@@ -146,6 +149,16 @@ export const FILTRES = {
   ],
   uniques: [TYPE_OBJET, parAttribut((it) => [attributsRequis(it)]), parNiveau(itemLevel), parTheme],
   bases: [TYPE_OBJET, parAttribut((it) => [attributsRequis(it)]), parNiveau(itemLevel)],
+  affixes: [
+    {
+      ...parClasse('type', "Type d'objet", "Tous les types d'objets", (it) => it.classes),
+      // la liste montre alors la plage et les Paliers de l'affixe sur cet objet
+      montrer: (it, v, ctx) => ctx.affixeSur?.(it, classesChoisies(v)) || it,
+    },
+    simple('genre', 'Sorte', 'Toutes les sortes', SORTES_AFFIXES, (it) => [it.genre]),
+    parTheme,
+    simple('origine', "D'où il vient", 'Toutes les origines', ORIGINES_AFFIXES, (it) => [it.origine]),
+  ],
   artisanat: [parClasse('pour', 'À utiliser sur', 'Tous les objets', (it) => (it.garantit || []).flatMap((g) => g.classes || []))],
   augmentations: [
     {

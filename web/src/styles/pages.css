@@ -358,6 +358,40 @@ textarea.notes { width: 100%; min-height: 60vh; resize: vertical; line-height: 1
 .entree-recette > span { display: inline-flex; align-items: center; gap: 4px; }
 .entree-recette img { width: 26px; height: 26px; object-fit: contain; }
 
+/* Affixes : le tableau des Paliers, et la liste d'une base */
+.table-paliers { width: 100%; margin: 4px 0 10px; border-collapse: collapse; line-height: 1.3; font-variant-numeric: lining-nums tabular-nums; }
+.table-paliers th, .table-paliers td { padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line); text-align: left; font-weight: 400; vertical-align: baseline; }
+.table-paliers thead th { color: var(--text-dim); font-size: var(--t-petit); vertical-align: bottom; }
+.table-paliers tbody th { width: 1%; color: var(--gold-2); font-weight: 700; }
+.table-paliers td { color: var(--magic); }
+.table-paliers .palier-niveau { width: 84px; padding-right: 0; text-align: right; }
+.table-paliers td.palier-niveau { color: var(--text); }
+.table-paliers .loin { opacity: 0.45; }
+.palier-nom { color: var(--text-dim); font-size: var(--t-petit); }
+.affixe-titre { color: var(--magic); }
+.affixe-titre > span { display: block; }
+.lib-entry .title.nom-affixe { color: var(--magic); }
+.lib-grid.affixes { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+.table-objets summary > span:first-child { flex: 1; }
+.table-objets summary > .muted { flex: none; font-weight: 400; }
+.affixes-choix { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin: 10px 0 4px; }
+.affixes-choix label { display: inline-flex; align-items: center; gap: 8px; color: var(--text-dim); }
+.affixes-choix .input { width: 74px; }
+.affixes-theme h4 { margin: 14px 0 2px; color: var(--text-dim); font-weight: 500; }
+.affixe-famille { border-bottom: 1px solid var(--line); }
+.affixe-famille summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--cible); padding: 5px 2px; line-height: 1.3; cursor: pointer; }
+.affixe-famille summary:hover { background: var(--panel); }
+.affixe-famille summary::-webkit-details-marker { display: none; }
+.affixe-effet { color: var(--magic); }
+.affixe-effet > span { display: block; }
+.affixe-nb { flex: none; color: var(--text-dim); font-size: var(--t-petit); }
+.affixe-famille[open] { margin-bottom: 8px; padding: 0 10px 10px; background: var(--panel); border-radius: var(--rayon); }
+.affixes-base > .compatibles { margin-top: 14px; }
+.obtention .affixes-liens { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; max-height: none; margin-bottom: 8px; }
+.obtention .affixes-liens li, .compatibles .affixes-liens li { padding: 0; border: 0; }
+.suite { white-space: nowrap; }
+.recette-puces.uniques .recette-puce { color: var(--unique); }
+
 /* Uniques à améliorer */
 .echange { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 12px; padding: 14px 10px; border-radius: var(--rayon); background: radial-gradient(closest-side, #2b2f39, transparent); }
 .echange.beaucoup { flex-direction: column; gap: 4px; }
@@ -498,9 +532,9 @@ button.echange-objet:hover { border-color: var(--line-2); background: var(--pane
 
 /* Fiche d'une gemme : ce qu'on peut enchâsser dedans */
 .compatibles { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 4px; }
-.compatibles summary { cursor: pointer; min-height: var(--cible); display: flex; align-items: center; gap: 8px; font-weight: 600; }
-.compatibles summary::before { content: '›'; transition: transform 0.15s; }
-.compatibles[open] summary::before { transform: rotate(90deg); }
+.compatibles > summary { cursor: pointer; min-height: var(--cible); display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.compatibles > summary::before { content: '›'; transition: transform 0.15s; }
+.compatibles[open] > summary::before { transform: rotate(90deg); }
 .compatibles p { margin: 0 0 8px; }
 .compatibles ul { margin: 8px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 4px; max-height: 340px; overflow-y: auto; }
 .compatibles li button { width: 100%; min-height: 40px; display: flex; align-items: center; gap: 8px; padding: 4px 8px; text-align: left; background: var(--panel); border: 1px solid transparent; border-radius: var(--rayon); color: inherit; font: inherit; cursor: pointer; }

@@ -1,8 +1,8 @@
 # Sessions de travail — passage à la 1.0
 
-> ▶ **Prochaine session : S25 — Fiches du wiki, partie 1 : objets** (Acte 3)
+> ▶ **Prochaine session : S26 — Fiches du wiki, partie 2 : le reste** (Acte 3)
 >
-> ⏳ **E6 et S24 faites le 25/12/2026, pas encore en ligne** : infobulle qui ne gêne plus, recettes de Délire, Uniques à améliorer, recherche et filtres du wiki.
+> ⏳ **E6, S24 et S25 faites le 25/12/2026, pas encore en ligne** : infobulle qui ne gêne plus, recettes de Délire, Uniques à améliorer, recherche et filtres du wiki, affixes et leurs Paliers.
 >
 > ✅ **En ligne depuis le 24/12/2026** : l'Atelier, le bac à sable et le wiki (S18 à S23, E3, E4), puis E5 (`main` = ceadf4a : Écuyer, Gemmes Méta
 > et les autres manques trouvés). L'utilisateur a annoncé la suite : S24, S25, S26, S27 et S28, dans une autre conversation. Prochaine mise en ligne prévue : S28, avec son accord.
@@ -1054,8 +1054,24 @@ vérifiée contre PoB sur des builds de référence.
   - Les filtres ne sont pas dans l'adresse : ils se perdent en changeant de rubrique.
   - Pendant une passe complète, `test/objets-jeu.test.mjs` a échoué une fois sans message, puis plus jamais (seul, par moitiés, puis en entier).
 
-### S25 — Fiches, partie 1 : objets (B3)
+### S25 — Fiches, partie 1 : objets (B3) ✅
 - **À faire** : bases, uniques, affixes avec le tableau des paliers, runes et objets à enchâsser, liens entre fiches.
+- **Fait** :
+  - **Rubrique `#/wiki/affixes`** : 1 317 familles d'affixes, chacune avec ses Paliers par type d'objet. `src/core/wiki-affixes.mjs`
+    (`idFamille`, `famillesAffixesWiki`, `affixesDeBase`, `garantiesDeFamille`, `osDeFamille`), `web/src/wiki-affixes.js`,
+    `web/src/panels/wiki/Affixes.jsx`. Origines : au hasard, artisanat seulement, corruption, Profanés, Marques de sang, joyaux, Flacons, pièces.
+  - **Fiche d'une base** : affixes possibles (préfixes et suffixes, d'après le niveau de l'objet), Uniques sur cette base, version
+    runeforgée, ce qu'on peut y enchâsser. **Fiche d'un Unique** : sa base. **Augmentation** : où elle va. **Essence, os…** : l'affixe donné.
+    `src/core/wiki-fiches.mjs`, `web/src/panels/wiki/LiensObjet.jsx`.
+  - Recherche : « préfixe de vie » et « résistance casque » mènent à la bonne fiche (`rang`, bonus par mot dans le nom).
+  - Données : l'effet de l'Essence du Délire (« Attribue un Talent éminent aléatoire ») n'avait pas de texte ; il est lu dans `EssenceMods`.
+    Path of Building croit le comprendre : `AU_HASARD` (`scripts/calc/lignes.mjs`) le déclare non compté.
+- **À transmettre** :
+  - `chercherDans(rubrique, q, choix)` (`WikiPanel.jsx`) ouvre une liste déjà filtrée : utile à S26 et S28.
+  - **Tests** : `node --test --test-concurrency=6` passe en 20 s. En lançant beaucoup plus de fichiers à la fois, un fichier qui charge tout
+    l'export du jeu a échoué deux fois sans message (`objets-jeu` en S24, `glossaire` en S25), jamais seul. Cause non prouvée.
+  - `npm run donnees -- calcul` en entier (3 min 20) a perdu 2 des 842 cas de `test/fixtures/calc/degats.json`, que Path of Building donne
+    pourtant bien quand on les lui demande seuls, avec les mêmes chiffres. Les anciens cas sont gardés. Si on le relance, comparer le nombre de cas.
 
 ### S26 — Fiches, partie 2 : le reste (B3)
 - **À faire** : gemmes, passifs, ascendances, mécaniques, zones et actes, monnaies. L'ancienne Bibliothèque est retirée

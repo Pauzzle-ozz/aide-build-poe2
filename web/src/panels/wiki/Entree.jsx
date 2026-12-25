@@ -7,6 +7,7 @@ import { adresseDe } from '../../adresse.js';
 import { useLang } from '../../lang.jsx';
 import { itemLevel } from '@core/wiki-filtres.mjs';
 import { defenceLabel } from '../../library-sections.js';
+import { SORTE_AFFIXE, paliersTexte } from '../../wiki-affixes.js';
 import { sousAmelioration } from '../../wiki-recettes.js';
 
 const TYPE_FR = { notable: 'Notable', keystone: 'Clé de voûte', normal: 'Petit passif', jewel: 'Châsse de joyau' };
@@ -40,6 +41,7 @@ const SOUS = {
   gemmes: (it) => [{ objet: 'Octroyée par un objet', ascendance: 'Octroyée par une ascendance' }[it.obtention], ...it.tags.slice(0, 4)].filter(Boolean).join(', '),
   uniques: (it) => `${it.base}, niveau ${itemLevel(it)}`,
   bases: (it) => `${defenceLabel(it.pob?.subType) || it.classFr}, niveau ${itemLevel(it)}`,
+  affixes: (it) => `${SORTE_AFFIXE[it.origine](it.genre)}${it.paliers > 1 ? `, ${paliersTexte(it.paliers)}` : ''} : ${it.objets.join(', ')}`,
   artisanat: (it) => [...new Set(it.stats)].slice(0, 2).join(', ') || it.description,
   augmentations: (it) => [...new Set(it.stats)].slice(0, 2).join(', '),
   delire: (it) => it.stats.join(', '),
@@ -58,7 +60,7 @@ export default memo(function Entree({ rubrique, it, data, build, points, trouve,
     <LienWiki rubrique={rubrique} id={it.id} ouvrir={ouvrir} className={`lib-entry ${on ? 'on' : ''} ${rubrique === 'passifs' ? `t-${it.type}` : ''}`} aria-current={on || undefined}>
       <Image rubrique={rubrique} it={it} data={data} build={build} />
       <span className="lib-entry-texte">
-        <span className={`title ${rubrique === 'gemmes' ? `gem-${it.color}` : rubrique === 'uniques' || it.genre === 'forge' ? 'nom-unique' : ''}`}>
+        <span className={`title ${rubrique === 'gemmes' ? `gem-${it.color}` : rubrique === 'uniques' || it.genre === 'forge' ? 'nom-unique' : rubrique === 'affixes' ? 'nom-affixe' : ''}`}>
           {it.name}
           {it.copies > 1 && <span className="muted small"> ×{it.copies}</span>}
         </span>

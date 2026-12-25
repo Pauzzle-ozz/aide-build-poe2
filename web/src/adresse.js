@@ -32,6 +32,7 @@ export const RUBRIQUES = [
   { mot: 'gemmes', nom: 'Gemmes', icone: 'gem', texte: "Aptitudes, Esprit et soutiens, avec leurs effets" },
   { mot: 'uniques', nom: 'Uniques', icone: 'unique', texte: 'Les objets Uniques et la façon de les obtenir' },
   { mot: 'bases', nom: 'Bases', icone: 'armour', texte: 'Armes, armures, bijoux, flacons et charmes' },
+  { mot: 'affixes', nom: 'Affixes', icone: 'paliers', texte: 'Les bonus des objets Magiques et Rares, avec leurs Paliers' },
   { mot: 'artisanat', nom: 'Artisanat', icone: 'marteau', texte: 'Orbes, Essences, Présages, Émotions liquides…' },
   { mot: 'augmentations', nom: 'Augmentations', icone: 'rune', texte: "Runes, Noyaux d'âme et Idoles à enchâsser" },
   { mot: 'delire', nom: 'Recettes de Délire', icone: 'goutte', texte: 'Tout ce que donnent les Émotions liquides' },

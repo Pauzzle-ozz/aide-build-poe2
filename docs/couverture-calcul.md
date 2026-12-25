@@ -10,7 +10,7 @@ lignes non comprises sont listées plus bas : l’outil doit les signaler, jamai
 |---|---|---|---|
 | Passifs de l’arbre | 6641 | 92,0 % | 308 |
 | Affixes qu’on peut avoir | 3491 | 94,6 % | 199 |
-| Tous les affixes des données | 5193 | 93,0 % | 220 |
+| Tous les affixes des données | 5194 | 93,0 % | 220 |
 | Objets uniques | 3070 | 85,5 % | 28 |
 | Aptitudes octroyées par une base | 57 | 98,2 % | 0 |
 | Runes et autres Augmentations | 620 | 83,7 % | 24 |

@@ -165,7 +165,7 @@ function plusProche(mot, vocabulaire) {
 
 /**
  * Lit une recherche : ses mots, ce qu'ils veulent dire, et ce qu'il faut en dire à l'utilisateur.
- * @returns { groupes: [[{ f, genre }]], entiers, equivalents, notes } ; genre : 'saisi', 'entier' (mot complet) ou 'terme'
+ * @returns { groupes: [[{ f, genre }]], mots, entiers, equivalents, notes } ; genre : 'saisi', 'entier' (mot complet) ou 'terme'
  *   notes : { genre: 'correction', saisi, mot } ou { genre: 'terme', saisi, terme, slug }
  */
 export function lire(q, lexique) {
@@ -210,7 +210,7 @@ export function lire(q, lexique) {
     groupes.push(formes);
   }
   const entier = mots.join(' ');
-  return { groupes, entiers: [...new Set([enMots(q), entier])].filter(Boolean), equivalents: groupes.length === 1 ? equivalents : [], notes };
+  return { groupes, mots: mots.filter((m) => !VIDES.has(m)), entiers: [...new Set([enMots(q), entier])].filter(Boolean), equivalents: groupes.length === 1 ? equivalents : [], notes };
 }
 
 // ---------------------------------------------------------------- Notes
@@ -249,6 +249,8 @@ export function noter(it, r, lexique) {
     if (!mieux) return { n: 0, nom: false };
     n += mieux;
   }
+  // « vol de vie » veut dire Drain de Vie : à égalité, ce qui parle de vie passe devant le Drain de Mana
+  for (const m of r.mots) if (p.noms.some((x) => x.includes(` ${m} `))) n += 0.1;
   for (const e of r.entiers) {
     const i = p.noms.indexOf(` ${e} `);
     if (i >= 0) return { n: n + 1000 * (i ? AUTRE_LANGUE : 1), nom: true };
@@ -281,7 +283,8 @@ export function extrait(it, r, lexique) {
   return mieux;
 }
 
-const parNote = (a, b) => b.n - a.n || a.it.name.length - b.it.name.length || a.it.name.localeCompare(b.it.name, 'fr');
+/** À note égale : le mot tapé lui-même, puis le plus courant (`rang`, sur les affixes), puis le nom le plus court. */
+const parNote = (a, b) => b.n - a.n || (a.it.rang || 0) - (b.it.rang || 0) || a.it.name.length - b.it.name.length || a.it.name.localeCompare(b.it.name, 'fr');
 /** Articles qui répondent, du plus proche au plus lointain : [{ it, n, nom }]. */
 const repondre = (articles, r, lexique) => articles.map((it) => ({ it, ...noter(it, r, lexique) })).filter((x) => x.n).sort(parNote);
 

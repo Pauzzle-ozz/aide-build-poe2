@@ -22,6 +22,7 @@ const TRAITS = {
     </>
   ),
   menu: <path d="M4 6h16M4 12h16M4 18h16" />,
+  paliers: <path d="M3 20h18M4 20v-5h5v5M9.5 20V10h5v10M15 20V5h5v15" />,
   builds: (
     <>
       <path d="M3 7h6l2 2h10v10H3z" />

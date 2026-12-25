@@ -56,8 +56,8 @@ export default function WikiPanel({ wiki, allerWiki, demande, ...ctx }) {
     retours.current.delete(cle);
     allerWiki(retour.rubrique, retour.id);
   };
-  const chercherDans = (r, q) => {
-    setFiltre({ rubrique: r, q });
+  const chercherDans = (r, q, choix) => {
+    setFiltre({ rubrique: r, q, choix });
     setCls('all'); // le nombre annoncé compte tous les personnages
     ouvrir(r);
   };
@@ -72,6 +72,8 @@ export default function WikiPanel({ wiki, allerWiki, demande, ...ctx }) {
           id={id}
           q={filtre.rubrique === rubrique ? filtre.q : ''}
           setQ={(q) => setFiltre({ rubrique, q })}
+          choixVoulu={filtre.rubrique === rubrique ? filtre.choix : undefined}
+          choixPris={() => setFiltre((f) => (f.choix ? { ...f, choix: undefined } : f))}
           cls={cls}
           setCls={setCls}
           retour={retour}

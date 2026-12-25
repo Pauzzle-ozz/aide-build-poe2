@@ -1,6 +1,7 @@
 // Contenu du wiki, rubrique par rubrique : rien n'est préparé avant qu'on ouvre la rubrique ou qu'on cherche.
 import { chercher, faireLexique } from '@core/wiki-recherche.mjs';
 import { RUBRIQUES, courtId } from './adresse.js';
+import { affixSections, affixeSur } from './wiki-affixes.js';
 import { ameliorationSections, delireSections } from './wiki-recettes.js';
 import { passiveSections, gemSections, uniqueSections, baseSections, glossarySections, artisanatSections, augmentationSections } from './library-sections.js';
 
@@ -9,6 +10,7 @@ const SECTIONS = {
   gemmes: (d, lang, classe) => gemSections(d, classe),
   uniques: (d, lang, classe) => uniqueSections(d, classe),
   bases: (d, lang, classe) => baseSections(d, classe),
+  affixes: (d, lang) => affixSections(d, lang),
   artisanat: (d, lang) => artisanatSections(d, lang),
   augmentations: (d, lang) => augmentationSections(d, lang),
   delire: (d, lang, classe, choix) => delireSections(d, lang, choix),
@@ -66,6 +68,7 @@ export const contexteDe = (data, lang) => garde(data, 'contexte', () => ({
   lang,
   classes: new Map(data.items.bases.map((b) => [b.itemClass, b.classPluralFr || b.classPluralEn || b.classFr])),
   categories: data.objets?.categoriesAug,
+  affixeSur: (it, classes) => affixeSur(data.objets, it, classes, lang),
 }));
 
 /** Cherche dans tout le wiki : [{ id: rubrique, resultats }], la rubrique du meilleur résultat d'abord. */

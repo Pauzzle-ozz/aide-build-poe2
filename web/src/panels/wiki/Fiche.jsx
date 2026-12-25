@@ -3,9 +3,11 @@ import { PassiveTooltip, ItemTooltip, GemTooltip, ArtisanatTooltip } from '../..
 import PassiveIcon from '../../components/PassiveIcon.jsx';
 import { NonOfficiel } from '../../components/NonOfficiel.jsx';
 import Obtention from '../../components/Obtention.jsx';
+import { AffixesDeBase, FicheAffixe } from './Affixes.jsx';
 import Compatibles from './Compatibles.jsx';
 import { FicheTalent } from './Delire.jsx';
 import { AmeliorerUnique, FicheFacon, FicheForge } from './Ameliorer.jsx';
+import { AffixesGarantis, BaseDeUnique, Enchasser, LiensDeBase, OuEnchasser } from './LiensObjet.jsx';
 import { RecetteInstillation } from '../equipement/Instillation.jsx';
 import Icone from '../../components/Icone.jsx';
 import { isSandbox } from '../../sandbox.js';
@@ -17,12 +19,13 @@ import { SLOT_LABEL, ensembleDuSlot, nombreEnsembles, slotShown, unlockedSlots }
 import { estSlotEcuyer } from '@core/ecuyer.mjs';
 import { itemLevel } from '@core/wiki-filtres.mjs';
 import { defenceLabel, garantiesDe } from '../../library-sections.js';
-import { sousTypes } from '../../wiki.js';
+import { sousTypes, trouverArticle } from '../../wiki.js';
 import { useLang } from '../../lang.jsx';
 
 /** article : { it, sec } ; voir(rubrique, id) ouvre une autre fiche ; dist : distances depuis le départ de la classe choisie ;
- * choisirEmotions(ids) : montrer les recettes de ces émotions. */
-export default function Fiche({ rubrique, article, data, build, cls, dist, doOps, aller, essayerEnBac, montrer, voir, choisirEmotions }) {
+ * choisirEmotions(ids) : montrer les recettes de ces émotions ; chercherDans(rubrique, q, filtres) : ouvrir une liste déjà filtrée ;
+ * depuis : la fiche d'où l'on vient, { rubrique, id } ; classe : le type d'objet choisi dans les filtres. */
+export default function Fiche({ rubrique, article, data, build, cls, dist, doOps, aller, essayerEnBac, montrer, voir, choisirEmotions, chercherDans, depuis, classe }) {
   const { graph } = data;
   const { L, lang } = useLang();
   const { it, sec } = article;
@@ -74,6 +77,7 @@ export default function Fiche({ rubrique, article, data, build, cls, dist, doOps
       </>
     );
   }
+  if (rubrique === 'affixes') return <FicheAffixe key={it.id} it={it} data={data} voir={voir} chercherDans={chercherDans} depuis={depuis?.rubrique === 'bases' ? trouverArticle(data, lang, 'bases', depuis.id)?.it.id : null} classe={classe} />;
   if (rubrique === 'ameliorations') return it.genre === 'forge' ? <FicheForge it={it} data={data} voir={voir} /> : <FicheFacon it={it} data={data} voir={voir} />;
   if (it.genre === 'talent') return <FicheTalent it={it} data={data} build={build} voir={voir} montrer={montrer} essayerEnBac={essayerEnBac} />;
   if (rubrique === 'artisanat' || rubrique === 'delire') {
@@ -91,6 +95,7 @@ export default function Fiche({ rubrique, article, data, build, cls, dist, doOps
         {it.iconUrl && <div className="lib-image"><img className="artisanat" src={img(it.iconUrl)} alt="" /></div>}
         <ArtisanatTooltip objet={it} donne={donne} conditions={conditions} />
         {comment}
+        <AffixesGarantis data={data} it={it} voir={voir} />
         {instille > 0 && (
           <section className="obtention">
             <h3>Sur une amulette</h3>
@@ -112,12 +117,15 @@ export default function Fiche({ rubrique, article, data, build, cls, dist, doOps
       it.niveau > 1 && `Demande le niveau ${it.niveau}.`,
       it.limite && `Limitée à ${it.limite.nombre || 1}.`,
       it.liee && 'Ne se retire plus une fois enchâssée.',
+      it.interdite?.unique && 'Ne va pas dans un objet Unique.',
+      it.interdite?.corrompu && 'Ne va pas dans un objet Corrompu.',
     ].filter(Boolean);
     return (
       <>
         <div className="lib-where">{o.typesAug.find((t) => t.id === it.type)?.nom[lang]}</div>
         {it.iconUrl && <div className="lib-image"><img className="artisanat" src={img(it.iconUrl)} alt="" /></div>}
         <ArtisanatTooltip objet={it} donne={donne} conditions={conditions} />
+        <OuEnchasser data={data} it={it} chercherDans={chercherDans} />
         {comment}
       </>
     );
@@ -141,6 +149,7 @@ export default function Fiche({ rubrique, article, data, build, cls, dist, doOps
     );
   }
   const unique = rubrique === 'uniques';
+  const base = data.objets.bases.get(unique ? data.objets.uniques.get(it.id)?.base : it.id);
   const sub = unique ? sousTypes(data).get(it.baseEn) : it.pob?.subType;
   return (
     <>
@@ -150,8 +159,6 @@ export default function Fiche({ rubrique, article, data, build, cls, dist, doOps
       </div>
       {it.iconUrl && <div className="lib-image"><img src={img(it.iconUrl)} alt="" /></div>}
       <ItemTooltip item={unique ? { ...it, rarity: 'UNIQUE', implicitsFr: it.implicits, explicitsFr: it.explicits } : { ...it, rarity: 'NORMAL' }} floating={false} showEn />
-      {unique && <AmeliorerUnique data={data} id={it.id} voir={voir} />}
-      {comment}
       {unique && (
         <div className="row wrap" style={{ marginTop: 8, justifyContent: 'center' }}>
           {!bac && enBac([{ op: 'equip', slot: it.itemClass === 'Jewel' ? 'joyau' : it.slots[0], unique: it.id }], 'items')}
@@ -166,6 +173,11 @@ export default function Fiche({ rubrique, article, data, build, cls, dist, doOps
           <button className="btn small" onClick={() => essayerEnBac({ ops: [{ op: 'equip', slot: it.itemClass === 'Jewel' ? 'joyau' : it.slots[0], item: nouvelObjet(data.objets.bases.get(it.id), { niveau: 100 }) }], copie: false })}><Icone nom="fiole" taille={16} /> Le fabriquer dans le bac à sable</button>
         </div>
       )}
+      {unique && <AmeliorerUnique data={data} id={it.id} voir={voir} />}
+      {comment}
+      {unique ? <BaseDeUnique data={data} unique={it} voir={voir} /> : <LiensDeBase data={data} base={base} voir={voir} />}
+      {base && <Enchasser data={data} base={base} unique={unique} chercherDans={chercherDans} />}
+      {base && <AffixesDeBase key={it.id} data={data} base={base} voir={voir} seulement={unique ? ['corruption'] : undefined} />}
     </>
   );
 }

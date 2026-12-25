@@ -22,6 +22,7 @@ function vitrine(data) {
     gemmes: data.gems.find((g) => /\/SkillGemSpark$/.test(g.id))?.iconUrl,
     uniques: o.uniques.get('Temporalis')?.icone || data.items.uniques[0]?.iconUrl,
     bases: data.items.bases.find((b) => b.itemClass === 'Two Hand Sword' && b.iconUrl)?.iconUrl,
+    affixes: o.artisanat?.get('CurrencyAddModToRare')?.icone,
     artisanat: o.artisanat?.get('CurrencyModValues')?.icone || o.artisanatListe?.[0]?.icone,
     augmentations: o.augmentationsListe?.[0]?.icone,
     delire: o.artisanat?.get('DistilledEmotion7')?.icone,

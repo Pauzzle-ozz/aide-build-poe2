@@ -17,7 +17,7 @@ import Fiche from './Fiche.jsx';
 import Filtres, { Effacer } from './Filtres.jsx';
 
 /** Rubriques sans choix de personnage : la même chose pour tous. */
-const COMMUNES = ['artisanat', 'augmentations', 'delire', 'ameliorations', 'glossaire'];
+const COMMUNES = ['affixes', 'artisanat', 'augmentations', 'delire', 'ameliorations', 'glossaire'];
 /** À lire avant de choisir un article. */
 const AIDES = { delire: AideDelire, ameliorations: AideAmeliorer };
 /** Aucun filtre. Un filtre qu'on ne pose pas n'a pas de valeur (wiki-filtres.mjs) ; les émotions sont la palette des recettes. */
@@ -69,14 +69,16 @@ function Sommaire({ sections, premierCommun, allerA }) {
 
 /**
  * id : article dont l'adresse ouvre la fiche ; q : filtre de la rubrique ; retour : d'où l'on vient, { rubrique, id, nom }
- * ouvrir(rubrique, id, retour) : aller à une fiche ; chercherDans(rubrique, q) : aller à une rubrique déjà filtrée
+ * ouvrir(rubrique, id, retour) : aller à une fiche ; chercherDans(rubrique, q, choix) : aller à une rubrique déjà filtrée
+ * choixVoulu : les filtres demandés en y arrivant ; choixPris() : c'est fait
  */
-export default function Rubrique({ rubrique, id, q, setQ, cls, setCls, retour, ouvrir, revenir, fermer, chercherDans, outils, ...ctx }) {
+export default function Rubrique({ rubrique, id, q, setQ, choixVoulu, choixPris, cls, setCls, retour, ouvrir, revenir, fermer, chercherDans, outils, ...ctx }) {
   const { data, build } = ctx;
   const { lang } = useLang();
   const { nom } = rubriqueParMot.get(rubrique);
   const mobile = useIsMobile();
-  const [choix, setChoix] = useState(TOUT);
+  const [choix, setChoix] = useState({ ...TOUT, ...choixVoulu });
+  useEffect(() => choixPris(), []);
   const changer = (c) => setChoix((x) => ({ ...x, ...c }));
   const Aide = AIDES[rubrique];
   const [plies, setPlies] = useState({});
@@ -208,7 +210,7 @@ export default function Rubrique({ rubrique, id, q, setQ, cls, setCls, retour, o
           {id && <button className="sheet-close lib-detail-close" aria-label="Fermer la fiche" onClick={fermer}>✕</button>}
           {id && retour && <button className="btn ghost small lib-retour" onClick={revenir}><Icone nom="retour" taille={18} /> {retour.nom}</button>}
           {article ? (
-            <Fiche {...ctx} rubrique={rubrique} article={article} cls={cls} dist={dist} choisirEmotions={rubrique === 'delire' ? (emotions) => { changer({ ...TOUT, emotions }); setQ(''); if (mobile) fermer(); } : undefined} voir={(r, i) => ouvrir(r, i, { rubrique, id, nom: article.it.name })} />
+            <Fiche {...ctx} rubrique={rubrique} article={article} cls={cls} dist={dist} chercherDans={chercherDans} depuis={retour} classe={rubrique === 'affixes' ? choix.type : null} choisirEmotions={rubrique === 'delire' ? (emotions) => { changer({ ...TOUT, emotions }); setQ(''); if (mobile) fermer(); } : undefined} voir={(r, i) => ouvrir(r, i, { rubrique, id, nom: article.it.name })} />
           ) : id ? (
             <div className="empty">Cette fiche n'existe pas, ou plus, dans le jeu.</div>
           ) : Aide ? <Aide data={data} /> : (

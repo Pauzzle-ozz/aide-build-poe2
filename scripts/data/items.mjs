@@ -475,6 +475,9 @@ export function buildItems({ gems = [] } = {}) {
 
   // ---- mods
   const essences = new Set(t('EssenceMods').map((e) => e.Mod).filter((i) => i != null));
+  // « Attribue un Talent éminent aléatoire » (Essence du Délire) : la stat est vide, le jeu écrit la phrase à côté.
+  // Le client français y a laissé une faute (« Attribute »), qu'il n'a pas dans « Attribue {0} ».
+  const phrasesEssences = new Map(t('EssenceMods').map((e, i) => [e.Mod, e.Text, t('EssenceMods', 1)[i].Text]).filter(([mod, en]) => mod != null && en).map(([mod, en, fr]) => [mod, { en: [en], fr: [fr.replace(/^Attribute /, 'Attribue ')] }]));
   const etiquettesBases = new Set(sortieBases.flatMap((b) => b.etiquettes));
   const etiquettesAffichees = new Map();
   const sortieMods = [];
@@ -499,6 +502,8 @@ export function buildItems({ gems = [] } = {}) {
     }
     const affichee = aptitudeAffichee(m._i);
     if (affichee && !tx.en.length) Object.assign(tx, { en: affichee.texte.en, texte: affichee.texte, maison: affichee.maison });
+    const phrase = phrasesEssences.get(m._i);
+    if (phrase && !tx.en.length) Object.assign(tx, { en: phrase.en, texte: phrase });
     if (tx.maison) bilan.modsMaison++;
     if (tx.anglais) bilan.modsSansFr++;
     // noms des affixes (« du Champion ») ; ceux des autres mods sont internes au jeu

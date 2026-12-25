@@ -19,6 +19,14 @@ test('la table vient des textes actuels du jeu et de la même version de Path of
   assert.equal(provenance.commit, lire('meta').pob.commit, 'Path of Building a changé : lancer « npm run donnees -- calcul »');
 });
 
+test('chaque passif donné par une ligne existe ; un Talent éminent tiré au hasard est dit non compté', () => {
+  const noms = new Set(Object.values(lire('tree').nodes).map((n) => n.nameEn?.toLowerCase()));
+  for (const [g, l] of Object.entries(lignes)) for (const m of Array.isArray(l) ? l : []) {
+    if (m.n === 'GrantedPassive' && typeof m.v === 'string') assert.ok(noms.has(m.v), g);
+  }
+  assert.equal(modsLigne(lignes, 'Allocates a random Notable Passive Skill'), null);
+});
+
 test('au moins 85 % des lignes de passifs et 90 % des lignes d’affixes sont comprises', () => {
   const etats = {};
   for (const c of collecte) for (const l of c.groupes[0] || []) etats[l] ??= modsLigne(lignes, l) ? (LIGNES_MAISON[decouperLigne(l).gabarit] ? 'maison' : 'pob') : 'non';

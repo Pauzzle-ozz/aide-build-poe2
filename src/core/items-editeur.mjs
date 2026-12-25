@@ -121,9 +121,9 @@ const THEMES = [
   { id: 'degats', titre: 'Dégâts, vitesse et précision', etiquettes: ['damage', 'attack', 'caster', 'speed', 'critical', 'ailment', 'physical', 'elemental'] },
   { id: 'defenses', titre: 'Vie, Mana et défenses', etiquettes: ['life', 'mana', 'energy_shield', 'armour', 'evasion'] },
 ];
-const ORDRE_THEMES = ['utiles', 'defenses', 'resistances', 'attributs', 'degats', 'aptitudes', 'autres'];
+export const ORDRE_THEMES = ['utiles', 'defenses', 'resistances', 'attributs', 'degats', 'aptitudes', 'autres'];
 export const TITRE_THEME = { utiles: 'Utile à votre personnage', autres: 'Autres', ...Object.fromEntries(THEMES.map((t) => [t.id, t.titre])) };
-const themeDe = (mod) => THEMES.find((t) => t.etiquettes.some((e) => mod.etiquettes?.includes(e)))?.id || 'autres';
+export const themeDe = (mod) => THEMES.find((t) => t.etiquettes.some((e) => mod.etiquettes?.includes(e)))?.id || 'autres';
 
 /**
  * Affixes qu'on peut encore ajouter à l'objet, un par famille : le plus haut Palier permis par son niveau.

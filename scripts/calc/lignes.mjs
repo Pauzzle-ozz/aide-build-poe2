@@ -11,6 +11,9 @@ import { decouperLigne, modsLigne, sansPuce } from '../../src/core/calc/lignes.m
 import { lancerPob } from './pob-natif.mjs';
 import { LIGNES_MAISON } from './lignes-maison.mjs';
 
+/** Path of Building croit comprendre cette ligne (il cherche un passif de ce nom) ; tirée au hasard, elle ne peut pas être comptée. */
+const AU_HASARD = ['Allocates a random Notable Passive Skill'];
+
 const PLAGE = /\((-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)\)/g;
 
 /** Les bornes d'une ligne écrite avec des plages : « +(10-15) to Strength » → « +10 to Strength », « +15 to Strength ». */
@@ -76,6 +79,10 @@ export function construireLignes(donnees) {
     for (const g of c.groupes) groupes.set(g.join('\n'), g);
   }
   const r = lancerPob('traduire.lua', [...groupes.values()]);
+  for (const l of AU_HASARD) if (l in r.etats) {
+    delete r.gabarits[decouperLigne(l).gabarit];
+    r.etats[l] = 'non';
+  }
   const table = {};
   const trier = (o) => Object.keys(o).sort();
   for (const g of trier(r.gabarits)) {
