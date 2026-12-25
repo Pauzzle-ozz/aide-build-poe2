@@ -160,7 +160,7 @@ Moteur et interface avancent ensemble. Choix d'interface : [refonte-interface.md
       actes, monnaies, runes… avec liens entre fiches.
 - [x] **B4 « Mon personnage »** : choisir classe (+ ascendance, niveau, arme) → tout ce qui le concerne.
 - [x] **B5 Objets par acte et par niveau**.
-- [ ] **B6 Ponts wiki ↔ build** : « équiper », « ajouter au build », « voir dans l'arbre ».
+- [x] **B6 Ponts wiki ↔ build** : « équiper », « ajouter au build », « voir dans l'arbre ».
 - [ ] **B7** Idées à venir de l'utilisateur.
 
 ---
@@ -227,3 +227,4 @@ Moteur et interface avancent ensemble. Choix d'interface : [refonte-interface.md
 | 25/12/2026 | S. E9 | **Comptes**, demandés par l'utilisateur : un pseudo et un mot de passe, sans adresse mail, pour retrouver ses builds enregistrés sur tous ses appareils, dans l'outil local aussi. Rien n'est écrasé en cas de changement des deux côtés. Mot de passe jamais envoyé. 615 tests |
 | 25/12/2026 | S. S26 | **Fiches du reste** (B3, fin) : zones et Cartes (325, avec les récompenses permanentes de la campagne), 22 mécaniques, classes et ascendances, monnaies et clés ; niveau réglable sur la fiche d'une gemme ; liens entre toutes ces fiches. Mots officiels partout : Talent éminent, Talent charnière, Talent mineur. « Voir dans l'arbre » ne mène plus à un écran vide pour l'ascendance d'une autre classe. 628 tests |
 | 25/12/2026 | S. S27 | **« Mon personnage »** (B4, B5) : une page du wiki qui part du build ouvert, ou d'une classe, d'une ascendance, d'une arme et d'un niveau au choix, et montre ce qui lui va, acte par acte : récompenses à ne pas rater, gemmes, bases, Uniques, Talents. Chaque objet dit à partir de quelle zone il tombe. Niveau des Gemmes de soutien corrigé d'après les fichiers du jeu. La Liche abyssale montre enfin ses propres Talents. 637 tests |
+| 25/12/2026 | S. S28 | **Ponts entre le wiki et les builds** (B6) : sur chaque fiche, « Sur votre build » dit où va l'objet, la gemme, l'Augmentation, le Talent à instiller ou l'ascendance, et ce qu'il remplace, puis le met en place et montre le résultat. L'équipement, les gemmes, l'arbre et la page Personnage mènent en retour au wiki. 646 tests |

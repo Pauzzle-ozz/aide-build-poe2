@@ -36,13 +36,14 @@ export default function HelpPanel({ connected, aller, allerWiki, retour }) {
         <ul>
           <li><b>Votre build</b> : votre personnage, importé du jeu ou créé ici. Son arbre, son équipement, ses gemmes, ses valeurs et ses dégâts.</li>
           <li><b>Bac à sable</b> : les mêmes pages, pour essayer tout ce que vous voulez. Rien de ce que vous y faites ne touche à votre build.</li>
-          <li><b>Wiki</b> : tous les passifs, les gemmes, les objets, l'artisanat, les zones et les mécaniques du jeu. Pour un objet ou une gemme, il dit comment l'obtenir. Un bouton permet de les essayer dans le bac à sable.</li>
+          <li><b>Wiki</b> : tous les passifs, les gemmes, les objets, l'artisanat, les zones et les mécaniques du jeu. Pour un objet ou une gemme, il dit comment l'obtenir et où il irait dans votre build.</li>
         </ul>
 
         <h2>Le wiki</h2>
         <ul>
           <li>La grande recherche de <button className="lien" onClick={() => allerWiki()}>son accueil</button> cherche partout à la fois : passifs, gemmes, objets, artisanat et mots du jeu, en français ou en anglais, par le nom ou par l'effet. Une faute de frappe est corrigée, et un mot de joueur est traduit : « shock » donne Électrocution.</li>
           <li><button className="lien" onClick={() => allerWiki('mon-personnage')}>Mon personnage</button> : choisissez une classe, une ascendance, une arme et un niveau. La page montre ce qui lui va à ce moment du jeu : les récompenses de l'acte à ne pas rater, les gemmes, l'équipement, les Uniques et les Talents. Elle part de votre build, sans jamais le modifier.</li>
+          <li>« Sur votre build », sur la fiche d'un objet, d'une gemme, d'une Rune ou d'un Talent à instiller, dit où il irait et ce qu'il remplacerait. Un bouton le met en place et vous montre le résultat ; un autre l'essaie d'abord dans le bac à sable. À l'inverse, « Sa fiche dans le wiki » vous y mène depuis votre équipement, vos gemmes et l'arbre.</li>
           <li>Dans une rubrique, les filtres gardent un type d'objet, un acte, un niveau, un attribut ou une étiquette. Le nombre entre parenthèses dit combien il en restera.</li>
           <li>Dans une rubrique, la recherche ne regarde que là, et vous dit combien il y en a dans les autres.</li>
           <li><button className="lien" onClick={() => allerWiki('zones')}>Zones et Cartes</button> : les zones de chaque acte avec leur niveau et leur Boss, et les récompenses permanentes à ne pas rater. Puis les Cartes et les autres lieux de fin de jeu.</li>

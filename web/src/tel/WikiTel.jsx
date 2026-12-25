@@ -21,7 +21,7 @@ export default function WikiTel({ rubrique, recherche, setRecherche, monPersonna
       {rubrique === MON_PERSONNAGE.mot ? (
         <>
           <TeteSous mot="Wiki" revenir={p.versAccueil} titre={MON_PERSONNAGE.nom} />
-          <div className="page-corps"><MonPersonnage data={p.data} build={p.build} montrer={p.montrer} {...monPersonnage} /></div>
+          <div className="page-corps"><MonPersonnage data={p.data} build={p.build} montrer={p.montrer} nouveauBuild={p.nouveauBuild} {...monPersonnage} /></div>
         </>
       ) : rubrique ? <RubriqueTel key={rubrique} rubrique={rubrique} {...p} /> : (
         <div className="page-corps">

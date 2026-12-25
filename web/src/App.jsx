@@ -269,6 +269,8 @@ export default function App() {
     if (ensembleDuSlot(slot)) tenuRef.current.choisir(ensembleDuSlot(slot));
     setItemsSlot(slot);
   }, []);
+  const [depart, setDepart] = useState(null); // personnage choisi dans le wiki pour un nouveau build
+  const departPris = useCallback(() => setDepart(null), []);
   const voirObjet = useCallback((slot) => {
     ouvrirCase(slot);
     setPage('items');
@@ -393,7 +395,14 @@ export default function App() {
     if (r) setBuild(r.build);
     const la = slot || r?.results?.find((x) => x?.slot)?.slot;
     if (la) ouvrirCase(la);
-    aller(vers);
+    const aptitude = vers === 'skills' && r?.results?.find((x) => x?.skill)?.skill;
+    if (aptitude) voirAptitude(aptitude.id);
+    else aller(vers);
+  };
+  /** Créer un build avec un personnage déjà choisi : { cls, ascendancy, level }. */
+  const nouveauBuild = (choix) => {
+    setDepart(choix);
+    aller('builds');
   };
 
   // --- Raccourcis clavier (comme en jeu)
@@ -442,13 +451,13 @@ export default function App() {
   /** Où ramène la flèche d'une page sans build : d'où l'on vient, sinon la page qui la range. */
   const retourDe = (id, parent) => origineDe(id) || (parent && { nom: pageParId.get(parent).label, revenir: () => pile.revenirA(adresseDe(parent, build.id)) });
   const duBuild = PAGE_DU_BUILD.has(page);
-  const ctx = { data, build, doOps, showToast, aller, montrer, switchBuild, builds, refreshList, setBuild, showReport: setRapport, prevenir, expliquer, voirAptitude, voirFiche: allerWiki, essayerEnBac, allerEspace, compte };
+  const ctx = { data, build, doOps, showToast, aller, montrer, switchBuild, builds, refreshList, setBuild, showReport: setRapport, prevenir, expliquer, voirAptitude, voirObjet, voirFiche: allerWiki, essayerEnBac, nouveauBuild, allerEspace, compte };
   const contenu = {
-    builds: () => <BuildsPanel {...ctx} premiereVisite={premiereVisite} retour={retourDe('builds')} />,
+    builds: () => <BuildsPanel {...ctx} premiereVisite={premiereVisite} depart={depart} departPris={departPris} retour={retourDe('builds')} />,
     items: () => <ItemsPanel {...ctx} selectedSlot={itemsSlot} setSelectedSlot={ouvrirCase} />,
-    skills: () => <SkillsPanel {...ctx} demande={aptitudeVue} voirObjet={voirObjet} />,
-    stats: () => <StatsPanel {...ctx} valeur={valeur} voirObjet={voirObjet} calculAbsent={tableCalcul === false} />,
-    degats: () => <DegatsPanel {...ctx} voirObjet={voirObjet} calculAbsent={tableCalcul === false} />,
+    skills: () => <SkillsPanel {...ctx} demande={aptitudeVue} />,
+    stats: () => <StatsPanel {...ctx} valeur={valeur} calculAbsent={tableCalcul === false} />,
+    degats: () => <DegatsPanel {...ctx} calculAbsent={tableCalcul === false} />,
     notes: () => <NotesPanel key={build.id} {...ctx} />,
     import: () => <ImportPanel {...ctx} retour={retourDe('import', 'builds')} />,
     library: () => <WikiPanel {...ctx} wiki={wiki} allerWiki={allerWiki} demande={rechercheWiki} origineDe={origineDe} />,
@@ -506,6 +515,7 @@ export default function App() {
             onSetAttribute={(id, attribute) => doOps({ op: 'setAttribute', node: id, attribute })}
             objets={data.objets}
             onJoyau={(id) => voirObjet(slotJoyau(id))}
+            onFiche={(id) => allerWiki('passifs', id)}
             onChooseVariant={(id, variant) => doOps({ op: 'chooseVariant', node: id, variant })}
           />
           {!mobile && <div className="tree-legend">Glisser pour se déplacer, molette pour zoomer, clic pour allouer ou retirer, clic droit pour garder une carte ouverte ou changer un attribut</div>}

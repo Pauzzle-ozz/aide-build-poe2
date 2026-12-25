@@ -152,7 +152,7 @@ const PASSIVE_HEADER = { normal: 'normal', notable: 'notable', keystone: 'keysto
  * Au survol, elle s'en tient à ça et à ce qu'un clic changerait ; épinglée, dans une fiche ou sur téléphone, elle dit tout.
  * chasse : Châsse de Joyau ouverte (chassesJoyaux), si ce passif en est une ; rayons : joyaux à rayon du build (moteur).
  */
-export function PassiveTooltip({ node, graph, build, mode = 0, x, y, allocated, pathLen, floating = true, card, effet, chasse, rayons, objets }) {
+export function PassiveTooltip({ node, graph, build, mode = 0, x, y, allocated, pathLen, floating = true, card, effet, chasse, rayons, objets, onFiche }) {
   const [ref, pos] = useFloating(x, y, card);
   const { L, lang } = useLang();
   const complet = !floating || !!card?.locked;
@@ -243,6 +243,7 @@ export function PassiveTooltip({ node, graph, build, mode = 0, x, y, allocated, 
         {complet && labelOther && labelOther !== label && <div className="en">{L.otherName} : {labelOther}</div>}
         <NonOfficiel maison={[...graph.maisonDe(node, build), ...(variants?.some((v) => v.effectId !== chosen?.effectId && v.maison) ? ['variantes'] : [])]} anglais={node.frManquant} />
         {etat && <div className="tt-etat">{etat}</div>}
+        {card?.locked && onFiche && <button className="btn small tt-fiche" onClick={onFiche}>Sa fiche dans le wiki</button>}
       </div>
     </Frame>
   );

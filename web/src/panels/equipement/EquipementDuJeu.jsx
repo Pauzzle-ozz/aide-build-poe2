@@ -63,7 +63,7 @@ export function CompareAuBuild({ build }) {
 }
 
 /** Un objet porté dans le jeu : son image, ce qu'il fait, ce qu'il apporte. */
-export function ObjetDuJeu({ data, build, slot, essayerEnBac, retour, mobile, montrer }) {
+export function ObjetDuJeu({ data, build, slot, essayerEnBac, retour, mobile, montrer, voirFiche }) {
   const { lang } = useLang();
   const item = build.items[slot];
   const noeud = noeudDuSlot(slot);
@@ -80,6 +80,7 @@ export function ObjetDuJeu({ data, build, slot, essayerEnBac, retour, mobile, mo
       <div className="objet-actions">
         <button className="btn" onClick={() => essayerEnBac({ slot })}>Chercher mieux dans le bac à sable</button>
         {noeud && <button className="btn ghost" onClick={() => montrer([noeud], { zoom: 0.16 })}>Voir dans l'arbre</button>}
+        {(item.uniqueId || item.baseId) && <button className="btn ghost" onClick={() => (item.uniqueId ? voirFiche('uniques', item.uniqueId) : voirFiche('bases', item.baseId))}>Sa fiche dans le wiki</button>}
       </div>
       {enPoings(data, build, slot) && <Poings data={data} item={item} />}
       <ItemTooltip item={item} floating={false} showEn buildItem details effet={<EffetObjet build={build} slot={slot} />} />

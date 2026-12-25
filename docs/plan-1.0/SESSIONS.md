@@ -1163,8 +1163,20 @@ vérifiée contre PoB sur des builds de référence.
   - L'arbre n'a aucun Talent éminent qui nomme les Bâtons, les Baguettes ou les Sceptres : la page n'en montre pas pour ces armes.
   - Les Uniques sont rangés par niveau requis ; le jeu ne donne pas leurs chances de tomber.
 
-### S28 — Ponts entre Wiki et Atelier, mise en ligne (B6)
+### S28 — Ponts entre Wiki et Atelier, mise en ligne (B6) ✅
 - **À faire** : « équiper », « ajouter au build », « voir dans l'arbre » ; recette et mise en ligne avec ton accord.
+- **Fait** :
+  - « Sur votre build » sur les fiches des Uniques, des bases, des Augmentations, des gemmes, des Talents à instiller et des ascendances : où
+    ça va, ce que ça remplace, un bouton qui le fait puis ouvre l'objet ou l'aptitude. Logique : `src/core/ponts.mjs` (chaque pont donne
+    l'opération d'`ops.mjs` à lancer) ; affichage : `web/src/panels/wiki/Ponts.jsx`.
+  - Équipement venu du jeu : « Essayer » en ouvre une copie dans le bac à sable. Bac à sable ouvert : tout s'y fait directement.
+  - Une ascendance ou une classe qui n'est pas celle du build : « Créer » ouvre « Nouveau build » déjà rempli (`nouveauBuild` dans `App.jsx`), comme
+    « Créer un build avec ce personnage » sur « Mon personnage ».
+  - Dans l'autre sens, « Sa fiche dans le wiki » : objet porté, aptitude, carte épinglée d'un Talent (sa fiche au doigt sur téléphone) ; la page
+    Personnage mène à « Mon personnage ». Sur ordinateur aussi, un bouton ramène à la page d'où l'on vient.
+- **À transmettre** :
+  - Une gemme donnée par un objet ou un Talent ne s'ajoute pas à la main : la fiche dit ce qu'il faut équiper ou prendre.
+  - `test/ponts.test.mjs` lance pour de vrai l'opération de chaque Unique, Augmentation et soutien, et vérifie qu'elle fait ce qui est annoncé.
 
 ### Plus tard — tes idées (B7)
 Les ajouter ici sous forme de sessions S29, S30… quand tu les donnes.

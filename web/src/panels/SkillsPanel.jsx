@@ -236,7 +236,7 @@ function EnsemblesAptitude({ aptitude, gemme, armes, doOps }) {
 }
 
 /** Les aptitudes que donnent l'équipement et les passifs, dans tous les Ensembles d'armes qui ont une arme (voir octroyees.mjs). */
-function useOctroyees(build, data) {
+export function useOctroyees(build, data) {
   const calcul = useCalcul();
   const { nb } = useEnsemble();
   const { lang } = useLang();
@@ -247,7 +247,7 @@ function useOctroyees(build, data) {
   }, [calcul, build, data, nb, lang]);
 }
 
-export default function SkillsPanel({ data, build: enregistre, doOps, showToast, aller, demande, montrer, voirObjet, voirAptitude }) {
+export default function SkillsPanel({ data, build: enregistre, doOps, showToast, aller, demande, montrer, voirObjet, voirAptitude, voirFiche }) {
   const hc = useHoverCard();
   const { lang } = useLang();
   // le build, avec les aptitudes que donne l'équipement
@@ -557,6 +557,7 @@ export default function SkillsPanel({ data, build: enregistre, doOps, showToast,
             {index > 0 && !provisoire(choisie) && <button className="btn ghost" onClick={() => doOps({ op: 'moveSkill', skillId: choisie.id, delta: -1 })}>Monter dans la liste</button>}
             {index < enregistre.skills.length - 1 && <button className="btn ghost" onClick={() => doOps({ op: 'moveSkill', skillId: choisie.id, delta: 1 })}>Descendre</button>}
             <button className="btn ghost" onClick={() => changer(choisie, { enabled: choisie.enabled === false })}>{choisie.enabled === false ? "Activer l'aptitude" : 'Désactiver'}</button>
+            {gd && <button className="btn ghost" onClick={() => voirFiche('gemmes', gd.id)}>Sa fiche dans le wiki</button>}
             {!provisoire(choisie) && (!don || soutiens.length > 0) && (
               <button className="btn ghost danger" onClick={() => { doOps({ op: 'removeSkill', skillId: choisie.id }); if (don) setChoisie(don.id); else setEtape('liste'); }}>{don ? (meta ? 'Retirer toutes ses gemmes' : 'Retirer tous ses soutiens') : 'Supprimer'}</button>
             )}

@@ -65,7 +65,7 @@ const Liste = ({ titre, choisi, choisir, children }) => (
   </label>
 );
 
-function Choix({ data, build, perso, changer, reprendre }) {
+function Choix({ data, build, perso, changer, reprendre, nouveauBuild }) {
   const { lang } = useLang();
   const mobile = useIsMobile();
   const { graph } = data;
@@ -79,7 +79,8 @@ function Choix({ data, build, perso, changer, reprendre }) {
     <div className="perso-choix">
       <p className="perso-suit">
         {perso.suit ? <>{isSandbox(build) ? "D'après le bac à sable." : <>D'après votre build « {build.name} ».</>} Changez ce que vous voulez : votre build ne bouge pas.</> : (
-          <>Vos choix, à part de votre build. <button className="btn small" onClick={reprendre}>Reprendre {isSandbox(build) ? 'le bac à sable' : `« ${build.name} »`}</button></>
+          <>Vos choix, à part de votre build. <button className="btn small" onClick={reprendre}>Reprendre {isSandbox(build) ? 'le bac à sable' : `« ${build.name} »`}</button>{' '}
+            <button className="btn small" onClick={() => nouveauBuild({ cls: perso.classe, ascendancy: perso.ascendance, level: perso.niveau })}>Créer un build avec ce personnage</button></>
         )}
       </p>
       {mobile ? (
@@ -284,7 +285,7 @@ function ToutLActe({ acte, data, chercherDans }) {
 let hauteur = 0; // où l'on en était : on y revient en quittant une fiche
 
 /** ouvrir(rubrique, id, retour) ; chercherDans(rubrique, q, choix, classe) ; perso, changer, reprendre : useMonPersonnage */
-export default function MonPersonnage({ data, build, perso, changer, reprendre, ouvrir, chercherDans, montrer }) {
+export default function MonPersonnage({ data, build, perso, changer, reprendre, ouvrir, chercherDans, montrer, nouveauBuild }) {
   const page = useRef(null);
   const acte = moment(perso.niveau);
   const versFiche = useCallback((rubrique, id = null) => ouvrir(rubrique, id, id == null ? null : { rubrique: MON_PERSONNAGE.mot, id: null, nom: MON_PERSONNAGE.nom }), [ouvrir]);
@@ -297,7 +298,7 @@ export default function MonPersonnage({ data, build, perso, changer, reprendre, 
   const p = { perso, acte, data, build, ouvrir: versFiche, chercherDans };
   return (
     <div className="mon-personnage" ref={page}>
-      <Choix data={data} build={build} perso={perso} changer={changer} reprendre={reprendre} />
+      <Choix data={data} build={build} perso={perso} changer={changer} reprendre={reprendre} nouveauBuild={nouveauBuild} />
       <CetActe {...p} montrer={montrer} />
       <Gemmes {...p} key={`g ${acte.id}`} />
       <Equipement {...p} />

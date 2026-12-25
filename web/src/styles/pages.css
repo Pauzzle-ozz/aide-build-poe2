@@ -447,6 +447,18 @@ button.echange-objet:hover { border-color: var(--line-2); background: var(--pane
 .forge-etape .gain { color: var(--magic); } .forge-etape .perte { color: var(--perte); }
 .obtention ul .btn { margin-top: 6px; }
 .lib-retour { max-width: 100%; margin-bottom: 6px; }
+/* « Sur votre build » : où va cet objet, ce qu'il remplace, et le bouton qui le fait */
+.obtention.ponts { margin: 12px 0 18px; padding: 12px 14px; background: var(--panel); border-radius: var(--rayon); }
+.ponts ul { gap: 0; margin: 0; }
+.ponts li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border: 0; border-top: 1px solid var(--line); }
+.ponts li:first-child { padding-top: 2px; border-top: 0; }
+.ponts ul .btn { flex: none; margin: 0; }
+.ponts > .btn, .ponts > .muted { margin-top: 8px; }
+.ponts > .btn.ghost { margin-left: -10px; }
+.pont-ou { min-width: 0; line-height: 1.3; }
+.pont-ou > * { display: block; overflow-wrap: anywhere; }
+.pont-ou b { color: var(--white); font-weight: 600; }
+.tt-fiche { display: block; margin: 10px auto 0; }
 
 /* accueil du wiki : la recherche, puis les rubriques ou les résultats */
 .library.accueil .page-corps { overflow: auto; padding-bottom: 32px; }

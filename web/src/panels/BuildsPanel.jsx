@@ -18,9 +18,9 @@ import { useRetour } from '../tel/retour.jsx';
 const sansAccent = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const dateCourte = (d) => (d ? new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : '');
 
-export default function BuildsPanel({ data, build, builds, aller, switchBuild, refreshList, setBuild, showToast, doOps, showReport, premiereVisite, allerEspace, retour, compte }) {
+export default function BuildsPanel({ data, build, builds, aller, switchBuild, refreshList, setBuild, showToast, doOps, showReport, premiereVisite, depart, departPris, allerEspace, retour, compte }) {
   const { graph } = data;
-  const [creation, setCreation] = useState(!!premiereVisite && !builds.length);
+  const [creation, setCreation] = useState(!!premiereVisite && !builds.length); // ou le personnage de départ, { cls, ascendancy, level }
   const [jeu, setJeu] = useState(null); // build à envoyer dans le jeu
   const [q, setQ] = useState('');
   const actions = useActionsBuild({ build, setBuild, refreshList, showToast, doOps });
@@ -31,6 +31,12 @@ export default function BuildsPanel({ data, build, builds, aller, switchBuild, r
   useEffect(() => {
     if (builds.length) setCreation(false);
   }, [builds.length]);
+  // un personnage choisi dans le wiki : le formulaire s'ouvre déjà rempli
+  useEffect(() => {
+    if (!depart) return;
+    setCreation(depart);
+    departPris();
+  }, [depart]);
 
   const liste = useMemo(() => {
     const mots = sansAccent(q).split(/\s+/).filter(Boolean);
@@ -68,6 +74,8 @@ export default function BuildsPanel({ data, build, builds, aller, switchBuild, r
     >
       {creation ? (
         <Creation
+          key={creation.cls ? `${creation.cls} ${creation.ascendancy}` : 'vide'}
+          depart={creation === true ? undefined : creation}
           data={data}
           premiere={!builds.length}
           onCompte={compte && !compte.pseudo ? () => aller('compte') : null}
@@ -220,11 +228,11 @@ const ETAPES = [
 ];
 
 /** Un nouveau build en trois choix : classe, ascendance, niveau. Le nom est proposé, on peut le changer. */
-function Creation({ data, premiere, onAnnuler, onCreer, onImporter, onBac, onCompte }) {
+function Creation({ data, depart, premiere, onAnnuler, onCreer, onImporter, onBac, onCompte }) {
   const { graph } = data;
-  const [clsId, setCls] = useState(null);
-  const [ascId, setAsc] = useState(null);
-  const [level, setLevel] = useState(65);
+  const [clsId, setCls] = useState(depart?.cls ?? null);
+  const [ascId, setAsc] = useState(depart?.ascendancy ?? null);
+  const [level, setLevel] = useState(depart?.level ?? 65);
   const [nom, setNom] = useState(null); // null : nom proposé
   const [occupe, setOccupe] = useState(false);
   const cls = clsId ? graph.classById[clsId] : null;

@@ -40,7 +40,7 @@ export function pathCost(graph, path) {
   return path ? path.filter((id) => !graph.node(id)?.isFreeAllocate).length : null;
 }
 
-function TreeView({ tree, graph, sprites, build, onAscendance, onAllocate, onDeallocate, onSetAttribute, onChooseVariant, objets, onJoyau, focusCmd, search, highlight, actif = true, outils }) {
+function TreeView({ tree, graph, sprites, build, onAscendance, onAllocate, onDeallocate, onSetAttribute, onChooseVariant, objets, onJoyau, onFiche, focusCmd, search, highlight, actif = true, outils }) {
   const { lang } = useLang();
   const canvasRef = useRef(null);
   const wrapRef = useRef(null);
@@ -824,6 +824,7 @@ function TreeView({ tree, graph, sprites, build, onAscendance, onAllocate, onDea
           sprites={sprites}
           onVoir={cadrer}
           onAscendance={onAscendance}
+          onFiche={onFiche}
         />
       )}
       {marcheCache && !mobile && (
@@ -858,6 +859,7 @@ function TreeView({ tree, graph, sprites, build, onAscendance, onAllocate, onDea
             chasse={chasses.get(cn.id)}
             rayons={calcul?.env(build, ensemble)?.joueur.rayons}
             objets={objets}
+            onFiche={aUneFiche(cn) ? () => { hc.close(); onFiche(cn.id); } : undefined}
             effet={chasses.get(cn.id)?.actif ? <EffetObjet build={build} slot={chasses.get(cn.id).slot} /> : !voix.includes(cn) && <EffetPassif node={cn} graph={graph} build={build} mode={mode} />}
           />
         );
@@ -955,8 +957,11 @@ function VariantPick({ pick, graph, build, onPick, onClose }) {
   );
 }
 
+/** Les Talents qui ont leur fiche dans le wiki : pas les départs, les Châsses ni les passifs d'attribut. */
+const aUneFiche = (n) => ['normal', 'notable', 'keystone'].includes(n.type) && !n.isAttribute && n.stats.length > 0;
+
 /** Fiche d'un passif touché au doigt : sa carte et les actions (rien n'est alloué sans appui sur un bouton) */
-function NodeSheet({ node, graph, build, mode, allocated, path, onClose, onAllocate, onDeallocate, onSetAttribute, onChooseVariant, chasse, rayons, objets, onJoyau, marche, sprites, onVoir, onAscendance }) {
+function NodeSheet({ node, graph, build, mode, allocated, path, onClose, onAllocate, onDeallocate, onSetAttribute, onChooseVariant, chasse, rayons, objets, onJoyau, marche, sprites, onVoir, onAscendance, onFiche }) {
   useRetour(true, onClose);
   const { lang } = useLang();
   const asc = graph.ascendancyOf(node, build);
@@ -1021,7 +1026,10 @@ function NodeSheet({ node, graph, build, mode, allocated, path, onClose, onAlloc
       <div className="node-sheet-body">
         <PassiveTooltip node={node} graph={graph} build={build} mode={mode} allocated={allocated} floating={false} chasse={chasse} rayons={rayons} objets={objets} effet={chasse?.actif ? <EffetObjet build={build} slot={chasse.slot} /> : allocated === !!chasse && !marche && <EffetPassif node={node} graph={graph} build={build} mode={mode} />} />
       </div>
-      <div className="node-sheet-actions">{actions}</div>
+      <div className="node-sheet-actions">
+        {actions}
+        {aUneFiche(node) && <button className="btn ghost" onClick={() => { onClose(); onFiche(node.id); }}>Sa fiche dans le wiki</button>}
+      </div>
     </div>
   );
 }

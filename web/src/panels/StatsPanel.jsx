@@ -1,7 +1,7 @@
 // Page « Personnage » : les valeurs calculées, dans les rubriques et avec les mots de l'écran du jeu. Un clic sur une
 // valeur montre d'où elle vient. Ce que le calcul suppose, et ce qu'il ne compte pas, est dit sur la page.
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { nomDePage } from '../adresse.js';
+import { MON_PERSONNAGE, nomDePage } from '../adresse.js';
 import Page from '../components/Page.jsx';
 import { slotEnsemble, summarizeBuild } from '@core/build-model.mjs';
 import { autresEnsembles, ficheDe, LIGNE_PAR_ID, nonComptes, origines, texteValeur } from '@core/calc/fiche.mjs';
@@ -19,7 +19,7 @@ import { useIsMobile } from '../mobile.js';
 import { pressable } from '../a11y.js';
 
 /** Ce que les valeurs prennent en compte : le personnage tel qu'il est dans le build, rien d'autre. */
-function PriseEnCompte({ build, graph }) {
+function PriseEnCompte({ build, graph, voirFiche }) {
   const classe = graph.classById[build.class]?.name;
   const asc = build.ascendancy && graph.ascById[build.ascendancy]?.name;
   const { passive, ascendancy } = graph.pointsUsed(build);
@@ -33,7 +33,8 @@ function PriseEnCompte({ build, graph }) {
   return (
     <p className="perso-compte">
       Calculé sur votre personnage tel qu'il est : <b>{classe}{asc ? `, ${asc}` : ''}, niveau {build.level}</b>
-      {parts.length > 0 && <> avec {parts.length > 1 ? `${parts.slice(0, -1).join(', ')} et ${parts.at(-1)}` : parts[0]}</>}.
+      {parts.length > 0 && <> avec {parts.length > 1 ? `${parts.slice(0, -1).join(', ')} et ${parts.at(-1)}` : parts[0]}</>}.{' '}
+      <button className="lien" onClick={() => voirFiche(MON_PERSONNAGE.mot)}>Ce qui lui va à ce niveau, dans le wiki</button>
     </p>
   );
 }
@@ -141,7 +142,7 @@ function PasCompte({ env, raw, build, lang, montrer, voirObjet }) {
   );
 }
 
-export default function StatsPanel({ data, build, montrer, voirObjet, voirAptitude, valeur, calculAbsent }) {
+export default function StatsPanel({ data, build, montrer, voirObjet, voirAptitude, voirFiche, valeur, calculAbsent }) {
   const { lang, raw } = useLang();
   const terms = useTerms();
   const link = (t, k) => (terms ? terms.linkify(t, k) : t);
@@ -178,7 +179,7 @@ export default function StatsPanel({ data, build, montrer, voirObjet, voirAptitu
             <button className="btn small" onClick={() => montrer(sansChoix, { zoom: 0.06 })}>{sansChoix.length > 1 ? 'Les voir' : 'Le voir'}</button>
           </p>
         )}
-        {stats && !mobile && <PriseEnCompte build={build} graph={calcul.raw.graph} />}
+        {stats && !mobile && <PriseEnCompte build={build} graph={calcul.raw.graph} voirFiche={voirFiche} />}
         {stats && <AutresEnsembles build={build} graph={calcul.raw.graph} mobile={mobile} voirObjet={voirObjet} />}
         {stats ? (
           <div className="perso-colonnes">
@@ -192,7 +193,7 @@ export default function StatsPanel({ data, build, montrer, voirObjet, voirAptitu
         ) : (
           <p className="perso-alerte">{calculAbsent ? 'Les données de calcul ne se chargent pas : rechargez la page. Le reste de l’outil marche normalement.' : 'Les valeurs de ce build ne peuvent pas être calculées. Le reste de l’outil marche normalement.'}</p>
         )}
-        {stats && mobile && <PriseEnCompte build={build} graph={calcul.raw.graph} />}
+        {stats && mobile && <PriseEnCompte build={build} graph={calcul.raw.graph} voirFiche={voirFiche} />}
         {stats && <PasCompte {...voir} />}
 
         <div className="perso-arbre">

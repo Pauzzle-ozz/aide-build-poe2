@@ -14,6 +14,7 @@ import { classFamilies, obtainable } from '../../gem-classes.js';
 import { useLang } from '../../lang.jsx';
 import { CLASS_WEAPONS, groupTitle, mainAttrs } from '../../library-sections.js';
 import { articlesDe } from '../../wiki.js';
+import { PontAscendance } from './Ponts.jsx';
 
 const ATTRIBUTS = { str: 'Force', dex: 'Dextérité', int: 'Intelligence' };
 const puceObjet = (genre, x, lang) => ({ genre, id: x.id, nom: x.nom[lang] || x.nom.fr, icone: x.icone });
@@ -355,7 +356,8 @@ const PuceClasse = ({ x, id, voir }) => (
   </button>
 );
 
-export function FicheClasse({ it, data, voir, chercherDans }) {
+export function FicheClasse({ it, voir, chercherDans, ...ctx }) {
+  const { data } = ctx;
   const c = data.graph.classById[it.id];
   const attributs = mainAttrs(c).map((a) => ATTRIBUTS[a]);
   const noms = new Map(data.items.bases.map((b) => [b.itemClass, b]));
@@ -380,6 +382,7 @@ export function FicheClasse({ it, data, voir, chercherDans }) {
         {familles.length > 0 && <button className="btn small" onClick={() => chercherDans('gemmes', '', undefined, c.id)}>Ses gemmes</button>}
         <button className="btn small" onClick={() => chercherDans('passifs', '', undefined, c.id)}>Les Talents près de son départ</button>
         <button className="btn small" onClick={() => chercherDans('uniques', '', undefined, c.id)}>Les Uniques qui lui vont</button>
+        <button className="btn small" onClick={() => ctx.nouveauBuild({ cls: c.id })}>Créer un build avec cette classe</button>
       </div>
     </>
   );
@@ -390,7 +393,8 @@ export const HorsArbre = ({ data, build }) => (
   <p className="small muted hors-arbre">L'arbre du build ouvert ne montre que les ascendances de sa classe : {data.graph.classById[build.class]?.name}.</p>
 );
 
-export function FicheAscendance({ it, data, build, voir, montrer }) {
+export function FicheAscendance({ it, voir, sec, chercherDans, ...ctx }) {
+  const { data, build, montrer } = ctx;
   const { lang } = useLang();
   const c = data.graph.classById[it.classe];
   const siens = data.graph.talentsAscendance(it.id);
@@ -414,9 +418,8 @@ export function FicheAscendance({ it, data, build, voir, montrer }) {
       <Portrait image={it.portrait} />
       <Titre it={it} />
       {it.description && <p className="ambiance">{it.description}</p>}
-      {c.id === build.class
-        ? <div className="row wrap suites"><button className="btn small" onClick={() => montrer([depart, ...eminents.map((n) => n.id)].filter(Boolean), { zoom: 0.12, ensemble: true })}>Voir dans l'arbre</button></div>
-        : <HorsArbre data={data} build={build} />}
+      {c.id === build.class && <div className="row wrap suites"><button className="btn small" onClick={() => montrer([depart, ...eminents.map((n) => n.id)].filter(Boolean), { zoom: 0.12, ensemble: true })}>Voir dans l'arbre</button></div>}
+      <PontAscendance {...ctx} id={it.id} />
       {gemmes.length > 0 && (
         <section className="obtention">
           <h3>{gemmes.length > 1 ? "Gemmes qu'elle octroie" : "Gemme qu'elle octroie"}</h3>

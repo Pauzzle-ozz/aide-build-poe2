@@ -134,6 +134,7 @@ export default function EditeurObjet({ data, build, slot, doOps, showToast, cote
         <button className="btn small" onClick={changerObjet}>{estJoyau ? 'Changer de joyau' : "Changer d'objet"}</button>
         {!unique && <button className={`btn small ${cote === 'base' ? 'active' : ''}`} onClick={() => setCote(cote === 'base' ? null : 'base')}>Changer de base</button>}
         <button className={`btn small ${cote === 'recette' ? 'active' : ''}`} onClick={() => setCote(cote === 'recette' ? null : 'recette')}>{unique ? "Comment l'obtenir" : 'Comment le fabriquer'}</button>
+        <button className="btn small" onClick={() => (unique?.id ? voirFiche('uniques', unique.id) : voirFiche('bases', d.baseId))}>Sa fiche dans le wiki</button>
         <button className="btn small ghost danger" onClick={() => doOps({ op: 'unequip', slot })}>Retirer</button>
       </div>
       {modifie && (

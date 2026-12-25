@@ -117,10 +117,11 @@ export const Ailleurs = ({ r, q, chercherDans }) => r.ailleurs.length > 0 && (
 );
 
 /**
- * id : article dont l'adresse ouvre la fiche ; q : filtre de la rubrique ; retour : d'où l'on vient, { rubrique, id, nom }
+ * id : article dont l'adresse ouvre la fiche ; q : filtre de la rubrique ; depuis : la fiche d'où l'on vient, { rubrique, id, nom }
+ * retour : où ramène le bouton, { nom, revenir } : cette fiche, ou la page de l'outil d'où l'on a ouvert le wiki
  * ouvrir(rubrique, id, retour) : aller à une fiche ; chercherDans(rubrique, q, choix) : aller à une rubrique déjà filtrée
  */
-export default function Rubrique({ rubrique, id, q, setQ, choixVoulu, choixPris, cls, setCls, retour, ouvrir, revenir, chercherDans, ...ctx }) {
+export default function Rubrique({ rubrique, id, q, setQ, choixVoulu, choixPris, cls, setCls, depuis, retour, ouvrir, chercherDans, ...ctx }) {
   const { data, build } = ctx;
   const { nom } = rubriqueParMot.get(rubrique);
   const r = useRubrique({ data, rubrique, id, q, setQ, choixVoulu, choixPris, cls, setCls });
@@ -148,9 +149,9 @@ export default function Rubrique({ rubrique, id, q, setQ, choixVoulu, choixPris,
         </div>
 
         <div className="lib-detail">
-          {id && retour && <button className="btn ghost small lib-retour" onClick={revenir}><Icone nom="retour" taille={18} /> {retour.nom}</button>}
+          {id && retour && <button className="btn ghost small lib-retour" onClick={retour.revenir}><Icone nom="retour" taille={18} /> {retour.nom}</button>}
           {article ? (
-            <Fiche {...ctx} rubrique={rubrique} article={article} cls={cls} dist={r.dist} chercherDans={chercherDans} depuis={retour} classe={rubrique === 'affixes' ? choix.type : null} choisirEmotions={rubrique === 'delire' ? (emotions) => { changer({ ...TOUT, emotions }); setQ(''); } : undefined} voir={(ru, i) => ouvrir(ru, i, { rubrique, id, nom: article.it.name })} />
+            <Fiche {...ctx} rubrique={rubrique} article={article} cls={cls} dist={r.dist} chercherDans={chercherDans} depuis={depuis} classe={rubrique === 'affixes' ? choix.type : null} choisirEmotions={rubrique === 'delire' ? (emotions) => { changer({ ...TOUT, emotions }); setQ(''); } : undefined} voir={(ru, i) => ouvrir(ru, i, { rubrique, id, nom: article.it.name })} />
           ) : id ? (
             <div className="empty">Cette fiche n'existe pas, ou plus, dans le jeu.</div>
           ) : Aide ? <Aide data={data} build={build} voir={(ru, i) => ouvrir(ru, i, { rubrique, id: null, nom })} montrer={ctx.montrer} /> : (

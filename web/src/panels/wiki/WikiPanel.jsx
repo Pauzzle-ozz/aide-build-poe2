@@ -86,7 +86,7 @@ export default function WikiPanel({ wiki, allerWiki, demande, origineDe, ...ctx 
   return (
     <Page titre={rubriqueParMot.get(rubrique)?.nom || 'Wiki'} className={`library ${rubrique && !page ? '' : 'accueil'}`}>
       {page ? <MonPersonnage {...ctx} {...monPersonnage} /> : !rubrique ? <Accueil data={data} build={build} perso={perso} q={recherche} setQ={setRecherche} ouvrir={ouvrir} chercherDans={chercherDans} />
-        : <Rubrique {...ctx} key={rubrique} {...dansRubrique} retour={depuis} revenir={revenir} />}
+        : <Rubrique {...ctx} key={rubrique} {...dansRubrique} depuis={depuis} retour={depuis ? { nom: depuis.nom, revenir } : origineDe(cle)} />}
     </Page>
   );
 }

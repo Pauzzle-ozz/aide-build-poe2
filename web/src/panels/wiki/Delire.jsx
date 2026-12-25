@@ -1,12 +1,12 @@
 // Wiki, « Recettes de Délire » : la palette des Émotions liquides, la fiche d'un Talent éminent à instiller, et la marche à suivre.
 import { useMemo } from 'react';
 import { emotionsDe } from '@core/instillation.mjs';
-import { nouvelObjet } from '@core/items-editeur.mjs';
 import { PassiveTooltip } from '../../components/Tooltips.jsx';
 import PassiveIcon from '../../components/PassiveIcon.jsx';
 import Icone from '../../components/Icone.jsx';
 import { RecetteInstillation } from '../equipement/Instillation.jsx';
 import { useLang } from '../../lang.jsx';
+import { PontInstillation } from './Ponts.jsx';
 import { img } from '../../api.js';
 
 /** Les émotions à cliquer : la liste ne garde que ce qu'on en fait. choisies : [ids] ; seules : rien qu'avec elles */
@@ -73,14 +73,10 @@ export function AideDelire() {
   );
 }
 
-export function FicheTalent({ it, data, build, voir, montrer, essayerEnBac }) {
-  const { graph, objets: o } = data;
+export function FicheTalent({ it, voir, ...ctx }) {
+  const { data, build, montrer } = ctx;
+  const { graph } = data;
   const seulement = !it.links?.length;
-  // l'amulette la plus simple, pour voir ce que le talent change
-  const essayer = () => {
-    const base = data.items.bases.filter((b) => b.itemClass === 'Amulet').map((b) => o.bases.get(b.id)).sort((a, b) => (a.niveauRequis || 0) - (b.niveauRequis || 0))[0];
-    essayerEnBac({ ops: [{ op: 'equip', slot: 'Amulet', item: { ...nouvelObjet(base, { niveau: 100 }), instilles: [it.id] } }] });
-  };
   return (
     <>
       <div className="lib-where">{seulement ? "Talent éminent absent de l'arbre : l'instillation est la seule façon de l'avoir" : 'Talent éminent à instiller sur une amulette'}</div>
@@ -91,10 +87,8 @@ export function FicheTalent({ it, data, build, voir, montrer, essayerEnBac }) {
         <RecetteInstillation talent={it.talent} voir={(id) => voir('delire', id)} />
         <Etapes />
       </section>
-      <div className="row wrap" style={{ marginTop: 10, justifyContent: 'center' }}>
-        <button className="btn small" onClick={essayer}><Icone nom="fiole" taille={16} /> L'essayer sur une copie du build</button>
-        {!seulement && <button className="btn small" onClick={() => montrer([it.id])}>Voir dans l'arbre</button>}
-      </div>
+      <PontInstillation {...ctx} talent={it.id} />
+      {!seulement && <div className="row wrap suites"><button className="btn small" onClick={() => montrer([it.id])}>Voir dans l'arbre</button></div>}
     </>
   );
 }
