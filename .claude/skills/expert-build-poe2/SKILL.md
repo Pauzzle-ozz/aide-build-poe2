@@ -1,6 +1,6 @@
 ---
 name: expert-build-poe2
-description: Expertise de theorycraft Path of Exile 2 (termes officiels du client FR) pour concevoir, analyser, corriger et expliquer des builds sur toute la progression (campagne, premières cartes, endgame). Maîtrise les synergies entre passifs, clés de voûte, ascendances, gemmes (soutiens, méta-gemmes, Esprit) et objets, le calcul des dégâts (augmentation vs davantage, conversion, Touches critiques, altérations, pénétration) et les couches de défense. Utilise ce skill dès qu'on parle de build PoE2, d'arbre passif, de quels passifs/notables/clés de voûte prendre, d'ascendance, de gemmes de soutien, de « pourquoi ce build est fort », de leveling, de respec, de « quoi jouer quand on débute », de « je meurs tout le temps » ou « je fais pas assez de dégâts », ou qu'on utilise les outils aide-build-poe2 — même si le mot « synergie » n'est pas prononcé et même pour une petite question sur un passif. Pour tous les niveaux de joueurs, du débutant au très confirmé.
+description: Expertise de theorycraft Path of Exile 2 (termes officiels du client FR) pour concevoir, analyser, corriger et expliquer des builds sur toute la progression (campagne, premières cartes, endgame). Maîtrise les synergies entre passifs, Talents charnières, ascendances, gemmes (soutiens, méta-gemmes, Esprit) et objets, le calcul des dégâts (augmentation vs davantage, conversion, Touches critiques, altérations, pénétration) et les couches de défense. Utilise ce skill dès qu'on parle de build PoE2, d'arbre passif, de quels passifs, notables ou clés de voûte prendre, d'ascendance, de gemmes de soutien, de « pourquoi ce build est fort », de leveling, de respec, de « quoi jouer quand on débute », de « je meurs tout le temps » ou « je fais pas assez de dégâts », ou qu'on utilise les outils aide-build-poe2 — même si le mot « synergie » n'est pas prononcé et même pour une petite question sur un passif. Pour tous les niveaux de joueurs, du débutant au très confirmé.
 ---
 
 # Expert build PoE2
@@ -101,24 +101,24 @@ Les axes : base / plats ajoutés → « Rajoute X % sous forme de » et conversi
 Davantage (multiplicative) → vitesse → Touche critique → Pénétration / Exposition / malédictions / débuffs →
 altérations → mécaniques (nombre de projectiles qui touchent, répétitions, clones, totems).
 Règle d'or : **une Augmentation de plus vaut de moins en moins** (elle s'ajoute au total), un Davantage multiplie
-tout. Les gemmes de soutien, l'ascendance et certaines clés de voûte sont les principales sources de Davantage.
+tout. Les gemmes de soutien, l'ascendance et certains Talents charnières sont les principales sources de Davantage.
 Détails et calculs : `references/theorie-degats.md`.
 
 ### Étape C — Choisir l'ascendance et ses nœuds
-Ouvre `references/ascendances/<classe>.md` (texte officiel FR/EN de chaque notable, généré depuis les données).
-Pour chaque notable, demande-toi : multiplie-t-il le moteur, ou le rend-il possible ? Une ascendance qui *lève
+Ouvre `references/ascendances/<classe>.md` (texte officiel FR/EN de chaque Talent éminent, généré depuis les données).
+Pour chaque Talent éminent, demande-toi : multiplie-t-il le moteur, ou le rend-il possible ? Une ascendance qui *lève
 une limite* du jeu (armure ennemie sous 0, critiques garantis, Esprit gratuit, clones…) crée un archétype.
 Prévois l'ordre des 4 ascensions (2 points chacune, 8 au total) selon ce qui aide le plus **à ce stade** de la
 progression. En 1.0, certains nœuds d'ascendance ont des **variantes** (une seule à choisir, `choisir_variante`)
 ou des **choix** qui révèlent d'autres nœuds (Maître d'armes) : la fiche les signale par ⚑.
 
 ### Étape D — Tracer l'arbre
-- Repère les **grappes** de notables qui touchent 2 axes ou plus du moteur ; calcule leur **coût en points**
+- Repère les **grappes** de Talents éminents qui touchent 2 axes ou plus du moteur ; calcule leur **coût en points**
   (`apercu_chemin`, ou `scripts/planifier_arbre.mjs` pour comparer des plans sans toucher aux builds).
-- Valeur d'un notable ≈ gain réel (pas le % affiché : rapporté au total existant) ÷ points du chemin.
+- Valeur d'un Talent éminent ≈ gain réel (pas le % affiché : rapporté au total existant) ÷ points du chemin.
   Les petits nœuds traversés comptent aussi : un chemin qui passe par des nœuds utiles vaut plus.
-- Clés de voûte (`references/cles-de-voute.md`) : la plupart des builds en prennent 0 à 2. Une clé de voûte se
-  justifie par une interaction précise, jamais « parce qu'elle est forte ».
+- Talents charnières (`references/cles-de-voute.md`) : la plupart des builds en prennent 0 à 2. Un Talent charnière se
+  justifie par une interaction précise, jamais « parce qu'il est fort ».
 - Points de Talent d'Ensemble d'armes (26, donnés par des quêtes vers le niveau 65) : isole une aptitude sur
   l'Ensemble 2 pour lui donner des passifs dédiés quand c'est rentable (3 ensembles pour le Maître d'armes).
 - Passifs de quête : nœuds de l'arbre gratuits, certains à variante (résistances, Esprit, Charmes…) — choisis
@@ -162,7 +162,7 @@ Pour chaque interaction que tu mets en avant, explique la **chaîne** en une phr
    les boss ? Estime le temps d'activité réel.
 4. **Coût** : points (chemin compris), Esprit, emplacements de soutien, mana, attributs, défenses perdues.
 5. **Conflits** (lis les définitions du glossaire des mécaniques en jeu) : une seule malédiction par défaut, Exposition non cumulable, Pénétration plafonnée à 0 %,
-   soutiens de même catégorie sur une aptitude, clé de voûte qui annule une autre mécanique (ex. Inoculation du Chaos vs
+   soutiens de même catégorie sur une aptitude, Talent charnière qui annule une autre mécanique (ex. Inoculation du Chaos vs
    effets qui contournent l'ES ; Flux de Rakiata vs réductions de résistance).
 6. **Palier** : à quel niveau / quel budget l'interaction devient-elle disponible et rentable ?
 
@@ -171,13 +171,13 @@ Pour chaque interaction que tu mets en avant, explique la **chaîne** en une phr
 Le joueur veut des builds jouables **du niveau 1 à l'endgame**. Découpe toujours en paliers (adapte les
 bornes au build) :
 - **Campagne début (Actes 1-2, 1 → ~32)** : aptitude de leveling disponible tôt, dégâts plats et niveaux de
-  gemme, premiers notables de dégâts, mouvement. Respec bon marché.
+  gemme, premiers Talents éminents de dégâts, mouvement. Respec bon marché.
 - **Campagne fin (Actes 3-6, ~33 → ~65)** : transition vers l'aptitude finale quand sa gemme se débloque, 2
   premières ascendances, résistances qui suivent les pénalités d'actes (−60 % en fin de jeu), premiers soutiens
   « Davantage », Points de Talent d'Ensemble d'armes.
 - **Premières cartes (~65 → ~80)** : 75 % de résistances élémentaires, vie/ES minimum, 3ᵉ ascendance, objets à
   budget, arbre de l'Atlas de base.
-- **Mid game → endgame (80+)** : 4ᵉ ascendance, clés de voûte défensives, Touche critique / uniques « build-enabling »,
+- **Mid game → endgame (80+)** : 4ᵉ ascendance, Talents charnières défensifs, Touche critique / uniques « build-enabling »,
   Joyaux, résistance au chaos, mécaniques coûteuses.
 Pour chaque palier : aptitude(s) + soutiens validés, passifs à prendre (avec coût), ascendance, priorités
 d'objets, objectifs défensifs, et **le signal pour passer au palier suivant**. Repères et conseils de
@@ -187,7 +187,7 @@ leveling : `references/progression.md`.
 
 - **Vérifier avant de recommander** : `rechercher_passifs`, `details_passif`, `rechercher_gemmes`,
   `details_gemme`, `soutiens_compatibles`, `rechercher_objets`. Accepte FR et EN.
-- **Lire un build** : `lister_builds` puis `lire_build` (points, attributs, clés de voûte, notables, gemmes,
+- **Lire un build** : `lister_builds` puis `lire_build` (points, attributs, Talents charnières et éminents, gemmes,
   équipement, stats cumulées, notes). Si `lire_build` affiche « BUILD MIGRÉ de la 0.5 », le build a été
   converti automatiquement : partez de son rapport (passifs « à replacer », effets modifiés en 1.0, gemmes
   renommées ou remplacées, récompenses de quête à prendre sur l'arbre) — les points libérés sont la première
@@ -195,7 +195,7 @@ leveling : `references/progression.md`.
 - **Comparer des options sans rien modifier** (depuis la racine du projet) :
   `node .claude/skills/expert-build-poe2/scripts/planifier_arbre.mjs --classe "<classe ou ascendance>" --cibles "A;B;C" --stats`
   `node .claude/skills/expert-build-poe2/scripts/planifier_arbre.mjs --build <id> --chercher "<mots>" --max 15`
-  Il donne le coût en points de chaque cible (chemin compris), les notables accessibles triés par coût, et le
+  Il donne le coût en points de chaque cible (chemin compris), les Talents éminents accessibles triés par coût, et le
   total des bonus du plan.
 - **Tester une variante sans rien enregistrer** : `bac_a_sable` (« copier » y met une copie d'un build du
   joueur ; l'original reste intact). Idéal pour montrer une respec proposée dans l'arbre de l'interface.
@@ -207,7 +207,7 @@ leveling : `references/progression.md`.
   l'explication des synergies et l'ordre de progression. Les modifications d'un build enregistré restent en
   **brouillon** jusqu'à ce que le joueur clique « Valider » : ne valide pas à sa place (`valider_modifications`
   seulement s'il le demande, ou pour un build que tu viens de créer à sa demande).
-- **Montrer** : `naviguer_interface` pour centrer l'arbre sur un notable ou surligner une grappe dont tu
+- **Montrer** : `naviguer_interface` pour centrer l'arbre sur un Talent éminent ou surligner une grappe dont tu
   parles ; `afficher_message` pour un résumé court visible dans l'interface.
 - **Relire avant d'envoyer** une réponse ou des notes longues :
   - vocabulaire : `verifier_texte` (glossaire officiel) — `ecrire_notes` le fait aussi et liste ce qu'il faut
@@ -221,7 +221,7 @@ leveling : `references/progression.md`.
   Path of Building, et raisonne en multiplicateurs relatifs (« ~×1,3 ») plutôt qu'en chiffres inventés.
 - Après un nouveau patch, une fois les données de l'outil mises à jour (`npm run jeu` puis `npm run donnees`),
   relance `node .claude/skills/expert-build-poe2/scripts/generer_references.mjs` pour régénérer les fiches
-  d'ascendances et de clés de voûte, puis relis les autres références (valeurs chiffrées).
+  d'ascendances et de Talents charnières, puis relis les autres références (valeurs chiffrées).
 
 ## 6. Formats de réponse
 
@@ -278,5 +278,5 @@ l'impact pratique sur le build du joueur si on le connaît.
 | `references/progression.md` | leveling, ordre des ascendances, transition vers les cartes, mid game |
 | `references/etudes-de-cas.md` | builds forts de la 0.5, relus pour la 1.0 : *pourquoi* ils étaient forts (leçons transférables) |
 | `references/ascendances/<classe>.md` | nœuds d'ascendance (texte officiel, généré) — `INDEX.md` pour la liste |
-| `references/cles-de-voute.md` | les clés de voûte de l'arbre (texte officiel, généré) |
+| `references/cles-de-voute.md` | les Talents charnières de l'arbre (texte officiel, généré) |
 | `references/glossaire-fr.md` | traduction EN → FR officiel des termes de mécanique, nouveautés 1.0 |

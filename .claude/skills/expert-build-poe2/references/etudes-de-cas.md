@@ -73,7 +73,7 @@ Noms : FR officiel (EN). Vérifie toujours un nom avec les outils de recherche a
   s'auto-entretiennent.
 - **Défense** : évasion puis Bouclier d'énergie, Inoculation du Chaos ; Danse fantomatique.
 - **En 1.0** : la gemme *Whirling Assault* s'appelle **Assaut tourbillonnant** en français (palier 11) —
-  « Assaillement tourbillonnant » est désormais un notable de l'arbre ; Danse fantomatique (30 d'Esprit) donne jusqu'à 3
+  « Assaillement tourbillonnant » est désormais un Talent éminent de l'arbre ; Danse fantomatique (30 d'Esprit) donne jusqu'à 3
   Voiles fantomatiques ; Artiste martial : modificateurs des Poings de pierre réduits, « par niveau »
   devient « par 2 niveaux » (notes 1.0).
 
@@ -128,7 +128,7 @@ Noms : FR officiel (EN). Vérifie toujours un nom avec les outils de recherche a
   exploser → énormément de Touches critiques → Énergie pour Déclenchement lors de Critiques → Comète + Bombe vivante.
 - **Mécanique méta-gemme** : l'Énergie gagnée dépend de la Puissance de l'ennemi touché (Normal 1, Magique 2,
   Rare 5, Unique 20) ; une Comète coûte beaucoup d'Énergie → il faut *beaucoup de coups*, pas de gros coups.
-- **Réalités entrelacées** : alloue les Talents (sauf Clés de voûte) dans un très grand Rayon autour d'une Clé de voûte *sans*
+- **Réalités entrelacées** : alloue les Talents (sauf Talents charnières) dans un très grand Rayon autour d'un Talent charnière *sans*
   s'y connecter (agrandi en 1.0.1).
 - **En 1.0** : Touches critiques inévitables = **50 % de Perte de Bonus de Dégâts critiques par relance** ; l'arbre
   perd presque toutes ses Chances de Touche critique ; Déclenchement lors de Critiques perd son multiplicateur caché
@@ -165,7 +165,7 @@ Noms : FR officiel (EN). Vérifie toujours un nom avec les outils de recherche a
 - **En 1.0** : **la Flétrissure augmente les dégâts sur la durée subis** (plus seulement le chaos) — encore meilleure
   pour un build de DoT ; Trait de chaos n'est plus qu'une gemme conférée par un objet ; Sans âme : 10 % des dégâts
   ignorent l'ES, Mana régénérée selon la Vie maximale ; Liche abyssale = variante de la Liche (voir
-  `ascendances/witch.md`). La clé de voûte Désintégration flétrissante (1.0) supprime vos DoT : incompatible.
+  `ascendances/witch.md`). Le Talent charnière Désintégration flétrissante (1.0) supprime vos DoT : incompatible.
 
 ## 5. Créatures et compagnons
 
@@ -255,7 +255,7 @@ Noms : FR officiel (EN). Vérifie toujours un nom avec les outils de recherche a
 5. **Le niveau de gemme** est souvent le levier n°1 (sorts, totems, créatures) ; les +niveaux d'arme/amulette
    priment en leveling. Mais les +niveaux augmentent le coût en mana : certaines gemmes se gardent bas niveau
    (Taillade tourbillonnante, Enchevêtrement, Volcan).
-6. **Clé de voûte défensive au bon moment** : Inoculation du Chaos (Vie = 1, immunité au chaos et au Saignement)
+6. **Talent charnière défensif au bon moment** : Inoculation du Chaos (Vie = 1, immunité au chaos et au Saignement)
    quand l'ES suffit, pas avant.
 7. **Les tier lists se contredisent** : juge la mécanique, le budget et le confort, pas l'étiquette.
 8. **Les objets qui activent un build** (Polcirkeln, Le Domptage, Fosse à Serpents, Aspergeur de plomb de Brutus,

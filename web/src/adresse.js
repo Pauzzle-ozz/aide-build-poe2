@@ -29,17 +29,20 @@ export const pageParId = new Map(PAGES.map((p) => [p.id, p]));
 export const PAGES_BUILD = PAGES.filter((p) => !p.libre);
 const parMot = new Map([...PAGES.map((p) => [p.mot, p]), ['bibliotheque', pageParId.get('library')]]);
 
-/** Rubriques du wiki. `mot` sert partout d'identifiant : adresse, genre d'objet (src/core/obtention.mjs), listes. */
+/** Rubriques du wiki. `court` : son nom dans le menu de gauche. `mot` sert partout d'identifiant : adresse, genre d'objet (src/core/obtention.mjs), listes. */
 export const RUBRIQUES = [
-  { mot: 'passifs', nom: 'Passifs', icone: 'tree', texte: "Notables, Clés de voûte et ascendances de l'arbre" },
+  { mot: 'passifs', nom: 'Passifs', icone: 'tree', texte: "Les Talents de l'arbre et ceux des ascendances" },
+  { mot: 'ascendances', nom: 'Classes et ascendances', court: 'Classes', icone: 'char', texte: "Ce que chacune apporte, avec ses Talents et ses gemmes" },
   { mot: 'gemmes', nom: 'Gemmes', icone: 'gem', texte: "Aptitudes, Esprit et soutiens, avec leurs effets" },
   { mot: 'uniques', nom: 'Uniques', icone: 'unique', texte: 'Les objets Uniques et la façon de les obtenir' },
   { mot: 'bases', nom: 'Bases', icone: 'armour', texte: 'Armes, armures, bijoux, flacons et charmes' },
   { mot: 'affixes', nom: 'Affixes', icone: 'paliers', texte: 'Les bonus des objets Magiques et Rares, avec leurs Paliers' },
-  { mot: 'artisanat', nom: 'Artisanat', icone: 'marteau', texte: 'Orbes, Essences, Présages, Émotions liquides…' },
+  { mot: 'artisanat', nom: 'Monnaies et artisanat', court: 'Monnaies', icone: 'marteau', texte: 'Orbes, Essences, Présages, clés, Fragments…' },
   { mot: 'augmentations', nom: 'Augmentations', icone: 'rune', texte: "Runes, Noyaux d'âme et Idoles à enchâsser" },
   { mot: 'delire', nom: 'Recettes de Délire', icone: 'goutte', texte: 'Tout ce que donnent les Émotions liquides' },
   { mot: 'ameliorations', nom: 'Uniques à améliorer', icone: 'enclume', texte: "Échanges secrets et Enclume, étape par étape" },
+  { mot: 'zones', nom: 'Zones et Cartes', icone: 'carte', texte: "La campagne acte par acte, puis la fin de jeu" },
+  { mot: 'mecaniques', nom: 'Mécaniques', icone: 'portail', texte: "Brèche, Délire, Épreuves… et ce qu'on y gagne" },
   { mot: 'glossaire', nom: 'Glossaire', icone: 'mots', texte: 'Les mots du jeu et leur définition officielle' },
 ];
 export const rubriqueParMot = new Map(RUBRIQUES.map((r) => [r.mot, r]));

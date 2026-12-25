@@ -1,7 +1,7 @@
 <!-- Généré par scripts/generer_references.mjs depuis data/tree.json (jeu 1.0.1). Ne pas éditer à la main. -->
 # Chasseresse (Huntress) — ascendances
 
-Notables d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel » = le jeu affiche encore l'anglais, traduction de l'outil. 8 points d'ascendance au total (Épreuves d'ascendance).
+Talents éminents d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel » = le jeu affiche encore l'anglais, traduction de l'outil. 8 points d'ascendance au total (Épreuves d'ascendance).
 ⚑ signale une règle d'allocation propre au nœud (choix d'une variante, nœud révélé par un choix, propre à un Ensemble d'armes…).
 
 ## Amazone (Amazon)
@@ -50,7 +50,7 @@ Notables d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel
 - Les Chances de Toucher avec les Attaques peuvent Excéder 100% · Vous gagnez des Chances de Touche critique supplémentaires équivalentes à 25% des chances excédentaires de Toucher avec les Attaques
 - EN : Chance to Hit with Attacks can exceed 100% · Gain additional Critical Hit Chance equal to 25% of excess chance to Hit with Attacks
 
-Petits nœuds (en général 2 avant chaque notable) : 12% d'Augmentation du Score de Précision | 12% d'Augmentation du montant de Vie Drainée | 20% d'Augmentation de la Récupération de Vie et de Mana des Flacons | 20% d'Augmentation du Score d'Évasion | 12% d'Augmentation des Dégâts élémentaires | 4% d'Augmentation de Vitesse des Aptitudes
+Petits nœuds (en général 2 avant chaque Talent éminent) : 12% d'Augmentation du Score de Précision | 12% d'Augmentation du montant de Vie Drainée | 20% d'Augmentation de la Récupération de Vie et de Mana des Flacons | 20% d'Augmentation du Score d'Évasion | 12% d'Augmentation des Dégâts élémentaires | 4% d'Augmentation de Vitesse des Aptitudes
 
 ## Marcheuse spirituelle (Spirit Walker)
 
@@ -105,7 +105,7 @@ Petits nœuds (en général 2 avant chaque notable) : 12% d'Augmentation du Scor
   - ↳ Aptitude « Protecteur sauvage » (Wild Protector) [Créature, Compagnon, Persistant, Physique] : Fait apparaître un Ours spirituel sous forme de Compagnon pour mettre en pièce vos ennemis. L'Ours spirituel bondit sur les ennemis pour les Mutiler, Draine de la Vie avec son fracas et rugit périodiquement pour Intimider les ennemis. L'Ours spirituel ne compte pas dans votre limite de Compagnons.
   - ⓘ Sauvage : Les Aptitudes de Métamorphose peuvent être utilisées avec n'importe quelle Arme martiale de Mêlée Vous ne pouvez pas Manier deux armes
 
-Petits nœuds (en général 2 avant chaque notable) : +10 d'Esprit | Les Compagnons ont 10% d'Augmentation de Dégâts · 10% d'Augmentation de Dégâts tant que votre Compagnon est en votre Présence | 2% d'Augmentation de la Vitesse de déplacement | 12% d'Augmentation des Dégâts des Projectiles | Les Compagnons ont 10% d'Augmentation de Zone d'effet · Les Compagnons ont 15% d'Augmentation de Vie maximale
+Petits nœuds (en général 2 avant chaque Talent éminent) : +10 d'Esprit | Les Compagnons ont 10% d'Augmentation de Dégâts · 10% d'Augmentation de Dégâts tant que votre Compagnon est en votre Présence | 2% d'Augmentation de la Vitesse de déplacement | 12% d'Augmentation des Dégâts des Projectiles | Les Compagnons ont 10% d'Augmentation de Zone d'effet · Les Compagnons ont 15% d'Augmentation de Vie maximale
 
 ## Ritualiste (Ritualist)
 
@@ -149,9 +149,9 @@ Petits nœuds (en général 2 avant chaque notable) : +10 d'Esprit | Les Compagn
 - +1 emplacement de Bague
 - EN : +1 Ring Slot
 
-Petits nœuds (en général 2 avant chaque notable) : 3% d'Augmentation des Attributs | 15% d'Augmentation des Dégâts Physiques | -20% à toutes les Résistances Élémentaires | 3% d'Augmentation de la Vitesse de déplacement | 15% d'Augmentation des Charges de Charme gagnées | 25% de Réduction d'Esprit | 10% d'Augmentation de Taux de Récupération de Vie | 30% de Réduction du Mana maximal
+Petits nœuds (en général 2 avant chaque Talent éminent) : 3% d'Augmentation des Attributs | 15% d'Augmentation des Dégâts Physiques | -20% à toutes les Résistances Élémentaires | 3% d'Augmentation de la Vitesse de déplacement | 15% d'Augmentation des Charges de Charme gagnées | 25% de Réduction d'Esprit | 10% d'Augmentation de Taux de Récupération de Vie | 30% de Réduction du Mana maximal
 
-## Notables de l'arbre propres à la classe Chasseresse
+## Talents éminents de l'arbre propres à la classe Chasseresse
 
 Ces nœuds de l'arbre principal ont un autre effet quand on joue Chasseresse (nom affiché pour les autres classes entre crochets).
 

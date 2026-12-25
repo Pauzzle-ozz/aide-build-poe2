@@ -1,7 +1,7 @@
 <!-- Généré par scripts/generer_references.mjs depuis data/tree.json (jeu 1.0.1). Ne pas éditer à la main. -->
 # Duelliste (Duelist) — ascendances
 
-Notables d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel » = le jeu affiche encore l'anglais, traduction de l'outil. 8 points d'ascendance au total (Épreuves d'ascendance).
+Talents éminents d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel » = le jeu affiche encore l'anglais, traduction de l'outil. 8 points d'ascendance au total (Épreuves d'ascendance).
 ⚑ signale une règle d'allocation propre au nœud (choix d'une variante, nœud révélé par un choix, propre à un Ensemble d'armes…).
 
 ## Maître d'armes (Master at Arms)
@@ -185,7 +185,7 @@ Notables d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel
 - EN : Grants 1 Passive Skill Point
 - ⚑ Rapporte 1 point de Talent supplémentaire
 
-Petits nœuds (en général 2 avant chaque notable) : 15% d'Augmentation de Score d'Armure et Évasion | 15% d'Augmentation des Dégâts d'Attaque | 4% d'Augmentation de la Vitesse d'Attaque
+Petits nœuds (en général 2 avant chaque Talent éminent) : 15% d'Augmentation de Score d'Armure et Évasion | 15% d'Augmentation des Dégâts d'Attaque | 4% d'Augmentation de la Vitesse d'Attaque
 
 ## Chevalier (Knight)
 
@@ -241,9 +241,9 @@ Petits nœuds (en général 2 avant chaque notable) : 15% d'Augmentation de Scor
   - ⓘ Garde : Garde est un Effet bénéfique qui octroie une protection contre les dégâts des Touches, subissant les dégâts avant qu'ils n'affectent votre Vie ou Bouclier d'énergie jusqu'à ce que l'effet bénéfique expire ou soit épuisé. Vous ne pouvez avoir qu'un seul effet bénéfique de Garde à la fois. Si vous obtenez Garde alors que vous l'avez déjà, seul l'effet bénéfique ayant l'amplitude la plus élevée est conservé, et la durée…
   - ⓘ Bloquer : Le Blocage neutralise complètement les dégâts d'une Touche subie. Vous subirez tout de même les Étourdissements infligés par les touches Bloquées. Vous ne pouvez pas Bloquer lorsque vous êtes Étourdi ou Gelé. Certaines Aptitudes utilisées par les Boss ne peuvent pas être bloquées. Celles-ci sont signalées par une lueur rouge et un signal audio pendant la préparation de l'Aptitude.
 
-Petits nœuds (en général 2 avant chaque notable) : Les Aptitudes d'Étendard ont 25% d'Augmentation de Durée | Les Compagnons ont 15% d'Augmentation de Dégâts | 8% d'Augmentation des chances de Bloquer | Les Aptitudes d'Étendard ont 15% d'Augmentation de Zone d'effet | 15% d'Augmentation de Score d'Armure et Évasion | Les Aptitudes qui requièrent de la Gloire génèrent 1 de Gloire toutes les 2 secondes
+Petits nœuds (en général 2 avant chaque Talent éminent) : Les Aptitudes d'Étendard ont 25% d'Augmentation de Durée | Les Compagnons ont 15% d'Augmentation de Dégâts | 8% d'Augmentation des chances de Bloquer | Les Aptitudes d'Étendard ont 15% d'Augmentation de Zone d'effet | 15% d'Augmentation de Score d'Armure et Évasion | Les Aptitudes qui requièrent de la Gloire génèrent 1 de Gloire toutes les 2 secondes
 
-## Notables de l'arbre propres à la classe Duelliste
+## Talents éminents de l'arbre propres à la classe Duelliste
 
 Ces nœuds de l'arbre principal ont un autre effet quand on joue Duelliste (nom affiché pour les autres classes entre crochets).
 

@@ -1,6 +1,7 @@
 // Wiki, « Uniques à améliorer » : la fiche d'un échange secret, celle d'un Unique à l'Enclume de Vérisium, et ce qu'en dit la fiche
 // d'un Unique. Contenu : src/core/ameliorations.mjs.
 import { ETATS, PORTER, ameliorationsDe, apercuForge, coutDe, insigneDe, marcheForge, objetDe, titreFacon } from '@core/ameliorations.mjs';
+import { zoneDeCarte } from '@core/monde.mjs';
 import { ItemTooltip } from '../../components/Tooltips.jsx';
 import { Lk } from '../../components/Terms.jsx';
 import { Puce } from '../../components/Obtention.jsx';
@@ -36,6 +37,8 @@ export function FicheFacon({ it, data, voir }) {
   const outil = f.artisanat && o.artisanat.get(f.artisanat);
   const gagne = !reste && recu?.id && data.items.uniques.find((u) => u.id === recu.id);
   const echange = f.genre === 'echange';
+  const carte = zoneDeCarte(data.monde, f.carte);
+  const nomCarte = f.carte && (f.carte[lang] || f.carte.fr);
   return (
     <>
       <div className="lib-where">{echange ? 'Échange secret' : 'Amélioration cachée'}{f.etat === 'sur' ? '' : `, ${ETATS[f.etat].mot.toLowerCase()}`}</div>
@@ -53,7 +56,7 @@ export function FicheFacon({ it, data, voir }) {
       )}
       {f.etat !== 'sur' ? <p className="lib-alerte"><Lk>{f.texte}</Lk></p> : (
         <>
-          <Reperes ou={f.carte ? <>Carte <b>{f.carte[lang] || f.carte.fr}</b></> : <b>{f.lieu}</b>} porter={f.porter}><Lk>{f.precision}</Lk></Reperes>
+          <Reperes ou={f.carte ? <>Carte {carte ? <button className="lien" title="Voir sa fiche" onClick={() => voir('zones', carte.id)}>{nomCarte}</button> : <b>{nomCarte}</b>}</> : <b>{f.lieu}</b>} porter={f.porter}><Lk>{f.precision}</Lk></Reperes>
           <section className="obtention">
             <h3>Étape par étape</h3>
             <ol className="etapes">{f.etapes.map((e) => <li key={e}><Lk>{e}</Lk></li>)}</ol>

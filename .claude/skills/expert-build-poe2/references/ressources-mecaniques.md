@@ -81,11 +81,11 @@ notes de patch 1.0, mémoire du projet (règles vérifiées dans les données). 
   | 30 | Héraut de la glace, Héraut du tonnerre, Héraut de la cendre, Héraut de la peste, Héraut du sang, Danseur du vent, Danse fantomatique, Régulation des charges, Reliquats de Mana, Armure arctique, Berserk, Frénésie du combat, Convalesence, Siphonnage des éléments, Attrition, Festin sinistre, Esprits enragés, Étendard de guerre, Déclenchement lors de la mort d'une Créature, Évocation de barrière, Évocation de Ravageur |
   | 60 | Meute de loups, Mirage projeté (ex-*Mirage Archer*), Conflux élémentaire, Évocation élémentaire, Évocation féroce |
   | 100 | Déclenchement lors de Critiques, Déclenchement lors d'Altérations élémentaires, Déclenchement lors de l'Esquive, Archimage, Trinité, Rage éternelle |
-  | 75 / totem | Lien ancestral (clé de voûte) |
+  | 75 / totem | Lien ancestral (Talent charnière) |
   | variable | Créatures et compagnons (selon le niveau ; Domptage de bête) |
   Blasphème : 60 d'Esprit par malédiction. Les soutiens ajoutés à une gemme d'Esprit augmentent sa réservation
   (ex. Réfraction I : +10).
-- Modificateurs : Confiance mutuelle (clé de voûte des Compagnons), Seigneur des Terres sauvages, Idolâtrie
+- Modificateurs : Confiance mutuelle (Talent charnière des Compagnons), Seigneur des Terres sauvages, Idolâtrie
   (Marcheuse spirituelle, efficacité de réservation par Idole) — lire leur texte.
 - **Budget** : liste toujours les réservations et leur total vs l'Esprit disponible **à ce palier**
   (60 après l'Acte 3, 110 en fin de campagne sans sceptre ; bien plus en fin de jeu selon l'équipement). Ex.
@@ -152,7 +152,7 @@ vide). (Il n'existe pas de « Déclenchement lors d'Électrocution ».)
   Évocations → selon leur condition.
 - Le coût d'un sort déclenché en Énergie dépend de son temps d'incantation de base → les sorts lents (Comète)
   coûtent cher : il faut **beaucoup de Touches**, pas de gros coups.
-- Cadence rituelle (clé de voûte) : change le fonctionnement des Évocations (lire son texte).
+- Cadence rituelle (Talent charnière) : change le fonctionnement des Évocations (lire son texte).
 - Fluctuation (soutien) : dégâts aléatoires sur les sorts déclenchés.
 - **Totem incantateur** : seul le niveau du sort compte ; limite de totems relevée par Bois de cœur sans nom
   (Oracle, +1), Mante animique (+1), Lien ancestral (×2, 75 d'Esprit par totem). Les totems utilisent vos

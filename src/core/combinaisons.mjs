@@ -1,5 +1,5 @@
 // Ce que certains passifs et objets permettent de porter ensemble, en plus des règles habituelles :
-//   « Sang de géant » (clé de voûte, ou Le Faiseur de pluie) : Haches, Masses et Épées à deux mains tenues d'une seule main ;
+//   « Sang de géant » (Talent charnière, ou Le Faiseur de pluie) : Haches, Masses et Épées à deux mains tenues d'une seule main ;
 //   « Instruments du pouvoir » (Disciple de Varashta) : un Focus avec un Bâton ;
 //   « Seigneur des Terres sauvages » : un Sceptre non Unique avec un Talisman ;
 //   « Archerie arcanique » : une Baguette avec un Arc ;

@@ -1,7 +1,7 @@
 <!-- Généré par scripts/generer_references.mjs depuis data/tree.json (jeu 1.0.1). Ne pas éditer à la main. -->
 # Guerrier (Warrior) — ascendances
 
-Notables d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel » = le jeu affiche encore l'anglais, traduction de l'outil. 8 points d'ascendance au total (Épreuves d'ascendance).
+Talents éminents d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel » = le jeu affiche encore l'anglais, traduction de l'outil. 8 points d'ascendance au total (Épreuves d'ascendance).
 ⚑ signale une règle d'allocation propre au nœud (choix d'une variante, nœud révélé par un choix, propre à un Ensemble d'armes…).
 
 ## Titan
@@ -44,7 +44,7 @@ Notables d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel
 - Chaque troisième Aptitude de Fracas ne créant pas de Fissures que vous utilisez vous-même provoque 3 Répliques supplémentaires devant et de chaque côté de la zone initiale
 - EN : Every Third Slam skill that doesn't create Fissures which you use yourself causes 3 additional Aftershocks ahead and to each side of the initial area
 
-Petits nœuds (en général 2 avant chaque notable) : 18% d'Augmentation d'Accumulation d'Étourdissement | 4% d'Augmentation de la Force | 20% d'Augmentation de l'Armure | Les Aptitudes de Fracas ont 8% d'Augmentation de Zone d'effet | 0.5% de Vie Régénérée par seconde
+Petits nœuds (en général 2 avant chaque Talent éminent) : 18% d'Augmentation d'Accumulation d'Étourdissement | 4% d'Augmentation de la Force | 20% d'Augmentation de l'Armure | Les Aptitudes de Fracas ont 8% d'Augmentation de Zone d'effet | 0.5% de Vie Régénérée par seconde
 
 ## Héraut de la guerre (Warbringer)
 
@@ -89,7 +89,7 @@ Petits nœuds (en général 2 avant chaque notable) : 18% d'Augmentation d'Accum
 - EN : You take 15% of damage from Blocked Hits · Maximum Block chance is 75%
   - ⓘ Bloquer : Le Blocage neutralise complètement les dégâts d'une Touche subie. Vous subirez tout de même les Étourdissements infligés par les touches Bloquées. Vous ne pouvez pas Bloquer lorsque vous êtes Étourdi ou Gelé. Certaines Aptitudes utilisées par les Boss ne peuvent pas être bloquées. Celles-ci sont signalées par une lueur rouge et un signal audio pendant la préparation de l'Aptitude.
 
-Petits nœuds (en général 2 avant chaque notable) : 20% d'Augmentation de la Vitesse des Cris de guerre | 8% d'Augmentation des chances de Bloquer | 20% d'Augmentation de l'Armure | 25% d'Augmentation de l'Armure Brisée | 20% d'Augmentation de la Vie des Totems
+Petits nœuds (en général 2 avant chaque Talent éminent) : 20% d'Augmentation de la Vitesse des Cris de guerre | 8% d'Augmentation des chances de Bloquer | 20% d'Augmentation de l'Armure | 25% d'Augmentation de l'Armure Brisée | 20% d'Augmentation de la Vie des Totems
 
 ## Forgeron de Kitava (Smith of Kitava)
 
@@ -173,9 +173,9 @@ Petits nœuds (en général 2 avant chaque notable) : 20% d'Augmentation de la V
 - EN : Body Armour grants Unaffected by Damaging Ailments
   - ⓘ Insensibilité : Les Effets néfastes auxquels vous êtes Insensible peuvent s'appliquer à vous, mais vous n'en subirez pas les effets.
 
-Petits nœuds (en général 2 avant chaque notable) : 20% d'Augmentation des Dégâts de Feu | +8% à la Résistance au feu | 5% d'Augmentation de la Force | 20% d'Augmentation des Dégâts de Mêlée
+Petits nœuds (en général 2 avant chaque Talent éminent) : 20% d'Augmentation des Dégâts de Feu | +8% à la Résistance au feu | 5% d'Augmentation de la Force | 20% d'Augmentation des Dégâts de Mêlée
 
-## Notables de l'arbre propres à la classe Guerrier
+## Talents éminents de l'arbre propres à la classe Guerrier
 
 Ces nœuds de l'arbre principal ont un autre effet quand on joue Guerrier (nom affiché pour les autres classes entre crochets).
 

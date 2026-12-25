@@ -7,7 +7,7 @@ import { useLang } from '../../lang.jsx';
 import { chercherWiki, contexteDe, estArticle, lexiqueDe, sectionsDe, trouverArticle } from '../../wiki.js';
 
 /** Rubriques sans choix de personnage : la même chose pour tous. */
-const COMMUNES = ['affixes', 'artisanat', 'augmentations', 'delire', 'ameliorations', 'glossaire'];
+const COMMUNES = ['ascendances', 'affixes', 'artisanat', 'augmentations', 'delire', 'ameliorations', 'zones', 'mecaniques', 'glossaire'];
 /** Aucun filtre. Un filtre qu'on ne pose pas n'a pas de valeur (wiki-filtres.mjs) ; les émotions sont la palette des recettes. */
 export const TOUT = { emotions: [], seules: false };
 const uniques = (sections) => [...new Map(sections.flatMap((s) => s.items).map((it) => [it.id, it])).values()];

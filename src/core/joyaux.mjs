@@ -178,7 +178,7 @@ export function chasseDuSlot(build, data, slot) {
 }
 
 const _reperes = new WeakMap();
-/** Passif notable le plus proche d'une Châsse : sert à la situer dans l'arbre (« près de … »). */
+/** Talent éminent le plus proche d'une Châsse : sert à la situer dans l'arbre (« près de … »). */
 export function repereChasse(graph, id) {
   if (!_reperes.has(graph)) _reperes.set(graph, new Map());
   const cache = _reperes.get(graph);
@@ -237,7 +237,7 @@ export function rayonJoyau(o, graph, item, { plus = 0 } = {}) {
   return r ? { id: r.id, nom: { fr: r.name, en: r.nameEn }, min: r.ring[0], max: r.ring[1] } : null;
 }
 
-/** Passifs (Mineurs, d'attribut, éminents, clés de voûte) dans le rayon d'une Châsse de l'arbre : ensemble d'identifiants. */
+/** Passifs (Mineurs, d'attribut, éminents, charnières) dans le rayon d'une Châsse de l'arbre : ensemble d'identifiants. */
 export function passifsDansRayon(graph, id, rayon) {
   const s = graph.node(id);
   const out = new Set();
@@ -251,7 +251,7 @@ export function passifsDansRayon(graph, id, rayon) {
   return out;
 }
 
-/** Genre d'un passif pour les joyaux « perdus dans le temps » : 'mineurs', 'eminents' ou null (attribut, clé de voûte…). */
+/** Genre d'un passif pour les joyaux « perdus dans le temps » : 'mineurs', 'eminents' ou null (attribut, Talent charnière…). */
 export const genrePassif = (n) => (n.isQuestReward || n.ascendancy ? null : n.type === 'notable' ? 'eminents' : n.type === 'normal' && !n.isAttribute ? 'mineurs' : null);
 
 /**

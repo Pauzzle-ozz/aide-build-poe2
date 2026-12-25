@@ -153,9 +153,9 @@ Repères 0.5, à confirmer :
 
 ## 6. Fin de jeu (80+)
 
-- 4ᵉ ascendance ; clé de voûte défensive au bon moment (Inoculation du Chaos quand l'ES suffit) ; Touche critique
+- 4ᵉ ascendance ; Talent charnière défensif au bon moment (Inoculation du Chaos quand l'ES suffit) ; Touche critique
   seulement avec une arme et des objets qui la portent (l'arbre n'en donne presque plus en 1.0) ; Joyaux (63 châsses
-  derrière des notables en 1.0, rayon des joyaux réduit de 30 %) ; soutiens de Lignage ; uniques qui activent le
+  derrière des Talents éminents en 1.0, rayon des joyaux réduit de 30 %) ; soutiens de Lignage ; uniques qui activent le
   build ; résistance au chaos 50-75 % ; Résistance maximale ; réponses à toutes les altérations. Vérifier dans PoB
   (boss de pinacle ≈ 50 % de résistances élémentaires).
 

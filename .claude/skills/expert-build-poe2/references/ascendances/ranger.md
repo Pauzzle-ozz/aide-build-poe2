@@ -1,7 +1,7 @@
 <!-- Généré par scripts/generer_references.mjs depuis data/tree.json (jeu 1.0.1). Ne pas éditer à la main. -->
 # Rôdeuse (Ranger) — ascendances
 
-Notables d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel » = le jeu affiche encore l'anglais, traduction de l'outil. 8 points d'ascendance au total (Épreuves d'ascendance).
+Talents éminents d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel » = le jeu affiche encore l'anglais, traduction de l'outil. 8 points d'ascendance au total (Épreuves d'ascendance).
 ⚑ signale une règle d'allocation propre au nœud (choix d'une variante, nœud révélé par un choix, propre à un Ensemble d'armes…).
 
 ## Sagittaire (Deadeye)
@@ -46,7 +46,7 @@ Notables d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel
 - EN : Apply 10 Critical Weakness to Enemies when Consuming a Mark on them
   - ⓘ Sensibilité aux critiques : Les touches contre les cibles affectées par Sensibilité aux critiques ont +1% de Chances de Touche critique Totales. Cet effet peut se cumuler jusqu'à 10 fois. Sauf indication contraire, chaque cumul dure 8 secondes.
 
-Petits nœuds (en général 2 avant chaque notable) : 4% d'Augmentation de Vitesse des Aptitudes | 25% d'Augmentation de la Durée des Charges de frénésie | Vos Aptitudes de Marque ont 12% d'Augmentation d'Effet | 12% d'Augmentation des Dégâts des Projectiles | 10% d'Augmentation de la Vitesse des Projectiles
+Petits nœuds (en général 2 avant chaque Talent éminent) : 4% d'Augmentation de Vitesse des Aptitudes | 25% d'Augmentation de la Durée des Charges de frénésie | Vos Aptitudes de Marque ont 12% d'Augmentation d'Effet | 12% d'Augmentation des Dégâts des Projectiles | 10% d'Augmentation de la Vitesse des Projectiles
 
 ## Exploratrice (Pathfinder)
 
@@ -117,4 +117,4 @@ Petits nœuds (en général 2 avant chaque notable) : 4% d'Augmentation de Vites
 - Votre Vitesse n'est pas affectée par les Ralentissements
 - EN : Your speed is unaffected by Slows
 
-Petits nœuds (en général 2 avant chaque notable) : Les Flacons de Vie ont 20% d'Augmentation de Charges gagnées | 4% d'Augmentation de Vitesse des Aptitudes | Le Poison que vous infligez a 12% d'Augmentation d'Amplitude | 20% d'Augmentation du Score d'Évasion | 20% d'Augmentation des Charges de Flacon de Mana gagnées
+Petits nœuds (en général 2 avant chaque Talent éminent) : Les Flacons de Vie ont 20% d'Augmentation de Charges gagnées | 4% d'Augmentation de Vitesse des Aptitudes | Le Poison que vous infligez a 12% d'Augmentation d'Amplitude | 20% d'Augmentation du Score d'Évasion | 20% d'Augmentation des Charges de Flacon de Mana gagnées

@@ -1,7 +1,7 @@
 <!-- Généré par scripts/generer_references.mjs depuis data/tree.json (jeu 1.0.1). Ne pas éditer à la main. -->
 # Sorcière (Witch) — ascendances
 
-Notables d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel » = le jeu affiche encore l'anglais, traduction de l'outil. 8 points d'ascendance au total (Épreuves d'ascendance).
+Talents éminents d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel » = le jeu affiche encore l'anglais, traduction de l'outil. 8 points d'ascendance au total (Épreuves d'ascendance).
 ⚑ signale une règle d'allocation propre au nœud (choix d'une variante, nœud révélé par un choix, propre à un Ensemble d'armes…).
 
 ## Infernaliste (Infernalist)
@@ -62,7 +62,7 @@ Notables d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel
 - Réserve 33% de Vie · +1 d'Esprit maximal tous les 25 de Vie maximale
 - EN : Reserves 33% of Life · +1 to Maximum Spirit per 25 Maximum Life
 
-Petits nœuds (en général 2 avant chaque notable) : Les Créatures Réapparaissent 10% plus rapidement | 3% d'Augmentation de la Vie maximale | Les Créatures ont 15% d'Augmentation de Dégâts | 3% d'Augmentation du Mana maximal | Les Créatures ont 12% d'Augmentation de Vie maximale | 6% d'Augmentation de la Vitesse de recharge | 12% d'Augmentation des Dégâts des Sorts
+Petits nœuds (en général 2 avant chaque Talent éminent) : Les Créatures Réapparaissent 10% plus rapidement | 3% d'Augmentation de la Vie maximale | Les Créatures ont 15% d'Augmentation de Dégâts | 3% d'Augmentation du Mana maximal | Les Créatures ont 12% d'Augmentation de Vie maximale | 6% d'Augmentation de la Vitesse de recharge | 12% d'Augmentation des Dégâts des Sorts
 
 ## Mage de sang (Blood Mage)
 
@@ -110,7 +110,7 @@ Petits nœuds (en général 2 avant chaque notable) : Les Créatures Réapparais
 - EN : Gain additional maximum Life equal to 100% of the Item Energy Shield on Equipped Body Armour
   - ⓘ Bouclier d'énergie d'Objet : Les statistiques relatives au Bouclier d'énergie d'un objet utilisent la valeur exacte indiquée sur l'objet. Cela signifie que la Qualité et les modificateurs locaux de l'objet sont pris en compte, mais les statistiques provenant d'autres sources qui modifient le montant de Bouclier d'énergie réellement octroyé à votre personnage ne sont pas prises en compte.
 
-Petits nœuds (en général 2 avant chaque notable) : 3% d'Augmentation de la Vie maximale | Les Créatures ont 15% d'Augmentation de Dégâts | Les Malédictions ont 6% d'Augmentation d'Amplitude | 12% d'Augmentation des Chances de Touche critique pour les Sorts | 12% d'Augmentation du montant de Vie Drainée | 15% d'Augmentation des Dégâts Physiques
+Petits nœuds (en général 2 avant chaque Talent éminent) : 3% d'Augmentation de la Vie maximale | Les Créatures ont 15% d'Augmentation de Dégâts | Les Malédictions ont 6% d'Augmentation d'Amplitude | 12% d'Augmentation des Chances de Touche critique pour les Sorts | 12% d'Augmentation du montant de Vie Drainée | 15% d'Augmentation des Dégâts Physiques
 
 ## Liche (Lich)
 
@@ -158,7 +158,7 @@ Petits nœuds (en général 2 avant chaque notable) : 3% d'Augmentation de la Vi
 - Vos Malédictions ont une Durée infinie · Vous pouvez appliquer une Malédiction supplémentaire
 - EN : Curses you inflict have infinite Duration · You can apply an additional Curse
 
-Petits nœuds (en général 2 avant chaque notable) : 30% d'Augmentation du Bouclier d'énergie maximal si vous avez consommé une Charge de pouvoir Récemment | Vos Malédictions ont 15% d'Augmentation de Zone d'effet | 3% d'Augmentation du Mana maximal | 3% d'Augmentation de la Vie maximale | 20% d'Augmentation du Bouclier d'énergie maximal
+Petits nœuds (en général 2 avant chaque Talent éminent) : 30% d'Augmentation du Bouclier d'énergie maximal si vous avez consommé une Charge de pouvoir Récemment | Vos Malédictions ont 15% d'Augmentation de Zone d'effet | 3% d'Augmentation du Mana maximal | 3% d'Augmentation de la Vie maximale | 20% d'Augmentation du Bouclier d'énergie maximal
 
 ## Liche abyssale (Abyssal Lich)
 
@@ -208,9 +208,9 @@ Variante de la Liche : mêmes nœuds, mais 13 effets différents (ci-dessous, ce
 - Vos Malédictions ont une Durée infinie · Vous pouvez appliquer une Malédiction supplémentaire
 - EN : Curses you inflict have infinite Duration · You can apply an additional Curse
 
-Petits nœuds (en général 2 avant chaque notable) : 30% d'Augmentation du Bouclier d'énergie maximal si vous avez consommé une Charge de pouvoir Récemment | Vos Malédictions ont 15% d'Augmentation de Zone d'effet | 15% d'Augmentation de la Durée des Créatures | 3% d'Augmentation de la Vie maximale | 20% d'Augmentation du Bouclier d'énergie maximal | La Réservation des Aptitudes de Créature a 6% d'Augmentation d'Efficacité
+Petits nœuds (en général 2 avant chaque Talent éminent) : 30% d'Augmentation du Bouclier d'énergie maximal si vous avez consommé une Charge de pouvoir Récemment | Vos Malédictions ont 15% d'Augmentation de Zone d'effet | 15% d'Augmentation de la Durée des Créatures | 3% d'Augmentation de la Vie maximale | 20% d'Augmentation du Bouclier d'énergie maximal | La Réservation des Aptitudes de Créature a 6% d'Augmentation d'Efficacité
 
-## Notables de l'arbre propres à la classe Sorcière
+## Talents éminents de l'arbre propres à la classe Sorcière
 
 Ces nœuds de l'arbre principal ont un autre effet quand on joue Sorcière (nom affiché pour les autres classes entre crochets).
 

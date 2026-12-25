@@ -137,7 +137,7 @@ function migrerArbre(build, data, table) {
     const nomEn05 = o ? o[0] : nomEn;
     const ligne = { id, nom: o ? nomFrDepuisEn(data, o[0]) || o[0] : nomFr, type: TYPES[type] || 'normal' };
     if (!n) {
-      // notable ou clé de voûte du même nom ailleurs dans l'arbre 1.0 (pour la montrer)
+      // Talent éminent ou charnière du même nom ailleurs dans l'arbre 1.0 (pour la montrer)
       if (type !== 'n') {
         const ailleurs = (data.nodesByName?.get(norm(nomFr)) || data.nodesByName?.get(norm(nomEn05)) || []).filter((x) => g.isShown(x, build)).map((x) => x.id);
         if (ailleurs.length) ligne.ailleurs = ailleurs;
@@ -477,7 +477,7 @@ export function resumerMigration(m) {
     const imp = a.modifies.filter((x) => x.type !== 'normal');
     const petits = a.modifies.length - imp.length;
     if (imp.length) l.push(`Effet modifié en 1.0 : ${liste(imp)}.`);
-    if (petits) l.push(`Effet modifié en 1.0 : ${pl(petits, 'petit passif', 'petits passifs')} (valeurs différentes).`);
+    if (petits) l.push(`Effet modifié en 1.0 : ${pl(petits, 'Talent mineur', 'Talents mineurs')} (valeurs différentes).`);
     if (a.remplaces.length) l.push(`À replacer (un autre passif occupe leur place en 1.0) : ${liste(a.remplaces, (x) => `« ${x.nom} » (maintenant « ${x.apres} »)`)}.`);
     if (a.passages?.length) l.push(`Gardés comme passage (un autre passif occupe leur place en 1.0) : ${liste(a.passages, (x) => `« ${x.nom} » (maintenant « ${x.apres} »)`)}.`);
     if (a.retires.length) l.push(`À replacer (n'existent plus en 1.0) : ${liste(a.retires, (x) => `« ${x.nom} »${x.ailleurs ? ' (existe ailleurs dans l\'arbre)' : ''}`)}.`);

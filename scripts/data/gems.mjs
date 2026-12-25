@@ -1,4 +1,5 @@
-// Construit data/gems.json (gemmes 1.0) et data/gem-levels.json (valeurs par niveau) depuis les FICHIERS DU JEU
+// Construit data/gems.json (gemmes 1.0), data/gem-levels.json (valeurs par niveau) et data/gem-valeurs.json (les lignes de
+// l'infobulle qui changent avec le niveau, pour le wiki) depuis les FICHIERS DU JEU
 // (décision D2), en anglais et en français. Méthode et tables : docs/plan-1.0/recherche/05-gemmes.md.
 //
 //   SkillGems ─ BaseItemTypes (nom), GemEffects (mots-clés, texte des soutiens)
@@ -39,6 +40,8 @@ function plage(a = 0, b = 0) {
   if (a === b) return a;
   return { min: Math.min(a, b), max: Math.max(a, b) };
 }
+/** Un nombre dans une ligne d'effet (« 1.5 », « 12 »). */
+const NOMBRE = /\d+(?:[.,]\d+)?/g;
 const texteValeur = (v, f = (x) => formatG(x)) => (v && typeof v === 'object' ? `(${f(v.min)}—${f(v.max)})` : f(v));
 
 export function buildGems({ tree }) {
@@ -176,15 +179,17 @@ export function buildGems({ tree }) {
     } catch {
       rendu = desc.decrire(CSD_APTITUDES, valeurs, { langue, ...options });
     }
+    const muet = options.muet; // texte déjà compté à un autre niveau
     rendu.fonctionsInconnues.forEach((f) => bilan.fonctionsInconnues.add(f));
-    if (langue === 'English') rendu.inconnues.forEach((s) => bilan.statsSansTexte.add(s));
+    if (muet) ;
+    else if (langue === 'English') rendu.inconnues.forEach((s) => bilan.statsSansTexte.add(s));
     else maison().noterLignes(rendu.lignes);
     const out = [];
     for (const l of rendu.lignes) {
       const texte = propre(l.texte);
       if (!texte) continue;
       out.push(texte);
-      if (langue === 'French') {
+      if (langue === 'French' && !muet) {
         bilan.lignes++;
         if (l.maison) bilan.lignesMaison++;
         if (l.repliAnglais) bilan.lignesRepli++;
@@ -239,7 +244,7 @@ export function buildGems({ tree }) {
   }
 
   /** Effets d'un GrantedEffect : un bloc par jeu de stats affiché, valeurs du niveau 1 au niveau maximal. */
-  function effetsDe(geIndice, niv1, nivMax, langue) {
+  function effetsDe(geIndice, niv1, nivMax, langue, options) {
     const ge = accordes[geIndice];
     const indices = [ge.StatSet, ...(ge.AdditionalStatSets || [])].filter((x) => x != null);
     const base1 = statsDuJeu(indices[0], niv1);
@@ -258,7 +263,7 @@ export function buildGems({ tree }) {
       }
       const valeurs = {};
       for (const s of new Set([...Object.keys(a), ...Object.keys(b)])) valeurs[s] = plage(a[s] ?? 0, b[s] ?? 0);
-      const r = lignesDe(fichierCsd(ge, k), valeurs, langue);
+      const r = lignesDe(fichierCsd(ge, k), valeurs, langue, options);
       if (r.maison) m.maison = true;
       if (r.repli) m.anglais = true;
       if (!r.lignes.length) return;
@@ -266,6 +271,26 @@ export function buildGems({ tree }) {
       blocs.push({ title: k === 0 ? null : titre, lines: r.lignes });
     });
     return { blocs, marques: m };
+  }
+
+  /**
+   * Ce qui change d'un niveau à l'autre, du premier au dernier niveau naturel : [{ bloc?: titre, texte: « Inflige # à # … », v: [[nombres] par niveau] }]
+   * (null : la ligne n'existe pas à ce niveau). Une entrée par langue : les textes n'ont pas toujours les nombres dans le même ordre.
+   */
+  function progressionDe(geIndice, nivMax, langue) {
+    const lignes = new Map();
+    for (let n = 1; n <= nivMax; n++) {
+      for (const b of effetsDe(geIndice, n, n, langue, { muet: true }).blocs) {
+        for (const l of b.lines) {
+          const v = l.match(NOMBRE) || [];
+          const texte = l.replace(NOMBRE, '#');
+          const cle = `${b.title || ''}|${texte}`;
+          if (!lignes.has(cle)) lignes.set(cle, { ...(b.title ? { bloc: b.title } : {}), texte, v: Array(nivMax).fill(null) });
+          lignes.get(cle).v[n - 1] = v;
+        }
+      }
+    }
+    return [...lignes.values()].filter((l) => l.v.some((x) => x?.join() !== l.v[0]?.join()));
   }
 
   /** Lignes de Qualité (à 20 %) d'un GrantedEffect. */
@@ -311,6 +336,7 @@ export function buildGems({ tree }) {
   const maitres = new Map();
   const ordres = new Map();
   const niveaux = {};
+  const progressions = {};
 
   for (const sg of gemmes) {
     const geRow = effets[sg.GemEffects?.[0]];
@@ -591,6 +617,15 @@ export function buildGems({ tree }) {
         }),
       };
     });
+    if (maxLevel > 1) {
+      const par = (f) => { const l = Array.from({ length: maxLevel }, (_, i) => f(i + 1)); return new Set(l).size > 1 ? l : null; };
+      const cout = (ge.CostTypes || []).map((c, j) => ({
+        fr: nettoyer(coutsFr[c].FormatText), en: nettoyer(couts[c].FormatText), v: par((l) => formatG((niv(l).CostAmounts?.[j] ?? 0) / (couts[c].Divisor || 1))),
+      })).filter((c) => c.v);
+      const v = { niveau: par(reqNiv), cout, recharge: par((l) => formatG((niv(l).Cooldown || 0) / 1000)), fr: progressionDe(ge._i, maxLevel, 'French'), en: progressionDe(ge._i, maxLevel, 'English') };
+      progressions[id] = Object.fromEntries(Object.entries(v).filter(([, x]) => x?.length));
+      progressions[id].max = maxLevel;
+    }
     niveaux[id] = {
       levels: nivs,
       requiredLevel: nivs.map(reqNiv),
@@ -619,5 +654,5 @@ export function buildGems({ tree }) {
   }
   bilan.fonctionsInconnues = [...bilan.fonctionsInconnues];
   bilan.statsSansTexte = bilan.statsSansTexte.size;
-  return { gems: sortie, levels: niveaux, _bilan: bilan };
+  return { gems: sortie, levels: niveaux, valeurs: progressions, _bilan: bilan };
 }

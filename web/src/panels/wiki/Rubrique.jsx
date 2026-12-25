@@ -11,10 +11,12 @@ import { AideDelire, Palette } from './Delire.jsx';
 import Entree from './Entree.jsx';
 import Fiche from './Fiche.jsx';
 import Filtres, { Effacer } from './Filtres.jsx';
+import { AideZones } from './Monde.jsx';
 import { TOUT, useRubrique } from './rubrique-etat.js';
 
 /** À lire avant de choisir un article. */
-export const AIDES = { delire: AideDelire, ameliorations: AideAmeliorer };
+export const AIDES = { delire: AideDelire, ameliorations: AideAmeliorer, zones: AideZones };
+
 function Classes({ data, build, cls, setCls }) {
   return (
     <div className="lib-classes" role="group" aria-label="Personnage">
@@ -151,7 +153,7 @@ export default function Rubrique({ rubrique, id, q, setQ, choixVoulu, choixPris,
             <Fiche {...ctx} rubrique={rubrique} article={article} cls={cls} dist={r.dist} chercherDans={chercherDans} depuis={retour} classe={rubrique === 'affixes' ? choix.type : null} choisirEmotions={rubrique === 'delire' ? (emotions) => { changer({ ...TOUT, emotions }); setQ(''); } : undefined} voir={(ru, i) => ouvrir(ru, i, { rubrique, id, nom: article.it.name })} />
           ) : id ? (
             <div className="empty">Cette fiche n'existe pas, ou plus, dans le jeu.</div>
-          ) : Aide ? <Aide data={data} /> : (
+          ) : Aide ? <Aide data={data} build={build} voir={(ru, i) => ouvrir(ru, i, { rubrique, id: null, nom })} montrer={ctx.montrer} /> : (
             <div className="empty">
               Choisissez un élément.
               {!commune && <p className="small">Le personnage choisi en haut range tout : d'abord ce qui est propre à la classe (ascendances, famille de gemmes, armes et armures adaptées), puis, en bas, ce qui est commun à toutes les classes.</p>}

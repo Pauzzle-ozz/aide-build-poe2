@@ -164,7 +164,7 @@ export function PassiveTooltip({ node, graph, build, mode = 0, x, y, allocated, 
   const labelOther = graph.nodeLabel(node, build, 'en');
   const typeFr = node.isQuestReward
     ? 'Récompense de quête'
-    : { normal: 'Passif', notable: 'Passif notable', keystone: 'Clé de voûte', jewel: 'Châsse de Joyau', ascendancyStart: "Départ d'ascendance" }[node.type];
+    : { normal: 'Talent', notable: 'Talent éminent', keystone: 'Talent charnière', jewel: 'Châsse de Joyau', ascendancyStart: "Départ d'ascendance" }[node.type];
   const variants = node.isMultipleChoiceVariant && node.variants?.length > 1 ? node.variants : null;
   const chosen = graph.variantOf(node, build);
   const set = allocated ? graph.modeOf(build, node.id) : 0;

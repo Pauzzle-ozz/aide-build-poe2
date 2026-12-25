@@ -5,8 +5,8 @@
 // - nœud commutable : `classOptions[classe ou ascendance]` remplace nom, effets, icône (et l'ascendance : les nœuds
 //   de la Liche deviennent ceux de la Liche abyssale) ; la classe passe avant l'ascendance, comme dans PoB ;
 // - Ensembles d'armes : un nœud alloué en mode « Ensemble d'armes N » n'agit qu'avec cet ensemble. Les nœuds
-//   d'ascendance (sauf ceux réservés aux ensembles), les clés de voûte et les châsses de joyau restent communs ;
-//   en mode ensemble, on ne passe ni par un autre ensemble ni par une clé de voûte ou une châsse non allouée.
+//   d'ascendance (sauf ceux réservés aux ensembles), les Talents charnières et les châsses de joyau restent communs ;
+//   en mode ensemble, on ne passe ni par un autre ensemble ni par un Talent charnière ou une châsse non allouée.
 //   Coût : un Point de Talent d'Ensemble d'armes paie un nœud dans CHAQUE ensemble → points de passif dépensés =
 //   nœuds communs + max(nœuds de chaque ensemble) ; chaque ensemble est limité aux points d'ensemble disponibles ;
 // - `isOnlyWeaponSet` (Maîtrises d'arme du Maître d'armes) : seulement en mode ensemble, un seul par parent et par
@@ -118,6 +118,11 @@ export class TreeGraph {
     if (asc && this.ascById[asc]?.classId !== build.class) return false;
     if (!node.links.length && !node.isQuestReward) return false; // emplacements « fantômes » non reliés
     return this.isRevealed(node, build, alloc);
+  }
+
+  /** L'arbre de ce build a-t-il une place pour ce nœud ? Oui même s'il reste caché tant que sa variante n'est pas choisie. */
+  aSaPlace(node, build) {
+    return this.isShown(node?.variantRequirement ? { ...node, variantRequirement: null } : node, build, new Set());
   }
 
   /**

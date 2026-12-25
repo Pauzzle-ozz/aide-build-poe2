@@ -1,7 +1,7 @@
 <!-- Généré par scripts/generer_references.mjs depuis data/tree.json (jeu 1.0.1). Ne pas éditer à la main. -->
-# Clés de voûte (38) — jeu 1.0.1
+# Talents charnières (38) — jeu 1.0.1
 
-Texte FR (fichiers du jeu, ou traduction de l'outil quand elle est signalée) puis texte EN. Les clés de voûte d'ascendance n'en font pas partie (voir ascendances/).
+Texte FR (fichiers du jeu, ou traduction de l'outil quand elle est signalée) puis texte EN. Les Talents charnières d'ascendance n'en font pas partie (voir ascendances/).
 
 ## Archerie arcanique (Arcane Archery) — id 55208
 - Vous pouvez équiper une Baguette tout en maniant un Arc · 50% de Perte des bonus octroyés par la Baguette équipée

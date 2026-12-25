@@ -1,17 +1,17 @@
 // Génère les données 1.0 de data/ à partir de l'export du jeu (`npm run jeu`) et de Path of Building.
-// Usage : npm run donnees [-- arbre] [-- gemmes] [-- objets] [-- glossaire] ;
+// Usage : npm run donnees [-- arbre] [-- gemmes] [-- objets] [-- glossaire] [-- monde] ;
 // npm run donnees -- calcul, npm run donnees -- migration (à part)
 //
 // Remplace pas à pas l'ancienne chaîne 0.5 (`npm run data`, scripts/build-data.mjs) pendant l'Acte 2 :
-// S2 = arbre (data/tree.json) ; S4 = gemmes (data/gems.json, data/gem-levels.json) ; S5 = objets (data/bases.json,
+// S2 = arbre (data/tree.json) ; S4 = gemmes (data/gems.json, data/gem-levels.json, et data/gem-valeurs.json depuis S26) ; S5 = objets (data/bases.json,
 // data/mods.json, data/stat-texts.json, data/socketables.json, data/uniques.json, data/artisanat.json ; E4 = data/obtention.json, E6 = data/ameliorations.json ; l'interface les lit depuis S6,
 // data/items.json 0.5 a été retiré) ; S7 = glossaire (data/glossary.json, table KeywordPopups + formes relevées dans
-// les textes du jeu) ; S9 = instantané 0.5 pour migrer les anciens builds (data/migration-0.5.json, seulement sur
+// les textes du jeu) ; S26 = zones, mécaniques et monnaies du wiki (data/monde.json) ; S9 = instantané 0.5 pour migrer les anciens builds (data/migration-0.5.json, seulement sur
 // demande : il ne dépend pas de l'export du jeu, voir scripts/data/migration-05.mjs).
 // S12 = moteur de calcul (data/calc/ : texte → modificateurs, valeurs de départ, aptitudes ; docs/couverture-calcul.md et les résultats
 // de référence de Path of Building dans test/fixtures/calc/), seulement sur demande : il fait tourner PoB (Python 3, sous
 // Windows). À refaire après une mise à jour du jeu ou de PoB : le test calcul-donnees le rappelle.
-// data/meta.json est réécrit à chaque fois. Quand les quatre domaines sont faits, le rapport de couverture du français
+// data/meta.json est réécrit à chaque fois. Quand tous les domaines sont faits, le rapport de couverture du français
 // (docs/couverture-fr.md : textes officiels, traduits par le projet, encore en anglais) l'est aussi (S10).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -25,11 +25,12 @@ import { buildArtisanat } from './data/artisanat.mjs';
 import { buildObtention } from './data/obtention.mjs';
 import { buildAmeliorations } from './data/ameliorations.mjs';
 import { buildGlossary } from './data/glossary.mjs';
+import { buildMonde } from './data/monde.mjs';
 import { buildMigration05 } from './data/migration-05.mjs';
 import { maison } from './data/maison.mjs';
 import { resumeCouverture, rapportCouverture } from './data/couverture-fr.mjs';
 
-const DOMAINES = ['arbre', 'gemmes', 'objets', 'glossaire'];
+const DOMAINES = ['arbre', 'gemmes', 'objets', 'glossaire', 'monde'];
 // domaines faits seulement quand on les demande
 const A_PART = ['calcul', 'migration'];
 const demandes = process.argv.slice(2);
@@ -96,9 +97,10 @@ async function main() {
     console.log('Gemmes...');
     // les gemmes conférées par une ascendance ont besoin des ascendances de l'arbre
     tree ||= JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'tree.json'), 'utf8'));
-    const { gems, levels, _bilan: b } = buildGems({ tree });
+    const { gems, levels, valeurs, _bilan: b } = buildGems({ tree });
     enregistrer('gems.json', gems);
     enregistrer('gem-levels.json', levels);
+    enregistrer('gem-valeurs.json', valeurs);
     const parObtention = Object.entries(b.parObtention).map(([k, v]) => `${v} ${k}`).join(', ');
     console.log(
       `  ${gems.length} gemmes (${parObtention}) ; ${b.ecartees} écartées ([DNT], Coming Soon…), ${b.doublons} en double ; ` +
@@ -165,6 +167,17 @@ async function main() {
         `relevées dans ${b.sources.tables} tables et ${b.sources.csd} fichiers de descriptions`,
     );
     if (b.liensSansCible.length) console.warn(`  ! liens du jeu vers un terme absent (laissés en texte) : ${b.liensSansCible.map(([k, n]) => `${k} (${n})`).join(', ')}`);
+  }
+
+  if (veut('monde')) {
+    console.log('Zones, mécaniques et monnaies...');
+    const lire = (n) => JSON.parse(fs.readFileSync(path.join(DATA_DIR, `${n}.json`), 'utf8'));
+    const monde = buildMonde({ glossary: lire('glossary'), tree: lire('tree'), artisanat: lire('artisanat'), socketables: lire('socketables'), gems: lire('gems'), obtention: lire('obtention') });
+    const { inconnus } = monde._bilan;
+    delete monde._bilan;
+    enregistrer('monde.json', monde);
+    console.log(`  ${monde.zones.filter((z) => z.acte).length} zones de campagne, ${monde.zones.filter((z) => !z.acte).length} de fin de jeu, ${monde.quetes.length} quêtes, ${monde.recompenses.length} récompenses permanentes, ${monde.mecaniques.length} mécaniques, ${monde.monnaies.length} monnaies`);
+    if (inconnus.length) console.warn(`  ! à vérifier (scripts/data/monde-sources.mjs) : ${inconnus.join(' ; ')}`);
   }
 
   if (veut('calcul')) {

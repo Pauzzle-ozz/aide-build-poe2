@@ -33,6 +33,7 @@ export function loadData() {
     },
     translations: readJson('translations.json', {}),
     glossary: readJson('glossary.json', { entries: {}, forms: {} }),
+    monde: readJson('monde.json', null),
     migration05: readJson('migration-0.5.json', null),
     monstres: readJson('monstres.json', []),
   });

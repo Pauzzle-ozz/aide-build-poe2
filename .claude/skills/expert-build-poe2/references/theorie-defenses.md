@@ -15,7 +15,7 @@ dégâts élémentaires/chaos, altérations et dégâts sur la durée — avec m
 6. Réserves particulières : Sauvegarde runique, Mana (L'Esprit dépasse la Matière), débordement, transferts de dégâts
 7. Seuils (Étourdissement, Altération) et altérations subies
 8. Récupération : Drain, Recouvrement, régénération, flacons, Charmes
-9. Clés de voûte défensives
+9. Talents charnières défensifs
 10. Valeurs repères par palier
 11. Diagnostiquer « je meurs »
 
@@ -98,7 +98,7 @@ dégâts élémentaires/chaos, altérations et dégâts sur la durée — avec m
   l'Étourdissement s'applique quand même ; on ne peut pas Bloquer en étant Étourdi ou Gelé, ni bloquer les
   attaques de boss à flash rouge (glossaire).
 - 1.0 : les boucliers sont scindés en Pavois, Écus et Targes (+ Bocles) ; une Targe accorde Parade au lieu de
-  Lever de bouclier. Barrière importante et Cœur du Gardien (notables) : 30 % d'Augmentation des chances de
+  Lever de bouclier. Barrière importante et Cœur du Gardien (Talents éminents) : 30 % d'Augmentation des chances de
   Bloquer (contre −20 % d'Armure / d'ES).
 - Rempart : la Roulade n'évite plus les dégâts, mais les Touches subies pendant une Roulade ont 30 % de Perte.
 
@@ -113,7 +113,7 @@ dégâts élémentaires/chaos, altérations et dégâts sur la durée — avec m
   (Mage de sang, coûts en Vie + Reliquats de Vie) : lire leur texte exact.
 - Transfert de dégâts : « Physique subi sous forme de Foudre » ne s'applique pas aux DoT ; « sous forme de Feu »
   s'applique aussi au Saignement (maxroll, 0.5 — à revérifier).
-- Étreinte de la Nuit (clé de voûte de l'Ombre, effets traduits par l'outil) : vous n'avez plus aucun Esprit, mais une réserve
+- Étreinte de la Nuit (Talent charnière de l'Ombre, effets traduits par l'outil) : vous n'avez plus aucun Esprit, mais une réserve
   de Garde nocturne (*Nightguard*, 100 de base, +10 par niveau) qui encaisse les dégâts à la place de l'ES et de la Vie pendant 5 s.
 
 ## 7. Seuils et altérations subies
@@ -147,9 +147,9 @@ dégâts élémentaires/chaos, altérations et dégâts sur la durée — avec m
   récupération des Flacons de Vie **ou** de Mana. Oasis : plus de Charmes mais 30 % Davantage de récupération des
   Flacons.
 
-## 9. Clés de voûte défensives (texte exact dans `cles-de-voute.md`)
+## 9. Talents charnières défensifs (texte exact dans `cles-de-voute.md`)
 
-| Clé de voûte | Pour qui | Attention |
+| Talent charnière | Pour qui | Attention |
 |---|---|---|
 | Inoculation du Chaos | builds ES purs | Vie = 1 ; immunité au chaos **et au Saignement** ; incompatible avec les effets « ignorent votre ES » (Protection épaisse) ; jamais de flacon qui retire de la vie |
 | L'Esprit dépasse la Matière | gros Mana (Int, Batterie surnaturelle) | récupération de Mana réduite |

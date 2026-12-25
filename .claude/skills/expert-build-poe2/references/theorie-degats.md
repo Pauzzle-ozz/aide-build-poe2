@@ -38,15 +38,15 @@ avec `details_gemme` / `details_passif` avant de les citer (un correctif peut le
 ## 2. Augmentation vs Davantage
 
 - **Augmentation / Réduction** : toutes celles qui s'appliquent vont dans **un seul pot** additif. Avec déjà
-  +300 %, un notable « +30 % » ne donne que 430/400 = **+7,5 % réel**. Exemple : +20 % Feu et +20 % Élémentaire
+  +300 %, un Talent éminent « +30 % » ne donne que 430/400 = **+7,5 % réel**. Exemple : +20 % Feu et +20 % Élémentaire
   donnent ×1,4 ; la 2ᵉ ne vaut que +16,7 %.
 - **Davantage / Perte** : chaque source multiplie séparément. Deux × 20 % Davantage = ×1,44.
-  Sources principales : gemmes de soutien, ascendance, certaines clés de voûte, affixes d'armes de lanceur (1.0).
+  Sources principales : gemmes de soutien, ascendance, certains Talents charnières, affixes d'armes de lanceur (1.0).
   D'où la grande valeur de chaque emplacement de soutien supplémentaire.
 - **Réductions vs Pertes** côté défense, même logique : 3 × 20 % de Réduction = −60 % ; 3 × 20 % de Perte =
   −48,8 %.
 - Conséquence : diversifier les axes. Quand le pot d'Augmentation est gros, un point vaut mieux en vitesse,
-  Pénétration, défense, ou dans un notable qui ouvre un nouvel axe.
+  Pénétration, défense, ou dans un Talent éminent qui ouvre un nouvel axe.
 
 Soutiens « Davantage » courants (valeurs 1.0.1, à revérifier avec `details_gemme`) :
 - Brutalité pure (palier 5) : 30 % Davantage de dégâts Physiques, plus aucun dégât de Chaos ni élémentaire.
@@ -188,7 +188,7 @@ Valeurs du glossaire 1.0 et de PoB 0.27 :
   d'Amplitude de l'Inflammabilité), Flamme éternelle II (+100 % de durée), Poison mortel I / II, Plaie béante
   (+15 % de dégâts Physiques subis par les cibles qui Saignent), Fracture ouverte (ex-*Rupture* : Aggrave le
   Saignement sur les ennemis Massivement Étourdis).
-- Clés de voûte : Assaut écarlate (Saignement Aggravé, durée de base 1 s, 50 % Davantage d'Amplitude), Pacte de la
+- Talents charnières : Assaut écarlate (Saignement Aggravé, durée de base 1 s, 50 % Davantage d'Amplitude), Pacte de la
   flamme noire, Murmures du Malheur.
 
 ## 8. Altérations à accumulation et altérations de statut

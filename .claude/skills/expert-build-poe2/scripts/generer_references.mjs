@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Régénère les fiches de référence du skill (clés de voûte + ascendances, FR officiel + nom EN)
+// Régénère les fiches de référence du skill (Talents charnières + ascendances, FR officiel + nom EN)
 // à partir des données de l'outil « Aide Build PoE2 » (data/tree.json, gems.json, glossary.json),
 // elles-mêmes tirées des fichiers du jeu.
 //
@@ -89,10 +89,10 @@ export function genererFiches(treePath = path.join(projectRoot, 'data', 'tree.js
     return [`${puce}${fr}${marque}`, `${puce}EN : ${en}`];
   };
 
-  // ---------- Clés de voûte ----------
+  // ---------- Talents charnières ----------
   const keystones = nodes.filter((n) => n.type === 'keystone' && !n.ascendancy).sort((a, b) => a.name.localeCompare(b.name, 'fr'));
-  let ks = header + `# Clés de voûte (${keystones.length}) — jeu ${version}\n\n`;
-  ks += "Texte FR (fichiers du jeu, ou traduction de l'outil quand elle est signalée) puis texte EN. Les clés de voûte d'ascendance n'en font pas partie (voir ascendances/).\n\n";
+  let ks = header + `# Talents charnières (${keystones.length}) — jeu ${version}\n\n`;
+  ks += "Texte FR (fichiers du jeu, ou traduction de l'outil quand elle est signalée) puis texte EN. Les Talents charnières d'ascendance n'en font pas partie (voir ascendances/).\n\n";
   for (const k of keystones) ks += [`## ${titre(k)} — id ${k.id}`, ...effets(k), ...mecaniques(k)].join('\n') + '\n\n';
   fiches['cles-de-voute.md'] = ks;
 
@@ -108,7 +108,7 @@ export function genererFiches(treePath = path.join(projectRoot, 'data', 'tree.js
     const ascs = cls.ascendancies || [];
     if (!ascs.length) continue;
     let md = header + `# ${cls.name} (${cls.nameEn}) — ascendances\n\n`;
-    md += `Notables d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel » = le jeu affiche encore l'anglais, traduction de l'outil. ${tree.points?.ascendancy ?? 8} points d'ascendance au total (Épreuves d'ascendance).\n`;
+    md += `Talents éminents d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel » = le jeu affiche encore l'anglais, traduction de l'outil. ${tree.points?.ascendancy ?? 8} points d'ascendance au total (Épreuves d'ascendance).\n`;
     md += '⚑ signale une règle d\'allocation propre au nœud (choix d\'une variante, nœud révélé par un choix, propre à un Ensemble d\'armes…).\n\n';
     for (const a of ascs) {
       const base = ascs.find((b) => b.id !== a.id && nodes.some((n) => n.ascendancy === b.id && n.classOptions?.[a.id]));
@@ -155,13 +155,13 @@ export function genererFiches(treePath = path.join(projectRoot, 'data', 'tree.js
         md += [...l, ...mecaniques(n)].join('\n') + '\n\n';
       }
       const petitsSet = [...new Set(petits.map((n) => statsFr(n) || statsEn(n)).filter(Boolean))];
-      if (petitsSet.length) md += `Petits nœuds (en général 2 avant chaque notable) : ${petitsSet.join(' | ')}\n\n`;
+      if (petitsSet.length) md += `Petits nœuds (en général 2 avant chaque Talent éminent) : ${petitsSet.join(' | ')}\n\n`;
     }
-    // Notables de l'arbre principal dont l'effet change pour cette classe (près de son point de départ)
+    // Talents éminents de l'arbre principal dont l'effet change pour cette classe (près de son point de départ)
     const propres = nodes.filter((n) => !n.ascendancy && n.type === 'notable' && n.classOptions?.[cls.id])
       .sort((x, y) => x.name.localeCompare(y.name, 'fr'));
     if (propres.length) {
-      md += `## Notables de l'arbre propres à la classe ${cls.name}\n\n`;
+      md += `## Talents éminents de l'arbre propres à la classe ${cls.name}\n\n`;
       md += `Ces nœuds de l'arbre principal ont un autre effet quand on joue ${cls.name} (nom affiché pour les autres classes entre crochets).\n\n`;
       for (const n of propres) {
         const v = { ...n, ...n.classOptions[cls.id] };

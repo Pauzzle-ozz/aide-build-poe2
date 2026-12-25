@@ -1,7 +1,7 @@
 <!-- Généré par scripts/generer_references.mjs depuis data/tree.json (jeu 1.0.1). Ne pas éditer à la main. -->
 # Mercenaire (Mercenary) — ascendances
 
-Notables d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel » = le jeu affiche encore l'anglais, traduction de l'outil. 8 points d'ascendance au total (Épreuves d'ascendance).
+Talents éminents d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel » = le jeu affiche encore l'anglais, traduction de l'outil. 8 points d'ascendance au total (Épreuves d'ascendance).
 ⚑ signale une règle d'allocation propre au nœud (choix d'une variante, nœud révélé par un choix, propre à un Ensemble d'armes…).
 
 ## Tacticien (Tactician)
@@ -51,7 +51,7 @@ Notables d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel
 - +1 au nombre maximum de Totems Invoqués · Les Aptitudes utilisées par les Totems ont 30% Davantage de Vitesse des Aptitudes · Les Totems n'utilisent des Aptitudes que lorsque vous utilisez une Attaque à Projectiles
 - EN : +1 to maximum number of Summoned Totems · Skills used by Totems have 30% more Skill Speed · Totems only use Skills when you fire an Attack Projectile
 
-Petits nœuds (en général 2 avant chaque notable) : Les Créatures ont 20% d'Augmentation de Dégâts | 20% d'Augmentation de l'Accumulation de Verrouillage | 20% d'Augmentation des Dégâts des Totems | 8% d'Augmentation d'Esprit | 15% d'Augmentation de Score d'Armure et Évasion | Votre Présence a 20% d'Augmentation de Zone d'effet | Les Aptitudes d'Étendard ont 16% d'Augmentation de Zone d'effet
+Petits nœuds (en général 2 avant chaque Talent éminent) : Les Créatures ont 20% d'Augmentation de Dégâts | 20% d'Augmentation de l'Accumulation de Verrouillage | 20% d'Augmentation des Dégâts des Totems | 8% d'Augmentation d'Esprit | 15% d'Augmentation de Score d'Armure et Évasion | Votre Présence a 20% d'Augmentation de Zone d'effet | Les Aptitudes d'Étendard ont 16% d'Augmentation de Zone d'effet
 
 ## Chasseur de sorcières (Witchhunter)
 
@@ -98,7 +98,7 @@ Petits nœuds (en général 2 avant chaque notable) : Les Créatures ont 20% d'A
 - EN : Enemies have Maximum Concentration equal to 30% of their Maximum Life · Break enemy Concentration on Hit equal to 100% of Damage Dealt · Enemies regain 10% of Concentration every second if they haven't lost Concentration in the past 5 seconds
   - ⓘ Concentration : Les ennemis ont une perte de Vitesse de recharge en fonction de leur Concentration. Plus cette dernière est basse, plus la perte de Vitesse de recharge est importante, jusqu'à atteindre 50% de perte lorsque la Concentration est à 0%.
 
-Petits nœuds (en général 2 avant chaque notable) : 8% d'Augmentation de Zone d'effet | 6% d'Augmentation de la Vitesse de recharge | 15% d'Augmentation de Score d'Armure et Évasion | 35% d'Augmentation des Dégâts au Toucher contre les Ennemis dont la Vie est Basse
+Petits nœuds (en général 2 avant chaque Talent éminent) : 8% d'Augmentation de Zone d'effet | 6% d'Augmentation de la Vitesse de recharge | 15% d'Augmentation de Score d'Armure et Évasion | 35% d'Augmentation des Dégâts au Toucher contre les Ennemis dont la Vie est Basse
 
 ## Légionnaire Serti (Gemling Legionnaire)
 
@@ -144,4 +144,4 @@ Petits nœuds (en général 2 avant chaque notable) : 8% d'Augmentation de Zone 
 - Les Prérequis d'Attributs des Gemmes peuvent être satisfaits par votre Attribut le plus élevé
 - EN : Attribute Requirements of Gems can be satisified by your highest Attribute
 
-Petits nœuds (en général 2 avant chaque notable) : 3% d'Augmentation des Attributs | L'Équipement et les Gemmes d'aptitude ont 4% de Réduction de Prérequis d'Attributs | +2% à la Qualité de toutes les Aptitudes
+Petits nœuds (en général 2 avant chaque Talent éminent) : 3% d'Augmentation des Attributs | L'Équipement et les Gemmes d'aptitude ont 4% de Réduction de Prérequis d'Attributs | +2% à la Qualité de toutes les Aptitudes

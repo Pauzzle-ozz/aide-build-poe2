@@ -19,10 +19,11 @@ async function genere() {
   return resultat;
 }
 
-test('data/gems.json et data/gem-levels.json sont à jour (npm run donnees -- gemmes)', { skip: sauter }, async () => {
-  const { gems, levels, _bilan } = await genere();
+test('data/gems.json, gem-levels.json et gem-valeurs.json sont à jour (npm run donnees -- gemmes)', { skip: sauter }, async () => {
+  const { gems, levels, valeurs, _bilan } = await genere();
   assert.deepEqual(lire('gems.json'), JSON.parse(JSON.stringify(gems)));
   assert.deepEqual(lire('gem-levels.json'), JSON.parse(JSON.stringify(levels)));
+  assert.deepEqual(lire('gem-valeurs.json'), JSON.parse(JSON.stringify(valeurs)));
   assert.deepEqual(_bilan.fonctionsInconnues, [], 'fonctions de format toutes connues');
 });
 

@@ -1,8 +1,8 @@
 # Sessions de travail — passage à la 1.0
 
-> ▶ **Prochaine session : S26 — Fiches du wiki, partie 2 : le reste** (Acte 3)
+> ▶ **Prochaine session : S27 — « Mon personnage » et objets par acte** (Acte 3)
 >
-> ⏳ **E6, S24, S25, E7, E8 et E9 faites le 25/12/2026, pas encore en ligne** : infobulle qui ne gêne plus, carte de l'arbre comme en jeu, recettes de Délire, Uniques à améliorer, recherche et filtres du wiki, affixes et leurs Paliers, version téléphone, comptes.
+> ⏳ **E6, S24, S25, E7, E8, E9 et S26 faites le 25/12/2026, pas encore en ligne** : infobulle qui ne gêne plus, carte de l'arbre comme en jeu, recettes de Délire, Uniques à améliorer, recherche et filtres du wiki, affixes et leurs Paliers, version téléphone, comptes, zones, mécaniques et classes dans le wiki.
 >
 > ✅ **En ligne depuis le 24/12/2026** : l'Atelier, le bac à sable et le wiki (S18 à S23, E3, E4), puis E5 (`main` = ceadf4a : Écuyer, Gemmes Méta
 > et les autres manques trouvés). L'utilisateur a annoncé la suite : S24, S25, S26, S27 et S28, dans une autre conversation. Prochaine mise en ligne prévue : S28, avec son accord.
@@ -1123,9 +1123,27 @@ vérifiée contre PoB sur des builds de référence.
   - Un build est « changé » quand sa date (`updatedAt`) change : ce qui passe par `store.noter` seul (rapport de migration lu) ne voyage pas.
   - Pas de limite sur le nombre de comptes créés : la formule gratuite de Cloudflare a la sienne (100 000 demandes par jour).
 
-### S26 — Fiches, partie 2 : le reste (B3)
+### S26 — Fiches, partie 2 : le reste (B3) ✅
 - **À faire** : gemmes, passifs, ascendances, mécaniques, zones et actes, monnaies. L'ancienne Bibliothèque est retirée
   quand le wiki couvre tout ce qu'elle faisait.
+- **Fait** :
+  - **Zones et Cartes** (`#/wiki/zones`, 325 articles) : actes, zones avec niveau, Boss et zones voisines, récompenses permanentes (« À ne
+    pas rater »), Cartes, Citadelles, grands Boss, zones de la ligue. **Mécaniques** (22) : règle du jeu, objets, lieux, Uniques et gemmes.
+    **Classes et ascendances** (37). **Monnaies et artisanat** : 114 monnaies, clés et objets de fin de jeu en plus de l'artisanat.
+  - **Gemme** : niveau réglable (effets, coût, prérequis), réglé au départ sur le plus haut que le personnage ouvert peut porter.
+  - Données : `scripts/data/monde.mjs` + `monde-sources.mjs` → `data/monde.json` ; `gems.mjs` → `data/gem-valeurs.json`.
+    Logique : `src/core/monde.mjs`, `src/core/gem-niveaux.mjs`. Pages : `web/src/wiki-monde.js`, `web/src/panels/wiki/Monde.jsx`, `GemmeNiveaux.jsx`.
+  - Vocabulaire vérifié dans les fichiers du jeu et corrigé partout : **Talent éminent**, **Talent charnière**, **Talent mineur**. « Clé de
+    voûte » n'existe pas dans le jeu français ; la recherche comprend toujours les anciens mots.
+  - Un échange secret mène à la fiche de sa Carte, et l'inverse (`zoneDeCarte`).
+  - « Voir dans l'arbre » n'est proposé que si l'arbre du build a une place pour le Talent (`graph.aSaPlace`) ; `montrer(ids, { ensemble: true })`
+    centre la vue sur tout ce qui est montré.
+- **À transmettre** :
+  - Pour S27 : `niveauDeZone`, `recompenses`, `gagne` (`src/core/monde.mjs`) donnent le niveau d'une zone, ce qu'elle apporte et ce qu'on y
+    trouve ; `data/obtention.json` a les voies d'obtention de chaque objet.
+  - Les zones d'une mécanique et ses Uniques viennent en partie de relevés de joueurs : c'est écrit sur la fiche.
+  - Les fiches ne donnent ni la liste des monstres d'une zone, ni les chances de trouver un objet.
+  - Le nom de fichier `cles-de-voute.md` et le sujet MCP `cles-de-voute` sont gardés, pour ne rien casser chez Claude.
 
 ### S27 — « Mon personnage » et objets par acte (B4, B5)
 - **À faire** : choisir classe, ascendance, niveau, arme → tout ce qui le concerne ; objets disponibles par acte et

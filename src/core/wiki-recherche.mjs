@@ -16,7 +16,7 @@ const ETIQUETTES = ['tags', 'tagsEn', 'base', 'baseEn', 'classFr', 'classEn', 'c
 const TEXTES = ['stats', 'statsEn', 'implicits', 'implicitsEn', 'explicits', 'explicitsEn', 'description', 'descriptionEn'];
 /** Ce qu'est l'article, avec les mots du jeu et ceux de l'outil : aucun texte ne le dit. */
 const SORTES = {
-  keystone: 'clé de voûte keystone', notable: 'talent éminent notable', jewel: 'châsse de joyau jewel socket',
+  keystone: 'talent charnière clé de voûte keystone', notable: 'talent éminent notable', normal: 'talent mineur petit passif', jewel: 'châsse de joyau jewel socket',
   support: 'gemme de soutien support gem', lineage: 'soutien de lignage lineage support gem', spirit: "gemme d'esprit spirit gem", meta: 'gemme méta meta gem',
 };
 const effetsGemme = (t) => (t?.sets || []).flatMap((s) => [s.title, ...(s.lines || [])]);

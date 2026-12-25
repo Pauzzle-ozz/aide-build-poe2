@@ -36,7 +36,7 @@ export default function HelpPanel({ connected, aller, allerWiki, retour }) {
         <ul>
           <li><b>Votre build</b> : votre personnage, importé du jeu ou créé ici. Son arbre, son équipement, ses gemmes, ses valeurs et ses dégâts.</li>
           <li><b>Bac à sable</b> : les mêmes pages, pour essayer tout ce que vous voulez. Rien de ce que vous y faites ne touche à votre build.</li>
-          <li><b>Wiki</b> : tous les passifs, les gemmes, les objets et l'artisanat du jeu, avec la façon d'obtenir chacun. Un bouton permet de les essayer dans le bac à sable.</li>
+          <li><b>Wiki</b> : tous les passifs, les gemmes, les objets, l'artisanat, les zones et les mécaniques du jeu. Pour un objet ou une gemme, il dit comment l'obtenir. Un bouton permet de les essayer dans le bac à sable.</li>
         </ul>
 
         <h2>Le wiki</h2>
@@ -44,6 +44,10 @@ export default function HelpPanel({ connected, aller, allerWiki, retour }) {
           <li>La grande recherche de <button className="lien" onClick={() => allerWiki()}>son accueil</button> cherche partout à la fois : passifs, gemmes, objets, artisanat et mots du jeu, en français ou en anglais, par le nom ou par l'effet. Une faute de frappe est corrigée, et un mot de joueur est traduit : « shock » donne Électrocution.</li>
           <li>Dans une rubrique, les filtres gardent un type d'objet, un acte, un niveau, un attribut ou une étiquette. Le nombre entre parenthèses dit combien il en restera.</li>
           <li>Dans une rubrique, la recherche ne regarde que là, et vous dit combien il y en a dans les autres.</li>
+          <li><button className="lien" onClick={() => allerWiki('zones')}>Zones et Cartes</button> : les zones de chaque acte avec leur niveau et leur Boss, et les récompenses permanentes à ne pas rater. Puis les Cartes et les autres lieux de fin de jeu.</li>
+          <li><button className="lien" onClick={() => allerWiki('mecaniques')}>Mécaniques</button> : Brèche, Délire, Rituel et les autres, avec leur règle, leurs objets et leurs lieux.</li>
+          <li><button className="lien" onClick={() => allerWiki('ascendances')}>Classes et ascendances</button> : ce que chacune apporte, avec ses Talents et ses gemmes.</li>
+          <li>Sur la fiche d'une gemme, réglez son niveau pour voir ses effets, son coût et ce qu'elle demande.</li>
           <li><button className="lien" onClick={() => allerWiki('affixes')}>Affixes</button> : tout ce qu'un objet peut avoir au hasard ou par artisanat, avec ses Paliers. La fiche d'une base montre tous les affixes qu'elle peut avoir.</li>
           <li><button className="lien" onClick={() => allerWiki('delire')}>Recettes de Délire</button> : cliquez sur vos Émotions liquides pour voir tout ce qu'elles donnent, sur une amulette ou un joyau.</li>
           <li><button className="lien" onClick={() => allerWiki('ameliorations')}>Uniques à améliorer</button> : les armures, armes et bijoux qui peuvent évoluer, avec l'endroit, les étapes, et s'il faut équiper l'objet.</li>

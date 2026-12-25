@@ -34,8 +34,9 @@ export const SYNONYMES = [
   // aptitudes et passifs
   ['Aptitude', 'skill, skills, competence, competences'],
   ['Gemme de soutien', 'support, supports, gemme de support, gemmes de support, support gem, support gems'],
-  ['Clé de voûte', 'keystone, keystones, clef de voute, clefs de voute, charniere'],
+  ['Talent charnière', 'keystone, keystones, cle de voute, cles de voute, clef de voute, clefs de voute'],
   ['Talent éminent', 'notable, notables, passif majeur'],
+  ['Talent mineur', 'petit passif, petits passifs'],
   ['Créature', 'minion, minions, serviteur, serviteurs, sbire, sbires, pet, pets, familier, familiers, invocateur, summoner'],
   ['Malédiction', 'hex, hexes'],
   ['Charge de pouvoir', 'power charge, power charges'],

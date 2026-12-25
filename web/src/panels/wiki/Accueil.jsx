@@ -14,7 +14,7 @@ import Entree, { LienWiki } from './Entree.jsx';
 const PAR_RUBRIQUE = 6;
 
 /** Une image du jeu par rubrique. */
-function vitrine(data) {
+function vitrine(data, build) {
   const o = data.objets;
   const cle = Object.values(data.tree.nodes).find((n) => n.type === 'keystone' && !n.ascendancy);
   return {
@@ -27,12 +27,15 @@ function vitrine(data) {
     augmentations: o.augmentationsListe?.[0]?.icone,
     delire: o.artisanat?.get('DistilledEmotion7')?.icone,
     ameliorations: o.uniques.get('Hinekoras_Will')?.icone,
+    ascendances: { portrait: data.graph.classById[build.class]?.background?.image },
+    zones: data.monde?.monnaies.get('Waystone')?.icone,
+    mecaniques: data.monde?.mecaniques.get('breche')?.icone,
   };
 }
 
 function Rubriques({ data, build, ouvrir }) {
   const { lang } = useLang();
-  const images = useMemo(() => vitrine(data), [data]);
+  const images = useMemo(() => vitrine(data, build), [data, build.class]);
   return (
     <div className="wiki-rubriques">
       {RUBRIQUES.map((r) => {
@@ -40,7 +43,7 @@ function Rubriques({ data, build, ouvrir }) {
         return (
           <LienWiki key={r.mot} rubrique={r.mot} ouvrir={ouvrir} className="wiki-rubrique">
             <span className={`wiki-rubrique-image ${r.mot}`}>
-              {image?.passif ? <PassiveIcon node={image.passif} graph={data.graph} build={build} sprites={data.sprites} taille={56} cadre /> : image ? <img src={img(image)} alt="" /> : <Icone nom={r.icone} taille={34} />}
+              {image?.passif ? <PassiveIcon node={image.passif} graph={data.graph} build={build} sprites={data.sprites} taille={56} cadre /> : image?.portrait ? <img className="portrait-liste" src={`/assets/${image.portrait}`} alt="" /> : typeof image === 'string' ? <img src={img(image)} alt="" /> : <Icone nom={r.icone} taille={34} />}
             </span>
             <span>
               <span className="nom">{r.nom} <span className="muted small">{nombreDe(data, lang, r.mot).toLocaleString('fr-FR')}</span></span>

@@ -140,7 +140,7 @@ ajoutant le nom anglais, que le jeu affiche encore — **n'en invente pas une au
 | Shapeshift | Métamorphose (« Métamorphosé ») |
 | Grenade | Aptitudes de Grenade |
 | Strength / Dexterity / Intelligence | Force / Dextérité / Intelligence |
-| Keystone | Clé de voûte |
+| Keystone | Talent charnière |
 | Ascendancy / Trial | Ascendance / Épreuve |
 | Jewel / Jewel socket | Joyau / Châsse de Joyau |
 | Rune / Soul Core / Idol | Rune / Noyau d'âme / Idole |

@@ -136,7 +136,7 @@ export default function MigrationReport({ build, onClose, onNode, onShowAll }) {
           )}
           {a && petits.length > 0 && (
             <details className="mig-details">
-              <summary>{pluriel(petits.length, 'petit passif', 'petits passifs')} aux valeurs différentes</summary>
+              <summary>{pluriel(petits.length, 'Talent mineur', 'Talents mineurs')} aux valeurs différentes</summary>
               <Noms liste={petits} onNode={onNode} titre={(x) => `${x.avant ? `Avant : ${x.avant.join(' · ')}\n` : ''}Maintenant : ${x.apres.join(' · ')}`} />
             </details>
           )}

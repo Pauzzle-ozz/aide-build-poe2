@@ -1,7 +1,7 @@
 <!-- Généré par scripts/generer_references.mjs depuis data/tree.json (jeu 1.0.1). Ne pas éditer à la main. -->
 # Magicienne (Sorceress) — ascendances
 
-Notables d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel » = le jeu affiche encore l'anglais, traduction de l'outil. 8 points d'ascendance au total (Épreuves d'ascendance).
+Talents éminents d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel » = le jeu affiche encore l'anglais, traduction de l'outil. 8 points d'ascendance au total (Épreuves d'ascendance).
 ⚑ signale une règle d'allocation propre au nœud (choix d'une variante, nœud révélé par un choix, propre à un Ensemble d'armes…).
 
 ## Tisseuse d'orages (Stormweaver)
@@ -48,7 +48,7 @@ Notables d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel
 - Les Aptitudes Élémentaires ont +2 à leur Limite
 - EN : +2 to Limit for Elemental Skills
 
-Petits nœuds (en général 2 avant chaque notable) : 12% d'Augmentation de Taux de Régénération de Mana | 20% d'Augmentation des chances d'Électrocuter | Les vestiges peuvent être récupérés 25 % plus loin. | 25% d'Augmentation de la Durée de la Frigorification sur les Ennemis | 20% d'Augmentation du Bonus de Dégâts Critiques des Sorts
+Petits nœuds (en général 2 avant chaque Talent éminent) : 12% d'Augmentation de Taux de Régénération de Mana | 20% d'Augmentation des chances d'Électrocuter | Les vestiges peuvent être récupérés 25 % plus loin. | 25% d'Augmentation de la Durée de la Frigorification sur les Ennemis | 20% d'Augmentation du Bonus de Dégâts Critiques des Sorts
 
 ## Chronomancienne (Chronomancer)
 
@@ -93,7 +93,7 @@ Petits nœuds (en général 2 avant chaque notable) : 12% d'Augmentation de Taux
 - EN : Grants Skill: Time Freeze
   - ↳ Aptitude « Arrêt du temps » (Time Freeze) [Sort, Zone d'effet, Durée] : Libère une grande vague qui arrête le temps pour tous les ennemis affectés pendant une certaine durée. Cette durée est de plus en plus courte en fonction du nombre de fois qu'ils ont été affectés par cet effet.
 
-Petits nœuds (en général 2 avant chaque notable) : 6% d'Augmentation de la Vitesse de recharge | Les Effets bénéfiques vous affectant expirent 10% plus lentement | Les Effets néfastes que vous infligez ont 6% d'Augmentation d'Amplitude du Ralentissement | 4% d'Augmentation de Vitesse des Aptitudes · 6% d'Augmentation de Zone d'effet | 8% d'Augmentation de Zone d'effet | 6% d'Augmentation de la Vitesse d'incantation
+Petits nœuds (en général 2 avant chaque Talent éminent) : 6% d'Augmentation de la Vitesse de recharge | Les Effets bénéfiques vous affectant expirent 10% plus lentement | Les Effets néfastes que vous infligez ont 6% d'Augmentation d'Amplitude du Ralentissement | 4% d'Augmentation de Vitesse des Aptitudes · 6% d'Augmentation de Zone d'effet | 8% d'Augmentation de Zone d'effet | 6% d'Augmentation de la Vitesse d'incantation
 
 ## Disciple de Varashta (Disciple of Varashta)
 
@@ -187,4 +187,4 @@ Petits nœuds (en général 2 avant chaque notable) : 6% d'Augmentation de la Vi
 - EN : Non-Unique Time-Lost Jewels have 40% increased radius
   - ⓘ Joyaux : Les Joyaux sont des objets pouvant être enchâssés dans des Châsses de Joyau de l'Arbre des Talents pour octroyer des bonus. Les Joyaux de base vous octroient simplement les statistiques indiquées, tandis que certains autres types de Joyaux peuvent avoir des effets plus complexes, comme modifier les autres Talents dans un certain rayon.
 
-Petits nœuds (en général 2 avant chaque notable) : 3% d'Augmentation du Mana maximal | 20% d'Augmentation du Bouclier d'énergie maximal | 4% d'Augmentation de la Vitesse d'incantation | 8% d'Augmentation de Zone d'effet
+Petits nœuds (en général 2 avant chaque Talent éminent) : 3% d'Augmentation du Mana maximal | 20% d'Augmentation du Bouclier d'énergie maximal | 4% d'Augmentation de la Vitesse d'incantation | 8% d'Augmentation de Zone d'effet

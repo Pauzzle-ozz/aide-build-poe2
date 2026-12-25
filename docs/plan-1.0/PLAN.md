@@ -1,6 +1,6 @@
 # Plan « Aide Build PoE2 » — passage à la 1.0
 
-> **Prochaine étape : S26** (fiches du wiki, partie 2 : gemmes, passifs, ascendances, mécaniques, zones et actes, monnaies). L'Atelier et l'espace Wiki sont en ligne depuis le 24/12/2026 (S22).
+> **Prochaine étape : S27** (« Mon personnage » et objets par acte et par niveau). L'Atelier et l'espace Wiki sont en ligne depuis le 24/12/2026 (S22).
 > **[plan de sessions](SESSIONS.md)**, qui dit quoi faire à chaque session. Acte 1 terminé le 21/12/2026
 > ([synthèse](recherche/09-synthese.md)) ; décisions D1, D2, D3 prises ; S1 à S7 (pipeline du jeu, arbre, gemmes,
 > objets, glossaire, outils MCP, Path of Building) faites le 21/12, S8 (skill expert en 1.0), S9 (migration des
@@ -156,7 +156,7 @@ Moteur et interface avancent ensemble. Choix d'interface : [refonte-interface.md
 - [x] **B1 Deux espaces** (trois depuis E4, avec le bac à sable) : « Atelier » (builds) et « Wiki », chacun avec sa navigation, dans le même style de base (D4).
 - [x] **B2 Recherche** (session S24) : plein texte FR/EN tolérante (accents, fautes, synonymes « shock » → Électrocution), filtres
       (type, emplacement, niveau, attributs, classe, acte, étiquettes), résultats groupés par catégorie.
-- [ ] **B3 Fiches** (objets faits en S25, le reste en S26) : bases, uniques, affixes (tableau des paliers), gemmes, passifs, ascendances, mécaniques, zones et
+- [x] **B3 Fiches** (sessions S25 et S26) : bases, uniques, affixes (tableau des paliers), gemmes, passifs, ascendances, mécaniques, zones et
       actes, monnaies, runes… avec liens entre fiches.
 - [ ] **B4 « Mon personnage »** : choisir classe (+ ascendance, niveau, arme) → tout ce qui le concerne.
 - [ ] **B5 Objets par acte et par niveau**.
@@ -225,3 +225,4 @@ Moteur et interface avancent ensemble. Choix d'interface : [refonte-interface.md
 | 25/12/2026 | S. E7 | **Carte d'un talent comme en jeu**, demandée par l'utilisateur avec une capture : posée au-dessus du talent, grand cadre, fond transparent, texte à gauche, « Talent non attribué » et le nombre de points en bas ; les détails viennent quand on l'épingle. 592 tests |
 | 25/12/2026 | S. E8 | **Version téléphone**, demandée par l'utilisateur : quatre endroits en bas, un écran à la fois avec une flèche qui dit où l'on revient, feuilles pour le build, les filtres et le sommaire, « retour » qui ferme avant de changer de page. Version ordinateur inchangée (comparée au pixel). 600 tests |
 | 25/12/2026 | S. E9 | **Comptes**, demandés par l'utilisateur : un pseudo et un mot de passe, sans adresse mail, pour retrouver ses builds enregistrés sur tous ses appareils, dans l'outil local aussi. Rien n'est écrasé en cas de changement des deux côtés. Mot de passe jamais envoyé. 615 tests |
+| 25/12/2026 | S. S26 | **Fiches du reste** (B3, fin) : zones et Cartes (325, avec les récompenses permanentes de la campagne), 22 mécaniques, classes et ascendances, monnaies et clés ; niveau réglable sur la fiche d'une gemme ; liens entre toutes ces fiches. Mots officiels partout : Talent éminent, Talent charnière, Talent mineur. « Voir dans l'arbre » ne mène plus à un écran vide pour l'ascendance d'une autre classe. 628 tests |

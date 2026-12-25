@@ -75,7 +75,7 @@ function RubriqueTel({ rubrique, id, q, setQ, choixVoulu, choixPris, cls, setCls
           )}
           <Compris data={data} q={r.cherche} ouvrir={ouvrir} />
           <Ailleurs r={r} q={q} chercherDans={chercherDans} />
-          {Aide && <details className="lib-aide"><summary>Comment faire</summary><Aide data={data} /></details>}
+          {Aide && <details className="lib-aide"><summary>{rubrique === 'zones' ? 'À ne pas rater pendant la campagne' : 'Comment faire'}</summary><Aide data={data} build={build} voir={ouvrir} montrer={ctx.montrer} /></details>}
           {/* le personnage est un filtre posé sous les yeux : on ne parle des autres que si on cherche un mot */}
           <Manque r={r.cherche.trim() ? r : { ...r, chezTous: 0 }} setCls={setCls} />
           <Sections r={r} rubrique={rubrique} id={id} data={data} build={build} cls={cls} ouvrir={ouvrir} />

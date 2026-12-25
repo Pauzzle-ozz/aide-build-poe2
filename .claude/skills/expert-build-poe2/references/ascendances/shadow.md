@@ -1,7 +1,7 @@
 <!-- Généré par scripts/generer_references.mjs depuis data/tree.json (jeu 1.0.1). Ne pas éditer à la main. -->
 # Ombre (Shadow) — ascendances
 
-Notables d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel » = le jeu affiche encore l'anglais, traduction de l'outil. 8 points d'ascendance au total (Épreuves d'ascendance).
+Talents éminents d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel » = le jeu affiche encore l'anglais, traduction de l'outil. 8 points d'ascendance au total (Épreuves d'ascendance).
 ⚑ signale une règle d'allocation propre au nœud (choix d'une variante, nœud révélé par un choix, propre à un Ensemble d'armes…).
 
 ## Assassin
@@ -52,7 +52,7 @@ Notables d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel
   - ⓘ Ténèbres : Les Attaques en Embuscade dépensent toutes vos Ténèbres pour infliger 2% Davantage de dégâts par montant de Ténèbres dépensé. Par défaut, vous avez 30 de Ténèbres maximales, et vos Ténèbres ne diminuent que si vous n'en gagnez pas pendant 30 secondes. Les Ténèbres et la Rage se disputent le contrôle de vos émotions. Gagner des Ténèbres tant que vous avez de la Rage vous fait perdre de la Rage s'il n'y a pas assez de …
   - ⓘ Voile d'ombre : Voile d'ombre est un Effet bénéfique cumulable dont la durée est infinie. Chaque cumul de Voile d'ombre vous fait subir -1 aux Dégâts Physiques Pré-mitigation des Touches. Vous perdez un nombre de cumuls équivalent au montant de dégâts mitigé.
 
-Petits nœuds (en général 2 avant chaque notable) : Les Aptitudes qui consomment des Ténèbres sont considérées comme consommant 8% d'Augmentation du montant de Ténèbres | Les Ennemis dans un rayon de 10 mètres ont 15% de Réduction de la portée de détection de la Furtivité | 20% d'Augmentation de Dégâts avec les Aptitudes d'Embuscade | Vos Aptitudes de Marque ont 12% d'Augmentation d'Effet | Vous Récupérez 1% de Vie en Tuant · Vous Récupérez 1% de Mana en Tuant | 4% d'Augmentation de Vitesse de déplacement tant que vous êtes Furtif | Le Poison que vous infligez a 12% d'Augmentation d'Amplitude | 20% d'Augmentation des Dégâts au Toucher contre les ennemis Uniques | 20% d'Augmentation du Bonus de Dégâts critiques contre les ennemis Uniques
+Petits nœuds (en général 2 avant chaque Talent éminent) : Les Aptitudes qui consomment des Ténèbres sont considérées comme consommant 8% d'Augmentation du montant de Ténèbres | Les Ennemis dans un rayon de 10 mètres ont 15% de Réduction de la portée de détection de la Furtivité | 20% d'Augmentation de Dégâts avec les Aptitudes d'Embuscade | Vos Aptitudes de Marque ont 12% d'Augmentation d'Effet | Vous Récupérez 1% de Vie en Tuant · Vous Récupérez 1% de Mana en Tuant | 4% d'Augmentation de Vitesse de déplacement tant que vous êtes Furtif | Le Poison que vous infligez a 12% d'Augmentation d'Amplitude | 20% d'Augmentation des Dégâts au Toucher contre les ennemis Uniques | 20% d'Augmentation du Bonus de Dégâts critiques contre les ennemis Uniques
 
 ## Infiltrateur (Infiltrator)
 
@@ -111,9 +111,9 @@ Petits nœuds (en général 2 avant chaque notable) : Les Aptitudes qui consomme
     - ↳ Aptitude « Fragments du passé » (Fragments Of The Past) [Attaque, Déclenchement, Projectile, Zone d'effet, Prolongée, Froid, Durée, Fragment] : Dépensez de la Sauvegarde runique pour créer un Volcan de Vérisium qui inflige des dégâts lors de son éruption initiale et Déclenche des Fragments de glace.
   - ⓘ Sauvegarde runique : La Sauvegarde runique est un ultime rempart de protection qui absorbe les dégâts fatals à la place de votre Vie. Si vous subissez des dégâts qui devraient réduire votre Vie à 0 alors que vous avez de la Sauvegarde runique, votre Vie tombe à 1 et votre Sauvegarde runique absorbe les dégâts restants. La Sauvegarde runique ne vous empêche cependant pas de mourir si vous n'en avez pas suffisamment pour absorber l'intégra…
 
-Petits nœuds (en général 2 avant chaque notable) : L'Aveuglement a 15% d'Augmentation d'Effet | L'Empalement a 15% d'Augmentation d'Amplitude | 5% d'Augmentation de la Sauvegarde runique maximale | Les Aptitudes de Détonation ont 10% d'Augmentation de Zone d'effet | 8% d'Augmentation de la Vitesse de recharge | Les Périls ont 20% d'Augmentation de Dégâts | Les Ombres ont 20% d'Augmentation de Vie maximale
+Petits nœuds (en général 2 avant chaque Talent éminent) : L'Aveuglement a 15% d'Augmentation d'Effet | L'Empalement a 15% d'Augmentation d'Amplitude | 5% d'Augmentation de la Sauvegarde runique maximale | Les Aptitudes de Détonation ont 10% d'Augmentation de Zone d'effet | 8% d'Augmentation de la Vitesse de recharge | Les Périls ont 20% d'Augmentation de Dégâts | Les Ombres ont 20% d'Augmentation de Vie maximale
 
-## Notables de l'arbre propres à la classe Ombre
+## Talents éminents de l'arbre propres à la classe Ombre
 
 Ces nœuds de l'arbre principal ont un autre effet quand on joue Ombre (nom affiché pour les autres classes entre crochets).
 

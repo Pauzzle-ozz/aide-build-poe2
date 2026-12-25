@@ -47,9 +47,9 @@ export default function WikiPanel({ wiki, allerWiki, demande, origineDe, ...ctx 
     if (mobile) pile.revenirA(adresseDe('library', null, depuis));
     else allerWiki(depuis.rubrique, depuis.id);
   };
-  const chercherDans = (r, q, choix) => {
+  const chercherDans = (r, q, choix, classe = 'all') => { // tous les personnages : le nombre annoncé les compte tous
     setFiltre({ rubrique: r, q, choix });
-    setCls('all'); // le nombre annoncé compte tous les personnages
+    setCls(classe);
     ouvrir(r);
   };
   const dansRubrique = {

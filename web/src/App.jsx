@@ -5,6 +5,7 @@ import { indexerPassifs } from '@core/data-index.mjs';
 import { indexerObjets10, profiteDesLies, vueObjets } from '@core/items-model.mjs';
 import { brancherJoyaux, slotJoyau } from '@core/joyaux.mjs';
 import { indexerMonstres } from '@core/monstres.mjs';
+import { indexerMonde } from '@core/monde.mjs';
 import { ensembleDuSlot } from '@core/build-model.mjs';
 import { get, post, connectWs, WEB } from './api.js';
 import { ACCUEIL_WIKI, PAGES, PAGES_BUILD, pageParId, adresseDe, courtId, lireAdresse, nomDePage } from './adresse.js';
@@ -132,7 +133,7 @@ export default function App() {
   useEffect(() => {
     (async () => {
       try {
-        const [tree, gems, bases, mods, statTexts, socketables, uniques, artisanat, ameliorations, monstres, sprites, state, list, glossary] = await Promise.all([
+        const [tree, gems, bases, mods, statTexts, socketables, uniques, artisanat, ameliorations, monstres, sprites, state, list, glossary, monde] = await Promise.all([
           get('/data/tree.json'),
           get('/data/gems.json'),
           get('/data/bases.json'),
@@ -147,6 +148,7 @@ export default function App() {
           get('/api/state'),
           get('/api/builds'),
           get('/data/glossary.json').catch(() => ({ entries: {}, forms: {} })),
+          get('/data/monde.json').catch(() => null), // sans lui, le wiki n'a simplement pas ses zones
         ]);
         const graph = new TreeGraph(tree);
         // objets 1.0 : index (modèle d'objet, infobulles, éditeur) et listes au format du wiki
@@ -160,7 +162,7 @@ export default function App() {
           basesByName.set(norm(b.name), b);
           if (b.nameEn) basesByName.set(norm(b.nameEn), b);
         }
-        setRaw({ tree, graph, gems, gemsById, basesByName, nodesByName: indexerPassifs(tree), items, objets, monstres: indexerMonstres(monstres), sprites, glossary });
+        setRaw({ tree, graph, gems, gemsById, basesByName, nodesByName: indexerPassifs(tree), items, objets, monstres: indexerMonstres(monstres), sprites, glossary, monde: indexerMonde(monde) });
         setBuilds(list);
         // page et build demandés par l'adresse ; sinon l'arbre du dernier build ouvert, ou l'accueil s'il n'y a aucun build
         const adresse = lireAdresse(window.location.hash);
@@ -243,12 +245,14 @@ export default function App() {
     return () => window.removeEventListener('popstate', versAdresse);
   }, [showToast]);
 
-  /** Montre des passifs dans l'arbre : on y va, ils brillent quelques secondes, la vue se centre dessus. */
-  const montrer = useCallback((ids, { zoom, duree = 8000, deblocage } = {}) => {
+  /** Montre des passifs dans l'arbre : on y va, ils brillent quelques secondes, la vue se centre sur le premier (`ensemble` : au milieu de tous). */
+  const montrer = useCallback((demandes, { zoom, duree = 8000, deblocage, ensemble } = {}) => {
+    const ids = demandes.filter((id) => data.graph.aSaPlace(data.graph.node(id), buildRef.current));
+    if (!ids.length) return showToast("L'arbre de ce build n'a pas ce Talent : il est à une autre classe, ou ne s'obtient que par instillation.");
     setPage('tree');
     setHighlight({ ids, until: Date.now() + duree });
-    setFocusCmd({ node: ids[0], highlight: ids, zoom, deblocage, t: Date.now() });
-  }, []);
+    setFocusCmd({ node: ids[0], highlight: ids, zoom, deblocage, ensemble, t: Date.now() });
+  }, [data, showToast]);
 
   /** Montre d'où vient une valeur du personnage (ou ses dégâts), une aptitude, ou un objet équipé. */
   const expliquer = useCallback((id) => {

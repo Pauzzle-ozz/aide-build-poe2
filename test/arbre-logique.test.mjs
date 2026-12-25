@@ -266,6 +266,8 @@ test('affichage : nœuds montrés selon la classe et la variante, icône et cadr
   assert.ok(!g.isShown(g.node(61), b, alloc), 'nœud de la Liche : pas pour le Guerrier');
   assert.ok(g.isShown(g.node(20), b, alloc), 'récompense de quête sans liaison : montrée');
   assert.ok(!g.isShown(g.node(15), b, alloc), 'caché tant que la variante n\'est pas choisie');
+  assert.ok(g.aSaPlace(g.node(15), b), "caché, mais l'arbre peut montrer où il est");
+  for (const id of [1, 61, 99, 123456]) assert.ok(!g.aSaPlace(g.node(id), b), `rien à montrer pour ${id}`);
   g.allocate(b, 14);
   g.chooseVariant(b, 14, 200);
   assert.ok(g.isShown(g.node(15), b));

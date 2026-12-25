@@ -196,7 +196,7 @@ export default function StatsPanel({ data, build, montrer, voirObjet, voirAptitu
         {stats && <PasCompte {...voir} />}
 
         <div className="perso-arbre">
-          {[['Clés de voûte', s.keystones], ['Ascendance', s.ascendancyNodes]].map(([titre, liste]) => liste.length > 0 && (
+          {[['Talents charnières', s.keystones], ['Ascendance', s.ascendancyNodes]].map(([titre, liste]) => liste.length > 0 && (
             <section key={titre}>
               <h2>{titre}</h2>
               {liste.map((k) => (
@@ -209,7 +209,7 @@ export default function StatsPanel({ data, build, montrer, voirObjet, voirAptitu
           ))}
           {s.notables.length > 0 && (
             <section>
-              <h2>Passifs notables ({s.notables.length})</h2>
+              <h2>Talents éminents ({s.notables.length})</h2>
               <div className="row wrap">
                 {s.notables.map((k) => (
                   <span key={k.id} className="tag cliquable" {...pressable(() => montrer([k.id]), { title: k.stats.join('\n') })}>{k.name}</span>

@@ -50,9 +50,9 @@ function formatSummary(s) {
   if (s.questRewards?.length) L.push(`Récompenses de quête allouées : ${s.questRewards.map((k) => k.name).join(', ')}`);
   if (s.variants?.length) L.push(`Variantes choisies : ${s.variants.map((v) => `${v.node} → ${v.variant}`).join(' ; ')}`);
   if (s.attributes) L.push(`Attributs : Force ${s.attributes.str} · Dextérité ${s.attributes.dex} · Intelligence ${s.attributes.int}`);
-  if (s.keystones.length) L.push(`\n## Clés de voûte\n${s.keystones.map((k) => `- ${k.name} : ${k.stats.join(' / ')}`).join('\n')}`);
+  if (s.keystones.length) L.push(`\n## Talents charnières\n${s.keystones.map((k) => `- ${k.name} : ${k.stats.join(' / ')}`).join('\n')}`);
   if (s.ascendancyNodes.length) L.push(`\n## Passifs d'ascendance\n${s.ascendancyNodes.map((k) => `- ${k.name} : ${k.stats.join(' / ')}`).join('\n')}`);
-  if (s.notables.length) L.push(`\n## Notables (${s.notables.length})\n${s.notables.map((k) => `- ${k.name} [${k.id}]`).join('\n')}`);
+  if (s.notables.length) L.push(`\n## Talents éminents (${s.notables.length})\n${s.notables.map((k) => `- ${k.name} [${k.id}]`).join('\n')}`);
   L.push(`\n## Compétences (gemmes)`);
   if (!s.skills.length) L.push('(aucune)');
   s.skills.forEach((sk, i) => {
@@ -171,7 +171,7 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
 
   server.registerTool('lire_build', {
     title: 'Lire un build',
-    description: "Résumé complet d'un build : classe, points, attributs, clés de voûte, notables, gemmes, équipement, statistiques cumulées, notes. Sans 'build' : le build actif. Pour l'analyser : guide_expert.",
+    description: "Résumé complet d'un build : classe, points, attributs, Talents charnières et éminents, gemmes, équipement, statistiques cumulées, notes. Sans 'build' : le build actif. Pour l'analyser : guide_expert.",
     inputSchema: {
       build: z.string().optional().describe('Id ou nom (défaut : build actif)'),
       langue: z.enum(['fr', 'en']).optional().describe('fr par défaut ; en pour avoir les textes anglais'),
@@ -274,7 +274,7 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
     description: "Cherche dans l'arbre passif (noms et effets, FR ou EN). Renvoie id, nom, type, effets et le nombre de points pour l'atteindre depuis l'arbre du build actif.",
     inputSchema: {
       recherche: z.string().describe('Mots-clés : ex « critique », « bouclier d\'énergie », « Resolute Technique »'),
-      type: z.enum(['any', 'keystone', 'notable', 'normal', 'jewel']).optional().describe('keystone = clé de voûte'),
+      type: z.enum(['any', 'keystone', 'notable', 'normal', 'jewel']).optional().describe('keystone = Talent charnière, notable = Talent éminent, normal = Talent mineur'),
       ascendance: z.enum(['build', 'only', 'none', 'all']).optional().describe("build (défaut) : arbre + ascendance du build ; only : seulement ascendances ; none : sans ascendance ; all : tout"),
       limite: z.number().int().min(1).max(100).optional(),
       build: z.string().optional(),
@@ -290,7 +290,7 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
 
   server.registerTool('allouer_passifs', {
     title: 'Allouer des passifs',
-    description: "Alloue des passifs (ids ou noms FR/EN) en ajoutant automatiquement le chemin le plus court depuis l'arbre actuel. L'interface se met à jour et montre les nœuds ajoutés. Avec « ensemble » (1, 2 ou 3), les passifs sont payés en Points de Talent d'Ensemble d'armes et n'agissent qu'avec cet Ensemble d'armes (les Maîtrises d'arme du Maître d'armes ne s'attribuent que comme ça) ; les clés de voûte et châsses de joyau restent dans l'arbre commun, les passifs d'ascendance et les récompenses de quête sont toujours communs. Récompense de quête (nœud gratuit au centre de l'arbre) : s'alloue seule, sans chemin.",
+    description: "Alloue des passifs (ids ou noms FR/EN) en ajoutant automatiquement le chemin le plus court depuis l'arbre actuel. L'interface se met à jour et montre les nœuds ajoutés. Avec « ensemble » (1, 2 ou 3), les passifs sont payés en Points de Talent d'Ensemble d'armes et n'agissent qu'avec cet Ensemble d'armes (les Maîtrises d'arme du Maître d'armes ne s'attribuent que comme ça) ; les Talents charnières et châsses de joyau restent dans l'arbre commun, les passifs d'ascendance et les récompenses de quête sont toujours communs. Récompense de quête (nœud gratuit au centre de l'arbre) : s'alloue seule, sans chemin.",
     inputSchema: {
       passifs: z.array(z.union([z.string(), z.number()])).describe('Ids ou noms, dans l\'ordre souhaité'),
       attribut: z.enum(['Force', 'Dextérité', 'Intelligence']).optional().describe("Choix pour les nœuds d'attribut alloués"),

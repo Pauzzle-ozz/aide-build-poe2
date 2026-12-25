@@ -1,7 +1,7 @@
 <!-- Généré par scripts/generer_references.mjs depuis data/tree.json (jeu 1.0.1). Ne pas éditer à la main. -->
 # Moine (Monk) — ascendances
 
-Notables d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel » = le jeu affiche encore l'anglais, traduction de l'outil. 8 points d'ascendance au total (Épreuves d'ascendance).
+Talents éminents d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel » = le jeu affiche encore l'anglais, traduction de l'outil. 8 points d'ascendance au total (Épreuves d'ascendance).
 ⚑ signale une règle d'allocation propre au nœud (choix d'une variante, nœud révélé par un choix, propre à un Ensemble d'armes…).
 
 ## Artiste martial (Martial Artist)
@@ -53,7 +53,7 @@ Notables d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel
   - ⓘ Enseignements de la Montagne : Tant que vous avez au moins un cumul d'Enseignements de la Montagne : • Les Attaques que vous utilisez vous-même et les Attaques octroyées par cette Ascendance infligent 15% davantage de dégâts • Les Touches ennemies que vous subissez et qui infligeraient un montant de dégâts inférieur ou égal à 30% de votre Vie maximale (après application des différentes sources de mitigation telles que l'Armure et les Résistance, m…
   - ⓘ Aptitudes Prolongées : Les aptitudes Prolongées occasionnent un grand nombre de Touches sur une période donnée. Les chances de Touches critiques sont tirées indépendamment à chaque fois qu'elles infligent des dégâts aux ennemis, plutôt que d'être tirées qu'une seule fois pour toute l'aptitude comme les autres aptitudes le font.
 
-Petits nœuds (en général 2 avant chaque notable) : +5 à tous les Attributs | 8% d'Augmentation de Zone d'effet | Lorsque vous gagnez une Charge de pouvoir, vous avez 10% de chances de gagner une Charge de pouvoir supplémentaire | Vous avez 20% d'Augmentation d'Accumulation d'Immobilisation | 15% d'Augmentation du Score d'Évasion · 15% d'Augmentation du Bouclier d'énergie maximal | 4% d'Augmentation de la Vitesse d'Attaque
+Petits nœuds (en général 2 avant chaque Talent éminent) : +5 à tous les Attributs | 8% d'Augmentation de Zone d'effet | Lorsque vous gagnez une Charge de pouvoir, vous avez 10% de chances de gagner une Charge de pouvoir supplémentaire | Vous avez 20% d'Augmentation d'Accumulation d'Immobilisation | 15% d'Augmentation du Score d'Évasion · 15% d'Augmentation du Bouclier d'énergie maximal | 4% d'Augmentation de la Vitesse d'Attaque
 
 ## Évocateur (Invoker)
 
@@ -102,7 +102,7 @@ Petits nœuds (en général 2 avant chaque notable) : +5 à tous les Attributs 
 - EN : Trigger Elemental Expression on Melee Critical Hit · Grants Skill: Elemental Expression
   - ↳ Aptitude « Manifestation élémentaire » (Elemental Expression) [Attaque, Déclenchement, Projectile, Zone d'effet, Foudre, Froid, Feu, Ricochet] : Crée une explosion ardente, un arc électrique ou une vague glaciale de projectiles. Les chances de créer une explosion ardente sont proportionnelles à votre Force, celles de créer un arc électrique à votre Dextérité et celles de créer une vague de glace à votre Intelligence.
 
-Petits nœuds (en général 2 avant chaque notable) : Les Sorts Déclenchés ont 16% d'Augmentation des Dégâts des Sorts | 20% d'Augmentation du Score d'Évasion | Les Électrocutions que vous infligez ont 15% d'Augmentation d'Amplitude | 15% d'Augmentation du Score d'Évasion · 15% d'Augmentation du Bouclier d'énergie maximal | Les Frigorifications que vous infligez ont 15% d'Augmentation d'Amplitude | 20% d'Augmentation du Taux de recharge du Bouclier d'énergie | 12% d'Augmentation des Dégâts élémentaires | 20% d'Augmentation du Bonus de Dégâts Critiques
+Petits nœuds (en général 2 avant chaque Talent éminent) : Les Sorts Déclenchés ont 16% d'Augmentation des Dégâts des Sorts | 20% d'Augmentation du Score d'Évasion | Les Électrocutions que vous infligez ont 15% d'Augmentation d'Amplitude | 15% d'Augmentation du Score d'Évasion · 15% d'Augmentation du Bouclier d'énergie maximal | Les Frigorifications que vous infligez ont 15% d'Augmentation d'Amplitude | 20% d'Augmentation du Taux de recharge du Bouclier d'énergie | 12% d'Augmentation des Dégâts élémentaires | 20% d'Augmentation du Bonus de Dégâts Critiques
 
 ## Acolyte de Chayula (Acolyte of Chayula)
 
@@ -165,4 +165,4 @@ Petits nœuds (en général 2 avant chaque notable) : Les Sorts Déclenchés ont
   - ↳ Aptitude « Voie du Rêveur » (Dreamer's Path) [Sort, Zone d'effet, Chaos, Trajet] : Prenez la place de votre Gardien de la Flamme, faisant exploser votre ancien corps pour infliger des dégâts de Chaos autour de vous. Votre Gardien de la Flamme est sacrifié au cours du processus et Revient à la vie après un court délai.
   - ⓘ Entraînement de la Flamme : Entraînement de la Flamme permet aux Attaques de Rajouter 4% des Dégâts sous forme de Dégâts de Chaos, et peut se cumuler jusqu'à 5 fois.
 
-Petits nœuds (en général 2 avant chaque notable) : 4% d'Augmentation de Vitesse des Aptitudes | +7% à la Résistance au chaos | Rajoute 4% des Dégâts sous forme de Dégâts de Chaos | 11% d'Augmentation des Dégâts de Chaos | 11% d'Augmentation du montant de Vie Drainée · 11% d'Augmentation du montant de Mana Drainé
+Petits nœuds (en général 2 avant chaque Talent éminent) : 4% d'Augmentation de Vitesse des Aptitudes | +7% à la Résistance au chaos | Rajoute 4% des Dégâts sous forme de Dégâts de Chaos | 11% d'Augmentation des Dégâts de Chaos | 11% d'Augmentation du montant de Vie Drainée · 11% d'Augmentation du montant de Mana Drainé

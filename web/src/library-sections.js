@@ -73,8 +73,8 @@ export function passiveSections(data, classId, { dist }) {
       const asc = nodes.filter((n) => n.ascendancy === a.id && n.type !== 'ascendancyStart');
       if (!asc.length) continue;
       out.push({ id: `asc-${a.id}`, depth: 1, title: `Ascendance : ${a.name}`, hint: classId === 'all' ? c.name : 'propre à votre classe', items: [] });
-      out.push({ id: `asc-${a.id}-n`, depth: 2, title: 'Notables d\'ascendance', items: asc.filter((n) => n.type === 'notable').sort(byName) });
-      out.push({ id: `asc-${a.id}-p`, depth: 2, title: 'Petits passifs d\'ascendance', items: asc.filter((n) => n.type !== 'notable').sort(byName) });
+      out.push({ id: `asc-${a.id}-n`, depth: 2, title: "Talents éminents de l'ascendance", items: asc.filter((n) => n.type === 'notable').sort(byName) });
+      out.push({ id: `asc-${a.id}-p`, depth: 2, title: "Talents mineurs de l'ascendance", items: asc.filter((n) => n.type !== 'notable').sort(byName) });
     }
   }
   const main = nodes.filter((n) => !n.ascendancy && n.type !== 'ascendancyStart' && !n.isQuestReward);
@@ -90,29 +90,29 @@ export function passiveSections(data, classId, { dist }) {
     items: [],
   });
   const sortMain = (a, b) => (near ? d(a) - d(b) : 0) || byName(a, b);
-  out.push({ id: 'main-k', depth: 2, common: true, title: 'Clés de voûte', items: main.filter((n) => n.type === 'keystone').sort(sortMain) });
+  out.push({ id: 'main-k', depth: 2, common: true, title: 'Talents charnières', items: main.filter((n) => n.type === 'keystone').sort(sortMain) });
   const notables = main.filter((n) => n.type === 'notable');
   if (near) {
     const bands = [
-      ['main-n1', "Notables tout proches (jusqu'à 15 points)", 0, 15],
-      ['main-n2', 'Notables proches (16 à 20 points)', 16, 20],
-      ['main-n3', 'Notables à mi-distance (21 à 26 points)', 21, 26],
-      ['main-n4', 'Notables éloignés (27 à 32 points)', 27, 32],
-      ['main-n5', 'Notables très éloignés (plus de 32 points)', 33, 9999],
+      ['main-n1', "Talents éminents tout proches (jusqu'à 15 points)", 0, 15],
+      ['main-n2', 'Talents éminents proches (16 à 20 points)', 16, 20],
+      ['main-n3', 'Talents éminents à mi-distance (21 à 26 points)', 21, 26],
+      ['main-n4', 'Talents éminents éloignés (27 à 32 points)', 27, 32],
+      ['main-n5', 'Talents éminents très éloignés (plus de 32 points)', 33, 9999],
     ];
     for (const [id, title, lo, hi] of bands) {
       out.push({ id, depth: 2, common: true, title, items: notables.filter((n) => d(n) >= lo && d(n) <= hi).sort(sortMain) });
     }
   } else {
-    out.push({ id: 'main-n', depth: 2, common: true, title: 'Notables', items: notables.sort(sortMain) });
+    out.push({ id: 'main-n', depth: 2, common: true, title: 'Talents éminents', items: notables.sort(sortMain) });
   }
   out.push({ id: 'main-q', depth: 2, common: true, title: 'Récompenses de quête', hint: 'gratuites, à prendre au centre de l\'arbre', items: quetes.sort(byName) });
   out.push({ id: 'main-j', depth: 2, common: true, title: 'Châsses de joyau', items: main.filter((n) => n.type === 'jewel').sort(sortMain) });
-  out.push({ id: 'main-s', depth: 2, common: true, title: 'Petits passifs', hint: 'regroupés par effet', items: dedupeSmall(main.filter((n) => n.type === 'normal').sort(sortMain)) });
+  out.push({ id: 'main-s', depth: 2, common: true, title: 'Talents mineurs', hint: 'regroupés par effet', items: dedupeSmall(main.filter((n) => n.type === 'normal').sort(sortMain)) });
   return out;
 }
 
-// Les petits passifs se répètent des centaines de fois : on n'en garde qu'un par effet (le plus proche)
+// Les Talents mineurs se répètent des centaines de fois : on n'en garde qu'un par effet (le plus proche)
 function dedupeSmall(list) {
   const seen = new Map();
   for (const n of list) {
@@ -286,7 +286,7 @@ function byTierName(a, b) {
 }
 
 // ---------------------------------------------------------------- Glossaire
-const texteSimple = (html) => String(html || '').replace(/<br\s*\/?>/g, ' ').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
+export const texteSimple = (html) => String(html || '').replace(/<br\s*\/?>/g, ' ').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
 const initiale = (t) => {
   const c = String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/^[Œœ]/, 'O').replace(/^[Ææ]/, 'A').charAt(0).toUpperCase();
   return /[A-Z]/.test(c) ? c : '#';

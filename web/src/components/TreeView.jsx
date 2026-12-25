@@ -100,10 +100,9 @@ function TreeView({ tree, graph, sprites, build, onAscendance, onAllocate, onDea
     const grid = new Map();
     const conditional = [];
     const shown = new Set();
-    const none = new Set();
     for (const n of Object.values(tree.nodes)) {
       // les nœuds révélés par une variante sont gardés ici ; leur révélation est vérifiée à chaque rendu
-      if (!graph.isShown(n.variantRequirement ? { ...n, variantRequirement: null } : n, build, none)) continue;
+      if (!graph.aSaPlace(n, build)) continue;
       nodes.push(n);
       shown.add(n.id);
       if (n.variantRequirement) conditional.push(n);
@@ -164,7 +163,11 @@ function TreeView({ tree, graph, sprites, build, onAscendance, onAllocate, onDea
     const W = c.clientWidth;
     const H = c.clientHeight;
     let target = null;
-    if (focusCmd.node) target = tree.nodes[focusCmd.node];
+    if (focusCmd.ensemble) { // au milieu de tout ce qui est montré
+      const l = focusCmd.highlight.map((id) => tree.nodes[id]);
+      const milieu = (axe) => (Math.min(...l.map((n) => n[axe])) + Math.max(...l.map((n) => n[axe]))) / 2;
+      target = { x: milieu('x'), y: milieu('y') };
+    } else if (focusCmd.node) target = tree.nodes[focusCmd.node];
     else if (focusCmd.highlight?.length) target = tree.nodes[focusCmd.highlight[focusCmd.highlight.length - 1]];
     if (!target) return;
     const s1 = focusCmd.zoom ?? Math.max(view.current.s, 0.22);

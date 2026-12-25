@@ -1,7 +1,7 @@
 <!-- Généré par scripts/generer_references.mjs depuis data/tree.json (jeu 1.0.1). Ne pas éditer à la main. -->
 # Druide (Druid) — ascendances
 
-Notables d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel » = le jeu affiche encore l'anglais, traduction de l'outil. 8 points d'ascendance au total (Épreuves d'ascendance).
+Talents éminents d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel » = le jeu affiche encore l'anglais, traduction de l'outil. 8 points d'ascendance au total (Épreuves d'ascendance).
 ⚑ signale une règle d'allocation propre au nœud (choix d'une variante, nœud révélé par un choix, propre à un Ensemble d'armes…).
 
 ## Oracle
@@ -39,7 +39,7 @@ Notables d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel
   - ↳ Aptitude « Alignement du destin » (Align Fate) [Effet bénéfique, Persistant] : Tant que cette aptitude est active, des visages de vous-même issus de lignes temporelles alternatives apparaissent occasionnellement et lancent l'un des Sorts de votre premier Ensemble d'armes valide. Jusqu'à l'apparition du prochain visage, votre prochain lancement du même Sort aligne votre destin, Améliorant ce Sort. Les visages peuvent uniquement lancer des Sorts infligeant des dégâts que vous pourriez lancer, et qui ne sont pas de Canalisation, à Effet bénéfique, et qui n'ont pas de temps de recharge.
 
 ### Réalités entrelacées (Entwined Realities) — id 32905
-- Les Talents passifs autres que les Clés de voûte situés dans un très grand Rayon autour des Clés de voûte attribuées peuvent être attribués sans être connectés à votre arbre *(traduction non officielle)*
+- Les Talents passifs autres que les Talents charnières situés dans un très grand Rayon autour des Talents charnières attribués peuvent être attribués sans être connectés à votre arbre *(traduction non officielle)*
 - EN : Non-Keystone Passive Skills in Very Large Radius of allocated Keystone Passive Skills can be allocated without being connected to your tree
 
 ### Point de talent (Passive Point) — id 11335
@@ -57,7 +57,7 @@ Notables d'ascendance : nom FR (nom EN) — effets FR, puis EN ; « non officiel
 - EN : Grants 1 Passive Skill Point
 - ⚑ Rapporte 1 point de Talent supplémentaire
 
-Petits nœuds (en général 2 avant chaque notable) : 12% d'Augmentation des Chances de Touche critique | Les Sorts Lancés par les Totems ont 5% d'Augmentation de Vitesse d'incantation · Les Attaques utilisées par les Totems ont 5% d'Augmentation de Vitesse d'Attaque | 8% d'Augmentation de la Vitesse de Régénération de Vie · 8% d'Augmentation de Taux de Régénération de Mana | Les Touches que vous subissez ont 12% de Réduction de Bonus de Dégâts Critiques | 12% d'Augmentation des Dégâts des Sorts | Vous avez 20% d'Augmentation d'Accumulation d'Immobilisation
+Petits nœuds (en général 2 avant chaque Talent éminent) : 12% d'Augmentation des Chances de Touche critique | Les Sorts Lancés par les Totems ont 5% d'Augmentation de Vitesse d'incantation · Les Attaques utilisées par les Totems ont 5% d'Augmentation de Vitesse d'Attaque | 8% d'Augmentation de la Vitesse de Régénération de Vie · 8% d'Augmentation de Taux de Régénération de Mana | Les Touches que vous subissez ont 12% de Réduction de Bonus de Dégâts Critiques | 12% d'Augmentation des Dégâts des Sorts | Vous avez 20% d'Augmentation d'Accumulation d'Immobilisation
 
 ## Chaman (Shaman)
 
@@ -101,9 +101,9 @@ Petits nœuds (en général 2 avant chaque notable) : 12% d'Augmentation des Cha
 - Tous les 2 cumuls de Rage octroient également 1% Davantage de Dégâts des Sorts
 - EN : Every 2 Rage also grants 1% more Spell damage
 
-Petits nœuds (en général 2 avant chaque notable) : 20% d'Augmentation de la Récupération de Vie et de Mana des Flacons | 12% d'Augmentation des Dégâts élémentaires | 10% d'Augmentation de l'Armure, de l'Évasion et du Bouclier d'énergie | +3 à la Rage maximale | +3% à toutes les Résistances Élémentaires
+Petits nœuds (en général 2 avant chaque Talent éminent) : 20% d'Augmentation de la Récupération de Vie et de Mana des Flacons | 12% d'Augmentation des Dégâts élémentaires | 10% d'Augmentation de l'Armure, de l'Évasion et du Bouclier d'énergie | +3 à la Rage maximale | +3% à toutes les Résistances Élémentaires
 
-## Notables de l'arbre propres à la classe Druide
+## Talents éminents de l'arbre propres à la classe Druide
 
 Ces nœuds de l'arbre principal ont un autre effet quand on joue Druide (nom affiché pour les autres classes entre crochets).
 

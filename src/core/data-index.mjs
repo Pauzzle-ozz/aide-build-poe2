@@ -5,8 +5,9 @@ import { norm } from './text.mjs';
 import { indexerObjets10, vueObjets } from './items-model.mjs';
 import { brancherJoyaux } from './joyaux.mjs';
 import { indexerMonstres } from './monstres.mjs';
+import { indexerMonde } from './monde.mjs';
 
-/** Passifs qui ont un nom à eux (notables, clés de voûte, récompenses de quête), par nom FR et EN. */
+/** Passifs qui ont un nom à eux (Talents éminents et charnières, récompenses de quête), par nom FR et EN. */
 export function indexerPassifs(tree) {
   const nodesByName = new Map();
   for (const n of Object.values(tree.nodes)) {
@@ -27,7 +28,7 @@ export function indexerPassifs(tree) {
  * `data.objets` (modèle d'objet, items-model.mjs) et vue `data.items` au format des anciennes listes (bibliothèque,
  * glossaire, recherche). migration05 = data/migration-0.5.json (facultatif : sans lui, les builds 0.5 ne sont pas migrés).
  */
-export function indexData({ tree, gems = [], objets = null, items = { bases: [], uniques: [], classes: {} }, translations = {}, glossary = { entries: {}, forms: {} }, migration05 = null, monstres = [] }) {
+export function indexData({ tree, gems = [], objets = null, items = { bases: [], uniques: [], classes: {} }, translations = {}, glossary = { entries: {}, forms: {} }, migration05 = null, monstres = [], monde = null }) {
   const graph = new TreeGraph(tree);
   const objets10 = objets ? indexerObjets10({ ...objets, tree }) : null;
   if (objets10) {
@@ -66,6 +67,8 @@ export function indexData({ tree, gems = [], objets = null, items = { bases: [],
     migration05,
     // monstres qu'un Spectre ou un Compagnon peut être (data/monstres.json, src/core/monstres.mjs)
     monstres: indexerMonstres(monstres),
+    // zones, quêtes, mécaniques et monnaies, pour le wiki (data/monde.json, src/core/monde.mjs)
+    monde: indexerMonde(monde),
     gemsById, gemsBySkillId, gemsByName,
     uniquesById, uniquesByName, basesById, basesByName, nodesByName,
   };

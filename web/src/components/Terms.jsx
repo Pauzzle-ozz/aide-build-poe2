@@ -43,7 +43,7 @@ function buildIndex(data) {
   const fkeys = Object.keys(forms).sort((a, b) => b.length - a.length);
   const kwRe = fkeys.length ? new RegExp(`${B}(${fkeys.map(esc).join('|')})${A}`, 'giu') : null;
 
-  // noms propres du jeu (sensibles à la casse), dans les deux langues : gemmes, notables / clés de voûte, uniques
+  // noms propres du jeu (sensibles à la casse), dans les deux langues : gemmes, Talents éminents et charnières, uniques
   const ents = new Map();
   const put = (name, v) => {
     if (!name || name.length < 4 || ents.has(name)) return;

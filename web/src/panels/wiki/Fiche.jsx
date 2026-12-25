@@ -5,6 +5,8 @@ import { NonOfficiel } from '../../components/NonOfficiel.jsx';
 import Obtention from '../../components/Obtention.jsx';
 import { AffixesDeBase, FicheAffixe } from './Affixes.jsx';
 import Compatibles from './Compatibles.jsx';
+import GemmeNiveaux from './GemmeNiveaux.jsx';
+import { AussiDansLeWiki, Definition, FicheActe, FicheAscendance, FicheClasse, FicheMecanique, FicheMonnaie, FicheZone, HorsArbre } from './Monde.jsx';
 import { FicheTalent } from './Delire.jsx';
 import { AmeliorerUnique, FicheFacon, FicheForge } from './Ameliorer.jsx';
 import { AffixesGarantis, BaseDeUnique, Enchasser, LiensDeBase, OuEnchasser } from './LiensObjet.jsx';
@@ -19,7 +21,7 @@ import { SLOT_LABEL, ensembleDuSlot, nombreEnsembles, slotShown, unlockedSlots }
 import { estSlotEcuyer } from '@core/ecuyer.mjs';
 import { itemLevel } from '@core/wiki-filtres.mjs';
 import { defenceLabel, garantiesDe } from '../../library-sections.js';
-import { sousTypes, trouverArticle } from '../../wiki.js';
+import { chercherWiki, sousTypes, trouverArticle } from '../../wiki.js';
 import { useLang } from '../../lang.jsx';
 
 /** article : { it, sec } ; voir(rubrique, id) ouvre une autre fiche ; dist : distances depuis le départ de la classe choisie ;
@@ -32,30 +34,34 @@ export default function Fiche({ rubrique, article, data, build, cls, dist, doOps
   const comment = <Obtention data={data} genre={rubrique} id={it.id} voir={voir} />;
   const bac = isSandbox(build);
   const enBac = (ops, vers) => <button className="btn small" onClick={() => essayerEnBac({ ops, vers, copie: false })}><Icone nom="fiole" taille={16} /> Essayer dans le bac à sable</button>;
+  const monde = { it, sec, data, build, voir, montrer, chercherDans };
   if (rubrique === 'glossaire') {
     return (
-      <div className="kw-pop">
-        <div className="kw-title">{it.name}</div>
-        {it.nameEn && it.nameEn !== it.name && <div className="kw-other">{L.other} : {it.nameEn}</div>}
-        <div
-          className="kw-def"
-          onClick={(ev) => {
-            const k = ev.target.closest?.('.kw')?.dataset?.k;
-            if (k) voir('glossaire', k);
-          }}
-          dangerouslySetInnerHTML={{ __html: it.d }}
-        />
-        <NonOfficiel maison={it.maison} anglais={it.frManquant} />
-        <div className="kw-foot">{it.maison?.includes('definition') ? 'Définition du jeu, traduite par le projet' : 'Définition officielle du jeu'}{it.d.includes('class="kw"') ? '. Cliquez sur un mot souligné pour sa définition.' : ''}</div>
-      </div>
+      <>
+        <div className="kw-pop">
+          <div className="kw-title">{it.name}</div>
+          {it.nameEn && it.nameEn !== it.name && <div className="kw-other">{L.other} : {it.nameEn}</div>}
+          <Definition html={it.d} voir={voir} />
+          <NonOfficiel maison={it.maison} anglais={it.frManquant} />
+          <div className="kw-foot">{it.maison?.includes('definition') ? 'Définition du jeu, traduite par le projet' : 'Définition officielle du jeu'}{it.d.includes('class="kw"') ? '. Cliquez sur un mot souligné pour sa définition.' : ''}</div>
+        </div>
+        <AussiDansLeWiki data={data} terme={it.id} nom={it.name} trouves={chercherWiki(data, lang, it.name).filter((r) => r.id !== 'glossaire' && r.id !== 'mecaniques')} voir={voir} chercherDans={chercherDans} />
+      </>
     );
   }
+  if (it.genre === 'acte') return <FicheActe {...monde} />;
+  if (it.genre === 'zone') return <FicheZone key={it.id} {...monde} />;
+  if (it.genre === 'mecanique') return <FicheMecanique key={it.id} {...monde} />;
+  if (it.genre === 'monnaie') return <FicheMonnaie {...monde} />;
+  if (it.genre === 'classe') return <FicheClasse {...monde} />;
+  if (it.genre === 'ascendance') return <FicheAscendance key={it.id} {...monde} />;
   if (rubrique === 'passifs') {
     const sameClass = cls === build.class || cls === 'all';
     const cache = !build.tree.nodes.includes(it.id) && !!graph.raisonCache(build, it.id);
     const canAlloc = !cache && sameClass && !build.tree.nodes.includes(it.id) && graph.isAllocatable(it, build);
     const d = dist?.get(it.id);
     const instillable = data.objets?.instillables.get(it.id);
+    const place = graph.aSaPlace(it, build);
     return (
       <>
         <div className="lib-where">{instillable && !it.links?.length ? "Seulement par instillation : il n'est pas relié à l'arbre" : it.ascendancy ? `Ascendance ${graph.ascById[it.ascendancy]?.name} (${graph.classById[graph.ascById[it.ascendancy]?.classId]?.name})` : it.isQuestReward ? `Récompense de quête${it.quest?.name ? ` : ${it.quest.name}` : ''}` : `Arbre commun${d != null ? `, à ${d} point${d > 1 ? 's' : ''} du départ` : ''}`}{it.copies > 1 ? `, présent ${it.copies} fois` : ''}</div>
@@ -63,7 +69,8 @@ export default function Fiche({ rubrique, article, data, build, cls, dist, doOps
         <PassiveTooltip node={it} graph={graph} build={build} floating={false} />
         <div className="row wrap" style={{ marginTop: 8, justifyContent: 'center' }}>
           {cache && <button className="btn small" onClick={() => montrer([it.id], { deblocage: true })}>Comment le débloquer</button>}
-          <button className="btn small" onClick={() => montrer(it.ids || [it.id], { zoom: it.ids?.length > 1 ? 0.03 : undefined })}>{it.copies > 1 ? `Voir les ${it.copies} dans l'arbre` : "Voir dans l'arbre"}</button>
+          {place && <button className="btn small" onClick={() => montrer(it.ids || [it.id], { zoom: it.ids?.length > 1 ? 0.03 : undefined })}>{it.copies > 1 ? `Voir les ${it.copies} dans l'arbre` : "Voir dans l'arbre"}</button>}
+          {it.ascendancy && graph.ascById[it.ascendancy] && <button className="btn small" onClick={() => voir('ascendances', it.ascendancy)}>Voir l'ascendance</button>}
           {canAlloc && <button className="btn small" onClick={() => doOps({ op: 'allocate', nodes: [it.id] })}>Allouer (avec chemin)</button>}
         </div>
         {instillable && (
@@ -73,7 +80,8 @@ export default function Fiche({ rubrique, article, data, build, cls, dist, doOps
             <RecetteInstillation talent={instillable} voir={(id) => voir('artisanat', id)} />
           </section>
         )}
-        {!sameClass && <p className="small muted" style={{ textAlign: 'center' }}>Le build ouvert est un {graph.classById[build.class]?.name} : allocation possible seulement pour sa classe.</p>}
+        {!place && it.ascendancy && <HorsArbre data={data} build={build} />}
+        {!sameClass && !it.ascendancy && <p className="small muted" style={{ textAlign: 'center' }}>Le build ouvert est un {graph.classById[build.class]?.name} : allocation possible seulement pour sa classe.</p>}
       </>
     );
   }
@@ -136,6 +144,8 @@ export default function Fiche({ rubrique, article, data, build, cls, dist, doOps
         <div className="lib-where">{gemClassLabel(it, graph)}{it.tier ? `, Palier ${it.tier}` : ''}</div>
         {it.iconUrl && <div className="lib-image"><img className="gemme" src={img(it.iconUrl)} alt="" /></div>}
         <GemTooltip gem={it} floating={false} />
+        {it.grantedBy && graph.ascById[it.grantedBy] && <div className="row wrap suites"><button className="btn small" onClick={() => voir('ascendances', it.grantedBy)}>Voir l'ascendance : {graph.ascById[it.grantedBy].name}</button></div>}
+        <GemmeNiveaux gemme={it} build={build} />
         <Compatibles key={it.id} data={data} gemme={it} voir={voir} />
         {comment}
         {it.kind !== 'support' && it.kind !== 'lineage' && (

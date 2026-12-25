@@ -68,7 +68,7 @@ export default function Menu({ page, wiki, allerWiki, aller, allerEspace, data, 
   const rubrique = (r) => (
     <button key={r.mot} className={`menu-entree ${wiki.rubrique === r.mot ? 'on' : ''}`} aria-current={wiki.rubrique === r.mot ? 'page' : undefined} aria-label={r.nom} title={replie ? r.nom : undefined} onClick={() => allerWiki(r.mot)}>
       <Icone nom={r.icone} />
-      <span className="menu-mot">{r.nom}</span>
+      <span className="menu-mot">{r.court || r.nom}</span>
     </button>
   );
   const pages = {

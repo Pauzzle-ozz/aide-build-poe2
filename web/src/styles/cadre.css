@@ -27,6 +27,8 @@
 .menu-espace.ici .menu-pages { border-left-color: var(--ton); }
 .menu-espace.bac .menu-entree.on { background: #5fae8c24; color: var(--bac); }
 .menu-espace.bac .menu-entree.on .icone { color: var(--bac); }
+.menu-espace.wiki .menu-pages { gap: 0; }
+.menu:not(.replie) .menu-espace.wiki .menu-entree { gap: 9px; min-height: 34px; padding: 0 6px 0 8px; }
 .menu-groupe { margin-top: 6px; }
 .menu-entree {
   position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 42px; padding: 0 10px;
@@ -61,6 +63,12 @@
   .menu:not(.replie) .mini-arbre { padding: 3px; }
   .menu:not(.replie) .mini-arbre-dessin { width: 84px !important; height: 84px !important; }
   .menu-entree, .menu-espace-tete { min-height: 36px; }
+}
+/* le wiki a plus de rubriques qu'un build n'a de pages */
+@media (max-height: 1000px) {
+  .menu:not(.replie):has(.wiki .menu-pages) .mini-arbre { padding: 3px; }
+  .menu:not(.replie):has(.wiki .menu-pages) .mini-arbre-dessin { width: 84px !important; height: 84px !important; }
+  .menu:has(.wiki .menu-pages) .menu-groupe .menu-entree { min-height: 36px; }
 }
 
 /* ---------- Bandeau du personnage */

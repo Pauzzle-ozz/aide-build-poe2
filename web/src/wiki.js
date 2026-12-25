@@ -3,6 +3,7 @@ import { chercher, faireLexique } from '@core/wiki-recherche.mjs';
 import { RUBRIQUES, courtId } from './adresse.js';
 import { affixSections, affixeSur } from './wiki-affixes.js';
 import { ameliorationSections, delireSections } from './wiki-recettes.js';
+import { classeSections, mecaniqueSections, monnaieSections, zoneSections } from './wiki-monde.js';
 import { passiveSections, gemSections, uniqueSections, baseSections, glossarySections, artisanatSections, augmentationSections } from './library-sections.js';
 
 const SECTIONS = {
@@ -11,10 +12,13 @@ const SECTIONS = {
   uniques: (d, lang, classe) => uniqueSections(d, classe),
   bases: (d, lang, classe) => baseSections(d, classe),
   affixes: (d, lang) => affixSections(d, lang),
-  artisanat: (d, lang) => artisanatSections(d, lang),
+  ascendances: (d, lang) => classeSections(d, lang),
+  artisanat: (d, lang) => [...artisanatSections(d, lang), ...monnaieSections(d, lang)],
   augmentations: (d, lang) => augmentationSections(d, lang),
   delire: (d, lang, classe, choix) => delireSections(d, lang, choix),
   ameliorations: (d, lang) => ameliorationSections(d, lang),
+  zones: (d, lang) => zoneSections(d, lang),
+  mecaniques: (d, lang) => mecaniqueSections(d, lang),
   glossaire: (d) => glossarySections(d),
 };
 
@@ -30,7 +34,7 @@ export const sousTypes = (data) => garde(data, 'sousTypes', () => new Map(data.i
 /** Sections d'une rubrique, rangées pour une classe (ou 'all'). choix : ce qui change le rangement lui-même ({ dist } pour les passifs, { emotions, theme }…). */
 export const sectionsDe = (data, lang, rubrique, classe, choix = {}) => SECTIONS[rubrique]({ ...data, baseSubType: sousTypes(data) }, lang, classe, choix);
 
-/** Tous les articles d'une rubrique : identifiant court -> { it, sec }. Un petit passif répond aussi à l'identifiant de ses copies. */
+/** Tous les articles d'une rubrique : identifiant court -> { it, sec }. Un Talent mineur répond aussi à l'identifiant de ses copies. */
 export const articlesDe = (data, lang, rubrique) => garde(data, rubrique, () => {
   const m = new Map();
   for (const sec of sectionsDe(data, lang, rubrique, 'all')) for (const it of sec.items) for (const id of it.ids || [it.id]) if (!m.has(courtId(id))) m.set(courtId(id), { it, sec });

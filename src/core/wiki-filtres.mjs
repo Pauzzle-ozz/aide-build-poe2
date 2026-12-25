@@ -1,6 +1,7 @@
 // Filtres des rubriques du wiki : sorte, emplacement, niveau ou acte, attributs, étiquettes, thème.
 // Chaque choix montre combien d'articles il laisserait, compte tenu des autres filtres : on ne tombe jamais sur une liste vide.
 // Sans module Node : navigateur et tests.
+import { FAMILLES_MECANIQUES, GENRES_ZONES } from './monde.mjs';
 
 // ---------------------------------------------------------------- Niveaux et actes
 
@@ -109,12 +110,14 @@ const parNiveau = (niveauDe, nom = 'Niveau requis') => ({
 const parTheme = { id: 'theme', nom: 'Thème', tous: 'Tous les thèmes', valeurs: (it, ctx) => themesDe(it, ctx.lang), ordre: THEMES.map(([k]) => k), nomDe: (v) => v };
 const simple = (id, nom, tous, noms, valeurs) => ({ id, nom, tous, valeurs, ordre: Object.keys(noms), nomDe: (v) => noms[v] || v });
 
-const SORTES_PASSIFS = { keystone: 'Clés de voûte', notable: 'Notables', ascendance: "Passifs d'ascendance", normal: 'Petits passifs', jewel: 'Châsses de joyau', quete: 'Récompenses de quête' };
+const SORTES_PASSIFS = { keystone: 'Talents charnières', notable: 'Talents éminents', ascendance: "Talents d'ascendance", normal: 'Talents mineurs', jewel: 'Châsses de joyau', quete: 'Récompenses de quête' };
 const SORTES_GEMMES = { skill: "Gemmes d'aptitude", spirit: "Gemmes d'Esprit", meta: 'Gemmes Méta', support: 'Gemmes de soutien', lineage: 'Soutiens de Lignage' };
 const OBTENTIONS = { taillable: 'À graver', kalguurienne: 'Vestiges de Vérisium', lignage: 'Trouvées en jeu', objet: 'Octroyées par un objet', ascendance: 'Octroyées par une ascendance' };
 const SORTES_AFFIXES = { prefixe: 'Préfixes', suffixe: 'Suffixes', corruption: 'Effets de la corruption' };
 /** D'où vient un affixe : ce qui le fait apparaître sur un objet. */
 export const ORIGINES_AFFIXES = { naturel: 'Au hasard', artisanat: 'Seulement par artisanat', corruption: 'Effets de la corruption', profane: 'Modificateurs Profanés', sang: 'Marques de sang' };
+const ACTES_ZONES = { 1: 'Acte I', 2: 'Acte II', 3: 'Acte III', 4: 'Acte IV', 5: 'Acte V', 6: 'Acte VI' };
+const SORTES_ZONES = { campagne: 'Campagne', ...Object.fromEntries(GENRES_ZONES.map(([g, titre]) => [g, titre])) };
 const FAMILLES = { armures: "Pièces d'armure", armes: 'Armes', bijoux: 'Amulettes, bagues et ceintures' };
 
 const parEtiquette = {
@@ -178,6 +181,13 @@ export const FILTRES = {
     simple('famille', "Sorte d'objet", 'Tous les objets', FAMILLES, (it) => it.familles || [it.famille]),
     parNiveau((it) => (it.unique ? itemLevel(it.unique) : null)),
   ],
+  ascendances: [],
+  zones: [
+    simple('acte', 'Acte', 'Tous les actes', ACTES_ZONES, (it) => { const a = it.acte?.id ?? it.zone?.acte; return a ? [String(a)] : []; }),
+    simple('type', 'Sorte', 'Toutes les sortes', SORTES_ZONES, (it) => [it.zone?.genre || 'campagne']),
+    simple('gain', 'À ne pas rater', 'Toutes les zones', { permanent: 'Avec une récompense permanente' }, (it) => (it.gain ? ['permanent'] : [])),
+  ],
+  mecaniques: [simple('famille', 'Sorte', 'Toutes les sortes', Object.fromEntries(FAMILLES_MECANIQUES.map(([f, titre]) => [f, titre])), (it) => [it.mecanique.famille])],
   glossaire: [],
 };
 

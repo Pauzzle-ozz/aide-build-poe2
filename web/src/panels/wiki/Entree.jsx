@@ -10,7 +10,7 @@ import { defenceLabel } from '../../library-sections.js';
 import { SORTE_AFFIXE, paliersTexte } from '../../wiki-affixes.js';
 import { sousAmelioration } from '../../wiki-recettes.js';
 
-const TYPE_FR = { notable: 'Notable', keystone: 'Clé de voûte', normal: 'Petit passif', jewel: 'Châsse de joyau' };
+const TYPE_FR = { notable: 'Talent éminent', keystone: 'Talent charnière', normal: 'Talent mineur', jewel: 'Châsse de joyau' };
 
 /** Lien vers un endroit du wiki. ouvrir(rubrique, id) : appelé au clic simple. */
 export function LienWiki({ rubrique, id = null, ouvrir, children, ...reste }) {
@@ -32,6 +32,7 @@ export function LienWiki({ rubrique, id = null, ouvrir, children, ...reste }) {
 function Image({ rubrique, it, data, build }) {
   if (rubrique === 'passifs' || it.genre === 'talent') return <PassiveIcon node={it} graph={data.graph} build={build} sprites={data.sprites} taille={38} />;
   if (rubrique === 'gemmes') return <GemIcon gem={it} support={it.kind === 'support' || it.kind === 'lineage'} />;
+  if (it.portrait) return <img className="thumb portrait-liste" src={`/assets/${it.portrait}`} alt="" loading="lazy" />;
   return it.iconUrl ? <img className="thumb" src={img(it.iconUrl)} alt="" loading="lazy" /> : null;
 }
 
@@ -42,10 +43,13 @@ const SOUS = {
   uniques: (it) => `${it.base}, niveau ${itemLevel(it)}`,
   bases: (it) => `${defenceLabel(it.pob?.subType) || it.classFr}, niveau ${itemLevel(it)}`,
   affixes: (it) => `${SORTE_AFFIXE[it.origine](it.genre)}${it.paliers > 1 ? `, ${paliersTexte(it.paliers)}` : ''} : ${it.objets.join(', ')}`,
-  artisanat: (it) => [...new Set(it.stats)].slice(0, 2).join(', ') || it.description,
+  ascendances: (it) => it.sous || it.description,
+  artisanat: (it) => (it.genre === 'monnaie' ? it.description || it.stats[0] || '' : [...new Set(it.stats)].slice(0, 2).join(', ') || it.description),
   augmentations: (it) => [...new Set(it.stats)].slice(0, 2).join(', '),
   delire: (it) => it.stats.join(', '),
   ameliorations: (it, o, lang) => sousAmelioration(it, o, lang),
+  zones: (it) => it.sous,
+  mecaniques: (it) => it.description || it.stats.join(', '),
   glossaire: (it) => it.description,
 };
 
@@ -69,7 +73,8 @@ export default memo(function Entree({ rubrique, it, data, build, points, trouve,
         ) : (
           <span className={`sub ${it.genre === 'talent' ? 'entier' : ''}`}>{sous}</span>
         )}
-        {trouve && sous != null && !sous.includes(trouve) && <span className="sub trouve">{trouve}</span>}
+        {trouve && sous != null && !sous.includes(trouve) && trouve !== it.gain && <span className="sub trouve">{trouve}</span>}
+        {it.gain && <span className="sub entier gain">{it.gain}</span>}
         {it.recette && (
           <span className="entree-recette" aria-label={`Recette : ${it.recette.map((e) => e.court).join(', ')}`}>
             {it.recette.map((e, i) => <span key={i}><img src={img(e.icone)} alt="" loading="lazy" />{e.court}</span>)}

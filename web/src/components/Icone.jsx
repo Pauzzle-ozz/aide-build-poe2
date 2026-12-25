@@ -113,6 +113,18 @@ const TRAITS = {
       <path d="M8 11V7.5a4 4 0 0 1 8 0V11" />
     </>
   ),
+  carte: (
+    <>
+      <path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z" />
+      <path d="M9 4v13.5M15 6.5V20" />
+    </>
+  ),
+  portail: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7.5a4.5 4.5 0 1 1-4.5 4.5M12 12h.1" />
+    </>
+  ),
   croix: <path d="M6 6l12 12M18 6 6 18" />,
   plus: <path d="M12 5v14M5 12h14" />,
   alerte: (

@@ -499,3 +499,54 @@ button.echange-objet:hover { border-color: var(--line-2); background: var(--pane
 .compatibles li button { width: 100%; min-height: 40px; display: flex; align-items: center; gap: 8px; padding: 4px 8px; text-align: left; background: var(--panel); border: 1px solid transparent; border-radius: var(--rayon); color: inherit; font: inherit; cursor: pointer; }
 .compatibles li button:hover, .compatibles li button:focus-visible { border-color: var(--gold-dim); }
 .compatibles li img { width: 28px; height: 28px; object-fit: contain; flex: none; }
+
+/* Zones, mécaniques, classes */
+.lib-autre-nom { margin: -8px 0 8px; text-align: center; color: var(--text-dim); font-size: var(--t-petit); }
+.ambiance { max-width: 46ch; margin: 0 auto 14px; text-align: center; line-height: 1.4; font-style: italic; color: var(--text-dim); }
+.lib-entry .sub.gain { color: var(--gain); }
+.portrait-liste { border-radius: var(--rayon); object-fit: cover !important; object-position: center 20%; }
+.lib-image.classe { height: 230px; }
+.lib-image.classe img { max-width: 100%; max-height: 230px; }
+.puce-portrait { border-radius: var(--rayon); object-fit: cover !important; object-position: center 20%; }
+.suites { justify-content: center; margin: 12px 0; }
+.hors-arbre { text-align: center; text-wrap: balance; }
+.note-classe { margin: -6px 4px 0; }
+.recompense { display: flex; align-items: flex-start; gap: 12px; }
+.obtention .recompenses { gap: 6px; }
+.obtention .recompenses > .recompense, .recompenses > .recompense { padding: 10px 12px; border: 0; background: var(--panel); border-radius: var(--rayon); }
+.lib-guide .recompenses { display: flex; flex-direction: column; gap: 6px; margin: 0 0 14px; padding: 0; list-style: none; }
+.lib-guide .obtention { margin: 14px 0 0; }
+.recompense p { margin: 0; line-height: 1.35; }
+.recompense-image { flex: none; display: grid; place-items: center; width: 40px; height: 40px; color: var(--gain); }
+.recompense .recompense-gain { color: var(--gain); font-weight: 500; }
+.recompense .lien { margin: 2px 14px 0 0; }
+.obtention .liste-zones { gap: 4px; }
+.obtention .liste-zones li { padding: 0; border: 0; }
+.liste-zones button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 40px; padding: 5px 12px; background: var(--panel); border: 1px solid transparent; border-radius: var(--rayon); color: var(--text); font: inherit; line-height: 1.25; text-align: left; cursor: pointer; }
+.liste-zones button:hover { background: var(--panel-2); color: var(--white); }
+.liste-zones .muted { flex: 0 1 auto; text-align: right; font-size: var(--t-petit); }
+.zones-voisines { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.compatibles .quetes { grid-template-columns: minmax(0, 1fr); gap: 10px; max-height: none; line-height: 1.4; }
+.quetes b { color: var(--white); font-weight: 500; }
+.quetes p { margin: 2px 0 0; }
+.gains h4 { margin: 8px 0 0; color: var(--text-dim); font-weight: 500; }
+.gains .uniques .recette-puce { color: var(--unique); }
+.obtention .talents, .compatibles .talents { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; max-height: none; margin: 0; padding: 0; }
+.obtention .talents li { padding: 0; border: 0; }
+.talents button, .compatibles .talents li button { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 8px 10px; background: var(--panel); border: 1px solid transparent; border-radius: var(--rayon); color: var(--text); font: inherit; line-height: 1.3; text-align: left; cursor: pointer; }
+.talents button:hover { background: var(--panel-2); }
+.talents button > span:last-child { min-width: 0; }
+.talents b { display: block; color: var(--white); font-weight: 500; }
+.talent-effet { display: block; color: var(--magic); }
+
+/* Une gemme à chacun de ses niveaux */
+.gemme-niveau { display: flex; align-items: flex-end; gap: 10px; margin-bottom: 6px; }
+.gemme-niveau label { flex: 1; min-width: 0; }
+.gemme-niveau label b { font-size: 20px; color: var(--gold-2); }
+.gemme-niveau input { display: block; width: 100%; min-height: var(--cible); margin: 0; accent-color: var(--gold); cursor: pointer; }
+.gemme-niveau .btn { font-size: 20px; }
+.gemme-faits { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 12px 0; }
+.gemme-faits dt { color: var(--text-dim); font-size: var(--t-petit); }
+.gemme-faits dd { margin: 0; color: var(--white); font-size: var(--t-grand); font-variant-numeric: lining-nums tabular-nums; }
+.gemme-lignes { margin-bottom: 10px; color: var(--magic); font-variant-numeric: lining-nums tabular-nums; }
+.gemme-lignes h4 { margin: 0 0 2px; color: var(--text-dim); font-weight: 500; }

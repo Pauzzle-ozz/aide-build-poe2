@@ -160,7 +160,7 @@ le jargon et l'anglais (crit, AoE, buff, minion…). `ecrire_notes` lance cette 
 corriger avant de terminer. Les modifications faites par Claude restent aussi en brouillon jusqu'à ce que vous cliquiez sur « Valider ».
 
 Exemples : « Crée-moi un Titan orienté Fracas niveau 70 et explique la progression dans les notes »,
-« Montre-moi dans l'arbre les clés de voûte utiles pour un build bouclier d'énergie ».
+« Montre-moi dans l'arbre les Talents charnières utiles pour un build bouclier d'énergie ».
 
 ## Organisation du code
 
@@ -169,13 +169,14 @@ scripts/            génération des données (fichiers du jeu + PoB) et des ima
   extract-assets.mjs  textures DDS du jeu -> atlas WebP (web/public/assets)
   build-data.mjs      ancienne chaîne 0.5 (désactivée)
   jeu.mjs             npm run jeu : export des fichiers du jeu installé -> sources/jeu-<version>/
-  donnees.mjs         npm run donnees [-- arbre|gemmes|objets|glossaire] : data/ 1.0 depuis l'export du jeu + PoB
+  donnees.mjs         npm run donnees [-- arbre|gemmes|objets|glossaire|monde] : data/ 1.0 depuis l'export du jeu + PoB
                       (data/tree.mjs, gems.mjs, items.mjs + uniques.mjs + artisanat.mjs, glossary.mjs)
   calc/               npm run donnees -- calcul : fait lire tous les textes du jeu par PoB (data/calc/), refait les
                       résultats de référence (test/fixtures/calc/) ; comparer.mjs (stats) et banc-degats.mjs (dégâts)
                       affichent les écarts avec PoB
   setup.mjs           npm run setup : télécharge PoB, refait les images, les données (si export du jeu) et l'interface
   data/obtention*.mjs façon d'obtenir chaque objet (data/obtention.json) : tables du jeu + relevés de joueurs, signalés
+  data/monde*.mjs     zones, mécaniques, monnaies et classes du wiki (data/monde.json) ; data/gem-valeurs.json (gems.mjs) : chaque gemme à chaque niveau
   data/ameliorations*.mjs Uniques à améliorer (data/ameliorations.json) : Enclume de Vérisium + échanges secrets relevés par des joueurs
   data/jeu/           lecture du jeu (index Steam, tables, descriptions de stats .csd, filtres) et de son export
 src/core/           logique partagée navigateur / serveur : arbre, stats, modèle de build, opérations,

@@ -16,7 +16,7 @@ export const SUJETS = {
   defenses: { fichier: 'references/theorie-defenses.md', titre: 'Couches défensives, formules, valeurs repères par palier' },
   ressources: { fichier: 'references/ressources-mecaniques.md', titre: "Esprit, mana, attributs, charges, Ensembles d'armes, méta-gemmes" },
   progression: { fichier: 'references/progression.md', titre: 'Leveling, ordre des ascendances, passage aux cartes, mid game' },
-  'cles-de-voute': { fichier: 'references/cles-de-voute.md', titre: "Les clés de voûte de l'arbre (texte officiel)" },
+  'cles-de-voute': { fichier: 'references/cles-de-voute.md', titre: "Les Talents charnières de l'arbre (texte officiel)" },
   'etudes-de-cas': { fichier: 'references/etudes-de-cas.md', titre: 'Builds forts de la 0.5, relus pour la 1.0 : pourquoi ils étaient forts (leçons)' },
   glossaire: { fichier: 'references/glossaire-fr.md', titre: 'Traduction EN -> FR officiel des termes de mécanique, nouveautés 1.0' },
 };

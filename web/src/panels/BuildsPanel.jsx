@@ -134,7 +134,7 @@ function Reprendre({ data, build, actions, aller, showReport, onJeu }) {
           {build.pending && <span className="tag pending">non validé</span>}
         </p>
         <p>
-          {used.passive} passifs sur {points.passive}{cles.length > 0 && <>, dont {cles.length > 1 ? 'les Clés de voûte' : 'la Clé de voûte'} {cles.join(', ')}</>}. {objets ? `${objets}\u00a0objet${objets > 1 ? 's' : ''} équipé${objets > 1 ? 's' : ''}.` : "Pas encore d'équipement."}
+          {used.passive} passifs sur {points.passive}{cles.length > 0 && <>, dont {cles.length > 1 ? 'les Talents charnières' : 'le Talent charnière'} {cles.join(', ')}</>}. {objets ? `${objets}\u00a0objet${objets > 1 ? 's' : ''} équipé${objets > 1 ? 's' : ''}.` : "Pas encore d'équipement."}
         </p>
         {aptitudes.length > 0 && (
           <div className="reprendre-aptitudes">
