@@ -75,17 +75,3 @@
 .node-sheet-actions > span { flex-basis: 100%; text-align: center; }
 
 .m-show { display: none; }
-@media (max-width: 820px), (pointer: coarse) and (max-height: 520px) {
-  .m-hide { display: none; }
-  .m-show { display: inline; }
-  .tree-outils { top: 8px; left: 8px; right: 8px; gap: 6px; }
-  .tree-search { order: -1; flex: 1 1 100%; min-width: 0; padding: 0 4px 0 10px; }
-  .tree-search .input { width: auto; flex: 1; min-width: 0; }
-  .tree-modes { padding: 3px; }
-  .tree-modes .btn { padding: 4px 9px; }
-}
-@media (pointer: coarse) and (orientation: landscape) and (max-height: 520px), (max-width: 820px) and (orientation: landscape) and (max-height: 520px) {
-  .tree-search { order: 0; flex: 1 1 200px; }
-  .tree-zoom { flex-direction: row; }
-  .node-sheet { max-height: 92%; }
-}

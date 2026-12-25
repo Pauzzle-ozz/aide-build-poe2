@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react';
 import { ItemTooltip } from '../../components/Tooltips.jsx';
 import { EffetObjet } from '../../components/Ecarts.jsx';
-import Icone from '../../components/Icone.jsx';
+import { TeteSous } from '../../tel/retour.jsx';
 import { isTouchInput } from '../../mobile.js';
 import { lireTexteObjet } from '@core/items-copie.mjs';
 import { casesDeBase } from '@core/items-editeur.mjs';
@@ -41,12 +41,12 @@ export default function ColleObjet({ data, build, slot, texte: texte0 = '', visi
   const cible = [voulue, slot].find((s) => cases.includes(s)) || memePorteur.find((s) => !build.items[s]) || memePorteur[0] || cases[0];
   return (
     <div className="choix-objet" data-bord="" data-saisie="">
-      {mobile && <button className="btn ghost retour" onClick={annuler}><Icone nom="retour" taille={18} /> Annuler</button>}
+      {mobile && <TeteSous mot="Équipement" revenir={annuler} />}
       <div className="objet-cote-tete">
         <h2>Coller un objet du jeu</h2>
         {!mobile && <button className="btn small ghost" onClick={annuler}>Annuler</button>}
       </div>
-      <p>Dans le jeu, survolez l'objet et faites Ctrl+C, puis collez ici avec Ctrl+V. Avec Ctrl+Alt+C, le jeu donne aussi le Palier de chaque affixe.</p>
+      {mobile ? <p>Collez ici le texte d'un objet copié dans le jeu, par exemple reçu d'un ami.</p> : <p>Dans le jeu, survolez l'objet et faites Ctrl+C, puis collez ici avec Ctrl+V. Avec Ctrl+Alt+C, le jeu donne aussi le Palier de chaque affixe.</p>}
       <textarea className="input code-box" aria-label="Texte de l'objet" value={texte} autoFocus={!isTouchInput()} onChange={(e) => setTexte(e.target.value)} />
       {lu?.erreur && <p className="colle-erreur" role="alert">{lu.erreur}</p>}
       {lu?.objet && (

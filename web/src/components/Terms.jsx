@@ -7,6 +7,7 @@ import { PassiveTooltip, GemTooltip, ItemTooltip } from './Tooltips.jsx';
 import { NonOfficiel } from './NonOfficiel.jsx';
 import { useLang } from '../lang.jsx';
 import { isTouchInput } from '../mobile.js';
+import { useRetour } from '../tel/retour.jsx';
 
 const OUVRIR = 140; // la souris se pose sur le mot : en traversant un texte, rien ne s'ouvre
 const FERMER = 60;
@@ -191,6 +192,7 @@ export function TermsProvider({ data, page, children, onWiki, onNode }) {
   }, [!!pop?.epinglee]);
 
   const close = () => setPop(null);
+  useRetour(pop?.epinglee, close);
   const go = (target) => setPop((p) => (p ? { ...p, target, stack: [...p.stack, p.target] } : p));
   const back = () => setPop((p) => (p && p.stack.length ? { ...p, target: p.stack[p.stack.length - 1], stack: p.stack.slice(0, -1) } : p));
   // dans la fenêtre de définition : les mots soulignés s'ouvrent d'un clic (avec « retour »)
@@ -240,7 +242,7 @@ function TermPopup({ pop, data, nested, go, back, close, onWiki, onNode }) {
           dangerouslySetInnerHTML={{ __html: e.d }}
         />
         <NonOfficiel maison={e.maison} anglais={e.frManquant} />
-        <div className="kw-foot">{e.maison?.includes('definition') ? 'Définition du jeu, traduite par le projet' : 'Définition officielle du jeu'}{pop.epinglee && e.d.includes('class="kw"') ? '. Cliquez sur un mot souligné pour sa définition.' : ''}</div>
+        <div className="kw-foot">{e.maison?.includes('definition') ? 'Définition du jeu, traduite par le projet' : 'Définition officielle du jeu'}{pop.epinglee && e.d.includes('class="kw"') ? `. ${isTouchInput() ? 'Touchez' : 'Cliquez sur'} un mot souligné pour sa définition.` : ''}</div>
       </div>
     ) : (
       <div className="kw-pop">Terme inconnu.</div>
@@ -278,7 +280,7 @@ function TermPopup({ pop, data, nested, go, back, close, onWiki, onNode }) {
       )}
       <Ctx.Provider value={nested}>{body}</Ctx.Provider>
       {!pop.epinglee && <div className="kw-foot">{pop.dansBouton ? 'Clic droit' : 'Clic'} sur le mot : garder cette carte ouverte</div>}
-      {pop.epinglee && t.kind !== 'kw' && <div className="kw-foot">Cliquez sur un mot souligné pour sa définition</div>}
+      {pop.epinglee && t.kind !== 'kw' && <div className="kw-foot">{isTouchInput() ? 'Touchez' : 'Cliquez sur'} un mot souligné pour sa définition</div>}
       {pop.epinglee && actions && <div className="row wrap" style={{ justifyContent: 'center', marginTop: 6 }}>{actions}</div>}
     </div>
   );

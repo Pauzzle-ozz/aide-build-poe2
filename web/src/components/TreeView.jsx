@@ -9,6 +9,7 @@ import { useEnsemble } from '../ensemble.js';
 import { nomObjet, useLang } from '../lang.jsx';
 import { chassesJoyaux, genreChasse } from '@core/joyaux.mjs';
 import { useIsMobile, isTouchInput } from '../mobile.js';
+import { useRetour } from '../tel/retour.jsx';
 import { COULEUR_RAYON, TYPE_OVERLAY, WEAPON_SET_COLOR, weaponSetLabel, weaponSetBanner, jewelRadiiShown } from '../tree-style.js';
 
 // Taille des sprites dans le repère de l'arbre (PoB dessine 2 × la taille de texture)
@@ -654,10 +655,14 @@ function TreeView({ tree, graph, sprites, build, onAscendance, onAllocate, onDea
       setHover(null);
     };
     c.addEventListener('wheel', h, { passive: false });
+    // un toucher ouvre la fiche tout de suite : sans ceci, le « clic » qui le suit tombe sur un mot ou un bouton de la fiche
+    const sansClic = (e) => e.cancelable && e.preventDefault();
+    c.addEventListener('touchend', sansClic, { passive: false });
     const ro = new ResizeObserver(() => (dirty.current = true));
     ro.observe(c);
     return () => {
       c.removeEventListener('wheel', h);
+      c.removeEventListener('touchend', sansClic);
       ro.disconnect();
     };
   }, []);
@@ -777,6 +782,12 @@ function TreeView({ tree, graph, sprites, build, onAscendance, onAllocate, onDea
         {outils}
       </div>
       {mobile && (
+        <div className="tree-points">
+          <span className={used.passive > avail.passive ? 'trop' : ''}><b>{used.passive}</b>/{avail.passive} passifs</span>
+          <span className={used.ascendancy > avail.ascendancy ? 'trop' : ''}><b>{used.ascendancy}</b>/{avail.ascendancy} d'ascendance</span>
+        </div>
+      )}
+      {mobile && (
         <div className="tree-zoom" role="group" aria-label="Zoom de l'arbre">
           <button className="btn" aria-label="Zoomer" onClick={() => zoomCenter(1.5)}>+</button>
           <button className="btn" aria-label="Dézoomer" onClick={() => zoomCenter(1 / 1.5)}>−</button>
@@ -884,7 +895,7 @@ function WeaponSetBar({ mode, setMode, count, used, available }) {
         onClick={() => setMode(0)}
         title="Les passifs attribués ici agissent avec tous les Ensembles d'armes"
       >
-        Arbre commun
+        <span className="m-hide">Arbre commun</span><span className="m-show">Commun</span>
       </button>
       {sets.map((m) => (
         <button
@@ -943,6 +954,7 @@ function VariantPick({ pick, graph, build, onPick, onClose }) {
 
 /** Fiche d'un passif touché au doigt : sa carte et les actions (rien n'est alloué sans appui sur un bouton) */
 function NodeSheet({ node, graph, build, mode, allocated, path, onClose, onAllocate, onDeallocate, onSetAttribute, onChooseVariant, chasse, rayons, objets, onJoyau, marche, sprites, onVoir, onAscendance }) {
+  useRetour(true, onClose);
   const { lang } = useLang();
   const asc = graph.ascendancyOf(node, build);
   const ascInfo = asc ? graph.ascById[asc] : null;

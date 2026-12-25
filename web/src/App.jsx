@@ -1,4 +1,4 @@
-import { Activity, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Activity, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { TreeGraph } from '@core/tree-logic.mjs';
 import { norm } from '@core/text.mjs';
 import { indexerPassifs } from '@core/data-index.mjs';
@@ -28,7 +28,10 @@ import WikiPanel from './panels/wiki/WikiPanel.jsx';
 import HelpPanel from './panels/HelpPanel.jsx';
 import BuildsPanel from './panels/BuildsPanel.jsx';
 import ImportPanel from './panels/ImportPanel.jsx';
-import MobileNav from './components/MobileNav.jsx';
+import { BarreEspaces, HautBuild } from './tel/Coquille.jsx';
+import MenuTel from './tel/MenuTel.jsx';
+import RechercheArbre from './tel/RechercheArbre.jsx';
+import { pile } from './tel/pile.js';
 import MigrationReport from './components/MigrationReport.jsx';
 import { TermsProvider } from './components/Terms.jsx';
 import { LangCtx, readLang, saveLang, englishView, labelsFor } from './lang.jsx';
@@ -87,7 +90,7 @@ export default function App() {
   const degats = useChoixDegats(build, calcul, tenu.ensemble, lang); // aptitude dont on suit les dégâts, et ce que le calcul suppose
   const [builds, setBuilds] = useState([]);
   const [connected, setConnected] = useState(false);
-  const [page, setPage] = useState(null); // page affichée (voir adresse.js) ; null pendant le chargement
+  const [pageVoulue, setPage] = useState(null); // page affichée (voir adresse.js) ; null pendant le chargement
   const [focusCmd, setFocusCmd] = useState(null);
   const [highlight, setHighlight] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -103,11 +106,14 @@ export default function App() {
   const rapportsVus = useRef(new Set());
   const buildRef = useRef(null);
   buildRef.current = build;
+  const mobile = useIsMobile();
+  // une page qui n'existe que sur téléphone, ouverte sur un grand écran (fenêtre agrandie, adresse copiée)
+  const page = !mobile && pageParId.get(pageVoulue)?.tel ? 'builds' : pageVoulue;
   const pageRef = useRef(null);
   pageRef.current = page;
   const visitees = useRef(new Set()); // pages déjà ouvertes : elles gardent leur état (recherche, objet en cours…)
   const remplacer = useRef(true); // la prochaine adresse remplace la précédente dans l'historique
-  const mobile = useIsMobile();
+  const origines = useRef(new Map()); // téléphone : d'où l'on a ouvert une page sans build, ou une fiche du wiki : { nom, adresse }
 
   const showToast = useCallback((text, kind = 'info') => {
     setToast({ text, kind, id: Date.now() });
@@ -188,18 +194,26 @@ export default function App() {
   }, [!raw]);
 
   // --- Pages : aller à une page, et tenir l'adresse à jour (« retour » du navigateur, rechargement au même endroit)
+  /** Retient la page qu'on quitte, pour en proposer le retour. */
+  const noterOrigine = (cle) => {
+    const id = pageRef.current;
+    if (id && cle && cle !== id) origines.current.set(cle, { nom: nomDePage(id, buildRef.current?.id), adresse: window.location.hash });
+  };
   /** Aller dans le wiki : son accueil, une rubrique ou une fiche. */
   const allerWiki = useCallback((rubrique = null, id = null) => {
+    if (pageRef.current !== 'library') noterOrigine(id == null ? null : `${rubrique}/${courtId(id)}`);
     setWiki({ rubrique, id: id == null ? null : courtId(id) });
     setPage('library');
   }, []);
   const aller = useCallback((id) => {
-    if (pageParId.has(id)) setPage(id);
+    if (!pageParId.has(id)) return;
+    if (pageParId.get(id).libre && id !== 'library') noterOrigine(id);
+    setPage(id);
   }, []);
-  useEffect(() => {
+  // avant les effets des pages : ce qu'elles ouvrent prend sa place dans l'historique après elles (tel/pile.js)
+  useLayoutEffect(() => {
     if (!page || !build) return;
-    const adresse = adresseDe(page, build.id, wiki);
-    if (window.location.hash !== adresse) window.history[remplacer.current ? 'replaceState' : 'pushState'](null, '', adresse);
+    pile.aller(adresseDe(page, build.id, wiki), remplacer.current);
     remplacer.current = false;
   }, [page, build?.id, wiki]);
   useEffect(() => {
@@ -411,22 +425,29 @@ export default function App() {
   }
 
   visitees.current.add(page);
+  const origineDe = (cle) => {
+    const o = origines.current.get(cle);
+    return o && { nom: o.nom, revenir: () => pile.revenirA(o.adresse) };
+  };
+  /** Où ramène la flèche d'une page sans build : d'où l'on vient, sinon la page qui la range. */
+  const retourDe = (id, parent) => origineDe(id) || (parent && { nom: pageParId.get(parent).label, revenir: () => pile.revenirA(adresseDe(parent, build.id)) });
   const duBuild = PAGE_DU_BUILD.has(page);
   const ctx = { data, build, doOps, showToast, aller, montrer, switchBuild, builds, refreshList, setBuild, showReport: setRapport, prevenir, expliquer, voirAptitude, voirFiche: allerWiki, essayerEnBac, allerEspace };
   const contenu = {
-    builds: () => <BuildsPanel {...ctx} premiereVisite={premiereVisite} />,
+    builds: () => <BuildsPanel {...ctx} premiereVisite={premiereVisite} retour={retourDe('builds')} />,
     items: () => <ItemsPanel {...ctx} selectedSlot={itemsSlot} setSelectedSlot={ouvrirCase} />,
     skills: () => <SkillsPanel {...ctx} demande={aptitudeVue} voirObjet={voirObjet} />,
     stats: () => <StatsPanel {...ctx} valeur={valeur} voirObjet={voirObjet} calculAbsent={tableCalcul === false} />,
     degats: () => <DegatsPanel {...ctx} voirObjet={voirObjet} calculAbsent={tableCalcul === false} />,
     notes: () => <NotesPanel key={build.id} {...ctx} />,
-    import: () => <ImportPanel {...ctx} />,
-    library: () => <WikiPanel {...ctx} wiki={wiki} allerWiki={allerWiki} demande={rechercheWiki} />,
-    help: () => <HelpPanel connected={connected} aller={aller} allerWiki={allerWiki} />,
+    import: () => <ImportPanel {...ctx} retour={retourDe('import', 'builds')} />,
+    library: () => <WikiPanel {...ctx} wiki={wiki} allerWiki={allerWiki} demande={rechercheWiki} origineDe={origineDe} />,
+    help: () => <HelpPanel connected={connected} aller={aller} allerWiki={allerWiki} retour={retourDe('help', 'menu')} />,
+    menu: () => <MenuTel {...ctx} />,
   };
 
   const termNode = (id) => montrer([id]);
-  const recherche = (
+  const recherche = mobile ? <RechercheArbre search={search} setSearch={setSearch} highlight={highlight} setHighlight={setHighlight} /> : (
     <div className="tree-search">
       <Icone nom="loupe" taille={18} />
       <input
@@ -453,7 +474,7 @@ export default function App() {
     <div className="app">
       {!mobile && <Menu page={page} wiki={wiki} allerWiki={allerWiki} aller={aller} allerEspace={allerEspace} data={data} build={build} connected={connected} showToast={showToast} />}
       <div className={`contenu ${duBuild && isSandbox(build) ? 'bac' : ''}`}>
-      {duBuild && <Bandeau {...ctx} />}
+      {duBuild && (mobile ? <HautBuild {...ctx} page={page} /> : <Bandeau {...ctx} />)}
       <div className="main">
         <Scene actif={page === 'tree'}>
           <TreeView
@@ -518,7 +539,7 @@ export default function App() {
         {toast && <div key={toast.id} className={`toast ${toast.kind}`} role={toast.kind === 'error' ? 'alert' : 'status'}>{toast.text}</div>}
       </div>
       </div>
-      {mobile && <MobileNav page={page} build={build} aller={aller} allerEspace={allerEspace} showToast={showToast} />}
+      {mobile && <BarreEspaces page={page} build={build} aller={aller} allerEspace={allerEspace} />}
     </div>
     </TermsProvider>
     </DegatsCtx.Provider>

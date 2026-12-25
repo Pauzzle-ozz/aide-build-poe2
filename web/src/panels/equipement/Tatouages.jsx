@@ -1,4 +1,5 @@
 // Les Runes tatouées sur le corps de l'Artiste martial (« Méridiens runiques ») : cinq Châsses qui ne sont sur aucun objet.
+import { TeteSous } from '../../tel/retour.jsx';
 import { useMemo, useState } from 'react';
 import { Ecart, useComparer } from '../../components/Ecarts.jsx';
 import Icone from '../../components/Icone.jsx';
@@ -63,7 +64,7 @@ export function ChoixTatouage({ data, build, slot, doOps, mobile, retour, verrou
   const vues = liste.filter(({ aug, effet }) => !n || norm([aug.nom.fr, aug.nom.en, ...(dans(effet.texte, lang) || [])].join(' ')).includes(n));
   return (
     <div className="objet" data-bord="">
-      {mobile && <button className="btn ghost retour" onClick={retour}><Icone nom="retour" taille={18} /> Tout l'équipement</button>}
+      {mobile && <TeteSous mot="Équipement" revenir={retour} />}
       <header className="objet-tete">
         {actuelle?.icone && <img src={img(actuelle.icone)} alt="" />}
         <div>

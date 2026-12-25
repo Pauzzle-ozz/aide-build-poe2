@@ -53,7 +53,7 @@ function Rubriques({ data, build, ouvrir }) {
   );
 }
 
-export default function Accueil({ data, build, q, setQ, ouvrir, chercherDans, outils }) {
+export default function Accueil({ data, build, q, setQ, ouvrir, chercherDans }) {
   const { lang } = useLang();
   const champ = useRef(null);
   const mobile = useIsMobile();
@@ -69,44 +69,41 @@ export default function Accueil({ data, build, q, setQ, ouvrir, chercherDans, ou
   const versFiche = (rubrique, id) => ouvrir(rubrique, id, { rubrique: null, id: null, nom: `Résultats pour « ${q.trim()} »` });
   const premier = resultats[0];
   return (
-    <>
-      {outils}
-      <div className="wiki-accueil">
-        <form
-          className="wiki-recherche"
-          role="search"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (premier && !mobile && !isTouchInput()) versFiche(premier.id, premier.resultats[0].id);
-            else champ.current?.blur(); // au doigt : ranger le clavier pour voir les résultats
-          }}
-        >
-          <Icone nom="loupe" taille={24} />
-          <input ref={champ} className="input" type="search" enterKeyHint="search" aria-label="Chercher dans tout le wiki" placeholder="Objet, gemme, passif, mot du jeu…" value={q} onChange={(e) => setQ(e.target.value)} />
-        </form>
-        <p className="wiki-aide muted" role="status">
-          {!cherche.trim() ? "En français ou en anglais, par le nom ou par l'effet. Les mots des joueurs et les fautes de frappe passent aussi." : total ? `${total.toLocaleString('fr-FR')} résultat${total > 1 ? 's' : ''}` : `Rien ne correspond à « ${cherche.trim()} ». Essayez avec moins de mots.`}
-        </p>
-        <Compris data={data} q={cherche} ouvrir={ouvrir} />
-        {resultats.length > 1 && (
-          <div className="lib-ailleurs" role="group" aria-label="Voir tous les résultats d'une rubrique">
-            {resultats.map((r) => <button key={r.id} className="btn small" onClick={() => chercherDans(r.id, q)}>{rubriqueParMot.get(r.id).nom} <span className="muted">{r.resultats.length}</span></button>)}
-          </div>
-        )}
-        {!cherche.trim() ? <Rubriques data={data} build={build} ouvrir={ouvrir} /> : (
-          resultats.map(({ id, resultats: l }) => (
-            <section key={id} className="wiki-groupe">
-              <div className="wiki-groupe-tete">
-                <h2>{rubriqueParMot.get(id).nom} <span className="muted small">{l.length}</span></h2>
-                {l.length > PAR_RUBRIQUE && <button className="btn small ghost" onClick={() => chercherDans(id, q)}>Voir les {l.length}</button>}
-              </div>
-              <div className={`lib-grid ${id}`}>
-                {l.slice(0, PAR_RUBRIQUE).map((it) => <Entree key={it.id} rubrique={id} it={it} data={data} build={build} trouve={extrait(it, demande, lexique)} ouvrir={versFiche} />)}
-              </div>
-            </section>
-          ))
-        )}
-      </div>
-    </>
+    <div className="wiki-accueil">
+      <form
+        className="wiki-recherche"
+        role="search"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (premier && !mobile && !isTouchInput()) versFiche(premier.id, premier.resultats[0].id);
+          else champ.current?.blur(); // au doigt : ranger le clavier pour voir les résultats
+        }}
+      >
+        <Icone nom="loupe" taille={24} />
+        <input ref={champ} className="input" type="search" enterKeyHint="search" aria-label="Chercher dans tout le wiki" placeholder={mobile ? 'Chercher partout' : 'Objet, gemme, passif, mot du jeu…'} value={q} onChange={(e) => setQ(e.target.value)} />
+      </form>
+      <p className="wiki-aide muted" role="status">
+        {!cherche.trim() ? "En français ou en anglais, par le nom ou par l'effet. Les mots des joueurs et les fautes de frappe passent aussi." : total ? `${total.toLocaleString('fr-FR')} résultat${total > 1 ? 's' : ''}` : `Rien ne correspond à « ${cherche.trim()} ». Essayez avec moins de mots.`}
+      </p>
+      <Compris data={data} q={cherche} ouvrir={ouvrir} />
+      {resultats.length > 1 && (
+        <div className="lib-ailleurs" role="group" aria-label="Voir tous les résultats d'une rubrique">
+          {resultats.map((r) => <button key={r.id} className="btn small" onClick={() => chercherDans(r.id, q)}>{rubriqueParMot.get(r.id).nom} <span className="muted">{r.resultats.length}</span></button>)}
+        </div>
+      )}
+      {!cherche.trim() ? <Rubriques data={data} build={build} ouvrir={ouvrir} /> : (
+        resultats.map(({ id, resultats: l }) => (
+          <section key={id} className="wiki-groupe">
+            <div className="wiki-groupe-tete">
+              <h2>{rubriqueParMot.get(id).nom} <span className="muted small">{l.length}</span></h2>
+              {l.length > PAR_RUBRIQUE && <button className="btn small ghost" onClick={() => chercherDans(id, q)}>Voir les {l.length}</button>}
+            </div>
+            <div className={`lib-grid ${id}`}>
+              {l.slice(0, PAR_RUBRIQUE).map((it) => <Entree key={it.id} rubrique={id} it={it} data={data} build={build} trouve={extrait(it, demande, lexique)} ouvrir={versFiche} />)}
+            </div>
+          </section>
+        ))
+      )}
+    </div>
   );
 }

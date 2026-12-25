@@ -1,8 +1,10 @@
 // Fenêtre par-dessus la page : elle ne sert qu'à demander une chose courte (les pages sont dans Page.jsx).
 import { useEffect } from 'react';
 import Icone from './Icone.jsx';
+import { useRetour } from '../tel/retour.jsx';
 
 export function Modal({ title, onClose, children }) {
+  useRetour(true, onClose);
   useEffect(() => {
     const k = (e) => {
       // une question ouverte par-dessus (Dialog.jsx) passe d'abord : Échap ne ferme qu'elle

@@ -1,9 +1,6 @@
 // Les filtres d'une rubrique du wiki : une liste par filtre, où chaque choix dit combien d'articles il laisse.
-// Téléphone : rangés derrière un bouton « Filtres », pour laisser la place à la liste.
-import { useId, useState } from 'react';
 import { ACTES } from '@core/wiki-filtres.mjs';
 import Icone from '../../components/Icone.jsx';
-import { useIsMobile } from '../../mobile.js';
 
 const PLAGE = 'plage'; // « de tel niveau à tel niveau »
 
@@ -48,43 +45,42 @@ function Niveau({ f, choisir }) {
 
 export const Effacer = ({ effacer }) => <button className="btn small ghost" onClick={effacer}><Icone nom="croix" taille={14} /> Effacer les filtres</button>;
 
-/** filtres : ce que rend facettes() ; changer({ [id]: valeur }) ; poses : nombre de filtres posés ; total : ce qui reste dans la liste */
-export default function Filtres({ filtres, poses, total, changer, effacer }) {
-  const mobile = useIsMobile();
-  const [ouverts, setOuverts] = useState(false);
-  const id = useId();
+/** Une liste par filtre. nommees : le nom du filtre s'écrit au-dessus (téléphone) */
+export function ListesFiltres({ filtres, changer, nommees }) {
+  return filtres.map((f) => {
+    const choisies = f.plusieurs ? f.choisi || [] : [];
+    const pose = f.plusieurs ? choisies.length > 0 : f.choisi != null;
+    return (
+      <div key={f.id} className={`filtre ${pose ? 'on' : ''}`}>
+        {nommees && <span className="filtre-nom">{f.nom}</span>}
+        {choisies.map((v) => (
+          <button key={v} className="btn small filtre-choisie" aria-label={`Retirer ${v}`} onClick={() => changer({ [f.id]: choisies.length > 1 ? choisies.filter((x) => x !== v) : null })}>{v} <Icone nom="croix" taille={13} /></button>
+        ))}
+        {f.plage ? <Niveau f={f} choisir={(v) => changer({ [f.id]: v })} />
+          : f.plusieurs ? <Liste f={f} valeur="" surChoix={(v) => v && changer({ [f.id]: [...choisies, v] })} />
+            : <Liste f={f} valeur={f.choisi || ''} surChoix={(v) => changer({ [f.id]: v })} />}
+      </div>
+    );
+  });
+}
+
+/** Les filtres posés, à retirer un par un : [{ cle, nom, sans }], sans : ce qui reste une fois celui-là retiré. */
+export function filtresPoses(filtres) {
+  return filtres.flatMap((f) => {
+    if (f.plusieurs) return (f.choisi || []).map((v) => ({ cle: `${f.id}:${v}`, nom: v, sans: { [f.id]: f.choisi.length > 1 ? f.choisi.filter((x) => x !== v) : null } }));
+    if (f.choisi == null) return [];
+    const nom = typeof f.choisi === 'object' ? `Niveaux ${f.choisi.de || 1} à ${f.choisi.a || 100}`
+      : (f.plage && ACTES.find((a) => a.id === f.choisi)?.nom) || [...f.options, ...(f.groupes || []).flatMap(([, l]) => l)].find((o) => o.id === f.choisi)?.nom || f.choisi;
+    return [{ cle: f.id, nom, sans: { [f.id]: null } }];
+  });
+}
+
+/** filtres : ce que rend facettes() ; changer({ [id]: valeur }) */
+export default function Filtres({ filtres, changer }) {
   if (!filtres.length) return null;
   return (
     <div className="filtres">
-      {mobile && (
-        <button className={`btn small filtres-bouton ${poses ? 'active' : ''}`} aria-expanded={ouverts} aria-controls={id} onClick={() => setOuverts(!ouverts)}>
-          {poses ? `Filtres (${poses})` : 'Filtres'} <span aria-hidden="true">{ouverts ? '▴' : '▾'}</span>
-        </button>
-      )}
-      {(!mobile || ouverts) && (
-        <div className="filtres-listes" id={id} role="group" aria-label="Filtres">
-          {filtres.map((f) => {
-            const choisies = f.plusieurs ? f.choisi || [] : [];
-            const pose = f.plusieurs ? choisies.length > 0 : f.choisi != null;
-            return (
-              <div key={f.id} className={`filtre ${pose ? 'on' : ''} ${choisies.length || (f.plage && typeof f.choisi === 'object' && f.choisi) ? 'large' : ''}`}>
-                {choisies.map((v) => (
-                  <button key={v} className="btn small filtre-choisie" aria-label={`Retirer ${v}`} onClick={() => changer({ [f.id]: choisies.length > 1 ? choisies.filter((x) => x !== v) : null })}>{v} <Icone nom="croix" taille={13} /></button>
-                ))}
-                {f.plage ? <Niveau f={f} choisir={(v) => changer({ [f.id]: v })} />
-                  : f.plusieurs ? <Liste f={f} valeur="" surChoix={(v) => v && changer({ [f.id]: [...choisies, v] })} />
-                    : <Liste f={f} valeur={f.choisi || ''} surChoix={(v) => changer({ [f.id]: v })} />}
-              </div>
-            );
-          })}
-          {mobile && (
-            <div className="filtres-fin">
-              {poses > 0 && <Effacer effacer={effacer} />}
-              <button className="btn small principal" onClick={() => setOuverts(false)}>{total ? `Voir ${total > 1 ? `les ${total}` : 'le seul'} élément${total > 1 ? 's' : ''}` : 'Fermer'}</button>
-            </div>
-          )}
-        </div>
-      )}
+      <div className="filtres-listes" role="group" aria-label="Filtres"><ListesFiltres filtres={filtres} changer={changer} /></div>
     </div>
   );
 }

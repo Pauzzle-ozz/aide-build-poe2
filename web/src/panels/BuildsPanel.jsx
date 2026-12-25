@@ -11,11 +11,13 @@ import { get, post, WEB } from '../api.js';
 import { SANDBOX_ID } from '../sandbox.js';
 import { useActionsBuild } from '../actions-build.js';
 import { pressable } from '../a11y.js';
+import { useIsMobile } from '../mobile.js';
+import { useRetour } from '../tel/retour.jsx';
 
 const sansAccent = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const dateCourte = (d) => (d ? new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : '');
 
-export default function BuildsPanel({ data, build, builds, aller, switchBuild, refreshList, setBuild, showToast, doOps, showReport, premiereVisite, allerEspace }) {
+export default function BuildsPanel({ data, build, builds, aller, switchBuild, refreshList, setBuild, showToast, doOps, showReport, premiereVisite, allerEspace, retour }) {
   const { graph } = data;
   const [creation, setCreation] = useState(!!premiereVisite && !builds.length);
   const [jeu, setJeu] = useState(null); // build à envoyer dans le jeu
@@ -45,11 +47,15 @@ export default function BuildsPanel({ data, build, builds, aller, switchBuild, r
     aller('tree');
   };
   const bac = build.id === SANDBOX_ID;
+  const mobile = useIsMobile();
+  useRetour(creation && builds.length > 0, () => setCreation(false));
 
   return (
     <Page
       titre={creation ? 'Nouveau build' : 'Mes builds'}
       className="mes-builds"
+      libre
+      retour={creation && builds.length ? { nom: 'Mes builds', revenir: () => setCreation(false) } : retour}
       actions={
         !creation && (
           <>
@@ -76,26 +82,26 @@ export default function BuildsPanel({ data, build, builds, aller, switchBuild, r
             if (!b) return;
             setCreation(false);
             aller('tree');
-            showToast(`« ${b.name} » est créé. Cliquez sur les passifs pour les prendre, en partant du point lumineux.`);
+            showToast(`« ${b.name} » est créé. ${mobile ? 'Touchez' : 'Cliquez sur'} les passifs pour les prendre, en partant du point lumineux.`);
           }}
         />
       ) : (
         <>
-          {!bac && <Reprendre data={data} build={build} actions={actions} aller={aller} showReport={showReport} onJeu={setJeu} />}
+          {!bac && !mobile && <Reprendre data={data} build={build} actions={actions} aller={aller} showReport={showReport} onJeu={setJeu} />}
           {builds.length > 6 && (
             <input className="input builds-recherche" type="search" aria-label="Rechercher un build" placeholder="Rechercher : nom, classe, ascendance, aptitude…" value={q} onChange={(e) => setQ(e.target.value)} />
           )}
           <ul className="builds-cartes">
-            {liste.filter((x) => q || x.b.id !== build.id).map((x) => (
+            {liste.filter((x) => q || mobile || x.b.id !== build.id).map((x) => (
               <CarteBuild key={x.b.id} {...x} ouvert={x.b.id === build.id} onOuvrir={() => ouvrir(x.b.id)} actions={actions} aller={aller} showReport={showReport} onJeu={setJeu} />
             ))}
           </ul>
           {q && !liste.length && <p className="empty">Aucun build ne correspond à « {q} ».</p>}
           {!builds.length && <Vide titre="Aucun build enregistré" action={<button className="btn principal" onClick={() => setCreation(true)}>Créer un build</button>}>Choisissez une classe, une ascendance et un niveau : l'arbre s'ouvre, prêt à remplir.</Vide>}
-          <div className="builds-bac">
+          {!mobile && <div className="builds-bac">
             <p><b>Bac à sable.</b> Un personnage libre pour tout essayer : arbre, gemmes, équipement à fabriquer. Vos builds ne changent pas.</p>
             <button className="btn" onClick={() => allerEspace('bac')}><Icone nom="fiole" taille={18} /> Ouvrir le bac à sable</button>
-          </div>
+          </div>}
           <Sauvegarde refreshList={refreshList} showToast={showToast} vide={!builds.length} />
         </>
       )}

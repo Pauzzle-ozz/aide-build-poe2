@@ -2,7 +2,7 @@
 
 > ▶ **Prochaine session : S26 — Fiches du wiki, partie 2 : le reste** (Acte 3)
 >
-> ⏳ **E6, S24, S25 et E7 faites le 25/12/2026, pas encore en ligne** : infobulle qui ne gêne plus, carte de l'arbre comme en jeu, recettes de Délire, Uniques à améliorer, recherche et filtres du wiki, affixes et leurs Paliers.
+> ⏳ **E6, S24, S25, E7 et E8 faites le 25/12/2026, pas encore en ligne** : infobulle qui ne gêne plus, carte de l'arbre comme en jeu, recettes de Délire, Uniques à améliorer, recherche et filtres du wiki, affixes et leurs Paliers, version téléphone.
 >
 > ✅ **En ligne depuis le 24/12/2026** : l'Atelier, le bac à sable et le wiki (S18 à S23, E3, E4), puis E5 (`main` = ceadf4a : Écuyer, Gemmes Méta
 > et les autres manques trouvés). L'utilisateur a annoncé la suite : S24, S25, S26, S27 et S28, dans une autre conversation. Prochaine mise en ligne prévue : S28, avec son accord.
@@ -1082,6 +1082,24 @@ vérifiée contre PoB sur des builds de référence.
     `PassiveNodeUnallocated` du jeu) avec le nombre de points. Classe `.tt-talent` (`cartes.css`), partagée avec le wiki et la fiche du téléphone.
   - Au survol, elle ne dit que l'essentiel et ce qu'un clic changerait. Le type et le nom anglais viennent quand on l'épingle.
 - **À transmettre** : les cartes des gemmes et des objets n'ont pas changé ; l'utilisateur n'a parlé que de l'arbre.
+
+### E8 — Une version faite pour le téléphone (demandé le 25/12/2026) ✅
+- **À faire** : « le site spécialisé pour le téléphone quand on l'ouvre pour le téléphone », pour le wiki, le bac à sable et le build.
+  La version ordinateur ne change pas.
+- **Fait** :
+  - Barre du bas à quatre endroits : Mon build, Bac à sable, Wiki, Menu. En haut d'un build, son nom et ses six pages. Toucher le nom
+    ouvre une feuille : classe, niveau, valeurs, autres builds. À l'horizontale, la barre passe à gauche.
+  - Un écran à la fois, en pleine largeur : liste des objets portés puis l'objet ; aptitudes puis soutiens ; rubrique puis fiche. En haut,
+    une flèche dit où l'on revient. Le bouton « retour » du téléphone ferme ce qui est ouvert avant de changer de page.
+  - Wiki : filtres et sommaire dans une feuille, liste retrouvée au même endroit après une fiche.
+  - Contrôlé en 390, 360 et 844 × 390 : aucun débordement, cibles au doigt. Ordinateur comparé avant / après en 1440 et 1000 px : 14 pages
+    sur 15 identiques au pixel près ; la quinzième est l'Aide, qui a une section de plus.
+- **À transmettre** :
+  - Tout est dans `web/src/tel/` et `web/src/styles/telephone.css` (chargé en dernier). La limite est `useIsMobile` (`web/src/mobile.js`).
+  - Ce qui s'ouvre par-dessus une page appelle `useRetour(ouvert, fermer)` ; un écran ouvert depuis un autre met `TeteSous`
+    (`tel/retour.jsx`). L'historique est géré par `tel/pile.js` (testé). Ne pas pousser d'adresse autrement que par `pile.aller`.
+  - Une classe CSS de la version téléphone ne doit pas porter un nom déjà pris (`.menu` a fait sortir un bouton de la barre).
+  - La logique d'une rubrique du wiki (`panels/wiki/rubrique-etat.js`) sert aux deux versions.
 
 ### S26 — Fiches, partie 2 : le reste (B3)
 - **À faire** : gemmes, passifs, ascendances, mécaniques, zones et actes, monnaies. L'ancienne Bibliothèque est retirée

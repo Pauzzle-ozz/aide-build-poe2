@@ -13,7 +13,8 @@ test('chaque page a une adresse qui se relit à l\'identique', () => {
     }
   }
   assert.equal(new Set(PAGES.map((p) => p.mot)).size, PAGES.length);
-  assert.equal(new Set(PAGES.map((p) => p.touche)).size, PAGES.length);
+  const touches = PAGES.map((p) => p.touche).filter(Boolean); // une page du téléphone n'a pas de touche
+  assert.equal(new Set(touches).size, touches.length);
 });
 
 test('adresses incomplètes, anciennes ou inconnues', () => {

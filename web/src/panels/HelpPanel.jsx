@@ -3,19 +3,32 @@ import { useEffect, useState } from 'react';
 import Page from '../components/Page.jsx';
 import { get, WEB } from '../api.js';
 import { PAGES } from '../adresse.js';
+import { useIsMobile } from '../mobile.js';
 
 const REPO = 'https://github.com/Pauzzle-ozz/aide-build-poe2';
 const Lien = ({ href, children }) => <a href={href} target="_blank" rel="noreferrer">{children}</a>;
 
-export default function HelpPanel({ connected, aller, allerWiki }) {
+export default function HelpPanel({ connected, aller, allerWiki, retour }) {
+  const mobile = useIsMobile();
   return (
-    <Page titre="Aide" className="etroite aide">
+    <Page titre="Aide" className="etroite aide" libre retour={retour}>
       <div>
+        {mobile && (
+          <>
+            <h2>Se déplacer sur téléphone</h2>
+            <ul>
+              <li><b>En bas</b>, les endroits de l'outil : votre build, le bac à sable, le wiki et le menu.</li>
+              <li><b>En haut</b> d'un build, ses six pages : arbre, objets, gemmes, personnage, dégâts et notes. Touchez son nom pour changer de niveau, de classe ou de build.</li>
+              <li>La flèche en haut à gauche dit toujours où elle ramène. Le bouton « retour » de votre téléphone ferme d'abord ce qui est ouvert, puis revient à la page d'avant.</li>
+            </ul>
+          </>
+        )}
+
         <h2>Commencer</h2>
         <ol>
           <li>Dans <button className="lien" onClick={() => aller('builds')}>Mes builds</button>, créez un build : classe, ascendance, niveau. Ou importez-en un depuis Path of Building.</li>
-          <li>Dans <button className="lien" onClick={() => aller('tree')}>Arbre</button>, cliquez sur un passif : le chemin jusqu'à lui est pris avec.</li>
-          <li>Dans <button className="lien" onClick={() => aller('skills')}>Gemmes</button>, choisissez une aptitude, puis ses soutiens. Dans <button className="lien" onClick={() => aller('items')}>Équipement</button>, touchez une case vide : l'outil propose quoi y mettre. Choisissez une base, puis ses affixes et leurs Paliers.</li>
+          <li>Dans <button className="lien" onClick={() => aller('tree')}>Arbre</button>, {mobile ? 'touchez un passif, puis « Allouer »' : 'cliquez sur un passif'} : le chemin jusqu'à lui est pris avec.</li>
+          <li>Dans <button className="lien" onClick={() => aller('skills')}>Gemmes</button>, choisissez une aptitude, puis ses soutiens. Dans <button className="lien" onClick={() => aller('items')}>{mobile ? 'Objets' : 'Équipement'}</button>, touchez une case vide : l'outil propose quoi y mettre. Choisissez une base, puis ses affixes et leurs Paliers.</li>
           <li>En haut de l'écran, « Valider » enregistre vos changements.</li>
         </ol>
 
@@ -34,12 +47,12 @@ export default function HelpPanel({ connected, aller, allerWiki }) {
           <li><button className="lien" onClick={() => allerWiki('affixes')}>Affixes</button> : tout ce qu'un objet peut avoir au hasard ou par artisanat, avec ses Paliers. La fiche d'une base montre tous les affixes qu'elle peut avoir.</li>
           <li><button className="lien" onClick={() => allerWiki('delire')}>Recettes de Délire</button> : cliquez sur vos Émotions liquides pour voir tout ce qu'elles donnent, sur une amulette ou un joyau.</li>
           <li><button className="lien" onClick={() => allerWiki('ameliorations')}>Uniques à améliorer</button> : les armures, armes et bijoux qui peuvent évoluer, avec l'endroit, les étapes, et s'il faut équiper l'objet.</li>
-          <li>Chaque fiche a sa propre adresse : le bouton « retour » du navigateur marche, et un clic avec Ctrl l'ouvre dans un autre onglet.</li>
+          {!mobile && <li>Chaque fiche a sa propre adresse : le bouton « retour » du navigateur marche, et un clic avec Ctrl l'ouvre dans un autre onglet.</li>}
         </ul>
 
         <h2>L'arbre</h2>
         <ul>
-          <li><b>À la souris</b> : glissez pour vous déplacer, molette pour zoomer. Survoler un passif montre le chemin et son coût, cliquer le prend ou le retire. Un clic droit sur un passif d'attribut déjà pris choisit Force, Dextérité ou Intelligence.</li>
+          {!mobile && <li><b>À la souris</b> : glissez pour vous déplacer, molette pour zoomer. Survoler un passif montre le chemin et son coût, cliquer le prend ou le retire. Un clic droit sur un passif d'attribut déjà pris choisit Force, Dextérité ou Intelligence.</li>}
           <li><b>Au doigt</b> : glissez pour vous déplacer, pincez pour zoomer. Toucher un passif ouvre sa carte, et rien n'est pris tant que vous n'appuyez pas sur « Allouer ».</li>
           <li><b>Joyaux</b> : attribuez une Châsse de Joyau, puis cliquez dessus pour choisir le joyau. Vos Châsses sont aussi listées sous l'équipement. Un cercle montre le rayon d'un joyau qui agit sur les passifs autour de lui.</li>
           <li><b>Passif caché</b> : certains passifs ne se débloquent qu'après d'autres. Cliquez dessus : l'outil donne les étapes exactes pour l'atteindre.</li>
@@ -64,15 +77,15 @@ export default function HelpPanel({ connected, aller, allerWiki }) {
 
         <h2>Les valeurs du personnage</h2>
         <ul>
-          <li>Dégâts, Vie, Mana et Résistances restent en haut de l'écran. Pointez un passif ou un objet : ce qu'il changerait s'affiche sous le chiffre et dans sa carte.</li>
-          <li>Dans <button className="lien" onClick={() => aller('stats')}>Personnage</button>, cliquez sur une valeur pour voir d'où elle vient.</li>
-          <li><b>Ensembles d'armes</b> : dès que votre build se sert du deuxième, choisissez en haut de l'écran celui que vous tenez. Toutes les valeurs, sur toutes les pages, sont alors les siennes. Pour garder la même arme partout, cochez « Verrouiller à tous les Ensembles d'armes » dans l'équipement.</li>
+          {mobile ? <li>La Vie reste en haut de l'écran. Touchez le nom du build pour voir les Dégâts, le Mana et les Résistances. Ce qu'un passif ou un objet changerait est écrit dans sa carte.</li> : <li>Dégâts, Vie, Mana et Résistances restent en haut de l'écran. Pointez un passif ou un objet : ce qu'il changerait s'affiche sous le chiffre et dans sa carte.</li>}
+          <li>Dans <button className="lien" onClick={() => aller('stats')}>{mobile ? 'Perso' : 'Personnage'}</button>, cliquez sur une valeur pour voir d'où elle vient.</li>
+          <li><b>Ensembles d'armes</b> : dès que votre build se sert du deuxième, choisissez {mobile ? 'dans Objets' : "en haut de l'écran"} celui que vous tenez. Toutes les valeurs, sur toutes les pages, sont alors les siennes. Pour garder la même arme partout, cochez « Verrouiller à tous les Ensembles d'armes » dans l'équipement.</li>
           <li>Pas encore comptés : les Joyaux intemporels, les Flacons, les Charmes et les effets temporaires des aptitudes.</li>
         </ul>
 
         <h2>Les dégâts</h2>
         <ul>
-          <li><button className="lien" onClick={() => aller('degats')}>Dégâts</button> calcule chaque aptitude de votre build. L'aptitude choisie est celle dont le chiffre reste en haut de l'écran, et dont l'écart s'affiche quand vous pointez un passif, un objet ou une gemme.</li>
+          <li><button className="lien" onClick={() => aller('degats')}>Dégâts</button> calcule chaque aptitude de votre build. {mobile ? "L'aptitude choisie est celle dont l'écart s'affiche dans la carte d'un passif, d'un objet ou d'une gemme." : "L'aptitude choisie est celle dont le chiffre reste en haut de l'écran, et dont l'écart s'affiche quand vous pointez un passif, un objet ou une gemme."}</li>
           <li>Le chiffre est <b>théorique</b> : il suppose un ennemi et une situation de combat. Les deux sont affichés à côté, et vous pouvez les changer. Il sert surtout à comparer deux choix.</li>
           <li>Cliquez sur une étape de « D'où ça vient » pour voir les passifs, les objets et les gemmes qui y participent.</li>
           <li>« Garder comme repère » retient l'état actuel : changez ensuite ce que vous voulez, la page dit ce que vous y gagnez.</li>
@@ -84,8 +97,8 @@ export default function HelpPanel({ connected, aller, allerWiki }) {
         <h2>Cartes et mots soulignés</h2>
         <ul>
           <li>Un mot souligné a sa définition officielle : survolez-le ou touchez-le. Un clic sur le mot la garde ouverte.</li>
-          <li>Au survol, une carte ne gêne jamais la souris : elle passe au travers. Dans l'arbre, elle se pose au-dessus du talent, comme en jeu. Pour la garder ouverte, faites un <b>clic droit</b> sur le passif, l'objet ou la gemme. Vous pouvez alors cliquer sur ses mots soulignés : leurs définitions s'ouvrent à côté. Un clic en dehors ferme tout, sans rien changer au build.</li>
-          <li>Le bouton FR / EN affiche les textes du jeu en anglais, pratique pour suivre un guide étranger.</li>
+          {!mobile && <li>Au survol, une carte ne gêne jamais la souris : elle passe au travers. Dans l'arbre, elle se pose au-dessus du talent, comme en jeu. Pour la garder ouverte, faites un <b>clic droit</b> sur le passif, l'objet ou la gemme. Vous pouvez alors cliquer sur ses mots soulignés : leurs définitions s'ouvrent à côté. Un clic en dehors ferme tout, sans rien changer au build.</li>}
+          <li>Le bouton FR / EN{mobile ? ' de la page Menu' : ''} affiche les textes du jeu en anglais, pratique pour suivre un guide étranger.</li>
         </ul>
 
         <h2>Valider, annuler, essayer</h2>
@@ -98,16 +111,20 @@ export default function HelpPanel({ connected, aller, allerWiki }) {
         <ul>
           <li><b>Importer mon personnage</b> (Mes builds) : votre personnage arrive avec son arbre, ses gemmes et son équipement, en passant par le programme gratuit Path of Building. <button className="lien" onClick={() => aller('import')}>Voir comment faire</button></li>
           <li><b>Envoyer dans le jeu</b> : votre build s'affiche dans le Planificateur de Build du jeu, comme un guide. Il ne place aucun point à votre place.</li>
-          <li>Un objet copié en jeu (Ctrl + C, souris dessus) se colle dans la page Équipement avec Ctrl + V. Vous pouvez ensuite changer ses affixes et ses runes.</li>
+          {!mobile && <li>Un objet copié en jeu (Ctrl + C, souris dessus) se colle dans la page Équipement avec Ctrl + V. Vous pouvez ensuite changer ses affixes et ses runes.</li>}
         </ul>
 
-        <h2>Raccourcis clavier</h2>
-        <dl className="raccourcis">
-          {PAGES.filter((p) => p.touche).map((p) => (
-            <div key={p.id}><dt><kbd>{p.touche.toUpperCase()}</kbd></dt><dd>{p.label}</dd></div>
-          ))}
-          <div><dt><kbd>Échap</kbd></dt><dd>Fermer, puis revenir à l'arbre</dd></div>
-        </dl>
+        {!mobile && (
+          <>
+            <h2>Raccourcis clavier</h2>
+            <dl className="raccourcis">
+              {PAGES.filter((p) => p.touche).map((p) => (
+                <div key={p.id}><dt><kbd>{p.touche.toUpperCase()}</kbd></dt><dd>{p.label}</dd></div>
+              ))}
+              <div><dt><kbd>Échap</kbd></dt><dd>Fermer, puis revenir à l'arbre</dd></div>
+            </dl>
+          </>
+        )}
 
         <h2>Où sont vos builds ?</h2>
         {WEB ? (

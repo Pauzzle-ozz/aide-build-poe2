@@ -1,5 +1,6 @@
 // Personnage importé du jeu : son équipement se consulte (il le porte déjà, rien à y changer ici). Pour chercher mieux, on
 // l'emporte dans le bac à sable, où tout se modifie et se compare au build d'origine.
+import { TeteSous } from '../../tel/retour.jsx';
 import { useEffect, useMemo, useState } from 'react';
 import { ItemTooltip } from '../../components/Tooltips.jsx';
 import { Ecart, EffetObjet, useComparer } from '../../components/Ecarts.jsx';
@@ -68,7 +69,7 @@ export function ObjetDuJeu({ data, build, slot, essayerEnBac, retour, mobile, mo
   const noeud = noeudDuSlot(slot);
   return (
     <div className="objet objet-du-jeu" data-bord="">
-      {mobile && <button className="btn ghost retour" onClick={retour}><Icone nom="retour" taille={18} /> Tout l'équipement</button>}
+      {mobile && <TeteSous mot="Équipement" revenir={retour} />}
       <header className="objet-tete">
         {item.iconUrl && <img src={img(item.iconUrl)} alt="" />}
         <div>
@@ -90,7 +91,7 @@ export function ObjetDuJeu({ data, build, slot, essayerEnBac, retour, mobile, mo
 export function CaseVideDuJeu({ data, build, slot, essayerEnBac, retour, mobile }) {
   return (
     <div className="objet" data-bord="">
-      {mobile && <button className="btn ghost retour" onClick={retour}><Icone nom="retour" taille={18} /> Tout l'équipement</button>}
+      {mobile && <TeteSous mot="Équipement" revenir={retour} />}
       <h2>{nomCase(data, build, slot)}</h2>
       <p>Votre personnage n'y porte rien dans le jeu.</p>
       <button className="btn" onClick={() => essayerEnBac({ slot })}>Y essayer un objet dans le bac à sable</button>

@@ -1,4 +1,5 @@
 // L'objet d'une case : ce qu'il est, ses affixes et leurs Paliers. Chaque geste change aussitôt le build (en brouillon).
+import { TeteSous } from '../../tel/retour.jsx';
 import { useContext, useMemo, useRef, useState } from 'react';
 import { ItemTooltip } from '../../components/Tooltips.jsx';
 import { MarqueNonOfficiel } from '../../components/NonOfficiel.jsx';
@@ -119,7 +120,7 @@ export default function EditeurObjet({ data, build, slot, doOps, showToast, cote
 
   const objet = (
     <div className="objet" data-bord="">
-      {mobile && <button className="btn ghost retour" onClick={retour}><Icone nom="retour" taille={18} /> Tout l'équipement</button>}
+      {mobile && <TeteSous mot="Équipement" revenir={retour} />}
       <header className="objet-tete">
         {desc.icone && <img src={img(desc.icone)} alt="" />}
         <div>
@@ -389,10 +390,13 @@ function Rayon({ data, build, slot }) {
 
 function TeteCote({ titre, fermer, mobile, joyau }) {
   return (
-    <div className="objet-cote-tete">
-      <h2>{titre}</h2>
-      <button className="btn small ghost" onClick={fermer}>{mobile ? `Revenir ${joyau ? 'au joyau' : "à l'objet"}` : `Voir la carte ${joyau ? 'du joyau' : "de l'objet"}`}</button>
-    </div>
+    <>
+      {mobile && <TeteSous mot={joyau ? 'Votre joyau' : 'Votre objet'} revenir={fermer} />}
+      <div className="objet-cote-tete">
+        <h2>{titre}</h2>
+        {!mobile && <button className="btn small ghost" onClick={fermer}>Voir la carte {joyau ? 'du joyau' : "de l'objet"}</button>}
+      </div>
+    </>
   );
 }
 
@@ -578,7 +582,7 @@ function Chasses({ o, d, base, max, effets, lang, changer, cote, setCote }) {
 export function ObjetAncien({ data, build, slot, doOps, changerObjet, retour, mobile }) {
   return (
     <div className="objet" data-bord="">
-      {mobile && <button className="btn ghost retour" onClick={retour}><Icone nom="retour" taille={18} /> Tout l'équipement</button>}
+      {mobile && <TeteSous mot="Équipement" revenir={retour} />}
       <h2>{nomCase(data, build, slot)}</h2>
       <ItemTooltip item={build.items[slot]} floating={false} showEn buildItem details effet={<EffetObjet build={build} slot={slot} />} />
       <div className="objet-actions">

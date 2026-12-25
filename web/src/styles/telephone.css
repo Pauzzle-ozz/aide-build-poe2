@@ -1,0 +1,277 @@
+/* La version téléphone : un écran à la fois, tout à portée du pouce. En bas, les trois espaces et le menu, toujours là ; en
+   haut, le build et ses pages, ou d'où l'on vient. Même requête que MOBILE_MQ (mobile.js). */
+@media (max-width: 820px), (pointer: coarse) and (max-height: 520px) {
+  :root { --mnav-h: calc(60px + env(safe-area-inset-bottom)); --mnav-w: 0px; --bord: 14px; }
+  .app { flex-direction: column; }
+  .contenu { min-height: 0; }
+
+  /* ---------- Barre du bas */
+  .barre-espaces {
+    flex: none; position: relative; z-index: 75; display: flex; height: var(--mnav-h);
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    background: var(--panel); border-top: 1px solid var(--line);
+  }
+  .barre-espaces button {
+    flex: 1 1 0; min-width: 0; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    padding: 0 2px; border: 0; background: none; color: var(--text-dim); font-size: 14px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .barre-espaces button.on { color: var(--gold-2); font-weight: 500; }
+  .barre-espaces button.on .icone { fill: var(--or-voile); }
+  .barre-espaces button.vers-bac.on { color: var(--bac); }
+  .barre-espaces button:active, .tel-pages button:active, .rangee:active { background: var(--panel-3); }
+
+  /* ---------- Haut d'un build : son nom, puis ses pages */
+  .tel-haut { flex: none; position: relative; z-index: 30; padding-top: env(safe-area-inset-top); background: var(--panel); border-bottom: 1px solid var(--line); }
+  .tel-haut.bac { box-shadow: inset 0 3px 0 #3c7d62; }
+  html.sous-ecran .tel-haut { display: none; }
+  .tel-tete { display: flex; align-items: center; gap: 6px; padding: 6px 10px 2px; }
+  .tel-build { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0; border: 0; background: none; color: var(--text); text-align: left; cursor: pointer; }
+  .tel-build-texte { min-width: 0; }
+  .tel-build-nom { display: flex; align-items: center; gap: 4px; color: var(--white); font-family: var(--font-title); font-weight: 600; font-size: 17px; line-height: 1.3; }
+  .tel-build-nom > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tel-build-nom .icone { color: var(--text-dim); }
+  .bac .tel-build-nom { color: var(--bac); }
+  .tel-build-sous { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: var(--text-dim); }
+  .tel-build-sous .set-dot { width: 8px; height: 8px; }
+  .tel-tete .btn { flex: none; padding: 4px 12px; }
+  .tel-pages { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 0 4px; }
+  .tel-pages button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-height: 48px; padding: 0; border: 0; background: none; color: var(--text-dim); font-size: 14px; line-height: 1.2; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .tel-pages button.on { color: var(--gold-2); font-weight: 500; }
+  .tel-pages button.on::after { content: ''; position: absolute; left: 14%; right: 14%; bottom: -1px; height: 2px; background: var(--gold); }
+  .bac .tel-pages button.on { color: var(--bac); }
+  .bac .tel-pages button.on::after { background: var(--bac); }
+
+  /* ---------- Écran ouvert depuis un autre : la flèche dit où elle ramène */
+  .tete-sous { flex: none; position: sticky; top: 0; z-index: 12; display: flex; align-items: center; gap: 10px; min-height: calc(50px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) var(--bord) 0 6px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  /* « sticky » compte à partir de la marge intérieure de ce qui défile */
+  .page-corps .tete-sous { top: calc(-1 * var(--corps-haut)); margin: calc(-1 * var(--corps-haut)) calc(-1 * var(--bord)) 14px; }
+  .tete-sous-retour { display: inline-flex; align-items: center; gap: 6px; min-width: 44px; max-width: 70%; min-height: 48px; padding: 0 10px 0 6px; border: 0; background: none; color: var(--gold-2); font-weight: 500; cursor: pointer; }
+  .tete-sous-retour span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tete-sous h1 { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-title); font-weight: 600; font-size: 18px; color: var(--white); }
+
+  /* ---------- Page */
+  .page { --corps-haut: 14px; }
+  .page-tete { padding: 14px var(--bord) 6px; }
+  .page:not(:has(.tete-sous)) > .page-tete:not(.muette) { padding-top: calc(14px + env(safe-area-inset-top)); }
+  .page-tete.muette { padding: 10px var(--bord) 0; }
+  .page-tete.muette + .page-corps { --corps-haut: 14px; }
+  .page-tete h1 { font-size: 24px; }
+  .page-tete:not(.muette) .page-actions { width: 100%; margin: 4px 0 0; }
+  .page-tete:not(.muette) .page-actions .btn { flex: 1 1 0; }
+  .page-corps { padding: var(--corps-haut) var(--bord) 28px; overscroll-behavior: contain; }
+  .page .tag[role='button'] { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; }
+  .page summary { padding: 12px 0; }
+  .page [role='button'][title="Voir dans l'arbre"] { min-height: 44px; }
+  .lien { min-height: 44px; }
+  /* dans une phrase, un lien ne doit pas écarter les lignes : sa zone déborde sans prendre de place */
+  :is(p, .aide li) > .lien { position: relative; min-height: 0; }
+  :is(p, .aide li) > .lien::after { content: ''; position: absolute; inset: -10px -6px; }
+
+  /* Rangées à toucher : menu, actions d'un build, objets portés */
+  .rangees { overflow: hidden; border-radius: 8px; background: var(--panel); }
+  .rangee { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 14px; border: 0; background: none; color: var(--white); font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .rangee + .rangee { box-shadow: inset 0 1px 0 var(--line); }
+  .rangee > .icone { color: var(--text-dim); }
+  .rangee.danger { color: var(--perte); }
+  div.rangee:not([role]) { cursor: default; }
+  .rangee-texte { flex: 1; min-width: 0; line-height: 1.3; }
+  .rangee-texte > span { display: block; font-size: 15px; }
+  .menu-tel h2 { margin: 26px 0 8px; font-size: var(--t-grand); }
+
+  /* ---------- Feuille : filtres, build, sommaire. Tout l'écran, moins la barre du bas */
+  .feuille { position: fixed; inset: 0 0 var(--mnav-h) var(--mnav-w); z-index: 70; display: flex; flex-direction: column; background: var(--bg); outline: none; animation: sheetin .18s ease-out; }
+  .feuille-tete { flex: none; display: flex; align-items: center; gap: 10px; min-height: 54px; padding: env(safe-area-inset-top) 4px 0 var(--bord); background: var(--panel); border-bottom: 1px solid var(--line); }
+  .feuille-tete h2 { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-title); font-weight: 600; font-size: 19px; color: var(--white); }
+  .feuille-fermer { display: grid; place-items: center; width: 48px; height: 48px; border: 0; background: none; color: var(--text); cursor: pointer; }
+  .feuille-corps { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px var(--bord) 24px; }
+  .feuille-corps section { margin-bottom: 24px; }
+  .feuille-corps h3 { margin: 0 0 8px; font-size: var(--t-grand); color: var(--white); }
+  .feuille-pied { flex: none; display: flex; justify-content: flex-end; gap: 8px; padding: 10px var(--bord); background: var(--panel); border-top: 1px solid var(--line); }
+  .feuille-pied .principal { flex: 1; }
+  .feuille-pied .btn { min-height: 48px; }
+
+  /* feuille d'un build */
+  .feuille-perso { display: flex; flex-direction: column; gap: 12px; }
+  .feuille-perso .input { width: 100%; }
+  .tel-niveau { display: flex; align-items: center; gap: 8px; }
+  .tel-niveau > span { flex: 1; }
+  .tel-niveau .btn { font-size: 22px; }
+  .tel-niveau .champ-nombre { width: 72px; text-align: center; font-weight: 700; }
+  .feuille .valeurs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .feuille .valeurs-trait { display: none; }
+  .feuille .valeur { min-width: 0; min-height: 54px; justify-content: center; background: var(--panel); }
+  .ligne-build { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 6px 0; cursor: pointer; }
+  .ligne-build + .ligne-build { border-top: 1px solid var(--line); }
+  .ligne-build-texte { min-width: 0; line-height: 1.3; }
+  .ligne-build-texte > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ligne-build-nom { color: var(--white); font-weight: 500; }
+
+  /* ---------- Arbre */
+  .m-hide { display: none; }
+  .m-show { display: inline; }
+  .tree-outils { top: 8px; left: 8px; right: 8px; gap: 6px; flex-wrap: wrap; }
+  .tree-modes { padding: 3px; }
+  .tree-modes .btn { padding: 4px 10px; }
+  .tree-loupe { width: 50px; height: 50px; margin-left: auto; background: var(--panel); border-color: var(--line-2); }
+  .tree-search { order: -1; flex: 1 1 100%; min-width: 0; padding: 2px 2px 2px 12px; }
+  .tree-search .input { width: auto; flex: 1; min-width: 0; }
+  .tree-eteindre { background: var(--panel); border-color: var(--line-2); }
+  .tree-points { position: absolute; left: 8px; bottom: 14px; z-index: 15; display: flex; flex-direction: column; padding: 6px 12px; background: #0b0c0fd9; border-radius: var(--rayon); color: var(--text-dim); font-size: 15px; line-height: 1.35; font-variant-numeric: lining-nums tabular-nums; pointer-events: none; }
+  .tree-points b { color: var(--white); }
+  .tree-points .trop b { color: inherit; }
+
+  /* ---------- Équipement : la liste, puis l'objet, puis ce qu'on lui ajoute */
+  .soutien .btn.small, .objet-changement .lien { min-height: var(--cible); }
+  .equipement-colonnes, .equipement-colonnes.large { display: block; height: auto; }
+  .equipement-colonnes > *, .equipement-colonnes > .mannequin { padding: 0; overflow: visible; }
+  .equipement-colonnes:not(.large) > :is(.objet-carte, .objet-cote) { position: static; max-height: none; overflow: visible; }
+  .equipement-colonnes:not(.etape-mannequin) > .mannequin { display: none; }
+  .liste-equipement section { margin: 20px 0 0; }
+  .liste-equipement > section:first-child, .liste-equipement > .ensembles:first-child { margin-top: 0; }
+  .liste-equipement h2, .liste-equipement h3 { margin: 0 0 8px; font-size: var(--t-grand); font-weight: 700; color: var(--white); }
+  .objet-porte { min-height: 64px; padding: 6px 4px 6px 8px; }
+  .objet-porte-image { flex: none; display: grid; place-items: center; width: 50px; height: 50px; border-radius: var(--rayon); background: var(--creux); }
+  .objet-porte-image img { max-width: 44px; max-height: 46px; object-fit: contain; }
+  .objet-porte-image.unique { background: #2a1a10; } .objet-porte-image.rare { background: #25240f; } .objet-porte-image.magic { background: #17182e; }
+  .cases-vides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .rangees + .cases-vides { margin-top: 6px; }
+  .case-vide { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 4px 10px 4px 6px; border: 1px dashed var(--line-2); border-radius: 8px; background: none; color: var(--text-dim); font: inherit; text-align: left; line-height: 1.2; cursor: pointer; }
+  .case-vide span { flex: 1; min-width: 0; }
+  .case-vide img { flex: none; width: 32px; height: 36px; object-fit: contain; opacity: .35; filter: grayscale(1); }
+  .mannequin-pied { display: flex; flex-wrap: wrap; gap: 4px; }
+  .objet-carte { margin-top: 24px; }
+  .segments button { min-width: 44px; min-height: 44px; }
+  .paliers button { height: 44px; padding: 17px 1.5px; }
+  .paliers button::before { height: 10px; }
+  .affixe-palier .muted { min-width: 0; }
+  .affixe-curseurs input { min-height: 44px; max-width: none; }
+  .objet-reglages input[type='checkbox'] { width: 24px; height: 24px; }
+  .choix-grille { grid-template-columns: minmax(0, 1fr); }
+
+  /* ---------- Gemmes : la liste, puis l'aptitude, puis les soutiens possibles */
+  .gemmes .gemmes-colonnes, .gemmes.nouvelle .gemmes-colonnes { display: block; height: auto; }
+  .gemmes .page-corps { overflow: auto; }
+  .gemmes-colonnes > * { overflow: visible; padding: 0; }
+  .gemmes.etape-liste .gemmes-detail, .gemmes.etape-liste .gemmes-choix, .gemmes.etape-detail .gemmes-liste, .gemmes.etape-detail .gemmes-choix, .gemmes.etape-choix .gemmes-liste, .gemmes.etape-choix .gemmes-detail { display: none; }
+  .gemmes-liste .ligne-aptitude { min-height: 64px; background: var(--panel); }
+  .gemmes-liste .ligne-aptitude.on { background: var(--panel); box-shadow: none; }
+  .gemmes-liste > .btn { min-height: 50px; }
+  .soutien { gap: 8px; padding-left: 8px; }
+  .soutien .btn { padding: 0 8px; }
+  .ecuyer-cases { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .gemmes-choix.large .result-list { grid-template-columns: minmax(0, 1fr); }
+  .gem-picker > .input { position: sticky; top: calc(50px + env(safe-area-inset-top) - var(--corps-haut)); z-index: 3; width: 100%; }
+
+  /* ---------- Personnage : deux valeurs par ligne, l'explication s'ouvre dessous */
+  .ensemble-bascule { min-height: 44px; }
+  .perso-colonnes, .perso-fiche, .perso-arbre { display: block; columns: auto; }
+  .perso-rubrique { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; gap: 6px; margin-bottom: 22px; }
+  .rubrique-attributs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .perso-rubrique h2 { grid-column: 1 / -1; margin: 0 0 2px; }
+  .perso-ligne { flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 2px; width: 100%; min-height: 60px; margin: 0; padding: 8px 12px; background: var(--panel); border-radius: 8px; line-height: 1.25; text-align: left; }
+  .perso-ligne:hover { background: var(--panel); }
+  .perso-ligne.on { background: var(--or-voile); box-shadow: inset 0 0 0 1px var(--gold); }
+  .perso-ligne b { font-size: 19px; }
+  .perso-mot { color: var(--text); font-size: 15px; }
+  .rubrique-resistances .perso-ligne { padding-bottom: 14px; }
+  .perso-fiche .provenance { grid-column: 1 / -1; margin: 0 0 6px; padding: 14px; background: var(--panel); border-radius: 8px; }
+  /* le nom et la valeur sont juste au-dessus */
+  .perso-fiche .provenance > h2, .perso-fiche .provenance-valeur { display: none; }
+  .perso-fiche .provenance > p:first-of-type, .perso-fiche .provenance-valeur + .provenance-groupe { margin-top: 0; }
+  .provenance-groupe li > * { flex-wrap: wrap; align-content: center; gap: 0 12px; min-height: 44px; align-items: center; }
+
+  /* ---------- Mes builds */
+  .builds-cartes, .creation-ascendances { grid-template-columns: minmax(0, 1fr); }
+  .creation-classes { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+  .tuile-classe .portrait { width: 56px !important; height: 56px !important; }
+  .creation-niveau .row { margin-left: 0; }
+
+  /* ---------- Wiki */
+  .library .page-corps { display: block; overflow-y: auto; }
+  .wiki-tel > .page-corps { padding-top: 0; }
+  .wiki-accueil { padding-top: env(safe-area-inset-top); }
+  .wiki-recherche { padding: 12px 0 8px; }
+  .wiki-recherche .input { height: 52px; font-size: 18px; padding-left: 48px; border-radius: 8px; }
+  .wiki-recherche .icone { left: 14px; }
+  .wiki-aide { margin: 0 2px 14px; font-size: 15px; }
+  .wiki-rubriques { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .wiki-rubrique { gap: 10px; min-height: 78px; padding: 8px 10px; border-radius: 8px; }
+  .wiki-rubrique-image { width: 42px; height: 48px; }
+  .wiki-rubrique-image img, .wiki-rubrique-image.gemmes img { max-width: 42px; max-height: 46px; }
+  .wiki-rubrique-image.gemmes img { width: 42px; height: 42px; }
+  .wiki-rubrique-image .passif-icone { transform: scale(.75); }
+  .wiki-rubrique .nom { font-size: 17px; }
+  .wiki-rubrique .nom .muted { display: block; margin: 0; }
+  .wiki-rubrique .texte { display: none; }
+  .wiki-groupe .lib-grid, .lib-grid, .lib-grid.affixes { grid-template-columns: minmax(0, 1fr); }
+  .lib-ailleurs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-left: calc(-1 * var(--bord)); margin-right: calc(-1 * var(--bord)); padding: 0 var(--bord); }
+  .lib-ailleurs > * { flex: none; }
+  .wiki-liste, .wiki-fiche { position: absolute; inset: 0; background: var(--bg); }
+  .wiki-liste { display: flex; flex-direction: column; isolation: isolate; }
+  .wiki-liste .page-corps { flex: 1; min-height: 0; padding-top: 0; }
+  .wiki-fiche { z-index: 5; overflow-y: auto; overscroll-behavior: contain; animation: fadein .12s ease-out; }
+  .wiki-fiche-corps { padding: 14px var(--bord) 32px; }
+  .wiki-fiche-corps .btn.small { min-height: 48px; }
+  .lib-image { height: 120px; }
+  .tete-nombre { flex: none; }
+  .wiki-outils { flex: none; display: flex; gap: 8px; padding: 8px var(--bord); background: var(--panel); border-bottom: 1px solid var(--line); }
+  .wiki-outils form { position: relative; flex: 1; min-width: 0; }
+  .wiki-outils form .icone { position: absolute; left: 12px; top: 13px; color: var(--text-dim); pointer-events: none; }
+  .wiki-outils .input { width: 100%; padding-left: 38px; }
+  .wiki-poses { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 0 2px; }
+  .wiki-poses .btn { padding: 4px 12px; }
+  .wiki-emotions { width: 100%; margin: 12px 0 4px; min-height: 50px; }
+  .wiki-liste .wiki-compris { margin-top: 10px; }
+  .wiki-liste .lib-ailleurs { margin-top: 10px; }
+  .lib-aide { margin: 12px 0 0; }
+  .lib-aide summary { padding: 12px; }
+  .lib-h1 { margin-top: 18px; }
+  .lib-h2 { padding: 11px 2px; }
+  .lib-entry { min-height: 60px; }
+  .feuille .lib-nav { display: block; padding: 0; overflow: visible; }
+  .lib-nav-h, .lib-nav-i { display: flex; align-items: center; min-height: 46px; margin: 0; padding-top: 0; padding-bottom: 0; }
+  .lib-nav-i { border-top: 1px solid var(--line); }
+  .lib-nav-g { padding-top: 14px; }
+  .feuille-filtres .feuille-corps { display: flex; flex-direction: column; gap: 16px; }
+  .feuille-filtres .filtre { flex: none; }
+  .filtre-nom { flex: 0 0 100%; color: var(--text); }
+  .filtre select.input { flex: 1 1 100%; width: 100%; max-width: none; min-height: 48px; }
+  .filtre-plage .input { min-height: 48px; }
+  .feuille-emotions .palette { margin: 0; }
+  .palette-emotions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .palette-emotion { min-height: 50px; padding: 4px 10px; gap: 8px; border-radius: 8px; }
+  .palette-emotion img { width: 34px; height: 34px; }
+  .palette-choix { flex-direction: column; align-items: stretch; }
+  .palette-choix .segments { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  /* ---------- Messages, fenêtres */
+  .claude-stack { left: 8px; right: 8px; bottom: 8px; width: auto; }
+  .claude-msg { max-height: 42dvh; }
+  .claude-msg .head .x { width: 44px; height: 44px; margin: -12px -14px -8px 0; }
+  .toast { top: 8px; }
+  .modal { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); }
+  .window-title { padding: 14px 58px 8px 16px; font-size: 19px; }
+  .window-close { width: 44px; height: 44px; top: 5px; right: 5px; }
+  .window-body { padding: 4px 16px 16px; }
+  .mig-actions { bottom: -16px; margin: 0 -16px -16px; padding: 10px 16px; }
+  /* fenêtre de confirmation / saisie : en haut de l'écran, pour rester visible au-dessus du clavier */
+  .dialog-back { align-items: flex-start; padding-top: max(10dvh, calc(env(safe-area-inset-top) + 12px)); }
+  .modal.dialog { width: calc(100vw - 24px); }
+  .dialog-actions .btn { flex: 1 1 auto; }
+}
+
+/* Téléphone à l'horizontale : peu de hauteur, la barre du bas passe à gauche et le haut tient sur une ligne */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 520px), (max-width: 820px) and (orientation: landscape) and (max-height: 520px) {
+  :root { --mnav-h: 0px; --mnav-w: calc(76px + env(safe-area-inset-left)); }
+  .app { flex-direction: row-reverse; }
+  .barre-espaces { flex-direction: column; width: var(--mnav-w); height: auto; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) env(safe-area-inset-left); border-top: 0; border-right: 1px solid var(--line); }
+  .tel-haut { display: flex; align-items: center; }
+  .tel-tete { flex: 1; min-width: 0; padding: 2px 10px; }
+  .tel-pages { flex: none; width: 360px; }
+  .tree-search { order: 0; flex: 1 1 200px; }
+  .tree-zoom { flex-direction: row; }
+  .tree-points { flex-direction: row; gap: 14px; }
+  .node-sheet { max-height: 92%; }
+  .wiki-rubriques { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cases-vides, .perso-rubrique { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

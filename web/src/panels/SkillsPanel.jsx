@@ -16,6 +16,7 @@ import { GEMME_ECUYER, SLOTS_ECUYER } from '@core/ecuyer.mjs';
 import { SLOT_LABEL, unlockedSlots } from '@core/build-model.mjs';
 import { classFilters, gemMatchesClass, classRank, obtainable, allFamilies } from '../gem-classes.js';
 import { isTouchInput, useIsMobile } from '../mobile.js';
+import { TeteSous, useRetour } from '../tel/retour.jsx';
 import { avecSoutien, comparerFiches, gain, parDefaut, sansGemme, texteGain, unite } from '@core/calc/fiche-degats.mjs';
 import { nombre, signe } from '@core/calc/fiche.mjs';
 import { aptitudesOctroyees } from '@core/calc/octroyees.mjs';
@@ -270,6 +271,10 @@ export default function SkillsPanel({ data, build: enregistre, doOps, showToast,
   const vide = !build.skills.length;
   const nouvelle = ajout || vide;
 
+  // téléphone, bouton « retour » : des soutiens à l'aptitude, de l'aptitude à la liste
+  useRetour(!vide && etape !== 'liste', () => setEtape('liste'));
+  useRetour(!nouvelle && etape === 'choix', () => setEtape('detail'));
+
   // aptitude demandée depuis une autre page
   useEffect(() => {
     if (!demande) return;
@@ -391,11 +396,12 @@ export default function SkillsPanel({ data, build: enregistre, doOps, showToast,
     </div>
   );
 
-  const retour = (vers, mot) => mobile && <button className="btn ghost retour" onClick={() => setEtape(vers)}><Icone nom="retour" taille={18} /> {mot}</button>;
+  // `ici` : l'étape que ce retour quitte (les autres sont dans la page, mais cachées)
+  const retour = (ici, vers, mot) => mobile && etape === ici && <TeteSous mot={mot} revenir={() => setEtape(vers)} />;
 
   const choixAptitude = (
     <div className="gemmes-choix large" data-bord="">
-      {!vide && retour('liste', 'Toutes les aptitudes')}
+      {!vide && retour('choix', 'liste', 'Gemmes')}
       <h2>{vide ? 'Votre première aptitude' : 'Nouvelle aptitude'}</h2>
       <p className="muted">{vide ? "Choisissez celle qui fera vos dégâts : vous lui ajouterez ensuite des Gemmes de soutien. Les gemmes de votre classe viennent d'abord." : "Les gemmes de votre classe viennent d'abord."}</p>
       <GemPicker data={data} buildClass={build.class} kind="skill" onPick={ajouter} hc={hc} cote="right" />
@@ -426,7 +432,7 @@ export default function SkillsPanel({ data, build: enregistre, doOps, showToast,
     contenu = (
       <>
         <div className="gemmes-detail" data-bord="" key={choisie.id}>
-          {retour('liste', 'Toutes les aptitudes')}
+          {retour('detail', 'liste', 'Gemmes')}
           <header className="aptitude-tete" {...survol(`d${choisie.id}`, gd, main?.level)}>
             <GemIcon gem={gd} />
             <div>
@@ -567,7 +573,7 @@ export default function SkillsPanel({ data, build: enregistre, doOps, showToast,
           )}
         </div>
         {!sansSoutiens && <div className="gemmes-choix" data-bord="">
-          {retour('detail', gd?.name || "L'aptitude")}
+          {retour('choix', 'detail', gd?.name || "L'aptitude")}
           <h2>{choisirMonstre ? 'Monstres à capturer' : enchasser ? 'Aptitudes à enchâsser' : 'Soutiens possibles'}</h2>
           {capture && (
             <div className="segments" role="radiogroup" aria-label="Que voulez-vous choisir ?">

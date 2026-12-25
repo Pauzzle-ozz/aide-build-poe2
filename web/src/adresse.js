@@ -5,6 +5,7 @@
 //   #/<page>                les autres pages sans build (mes builds, aide)
 // Les builds sont enregistrés dans ce navigateur (ou ce serveur local) : une adresse ne partage pas un build.
 // `votre` : nom de la page quand elle montre votre build ; `label` : son nom ailleurs (bac à sable, bouton…).
+// `court` : son nom sur les onglets du téléphone ; `tel` : page qui n'existe que là.
 // `sous` : page ouverte depuis une autre, absente des menus (c'est l'autre qui y reste allumée).
 // Les identifiants (`id`) sont ceux qu'utilisent aussi les outils de Claude (messages « ui »).
 export const SANDBOX_ID = 'bac-a-sable';
@@ -12,14 +13,15 @@ export const SANDBOX_ID = 'bac-a-sable';
 export const PAGES = [
   { id: 'builds', mot: 'mes-builds', label: 'Mes builds', icone: 'builds', touche: 'M', libre: true },
   { id: 'tree', mot: 'arbre', label: 'Arbre passif', votre: 'Votre arbre passif', court: 'Arbre', icone: 'tree', touche: 'P' },
-  { id: 'items', mot: 'equipement', label: 'Équipement', votre: 'Votre équipement', icone: 'armour', touche: 'I' },
+  { id: 'items', mot: 'equipement', label: 'Équipement', votre: 'Votre équipement', court: 'Objets', icone: 'armour', touche: 'I' },
   { id: 'skills', mot: 'gemmes', label: 'Gemmes', votre: 'Vos gemmes', icone: 'gem', touche: 'G' },
-  { id: 'stats', mot: 'personnage', label: 'Personnage', votre: 'Votre personnage', icone: 'char', touche: 'C' },
+  { id: 'stats', mot: 'personnage', label: 'Personnage', votre: 'Votre personnage', court: 'Perso', icone: 'char', touche: 'C' },
   { id: 'degats', mot: 'degats', label: 'Dégâts', votre: 'Vos dégâts', icone: 'degats', touche: 'D' },
   { id: 'notes', mot: 'notes', label: 'Notes', votre: 'Vos notes', icone: 'notes', touche: 'N' },
   { id: 'library', mot: 'wiki', label: 'Wiki', icone: 'book', touche: 'W', libre: true },
   { id: 'help', mot: 'aide', label: 'Aide', icone: 'help', touche: 'H', libre: true },
   { id: 'import', mot: 'importer', label: 'Importer mon personnage', libre: true, sous: 'builds' },
+  { id: 'menu', mot: 'menu', label: 'Menu', icone: 'menu', libre: true, tel: true },
 ];
 export const pageParId = new Map(PAGES.map((p) => [p.id, p]));
 /** Les pages d'un build : les mêmes pour le vôtre et dans le bac à sable. */
@@ -51,10 +53,13 @@ export const ESPACES = [
   { id: 'wiki', nom: 'Wiki', icone: 'book' },
 ];
 
-/** Espace d'une page, pour le build ouvert ; null pour l'aide, qui n'est d'aucun. */
+/** Pages qui ne sont d'aucun espace. */
+const SANS_ESPACE = ['help', 'menu'];
+
+/** Espace d'une page, pour le build ouvert ; null pour celles qui n'en ont pas (l'aide…). */
 export function espaceDe(page, buildId) {
   if (page === 'library') return 'wiki';
-  if (page === 'help') return null;
+  if (SANS_ESPACE.includes(page)) return null;
   if (pageParId.get(page)?.libre) return 'build'; // mes builds, importer
   return buildId === SANDBOX_ID ? 'bac' : 'build';
 }

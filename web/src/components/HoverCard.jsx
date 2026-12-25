@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { suivre } from '../carte-place.js';
 import { isTouchInput } from '../mobile.js';
+import { useRetour } from '../tel/retour.jsx';
 
 const OUVRIR = 90; // la souris se pose : en traversant l'arbre, rien ne s'ouvre
 const OUVRIR_COLONNE = 160; // même chose dans une liste, qu'on parcourt plus lentement
@@ -144,6 +145,8 @@ export function useHoverCard() {
       window.removeEventListener('keydown', key, true);
     };
   }, [close]);
+
+  useRetour(card?.locked, close);
 
   // Propriétés à passer à l'infobulle affichée
   const cardProps = useMemo(

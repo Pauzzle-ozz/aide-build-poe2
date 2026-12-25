@@ -178,7 +178,7 @@ export default function StatsPanel({ data, build, montrer, voirObjet, voirAptitu
             <button className="btn small" onClick={() => montrer(sansChoix, { zoom: 0.06 })}>{sansChoix.length > 1 ? 'Les voir' : 'Le voir'}</button>
           </p>
         )}
-        {stats && <PriseEnCompte build={build} graph={calcul.raw.graph} />}
+        {stats && !mobile && <PriseEnCompte build={build} graph={calcul.raw.graph} />}
         {stats && <AutresEnsembles build={build} graph={calcul.raw.graph} mobile={mobile} voirObjet={voirObjet} />}
         {stats ? (
           <div className="perso-colonnes">
@@ -192,6 +192,7 @@ export default function StatsPanel({ data, build, montrer, voirObjet, voirAptitu
         ) : (
           <p className="perso-alerte">{calculAbsent ? 'Les données de calcul ne se chargent pas : rechargez la page. Le reste de l’outil marche normalement.' : 'Les valeurs de ce build ne peuvent pas être calculées. Le reste de l’outil marche normalement.'}</p>
         )}
+        {stats && mobile && <PriseEnCompte build={build} graph={calcul.raw.graph} />}
         {stats && <PasCompte {...voir} />}
 
         <div className="perso-arbre">

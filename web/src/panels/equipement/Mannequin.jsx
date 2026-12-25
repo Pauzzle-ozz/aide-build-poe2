@@ -45,7 +45,7 @@ const RARETE = { UNIQUE: 'unique', RARE: 'rare', MAGIC: 'magic', NORMAL: '' };
 const CLASSE_OMBRE = { Helmet: 'Helmet', Amulet: 'Amulet', Ring: 'Ring', 'Body Armour': 'Body Armour', Gloves: 'Gloves', Belt: 'Belt', Boots: 'Boots', "Prospero's Coin": 'AssassinCoin', 'Flask 1': 'LifeFlask', 'Flask 2': 'ManaFlask', Charm: 'UtilityFlask', Arm: 'IncursionArm', Leg: 'IncursionLeg' };
 
 /** Image de l'objet qui va dans chaque case : l'arme de la classe, sinon la première base du type. */
-function useOmbres(data, build) {
+export function useOmbres(data, build) {
   return useMemo(() => {
     const o = data.objets;
     const icone = (classe) => o.basesListe.find((b) => b.classe === classe && b.icone && !b.cachee && !b.etiquettes.includes('not_for_sale'))?.icone;
@@ -95,6 +95,14 @@ function Case({ id, place: [c, r, w, h], item, ombre, choisie, alerte, verrou, o
   );
 }
 
+/** Chevalier : regarder son équipement, ou celui de son Écuyer. */
+export const Porteurs = ({ lui, build, changerPorteur }) => (
+  <div className="segments porteurs" role="tablist" aria-label="Qui porte l'équipement">
+    <button role="tab" aria-selected={!lui} onClick={() => changerPorteur(false)}>Votre personnage</button>
+    <button role="tab" aria-selected={!!lui} onClick={() => changerPorteur(true)}>Votre Écuyer <span className="segments-nb">{SLOTS_ECUYER.filter((s) => build.items[s]).length} sur {SLOTS_ECUYER.length}</span></button>
+  </div>
+);
+
 /**
  * @param alertes emplacements dont l'objet demande plus que le personnage n'a (Set)
  * @param visible (id) => l'emplacement existe pour ce personnage
@@ -112,12 +120,7 @@ export default function Mannequin({ data, build, slot, choisir, membres, setMemb
   );
   return (
     <div className="mannequin" data-bord="">
-      {changerPorteur && (
-        <div className="segments porteurs" role="tablist" aria-label="Qui porte l'équipement">
-          <button role="tab" aria-selected={!lui} onClick={() => changerPorteur(false)}>Votre personnage</button>
-          <button role="tab" aria-selected={!!lui} onClick={() => changerPorteur(true)}>Votre Écuyer <span className="segments-nb">{SLOTS_ECUYER.filter((s) => build.items[s]).length} sur {SLOTS_ECUYER.length}</span></button>
-        </div>
-      )}
+      {changerPorteur && <Porteurs lui={lui} build={build} changerPorteur={changerPorteur} />}
       {tete}
       {!lui && <ChoixEnsemble build={build} />}
       {!lui && refuse && <p className="muted mannequin-refus">Cet ensemble n'a pas d'arme : le jeu refuse d'y passer tant qu'il est vide.</p>}

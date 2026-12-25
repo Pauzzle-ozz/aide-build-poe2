@@ -82,6 +82,9 @@ L'outil a trois espaces, séparés dans le menu :
 
 Chaque page a sa propre adresse (« retour » du navigateur marche) ; hors de l'arbre, celui-ci se range en miniature dans le menu.
 
+Sur téléphone, le site prend une autre forme, faite pour le doigt : quatre endroits en bas de l'écran (Mon build, Bac à sable, Wiki, Menu),
+un écran à la fois, et le bouton « retour » qui ferme ce qui est ouvert.
+
 | Raccourci | Page |
 |---|---|
 | `M` | Mes builds, l'accueil : reprendre le build ouvert, en ouvrir un autre, en créer un en trois choix (classe, ascendance, niveau), importer, sauvegarder |

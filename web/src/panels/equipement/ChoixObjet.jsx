@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { ItemTooltip } from '../../components/Tooltips.jsx';
 import { useHoverCard } from '../../components/HoverCard.jsx';
 import { EffetObjet } from '../../components/Ecarts.jsx';
-import Icone from '../../components/Icone.jsx';
+import { TeteSous } from '../../tel/retour.jsx';
 import { useIsMobile } from '../../mobile.js';
 import { SANDBOX_ID } from '../../adresse.js';
 import { pressable } from '../../a11y.js';
@@ -198,7 +198,7 @@ export default function ChoixObjet({ data, build, slot, doOps, equiper, annuler,
 
   return (
     <div className="choix-objet" data-bord="">
-      {mobile && <button className="btn ghost retour" onClick={annuler || retour}><Icone nom="retour" taille={18} /> {annuler ? "Revenir à l'objet" : "Tout l'équipement"}</button>}
+      {mobile && <TeteSous mot={annuler ? 'Votre objet' : 'Équipement'} revenir={annuler || retour} />}
       <div className="objet-cote-tete">
         <h2>{nomCase(data, build, slot)}{annuler ? (joyau ? ' : changer de joyau' : " : changer d'objet") : ''}</h2>
         {annuler && !mobile && <button className="btn small ghost" onClick={annuler}>Annuler</button>}

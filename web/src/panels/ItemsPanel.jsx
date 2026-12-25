@@ -1,5 +1,5 @@
 // Page « Équipement » : le mannequin, l'objet de la case choisie, et à côté sa carte ou ce qu'on peut lui ajouter.
-// Une case vide propose quoi y mettre. Sur téléphone, les trois s'affichent l'un après l'autre.
+// Une case vide propose quoi y mettre. Sur téléphone, une liste remplace le mannequin, et chaque écran prend la place du précédent.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Page from '../components/Page.jsx';
 import Mannequin, { MEMBRES } from './equipement/Mannequin.jsx';
@@ -23,6 +23,8 @@ import { chasseCorps } from '@core/tatouages.mjs';
 import EtatEcuyer from './equipement/EtatEcuyer.jsx';
 import Tatouages, { ChoixTatouage } from './equipement/Tatouages.jsx';
 import { porteur, prerequisDuPorteur } from './equipement/commun.js';
+import ListeEquipement from '../tel/ListeEquipement.jsx';
+import { useRetour } from '../tel/retour.jsx';
 
 /** Cases dont l'objet demande plus que ce qu'a celui qui le porte (le personnage, ou son Écuyer). */
 function useAlertes(data, build) {
@@ -133,6 +135,9 @@ export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelect
     setCote(!mobile && places?.maxPrefixes ? 'prefixe' : !mobile && places?.maxSuffixes ? 'suffixe' : null);
   };
   const retour = () => setSelectedSlot(null);
+  // téléphone, bouton « retour » : du détail à l'objet, de l'objet à la liste
+  useRetour(slot, retour);
+  useRetour(cote || mode, () => fermerRef.current?.());
   const changerPorteur = (oui) => {
     setChezLui(oui);
     choisir(mobile ? null : oui ? SLOTS_ECUYER.find((s) => build.items[s]) || SLOTS_ECUYER[0] : defaut);
@@ -160,14 +165,15 @@ export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelect
   }
   const large = mode || !item || verrouille || item.v !== VERSION_OBJET;
 
+  const Porte = mobile ? ListeEquipement : Mannequin;
   return (
-    <Page titre={nomDePage('items', build.id)} className="equipement" actions={!verrouille && <button className="btn small" onClick={coller}>Coller un objet du jeu</button>}>
+    <Page titre={nomDePage('items', build.id)} className="equipement" actions={!verrouille && !mobile && <button className="btn small" onClick={coller}>Coller un objet du jeu</button>}>
       <div className={`equipement-colonnes ${large ? 'large' : ''} etape-${etape}`} ref={page}>
-        <Mannequin data={data} build={build} slot={slot} choisir={choisir} membres={membres} setMembres={setMembres} visible={visible} alertes={alertes} chasses={chasses} montrer={montrer} lui={lui} changerPorteur={ecuyer ? changerPorteur : null} tete={verrouille ? <TeteDuJeu build={build} essayerEnBac={essayerEnBac} /> : lui && equipementVerrouille(build) && !SLOTS_ECUYER.some((s) => build.items[s]) ? <p className="muted">L'import du jeu ne donne pas l'équipement de votre Écuyer : choisissez-le ici vous-même.</p> : build.copiedFrom && !lui ? <CompareAuBuild build={build} /> : null}>
+        <Porte coller={verrouille ? null : coller} verrouille={verrouille} data={data} build={build} slot={slot} choisir={choisir} membres={membres} setMembres={setMembres} visible={visible} alertes={alertes} chasses={chasses} montrer={montrer} lui={lui} changerPorteur={ecuyer ? changerPorteur : null} tete={verrouille ? <TeteDuJeu build={build} essayerEnBac={essayerEnBac} /> : lui && equipementVerrouille(build) && !SLOTS_ECUYER.some((s) => build.items[s]) ? <p className="muted">L'import du jeu ne donne pas l'équipement de votre Écuyer : choisissez-le ici vous-même.</p> : build.copiedFrom && !lui ? <CompareAuBuild build={build} /> : null}>
           {lui && <EtatEcuyer build={build} data={data} voirAptitude={voirAptitude} aller={aller} />}
           {!lui && tatoue && <Tatouages data={data} build={build} slot={slot} choisir={choisir} debloque={debloques.tatouages} />}
           <ApportDegats data={data} build={build} slot={slot} choisir={choisir} aller={aller} lui={lui} />
-        </Mannequin>
+        </Porte>
         {contenu}
       </div>
     </Page>

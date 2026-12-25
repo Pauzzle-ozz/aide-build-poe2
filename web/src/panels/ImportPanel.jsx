@@ -22,7 +22,7 @@ function ilYA(date) {
 /** Bouton de Path of Building, dessiné comme là-bas : c'est lui qu'on cherche des yeux. */
 const Pob = ({ children }) => <span className="pob-bouton">{children}</span>;
 
-export default function ImportPanel({ data, builds, aller, setBuild, refreshList, showToast, prevenir }) {
+export default function ImportPanel({ data, builds, aller, setBuild, refreshList, showToast, prevenir, retour }) {
   const { graph } = data;
   const mobile = useIsMobile();
   const [ouverture, setOuverture] = useState(null); // null, « occupe », « ouvert », « deja », « absent »
@@ -92,7 +92,7 @@ export default function ImportPanel({ data, builds, aller, setBuild, refreshList
 
   if (mobile) {
     return (
-      <Page titre="Importer mon personnage" className="importer">
+      <Page titre="Importer mon personnage" className="importer" libre retour={retour}>
         <Arrivee arrive={arrive} occupe={occupe} importer={importer} />
         {!WEB && <Compte {...personnages} showToast={showToast} />}
         <p className="importer-intro">
@@ -105,7 +105,7 @@ export default function ImportPanel({ data, builds, aller, setBuild, refreshList
   }
 
   return (
-    <Page titre="Importer mon personnage" className="importer">
+    <Page titre="Importer mon personnage" className="importer" libre retour={retour}>
       <Arrivee arrive={arrive} occupe={occupe} importer={importer} />
       {!WEB && <Compte {...personnages} showToast={showToast} />}
 

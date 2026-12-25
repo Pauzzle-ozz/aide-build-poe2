@@ -1,4 +1,4 @@
-/* Ce qui entoure les pages : menu, bandeau du personnage, page, onglets du téléphone, messages, fenêtres */
+/* Ce qui entoure les pages : menu, bandeau du personnage, page, messages, fenêtres. Le téléphone : telephone.css */
 .app { position: fixed; inset: 0; display: flex; }
 .contenu { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .main { flex: 1; min-height: 0; position: relative; }
@@ -130,7 +130,6 @@
 .bandeau-menu-nom { flex: 1; min-width: 0; color: var(--white); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bandeau-menu-build .muted { white-space: nowrap; font-size: 15px; }
 .bandeau-menu-pied { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line-2); }
-.bandeau-menu-perso { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
 @media (max-width: 1560px) { .bandeau-modifs { display: none; } }
 /* la coche suffit : la place va au nom du build */
 @media (max-width: 1420px) { .bandeau-enregistre { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
@@ -153,36 +152,6 @@
 .vide { padding: 28px 0; max-width: 60ch; }
 .vide-titre { margin: 0 0 4px; color: var(--white); font-size: 20px; font-weight: 500; }
 .vide p { margin-top: 0; }
-
-/* ---------- Téléphone : onglets en bas et feuille « Plus » */
-.mobile-nav {
-  flex: none; position: relative; z-index: 30; display: flex; height: var(--mnav-h, 58px);
-  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-  background: var(--panel); border-top: 1px solid var(--line);
-}
-.mobile-nav button {
-  flex: 1 1 0; min-width: 0; position: relative; cursor: pointer; padding: 0 2px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  background: none; border: 0; color: var(--text-dim); font-size: 14px; -webkit-tap-highlight-color: transparent;
-}
-.mobile-nav button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mobile-nav button.on { color: var(--gold-2); }
-.mobile-nav button.on::before { content: ''; position: absolute; top: -1px; left: 22%; right: 22%; height: 2px; background: var(--gold); }
-.m-sheet-back { position: fixed; inset: 0 0 var(--mnav-h, 58px); z-index: 70; background: #000a; display: flex; align-items: flex-end; animation: fadein .15s ease-out; }
-.m-sheet { width: 100%; max-height: 100%; overflow: auto; padding: 16px 14px; background: var(--panel-2); border-radius: 10px 10px 0 0; animation: sheetin .2s ease-out; }
-.m-espaces { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--line-2); }
-.m-espace { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 72px; padding: 8px 4px; border: 1px solid var(--line-2); border-radius: var(--rayon); background: var(--creux); color: var(--white); font-weight: 700; cursor: pointer; }
-.m-espace .icone { color: var(--text-dim); }
-.m-espace.on { border-color: var(--gold); color: var(--gold-2); }
-.m-espace.on .icone { color: currentColor; }
-.m-espace.bac.on { border-color: var(--bac); color: var(--bac); }
-.mobile-nav.bac button.on { color: var(--bac); }
-.mobile-nav.bac button.on::before { background: var(--bac); }
-.m-sheet-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.m-tile { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 8px 14px; border: 1px solid transparent; border-radius: var(--rayon); background: var(--panel-3); color: var(--white); text-align: left; cursor: pointer; }
-.m-tile .icone { color: var(--text-dim); }
-.m-tile.on { border-color: var(--gold); color: var(--gold-2); }
-.m-sheet-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; }
 
 /* ---------- Messages de Claude, avis courts */
 .claude-stack { position: absolute; right: 16px; bottom: 16px; z-index: 40; display: flex; flex-direction: column; gap: 8px; width: min(420px, calc(100% - 32px)); pointer-events: none; }
@@ -246,45 +215,3 @@ button.mig-nom:hover { background: #3a3e49; }
 
 .claude-btn { flex: none; }
 .claude-connect .input.code { font-family: Consolas, monospace; font-size: var(--t-petit); }
-
-@media (max-width: 820px), (pointer: coarse) and (max-height: 520px) {
-  :root { --mnav-h: calc(58px + env(safe-area-inset-bottom)); }
-  .app { flex-direction: column; }
-  .contenu { min-height: 0; }
-  .bandeau { min-height: 0; gap: 10px; padding: calc(7px + env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 7px max(10px, env(safe-area-inset-left)); }
-  .bandeau-qui { gap: 0; }
-  .bandeau-nom { position: relative; font-size: 17px; min-height: 26px; max-width: 100%; }
-  /* au doigt, toute la hauteur du bandeau ouvre le menu du build */
-  .bandeau-nom::after { content: ''; position: absolute; inset: -14px 0 -28px -50px; }
-  .bandeau-resume .set-dot { width: 8px; height: 8px; }
-  .bandeau-resume { font-size: 14px; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .bandeau-etat { gap: 2px; flex: none; }
-  .bandeau-etat .btn { padding: 4px 10px; }
-  .bandeau-menu { left: 0; right: 0; top: 100%; width: auto; max-height: calc(100dvh - 130px); border-width: 0 0 1px; border-radius: 0 0 10px 10px; }
-  .bandeau-menu-perso .valeurs { flex-wrap: wrap; gap: 4px 2px; width: 100%; }
-  .bandeau-menu-perso .valeurs-trait { display: none; }
-  .bandeau-menu-perso .bandeau-classe { flex: 1; min-height: 44px; background: var(--creux); border-color: var(--line-2); }
-  .bandeau-menu-perso .bandeau-niveau .input { min-height: 44px; background: var(--creux); border-color: var(--line-2); }
-  .page-tete { padding: 14px 14px 8px; }
-  .page-tete h1 { font-size: 22px; }
-  .page-corps { padding: 2px 14px 28px; }
-  .claude-stack { left: 8px; right: 8px; bottom: 8px; width: auto; }
-  .claude-msg { max-height: 42dvh; }
-  .claude-msg .head .x { width: 44px; height: 44px; margin: -12px -14px -8px 0; }
-  .toast { top: 8px; }
-  .modal { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); }
-  .window-title { padding: 14px 58px 8px 16px; font-size: 19px; }
-  .window-close { width: 44px; height: 44px; top: 5px; right: 5px; }
-  .window-body { padding: 4px 16px 16px; }
-  .mig-actions { bottom: -16px; margin: 0 -16px -16px; padding: 10px 16px; }
-  /* fenêtre de confirmation / saisie : en haut de l'écran, pour rester visible au-dessus du clavier */
-  .dialog-back { align-items: flex-start; padding-top: max(10dvh, calc(env(safe-area-inset-top) + 12px)); }
-  .modal.dialog { width: calc(100vw - 24px); }
-  .dialog-actions .btn { flex: 1 1 auto; }
-}
-/* téléphone à l'horizontale : peu de hauteur, tout s'affine */
-@media (pointer: coarse) and (orientation: landscape) and (max-height: 520px), (max-width: 820px) and (orientation: landscape) and (max-height: 520px) {
-  :root { --mnav-h: calc(46px + env(safe-area-inset-bottom)); }
-  .mobile-nav button { flex-direction: row; gap: 8px; }
-  .bandeau { padding-top: calc(3px + env(safe-area-inset-top)); padding-bottom: 3px; }
-}

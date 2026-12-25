@@ -48,7 +48,8 @@ reste autour doit rester calme.
 - **Bandeau du personnage** : le même sur toutes les pages de l'atelier. Quand on pointe ou qu'on change un passif, un
   objet ou une gemme, l'écart s'affiche à côté du chiffre concerné (« Vie 1 240 **+12** »). Depuis S14 : Vie,
   Bouclier d'énergie, Mana et Résistances, l'écart juste sous le chiffre ; les dégâts de l'aptitude choisie viennent en premier (S19).
-- **Téléphone** : cinq onglets en bas (Arbre, Équipement, Gemmes, Personnage, Plus), bandeau réduit à une ligne.
+- **Téléphone** (refait en E8) : une version à part. En bas, Mon build, Bac à sable, Wiki, Menu ; en haut d'un build, son nom et ses six pages.
+  Un écran à la fois, une flèche qui dit où l'on revient, et « retour » qui ferme ce qui est ouvert.
 - **Adresse par page** (`#/build/<id>/equipement`) : retour et avance du navigateur, rechargement au même endroit. Les
   builds restent dans le navigateur : une adresse envoyée à quelqu'un d'autre ne partage pas le build.
 - Les **fenêtres** ne servent plus qu'à confirmer ou à demander une chose courte.
