@@ -2,7 +2,8 @@
 // le navigateur, avec les mêmes routes que le serveur local (src/core/build-routes.mjs et
 // src/core/search-routes.mjs), et les builds de chaque visiteur sont gardés dans la mémoire de SON
 // navigateur (localStorage). Ce qui passe par le Worker Cloudflare (cloudflare/worker.mjs) : les icônes
-// de poe2db (/img), les liens de partage PoB (/api/pob-url) et le relais vers Claude (web/src/web/claude.js).
+// de poe2db (/img), les liens de partage PoB (/api/pob-url), le relais vers Claude (web/src/web/claude.js) et,
+// si le visiteur s'est créé un compte, une copie de ses builds enregistrés (/comptes, src/core/mon-compte.mjs).
 import { BuildStore, SANDBOX_ID } from '@core/build-store.mjs';
 import { buildRoutes, matchRoute } from '@core/build-routes.mjs';
 import { searchRoutes } from '@core/search-routes.mjs';
@@ -10,6 +11,7 @@ import { makeGlossary } from '@core/glossary.mjs';
 import { indexData } from '@core/data-index.mjs';
 import { pobSourceUrl } from '@core/pob-source.mjs';
 import { estBuild05 } from '@core/migration.mjs';
+import { ErreurCompte, HORS_LIGNE, MEMOIRE, mesRoutes, MonCompte } from '@core/mon-compte.mjs';
 
 const PREFIX = 'aide-build-poe2:';
 
@@ -154,6 +156,24 @@ export async function subscribe(fn) {
   return () => listeners.delete(fn);
 }
 
+// ------------------------------------------------------------ compte du site
+/** La connexion est gardée par le navigateur, hors de portée des scripts : rien à ranger ici. */
+async function envoyerAuCompte(action, corps) {
+  const body = JSON.stringify(corps);
+  let r;
+  try {
+    // petit envoi : il part même si la page se ferme juste après
+    r = await fetch(`/comptes/${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: body.length < 50000 });
+  } catch {
+    throw new ErreurCompte(0, HORS_LIGNE);
+  }
+  const j = await r.json().catch(() => null);
+  if (!r.ok || !j) throw new ErreurCompte(r.status, j?.error || 'Les comptes ne répondent pas pour le moment. Réessayez dans quelques minutes.');
+  return j;
+}
+/** Un seul onglet à la fois échange avec le compte. */
+const unSeulOnglet = (fn) => (navigator.locks ? navigator.locks.request(`${PREFIX}compte`, fn) : fn());
+
 // ------------------------------------------------------------ démarrage
 let ready = null;
 function init() {
@@ -186,6 +206,7 @@ function init() {
     store.on('build', ({ build, source }) => dispatch({ type: 'build', build, source }));
     store.on('list', (list) => dispatch({ type: 'list', list }));
     store.on('active', (id) => dispatch({ type: 'active', activeBuildId: id }));
+    const compte = new MonCompte({ store, envoyer: envoyerAuCompte, verrou: unSeulOnglet, prevenir: (etat) => dispatch({ type: 'compte', etat }) });
 
     // builds modifiés dans un autre onglet : on rafraîchit la liste (et le build ouvert s'il est concerné)
     window.addEventListener('storage', (e) => {
@@ -193,6 +214,7 @@ function init() {
       const name = e.key.slice(PREFIX.length);
       const active = store.state.activeBuildId;
       try {
+        if (name === MEMOIRE) return dispatch({ type: 'compte', etat: compte.etat() });
         dispatch({ type: 'list', list: store.list() });
         if (name === active || name === `_brouillon-${active}` || (active === SANDBOX_ID && name === '_bac-a-sable')) {
           dispatch({ type: 'build', build: store.working(active), source: 'onglet' });
@@ -203,6 +225,7 @@ function init() {
     const routes = [
       ...buildRoutes({ store, data, pob: browserPob, extraState: () => ({ web: true, firstVisit, persistent: disk.persistent, uiClients: 1 }) }),
       ...searchRoutes({ store, data, glossary }),
+      ...mesRoutes(compte),
       // commandes d'interface envoyées par Claude (centrer l'arbre, ouvrir une page, afficher un message)
       ['post', '/api/ui', (req) => {
         dispatch({ type: 'ui', ...(req.body || {}) });

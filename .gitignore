@@ -4,6 +4,8 @@ data/cache/
 web/dist/
 data-build.log
 builds/_etat.json
+builds/_compte.json
+builds/_connexion.json
 builds/_bac-a-sable.json
 builds/_brouillon-*.json
 .claude/expert-build-poe2-workspace/

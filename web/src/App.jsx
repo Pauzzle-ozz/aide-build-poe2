@@ -13,6 +13,7 @@ import { isSandbox, leaveSandbox, SANDBOX_ID } from './sandbox.js';
 import { CalculCtx, creerCalcul, LiesCtx } from './calcul.js';
 import { EnsembleCtx, useChoixEnsemble } from './ensemble.js';
 import { DegatsCtx, useChoixDegats } from './degats.js';
+import { useCompte } from './compte.js';
 import TreeView from './components/TreeView.jsx';
 import Scene from './components/Scene.jsx';
 import Menu from './components/Menu.jsx';
@@ -28,6 +29,7 @@ import WikiPanel from './panels/wiki/WikiPanel.jsx';
 import HelpPanel from './panels/HelpPanel.jsx';
 import BuildsPanel from './panels/BuildsPanel.jsx';
 import ImportPanel from './panels/ImportPanel.jsx';
+import ComptePanel from './panels/ComptePanel.jsx';
 import { BarreEspaces, HautBuild } from './tel/Coquille.jsx';
 import MenuTel from './tel/MenuTel.jsx';
 import RechercheArbre from './tel/RechercheArbre.jsx';
@@ -268,6 +270,8 @@ export default function App() {
     setPage('items');
   }, [ouvrirCase]);
 
+  const { compte, recevoirCompte } = useCompte(showToast);
+
   // --- Temps réel
   useEffect(() => {
     return connectWs(async (msg) => {
@@ -280,8 +284,10 @@ export default function App() {
         if (msg.source === 'claude') setBuilds(await get('/api/builds'));
       } else if (msg.type === 'list') setBuilds(msg.list);
       else if (msg.type === 'active') {
-        if (msg.activeBuildId !== buildRef.current?.id) setBuild(await get(`/api/builds/${msg.activeBuildId}`));
-      } else if (msg.type === 'ui') handleUi(msg);
+        // plusieurs builds retirés d'un coup : celui-ci a pu partir aussi, le message suivant dira lequel est ouvert
+        if (msg.activeBuildId !== buildRef.current?.id) await get(`/api/builds/${msg.activeBuildId}`).then(setBuild, () => {});
+      } else if (msg.type === 'compte') recevoirCompte(msg.etat);
+      else if (msg.type === 'ui') handleUi(msg);
     }, setConnected);
   }, []);
 
@@ -432,7 +438,7 @@ export default function App() {
   /** Où ramène la flèche d'une page sans build : d'où l'on vient, sinon la page qui la range. */
   const retourDe = (id, parent) => origineDe(id) || (parent && { nom: pageParId.get(parent).label, revenir: () => pile.revenirA(adresseDe(parent, build.id)) });
   const duBuild = PAGE_DU_BUILD.has(page);
-  const ctx = { data, build, doOps, showToast, aller, montrer, switchBuild, builds, refreshList, setBuild, showReport: setRapport, prevenir, expliquer, voirAptitude, voirFiche: allerWiki, essayerEnBac, allerEspace };
+  const ctx = { data, build, doOps, showToast, aller, montrer, switchBuild, builds, refreshList, setBuild, showReport: setRapport, prevenir, expliquer, voirAptitude, voirFiche: allerWiki, essayerEnBac, allerEspace, compte };
   const contenu = {
     builds: () => <BuildsPanel {...ctx} premiereVisite={premiereVisite} retour={retourDe('builds')} />,
     items: () => <ItemsPanel {...ctx} selectedSlot={itemsSlot} setSelectedSlot={ouvrirCase} />,
@@ -443,6 +449,7 @@ export default function App() {
     import: () => <ImportPanel {...ctx} retour={retourDe('import', 'builds')} />,
     library: () => <WikiPanel {...ctx} wiki={wiki} allerWiki={allerWiki} demande={rechercheWiki} origineDe={origineDe} />,
     help: () => <HelpPanel connected={connected} aller={aller} allerWiki={allerWiki} retour={retourDe('help', 'menu')} />,
+    compte: () => <ComptePanel compte={compte} recevoirCompte={recevoirCompte} showToast={showToast} aller={aller} retour={retourDe('compte', 'menu')} />,
     menu: () => <MenuTel {...ctx} />,
   };
 
@@ -472,7 +479,7 @@ export default function App() {
     <DegatsCtx.Provider value={degats}>
     <TermsProvider data={data} page={page} onWiki={allerWiki} onNode={termNode}>
     <div className="app">
-      {!mobile && <Menu page={page} wiki={wiki} allerWiki={allerWiki} aller={aller} allerEspace={allerEspace} data={data} build={build} connected={connected} showToast={showToast} />}
+      {!mobile && <Menu page={page} wiki={wiki} allerWiki={allerWiki} aller={aller} allerEspace={allerEspace} data={data} build={build} connected={connected} showToast={showToast} compte={compte} />}
       <div className={`contenu ${duBuild && isSandbox(build) ? 'bac' : ''}`}>
       {duBuild && (mobile ? <HautBuild {...ctx} page={page} /> : <Bandeau {...ctx} />)}
       <div className="main">

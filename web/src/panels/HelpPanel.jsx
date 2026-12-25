@@ -129,16 +129,18 @@ export default function HelpPanel({ connected, aller, allerWiki, retour }) {
         <h2>Où sont vos builds ?</h2>
         {WEB ? (
           <>
-            <p>Dans ce navigateur, sur cet appareil. Pas de compte, et personne d'autre ne les voit.</p>
+            <p>Dans ce navigateur, sur cet appareil, et dans votre compte si vous en avez un. Personne d'autre ne les voit.</p>
             <ul>
-              <li>Effacer les données de ce site les efface aussi : gardez une sauvegarde récente, depuis Mes builds.</li>
-              <li>Pour les avoir sur un autre appareil, téléchargez la sauvegarde ici et restaurez-la là-bas.</li>
+              <li>Pour les avoir aussi sur un autre appareil, <button className="lien" onClick={() => aller('compte')}>créez un compte</button> : un pseudo et un mot de passe, sans adresse mail.</li>
+              <li>Sans compte, effacer les données de ce site les efface aussi : gardez une sauvegarde récente, depuis Mes builds.</li>
               <li>Pour en partager un, « Exporter vers PoB » (menu du build, en haut) donne un code à copier.</li>
             </ul>
           </>
         ) : (
-          <p>Dans le dossier <code>builds</code> de l'outil, un fichier par build. Mes builds permet aussi de tout télécharger dans une sauvegarde, par exemple pour passer sur la version en ligne.</p>
+          <p>Dans le dossier <code>builds</code> de l'outil, un fichier par build. Avec <button className="lien" onClick={() => aller('compte')}>un compte</button>, vous retrouvez les mêmes sur le site, par exemple depuis votre téléphone.</p>
         )}
+        <h3>Ce que le site garde d'un compte</h3>
+        <p>Votre pseudo, vos builds enregistrés et une empreinte de votre mot de passe. Le mot de passe lui-même ne quitte pas votre appareil. Un mot de passe oublié ne se retrouve donc pas. Vous pouvez supprimer votre compte quand vous voulez : tout est effacé.</p>
 
         <h2>Avec Claude</h2>
         {WEB ? <ClaudeEnLigne /> : <ClaudeInstalle connected={connected} />}

@@ -2,7 +2,7 @@
 //   #/build/<id>/<page>     pages d'un build (arbre, équipement, gemmes, personnage, dégâts, notes)
 //   #/bac-a-sable/<page>    les mêmes pages, dans le bac à sable
 //   #/wiki/<rubrique>/<id>  wiki : son accueil, une rubrique, une fiche
-//   #/<page>                les autres pages sans build (mes builds, aide)
+//   #/<page>                les autres pages sans build (mes builds, aide, compte)
 // Les builds sont enregistrés dans ce navigateur (ou ce serveur local) : une adresse ne partage pas un build.
 // `votre` : nom de la page quand elle montre votre build ; `label` : son nom ailleurs (bac à sable, bouton…).
 // `court` : son nom sur les onglets du téléphone ; `tel` : page qui n'existe que là.
@@ -20,6 +20,7 @@ export const PAGES = [
   { id: 'notes', mot: 'notes', label: 'Notes', votre: 'Vos notes', icone: 'notes', touche: 'N' },
   { id: 'library', mot: 'wiki', label: 'Wiki', icone: 'book', touche: 'W', libre: true },
   { id: 'help', mot: 'aide', label: 'Aide', icone: 'help', touche: 'H', libre: true },
+  { id: 'compte', mot: 'compte', label: 'Votre compte', icone: 'compte', libre: true },
   { id: 'import', mot: 'importer', label: 'Importer mon personnage', libre: true, sous: 'builds' },
   { id: 'menu', mot: 'menu', label: 'Menu', icone: 'menu', libre: true, tel: true },
 ];
@@ -54,7 +55,7 @@ export const ESPACES = [
 ];
 
 /** Pages qui ne sont d'aucun espace. */
-const SANS_ESPACE = ['help', 'menu'];
+const SANS_ESPACE = ['help', 'menu', 'compte'];
 
 /** Espace d'une page, pour le build ouvert ; null pour celles qui n'en ont pas (l'aide…). */
 export function espaceDe(page, buildId) {

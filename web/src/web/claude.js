@@ -4,7 +4,8 @@
 // dans Claude comme connecteur personnalisé. Quand Claude utilise un outil, le Worker Cloudflare
 // (cloudflare/worker.mjs) transmet la demande à cet onglet par un WebSocket (/relais/<jeton>) ; l'onglet
 // l'exécute sur les builds de ce navigateur (backend.js, mêmes routes que le serveur local) et renvoie
-// la réponse. Les builds ne quittent donc jamais le navigateur, sauf ce que Claude lit.
+// la réponse. Claude ne voit donc que ce qu'il demande, et jamais le compte du site (refusé plus bas).
+import { CHEMIN as MON_COMPTE } from '@core/mon-compte.mjs';
 import { request } from './backend.js';
 
 const CLE = 'aide-build-poe2-claude:';
@@ -86,7 +87,7 @@ function connecter() {
     if (m?.id == null) return;
     let reponse;
     try {
-      if (!String(m.url || '').startsWith('/api/')) throw new Error('Demande refusée.');
+      if (!String(m.url || '').startsWith('/api/') || String(m.url).startsWith(MON_COMPTE)) throw new Error('Demande refusée.');
       reponse = { id: m.id, ok: true, result: await request(m.method, m.url, m.body ?? undefined) };
     } catch (err) {
       reponse = { id: m.id, ok: false, error: String(err?.message || err) };

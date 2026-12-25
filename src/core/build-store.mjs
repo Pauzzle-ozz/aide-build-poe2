@@ -221,7 +221,8 @@ export class BuildStore extends Emitter {
     return b;
   }
 
-  remove(id) {
+  /** source « compte » : build retiré parce qu'il l'a été sur un autre appareil. */
+  remove(id, { source = 'ui' } = {}) {
     if (id === SANDBOX_ID) {
       this.resetSandbox();
       return;
@@ -237,7 +238,18 @@ export class BuildStore extends Emitter {
       this.emit('active', this.state.activeBuildId);
     }
     this.saveState();
+    if (source !== 'compte') this.emit('retire', id);
     this.emit('list', this.list());
+  }
+
+  /** Range un build venu du compte (src/core/mon-compte.mjs) : version enregistrée, avec sa date, sans rien annoncer. */
+  poser(build) {
+    const b = normalizeBuild(build);
+    if (this.data) this.data.graph.sanitize(b);
+    delete b.sandbox;
+    delete b.copiedFrom;
+    b.updatedAt = build.updatedAt;
+    this.disk.write(checkId(b.id), b);
   }
 
   /** Change une information qui ne fait pas partie du build lui-même : dans la version enregistrée et le brouillon. */

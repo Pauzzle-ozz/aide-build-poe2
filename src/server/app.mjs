@@ -9,14 +9,16 @@ import { BuildStore } from './store.mjs';
 import { buildRoutes } from '../core/build-routes.mjs';
 import { searchRoutes } from '../core/search-routes.mjs';
 import { makeGlossary } from '../core/glossary.mjs';
+import { mesRoutes } from '../core/mon-compte.mjs';
 import { nodePob } from './pob.mjs';
-import { creerEchanges, routesEchanges } from './echanges.mjs';
+import { creerEchanges, localSeulement, routesEchanges } from './echanges.mjs';
 import { creerCompte, routesCompte } from './compte-poe.mjs';
+import { creerMonCompte } from './mon-compte.mjs';
 import { versionCode } from './version.mjs';
 
-/** disque, echanges, compte : remplacés dans les tests (sinon : dossier builds/, Path of Building et le jeu de cet
- *  ordinateur, site de Path of Exile). */
-export async function createApp({ disque, echanges, compte } = {}) {
+/** disque, echanges, compte, envoyer : remplacés dans les tests (sinon : dossier builds/, Path of Building et le jeu de cet
+ *  ordinateur, site de Path of Exile, comptes du site en ligne). */
+export async function createApp({ disque, echanges, compte, envoyer } = {}) {
   const version = versionCode();
   const data = loadData();
   const store = new BuildStore(data, disque);
@@ -65,6 +67,10 @@ export async function createApp({ disque, echanges, compte } = {}) {
 
   // ---------- Compte Path of Exile (en attente d'un identifiant)
   routesCompte(app, { compte: compte || creerCompte({ graph: data.graph }), wrap });
+
+  // ---------- Compte du site : retrouver ici les builds enregistrés dans le compte, et l'inverse
+  const monCompte = creerMonCompte({ store, envoyer, prevenir: (etat) => broadcast({ type: 'compte', etat }) });
+  for (const [method, route, handler] of mesRoutes(monCompte)) app[method](route, localSeulement, wrap((req) => handler(req)));
 
   // ---------- Recherche dans les données du jeu + glossaire (routes partagées avec la version en ligne)
   for (const [method, route, handler] of searchRoutes({ store, data, glossary })) app[method](route, wrap((req) => handler(req)));

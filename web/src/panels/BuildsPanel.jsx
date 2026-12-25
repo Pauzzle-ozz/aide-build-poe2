@@ -10,6 +10,7 @@ import { GemIcon } from './SkillsPanel.jsx';
 import { get, post, WEB } from '../api.js';
 import { SANDBOX_ID } from '../sandbox.js';
 import { useActionsBuild } from '../actions-build.js';
+import { resumeCompte } from '../compte.js';
 import { pressable } from '../a11y.js';
 import { useIsMobile } from '../mobile.js';
 import { useRetour } from '../tel/retour.jsx';
@@ -17,7 +18,7 @@ import { useRetour } from '../tel/retour.jsx';
 const sansAccent = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const dateCourte = (d) => (d ? new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : '');
 
-export default function BuildsPanel({ data, build, builds, aller, switchBuild, refreshList, setBuild, showToast, doOps, showReport, premiereVisite, allerEspace, retour }) {
+export default function BuildsPanel({ data, build, builds, aller, switchBuild, refreshList, setBuild, showToast, doOps, showReport, premiereVisite, allerEspace, retour, compte }) {
   const { graph } = data;
   const [creation, setCreation] = useState(!!premiereVisite && !builds.length);
   const [jeu, setJeu] = useState(null); // build à envoyer dans le jeu
@@ -69,6 +70,7 @@ export default function BuildsPanel({ data, build, builds, aller, switchBuild, r
         <Creation
           data={data}
           premiere={!builds.length}
+          onCompte={compte && !compte.pseudo ? () => aller('compte') : null}
           onAnnuler={() => setCreation(false)}
           onImporter={() => aller('import')}
           onBac={async () => {
@@ -102,7 +104,7 @@ export default function BuildsPanel({ data, build, builds, aller, switchBuild, r
             <p><b>Bac à sable.</b> Un personnage libre pour tout essayer : arbre, gemmes, équipement à fabriquer. Vos builds ne changent pas.</p>
             <button className="btn" onClick={() => allerEspace('bac')}><Icone nom="fiole" taille={18} /> Ouvrir le bac à sable</button>
           </div>}
-          <Sauvegarde refreshList={refreshList} showToast={showToast} vide={!builds.length} />
+          <Sauvegarde refreshList={refreshList} showToast={showToast} vide={!builds.length} compte={compte} aller={aller} />
         </>
       )}
       {jeu && <JeuModal onClose={() => setJeu(null)} build={jeu} showToast={showToast} />}
@@ -218,7 +220,7 @@ const ETAPES = [
 ];
 
 /** Un nouveau build en trois choix : classe, ascendance, niveau. Le nom est proposé, on peut le changer. */
-function Creation({ data, premiere, onAnnuler, onCreer, onImporter, onBac }) {
+function Creation({ data, premiere, onAnnuler, onCreer, onImporter, onBac, onCompte }) {
   const { graph } = data;
   const [clsId, setCls] = useState(null);
   const [ascId, setAsc] = useState(null);
@@ -297,13 +299,14 @@ function Creation({ data, premiere, onAnnuler, onCreer, onImporter, onBac }) {
           <button type="button" className="btn ghost" onClick={onAnnuler}>Annuler</button>
         )}
       </div>
-      {premiere && WEB && <p className="muted">Vos builds sont gardés dans ce navigateur, sur cet appareil. Pas de compte à créer.</p>}
+      {premiere && onCompte && <p className="creation-compte">Vos builds sont déjà dans votre compte ? <button type="button" className="lien" onClick={onCompte}>Se connecter</button></p>}
+      {premiere && WEB && <p className="muted">Sans compte aussi, tout marche : vos builds sont gardés dans ce navigateur, sur cet appareil.</p>}
     </form>
   );
 }
 
 /** Tous les builds dans un fichier, et l'inverse. */
-function Sauvegarde({ refreshList, showToast, vide }) {
+function Sauvegarde({ refreshList, showToast, vide, compte, aller }) {
   const fichier = useRef(null);
   const telecharger = async () => {
     try {
@@ -336,10 +339,17 @@ function Sauvegarde({ refreshList, showToast, vide }) {
   };
   return (
     <section className="sauvegarde">
+      {compte && (
+        <>
+          <h2>Sur tous vos appareils</h2>
+          <p>{compte.pseudo ? `${compte.pseudo} : ${resumeCompte(compte)}.` : 'Avec un compte, un pseudo et un mot de passe, vos builds enregistrés vous suivent sur votre ordinateur et votre téléphone.'}</p>
+          <button className="btn" onClick={() => aller('compte')}><Icone nom="compte" taille={18} /> {compte.pseudo && !compte.expire ? 'Votre compte' : 'Se connecter ou créer un compte'}</button>
+        </>
+      )}
       <h2>Sauvegarde</h2>
       <p>
-        {WEB ? 'Vos builds sont gardés dans ce navigateur, sur cet appareil : effacer ses données les efface aussi. ' : ''}
-        Un fichier de sauvegarde les garde à l'abri, et permet de les ouvrir sur un autre appareil. Restaurer n'écrase jamais un build existant.
+        {WEB && !compte?.pseudo ? 'Vos builds sont gardés dans ce navigateur, sur cet appareil : effacer ses données les efface aussi. ' : ''}
+        Un fichier de sauvegarde garde vos builds à l'abri. Restaurer n'écrase jamais un build existant.
       </p>
       <div className="row wrap">
         {!vide && <button className="btn" onClick={telecharger}>Télécharger une sauvegarde</button>}

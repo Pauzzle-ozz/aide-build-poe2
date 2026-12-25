@@ -4,8 +4,9 @@ import Page from '../components/Page.jsx';
 import ClaudeButton from '../components/ClaudeConnect.jsx';
 import { LangueBouton } from '../components/Menu.jsx';
 import { WEB } from '../api.js';
+import { resumeCompte } from '../compte.js';
 
-export default function MenuTel({ builds, aller, showToast }) {
+export default function MenuTel({ builds, aller, showToast, compte }) {
   const lien = (id, icone, mot, sous) => (
     <button className="rangee" onClick={() => aller(id)}>
       <Icone nom={icone} />
@@ -15,6 +16,9 @@ export default function MenuTel({ builds, aller, showToast }) {
   );
   return (
     <Page titre="Menu" className="menu-tel" libre>
+      <div className="rangees">
+        {compte && lien('compte', 'compte', compte.pseudo || 'Se connecter', compte.pseudo ? resumeCompte(compte) : 'Retrouver vos builds sur tous vos appareils')}
+      </div>
       <div className="rangees">
         {lien('builds', 'builds', 'Mes builds', builds.length ? `${builds.length} build${builds.length > 1 ? 's' : ''}` : 'Créer votre premier build')}
         {lien('import', 'importer', 'Importer mon personnage')}

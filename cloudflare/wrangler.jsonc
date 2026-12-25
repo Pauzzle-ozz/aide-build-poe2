@@ -1,5 +1,5 @@
-// Worker Cloudflare « aide-build-poe2-claude » : serveur MCP pour Claude (/mcp/<jeton>) et relais vers l'onglet
-// du site (/relais/<jeton>). Le site est servi par Cloudflare Pages (https://aide-build-poe2.pages.dev,
+// Worker Cloudflare « aide-build-poe2-claude » : serveur MCP pour Claude (/mcp/<jeton>), relais vers l'onglet
+// du site (/relais/<jeton>) et comptes du site (/comptes/<action>). Le site est servi par Cloudflare Pages (https://aide-build-poe2.pages.dev,
 // configuration : wrangler.jsonc à la racine), qui transmet ces adresses au Worker (liaison de service OUTILS).
 // Projet Worker dans le tableau de bord : Deploy command = npx wrangler deploy --config cloudflare/wrangler.jsonc
 // (le nom du Worker doit être « aide-build-poe2-claude », différent de celui du projet Pages).
@@ -15,7 +15,14 @@
   "rules": [{ "type": "Text", "globs": ["**/*.md"], "fallthrough": true }],
   // relais entre Claude (connecteur MCP) et l'onglet du site : un par lien personnel
   "durable_objects": {
-    "bindings": [{ "name": "SESSIONS", "class_name": "SessionClaude" }]
+    "bindings": [
+      { "name": "SESSIONS", "class_name": "SessionClaude" },
+      // comptes du site : un espace par pseudo
+      { "name": "COMPTES", "class_name": "Compte" }
+    ]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["SessionClaude"] }]
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["SessionClaude"] },
+    { "tag": "v2", "new_sqlite_classes": ["Compte"] }
+  ]
 }

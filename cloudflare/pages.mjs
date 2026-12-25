@@ -1,5 +1,5 @@
 // Fonctions Cloudflare Pages : transmet au Worker « aide-build-poe2-claude » (liaison de service OUTILS)
-// les adresses du serveur MCP (/mcp/<jeton>) et du relais vers l'onglet (/relais/<jeton>).
+// les adresses du serveur MCP (/mcp/<jeton>), du relais vers l'onglet (/relais/<jeton>) et des comptes (/comptes/<action>).
 export function versOutils({ request, env }) {
   if (!env.OUTILS) {
     return new Response(

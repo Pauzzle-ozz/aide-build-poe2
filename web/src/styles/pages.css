@@ -234,7 +234,34 @@ textarea.notes { width: 100%; min-height: 60vh; resize: vertical; line-height: 1
 .jeu-notes { margin: 0 0 10px; padding-left: 20px; }
 .jeu-notes li { margin: 6px 0; }
 
+/* ---------- Votre compte */
+.compte .page-corps > * { max-width: 70ch; }
+.compte h2 { margin: 30px 0 10px; font-size: 20px; font-weight: 700; color: var(--white); }
+.compte p { margin: 0 0 12px; }
+.compte-intro { font-size: var(--t-grand); }
+.compte .page-corps > .segments { margin: 8px 0 20px; }
+.compte .segments button { min-height: 40px; padding: 4px 16px; }
+.compte form { max-width: 420px; }
+.compte .champ .input { width: 100%; min-height: 42px; }
+.compte-mdp { display: flex; gap: 6px; }
+.compte-mdp .input { flex: 1; min-width: 0; }
+.compte-mdp .btn { flex: none; width: 76px; }
+.compte-note { padding: 12px 14px; border-radius: 6px; background: var(--or-voile); }
+.compte-erreur { color: var(--perte); }
+.compte-qui { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 20px; padding: 16px; border-radius: 8px; background: var(--panel); }
+.compte-qui > .icone { flex: none; color: var(--gold-2); }
+.compte-qui > div { flex: 1 1 240px; min-width: 0; }
+.compte-qui h2 { margin: 0; font-size: 21px; overflow-wrap: anywhere; }
+.compte-qui p { margin: 0; color: var(--text-dim); }
+.compte-refus { margin: 0 0 16px; padding-left: 20px; color: var(--alerte); }
+.compte details + details { margin-top: 4px; }
+.compte summary { padding: 9px 0; color: var(--gold-2); cursor: pointer; }
+.compte details form { padding: 6px 0 18px; }
+.creation-compte { margin: 18px 0 4px; }
+.sauvegarde .btn + h2 { margin-top: 28px; }
+
 /* ---------- Aide */
+.aide h3 { margin: 16px 0 4px; font-size: 17px; font-weight: 700; color: var(--white); }
 .aide h2 { margin: 30px 0 6px; font-size: 20px; font-weight: 700; color: var(--white); }
 .aide h2:first-child { margin-top: 0; }
 .aide ul, .aide ol { margin: 6px 0; padding-left: 22px; }

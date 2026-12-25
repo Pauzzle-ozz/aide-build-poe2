@@ -109,7 +109,8 @@ sont nommés dans la page Personnage.
 
 Menu du build (son nom, en haut) : créer, dupliquer, renommer, supprimer, exporter un code Path of Building.
 
-Les builds sont de simples fichiers JSON dans `builds/`.
+Les builds sont de simples fichiers JSON dans `builds/`. Avec un compte (page « Votre compte » : un pseudo et un mot de passe, sans adresse
+mail), les builds enregistrés sont aussi sur le site, et sur tous les appareils où l'on se connecte.
 
 **Valider** (en haut à droite) : les modifications d'un build enregistré sont écrites dans un brouillon
 (`builds/_brouillon-<id>.json`) et non dans le build lui-même. On peut quitter le build et revenir sans rien perdre ni rien changer :
@@ -195,7 +196,7 @@ test/               npm test (node --test) ; les tests qui demandent le jeu ou s
 src/server/         serveur local : Express, WebSocket temps réel, fichiers builds/*.json, dossiers de PoB et du jeu (echanges)
 src/mcp/            outils MCP pour Claude (tools.mjs, guide.mjs = skill expert, partagés) ; server.mjs = serveur MCP local (stdio)
 web/                interface React (Vite) ; web/src/web/ = version en ligne (builds dans le navigateur, relais Claude)
-cloudflare/         Worker de la version en ligne (serveur MCP, relais, skill embarqué) + code partagé avec functions/
+cloudflare/         Worker de la version en ligne (serveur MCP, relais, comptes, skill embarqué) + code partagé avec functions/
 functions/          fonctions Cloudflare Pages du site (icônes poe2db, liens PoB, transmission vers le Worker)
 ```
 
@@ -215,6 +216,11 @@ Les outils sont ceux du serveur MCP local (`src/mcp/tools.mjs`) ; chaque appel e
 (`SessionClaude`, un par lien) vers l'onglet du site, par WebSocket (`/relais/<jeton>`), et exécuté sur les builds
 du navigateur. L'onglet doit donc rester ouvert pendant que Claude travaille.
 
+**Comptes** : un pseudo et un mot de passe, sans adresse mail (`/comptes/<action>`, `cloudflare/comptes.mjs`). Chaque pseudo a son
+Durable Object (`Compte`), qui garde ses builds enregistrés et une empreinte salée d'une clé tirée du mot de passe ; le mot de passe
+lui-même ne quitte pas l'appareil. L'échange avec les appareils est dans `src/core/mon-compte.mjs`, partagé avec l'outil local
+(`POE2_SITE` y change l'adresse du site, pour les essais). Un mot de passe oublié ne se retrouve pas.
+
 **Skill expert** : l'outil MCP `guide_expert` (`src/mcp/guide.mjs`) donne à Claude le contenu du skill
 `.claude/skills/expert-build-poe2/` par morceaux, en local comme en ligne ; les consignes du serveur MCP lui
 demandent de le consulter avant tout travail sur un build. Le site propose aussi le skill à télécharger
@@ -225,8 +231,8 @@ Deux projets Cloudflare, reliés au même dépôt GitHub (chaque `git push` sur 
 
 | Projet | Rôle | Réglages dans le tableau de bord |
 |---|---|---|
-| Pages `aide-build-poe2` | le site + `functions/` (icônes, liens PoB, transmission de `/mcp` et `/relais`) ; configuration `wrangler.jsonc` | Build command `npm run build:web`, output `web/dist-web` |
-| Worker `aide-build-poe2-claude` | serveur MCP + relais (`cloudflare/`), sans adresse publique, joint par la liaison de service `OUTILS` ; configuration `cloudflare/wrangler.jsonc` | Deploy command `npx wrangler deploy --config cloudflare/wrangler.jsonc` |
+| Pages `aide-build-poe2` | le site + `functions/` (icônes, liens PoB, transmission de `/mcp`, `/relais` et `/comptes`) ; configuration `wrangler.jsonc` | Build command `npm run build:web`, output `web/dist-web` |
+| Worker `aide-build-poe2-claude` | serveur MCP, relais et comptes (`cloudflare/`), sans adresse publique, joint par la liaison de service `OUTILS` ; configuration `cloudflare/wrangler.jsonc` | Deploy command `npx wrangler deploy --config cloudflare/wrangler.jsonc` |
 
 Les deux noms doivent rester différents (sinon la liaison de service du site boucle sur lui-même).
 Test en local : `npm run build:web`, puis `npx wrangler dev --config cloudflare/wrangler.jsonc` et, dans un autre

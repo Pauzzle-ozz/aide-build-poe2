@@ -28,7 +28,7 @@ export function LangueBouton() {
   );
 }
 
-export default function Menu({ page, wiki, allerWiki, aller, allerEspace, data, build, connected, showToast }) {
+export default function Menu({ page, wiki, allerWiki, aller, allerEspace, data, build, connected, showToast, compte }) {
   // replié par choix, ou tout seul sur un écran étroit tant qu'on n'a rien choisi
   const [choix, setChoix] = useState(lire);
   const [etroit, setEtroit] = useState(() => window.matchMedia(ETROIT).matches);
@@ -57,7 +57,7 @@ export default function Menu({ page, wiki, allerWiki, aller, allerEspace, data, 
       className={`menu-entree ${ici === p.id ? 'on' : ''}`}
       aria-current={page === p.id ? 'page' : undefined}
       aria-label={nom}
-      title={replie ? nom : `Raccourci : ${p.touche}`}
+      title={replie ? nom : p.touche && `Raccourci : ${p.touche}`}
       onClick={ouvrir}
     >
       <Icone nom={p.icone} />
@@ -108,7 +108,10 @@ export default function Menu({ page, wiki, allerWiki, aller, allerEspace, data, 
       >
         <MiniArbre tree={data.tree} graph={data.graph} build={build} taille={replie ? 44 : 148} />
       </button>
-      <div className="menu-groupe">{entree(pageParId.get('help'), 'Aide', () => aller('help'))}</div>
+      <div className="menu-groupe">
+        {entree(pageParId.get('compte'), (compte?.pseudo && !compte.expire && compte.pseudo) || 'Se connecter', () => aller('compte'))}
+        {entree(pageParId.get('help'), 'Aide', () => aller('help'))}
+      </div>
       <div className="menu-pied">
         <LangueBouton />
         {WEB ? (

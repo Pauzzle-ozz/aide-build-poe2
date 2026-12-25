@@ -2,7 +2,7 @@
 
 > ▶ **Prochaine session : S26 — Fiches du wiki, partie 2 : le reste** (Acte 3)
 >
-> ⏳ **E6, S24, S25, E7 et E8 faites le 25/12/2026, pas encore en ligne** : infobulle qui ne gêne plus, carte de l'arbre comme en jeu, recettes de Délire, Uniques à améliorer, recherche et filtres du wiki, affixes et leurs Paliers, version téléphone.
+> ⏳ **E6, S24, S25, E7, E8 et E9 faites le 25/12/2026, pas encore en ligne** : infobulle qui ne gêne plus, carte de l'arbre comme en jeu, recettes de Délire, Uniques à améliorer, recherche et filtres du wiki, affixes et leurs Paliers, version téléphone, comptes.
 >
 > ✅ **En ligne depuis le 24/12/2026** : l'Atelier, le bac à sable et le wiki (S18 à S23, E3, E4), puis E5 (`main` = ceadf4a : Écuyer, Gemmes Méta
 > et les autres manques trouvés). L'utilisateur a annoncé la suite : S24, S25, S26, S27 et S28, dans une autre conversation. Prochaine mise en ligne prévue : S28, avec son accord.
@@ -1100,6 +1100,28 @@ vérifiée contre PoB sur des builds de référence.
     (`tel/retour.jsx`). L'historique est géré par `tel/pile.js` (testé). Ne pas pousser d'adresse autrement que par `pile.aller`.
   - Une classe CSS de la version téléphone ne doit pas porter un nom déjà pris (`.menu` a fait sortir un bouton de la barre).
   - La logique d'une rubrique du wiki (`panels/wiki/rubrique-etat.js`) sert aux deux versions.
+
+### E9 — Un compte : pseudo et mot de passe (demandé le 25/12/2026) ✅
+- **À faire** : se connecter avec un pseudo et un mot de passe seulement, pas d'adresse mail, pour retrouver ses builds enregistrés.
+- **Fait** :
+  - Page « Votre compte » (menu de gauche, Menu du téléphone, Mes builds, création du premier build). Créer, se connecter, changer de mot
+    de passe, se déconnecter (en laissant ou non ses builds sur l'appareil), supprimer le compte.
+  - Les builds enregistrés vont et viennent tout seuls entre les appareils ; les modifications non validées et le bac à sable restent sur
+    place. Rien n'est écrasé : changé des deux côtés, un build est gardé en double ; supprimé d'un côté et changé de l'autre, il reste.
+  - Marche aussi dans l'outil local, avec le même compte que le site.
+  - Serveur : `cloudflare/comptes.mjs`, un espace (Durable Object `Compte`) par pseudo dans le Worker existant ; appareil :
+    `src/core/mon-compte.mjs` ; règles communes : `src/core/comptes-regles.mjs`. 15 tests, sur une vraie base SQLite, et essai avec deux
+    navigateurs, le site et le Worker tournant ici (`wrangler pages dev` et `wrangler dev`).
+- **Sécurité** : le mot de passe ne quitte pas l'appareil ; une clé en est tirée (PBKDF2, 600 000 tours) et le serveur n'en garde qu'une
+  empreinte salée. Connexion dans un témoin illisible par les scripts, attente croissante après cinq erreurs, demandes d'un autre site
+  refusées. Claude n'a accès à aucune route du compte.
+- **À transmettre** :
+  - **À la mise en ligne** : rien à créer dans le tableau de bord. La migration `v2` du Worker crée l'espace des comptes au déploiement. Essayer
+    ensuite sur le vrai site : créer un compte d'essai, s'y connecter d'un second navigateur, le supprimer.
+  - Un mot de passe oublié ne se retrouve pas ; l'écran le dit avant la création.
+  - `/api/compte` est la connexion Path of Exile (en attente) ; le compte du site est `/api/mon-compte` ici et `/comptes` sur le site.
+  - Un build est « changé » quand sa date (`updatedAt`) change : ce qui passe par `store.noter` seul (rapport de migration lu) ne voyage pas.
+  - Pas de limite sur le nombre de comptes créés : la formule gratuite de Cloudflare a la sienne (100 000 demandes par jour).
 
 ### S26 — Fiches, partie 2 : le reste (B3)
 - **À faire** : gemmes, passifs, ascendances, mécaniques, zones et actes, monnaies. L'ancienne Bibliothèque est retirée

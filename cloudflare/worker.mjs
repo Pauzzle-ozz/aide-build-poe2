@@ -4,10 +4,12 @@
 //   /mcp/<jeton>        serveur MCP pour Claude (connecteur personnalisé, lien personnel du visiteur)
 //   /relais/<jeton>     WebSocket ouvert par l'onglet du site : relaie les demandes de Claude vers
 //                       le navigateur, où sont enregistrés les builds (web/src/web/claude.js)
+//   /comptes/<action>   comptes du site, pseudo et mot de passe (cloudflare/comptes.mjs)
 // Toute autre adresse (ancienne adresse *.workers.dev) redirige vers le site.
 import { DurableObject } from 'cloudflare:workers';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { createMcpServer } from '../src/mcp/tools.mjs';
+import { EspaceCompte, repondreComptes } from './comptes.mjs';
 import { handleImg, handlePobUrl } from './handlers.mjs';
 import { lireGuide } from './skill.mjs';
 
@@ -89,6 +91,22 @@ export class SessionClaude extends DurableObject {
   }
 }
 
+/** Un compte du site par pseudo : sa connexion et ses builds enregistrés */
+export class Compte extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.espace = new EspaceCompte({
+      sql: (requete, ...valeurs) => ctx.storage.sql.exec(requete, ...valeurs).toArray(),
+      transaction: (fn) => ctx.storage.transactionSync(fn),
+      vider: () => ctx.storage.deleteAll(),
+    });
+  }
+
+  agir(action, demande) {
+    return this.espace.agir(action, demande);
+  }
+}
+
 /** Serveur MCP sans session : chaque requête de Claude est traitée seule, les outils passent par le relais */
 async function serveurMcp(request, env, jeton) {
   // pas de flux d'évènements (GET) ni de session à fermer (DELETE) : autorisé par le protocole
@@ -112,6 +130,7 @@ export default {
       if (request.headers.get('Origin') !== url.origin) return new Response('Origine refusée', { status: 403 });
       return env.SESSIONS.get(env.SESSIONS.idFromName(m[1])).fetch(request);
     }
+    if (pathname.startsWith('/comptes/')) return repondreComptes(request, (pseudo) => env.COMPTES.get(env.COMPTES.idFromName(pseudo)));
     if ((m = pathname.match(MCP))) return serveurMcp(request, env, m[1]);
     // le site est sur Cloudflare Pages
     return Response.redirect(new URL(pathname + url.search, env.SITE).href, 301);
