@@ -42,7 +42,7 @@ import { useIsMobile } from './mobile.js';
 
 const PAGE_DU_BUILD = new Set(PAGES_BUILD.map((p) => p.id));
 
-/** L'utilisateur est-il en train d'écrire ou de répondre à une fenêtre ? Claude ne change alors pas sa page. */
+/** L'utilisateur est-il en train d'écrire ou de répondre à une fenêtre ? Son IA ne change alors pas sa page. */
 function enSaisie() {
   if (document.querySelector('.modal-back')) return true;
   const a = document.activeElement;
@@ -100,7 +100,7 @@ export default function App() {
   const [toast, setToast] = useState(null);
   const [search, setSearch] = useState('');
   const [wiki, setWiki] = useState(ACCUEIL_WIKI); // endroit du wiki : { rubrique, id }
-  const [rechercheWiki, setRechercheWiki] = useState(null); // recherche que Claude montre dans le wiki
+  const [rechercheWiki, setRechercheWiki] = useState(null); // recherche que l'IA montre dans le wiki
   const [itemsSlot, setItemsSlot] = useState(null);
   const [valeur, setValeur] = useState(null); // valeur du personnage dont on montre la provenance
   const [aptitudeVue, setAptitudeVue] = useState(null); // aptitude à ouvrir dans la page Gemmes
@@ -299,7 +299,7 @@ export default function App() {
 
   function handleUi(msg) {
     if (msg.action === 'message') {
-      prevenir(msg.title, msg.text);
+      prevenir(msg.title || msg.ia || 'Votre IA', msg.text);
       return;
     }
     if (msg.action === 'focus') {
@@ -320,7 +320,7 @@ export default function App() {
       // on ne coupe pas quelqu'un qui écrit : il ira voir quand il voudra
       setMessages((m) => [
         ...m.filter((x) => x.id !== 'voir').slice(-4),
-        { id: 'voir', title: 'Claude', text: `J'ai quelque chose à vous montrer : **${nomDePage(voulue, buildRef.current?.id)}**.`, voir: montrerPage },
+        { id: 'voir', title: msg.ia || 'Votre IA', text: `J'ai quelque chose à vous montrer : **${nomDePage(voulue, buildRef.current?.id)}**.`, voir: montrerPage },
       ]);
     }
   }
@@ -525,11 +525,11 @@ export default function App() {
             {contenu[p.id]()}
           </Activity>
         ))}
-        <div className="claude-stack">
+        <div className="ia-stack">
           {messages.map((m) => (
-            <div key={m.id} className="claude-msg">
+            <div key={m.id} className="ia-msg">
               <div className="head">
-                <span>{m.title || 'Claude'}</span>
+                <span>{m.title}</span>
                 <button className="x" aria-label="Fermer le message" onClick={() => setMessages((l) => l.filter((x) => x.id !== m.id))}><Icone nom="croix" taille={16} /></button>
               </div>
               <div className="body">

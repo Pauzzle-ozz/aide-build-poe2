@@ -2,7 +2,7 @@
 // le navigateur, avec les mêmes routes que le serveur local (src/core/build-routes.mjs et
 // src/core/search-routes.mjs), et les builds de chaque visiteur sont gardés dans la mémoire de SON
 // navigateur (localStorage). Ce qui passe par le Worker Cloudflare (cloudflare/worker.mjs) : les icônes
-// de poe2db (/img), les liens de partage PoB (/api/pob-url), le relais vers Claude (web/src/web/claude.js) et,
+// de poe2db (/img), les liens de partage PoB (/api/pob-url), le relais vers l'IA du visiteur (web/src/web/ia.js) et,
 // si le visiteur s'est créé un compte, une copie de ses builds enregistrés (/comptes, src/core/mon-compte.mjs).
 import { BuildStore, SANDBOX_ID } from '@core/build-store.mjs';
 import { buildRoutes, matchRoute } from '@core/build-routes.mjs';

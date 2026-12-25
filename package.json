@@ -2,7 +2,7 @@
   "name": "aide-build-poe2",
   "version": "0.1.0",
   "private": true,
-  "description": "Outil local de création de builds Path of Exile 2, en français, pilotable par Claude via MCP",
+  "description": "Outil local de création de builds Path of Exile 2, en français, pilotable par une IA (Claude, ChatGPT, Gemini) via MCP",
   "type": "module",
   "scripts": {
     "setup": "node scripts/setup.mjs",

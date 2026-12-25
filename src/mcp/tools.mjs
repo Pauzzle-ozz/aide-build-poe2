@@ -7,6 +7,8 @@
 // src/core/search-routes.mjs et /api/ui), via la fonction `api` fournie.
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
+import { nomIA } from '../core/ia.mjs';
+import { ANNOTATIONS } from './annotations.mjs';
 import { registerGuide } from './guide.mjs';
 
 const q = (o) =>
@@ -79,12 +81,20 @@ const METHODE =
   "MÉTHODE : avant de concevoir, remplir, analyser ou corriger un build, et avant de répondre à une question sur les passifs, les gemmes, les ascendances, les dégâts ou les défenses, " +
   "appelle guide_expert (sujet « methode », une fois par conversation), puis les fiches utiles (« ascendance » de la classe, « degats », « defenses », « progression »…), et applique ses règles. ";
 
+// L'essentiel d'abord : ChatGPT ne garde que les 512 premiers caractères des consignes.
+const essentiel = (enLigne) =>
+  'Aide Build PoE2 : créer, analyser et corriger des builds Path of Exile 2. Commence par guide_expert (sujet « methode », une fois par conversation) et applique ses règles. ' +
+  'Réponds en français, avec les noms officiels du jeu ; vérifie chaque passif, gemme ou objet avec les outils de recherche. ' +
+  (enLigne ? "L'onglet du site doit rester ouvert chez l'utilisateur. " : '') +
+  "Tes changements restent un brouillon : ne les valide que s'il le demande.\n\n";
+
 function instructions({ interfaceUrl, enLigne }) {
   const ouverte = `L'utilisateur voit une interface graphique de style jeu dans son navigateur (${interfaceUrl}) qui se met à jour en direct quand tu modifies un build. `;
   const onglet = enLigne
     ? "Ses builds sont enregistrés dans son navigateur : l'onglet du site doit rester ouvert pendant que tu travailles (sinon les outils renvoient une erreur qui l'explique). "
     : '';
   return (
+    essentiel(enLigne) +
     METHODE +
     (enLigne ? 'Outil de création de builds Path of Exile 2 (version 1.0), entièrement en français. ' : 'Outil local de création de builds Path of Exile 2 (version 1.0), entièrement en français. ') +
     "Les données (arbre passif, gemmes, objets, glossaire) viennent des fichiers du jeu, en anglais et en français officiels (les textes que le jeu n'a pas encore traduits sont traduits par le projet et signalés « traductionNonOfficielle » : le joueur les voit encore en anglais dans son jeu, donne alors aussi le nom anglais), complétés par Path of Building PoE2 (positions de l'arbre, liste des uniques). " +
@@ -97,11 +107,15 @@ function instructions({ interfaceUrl, enLigne }) {
 const ENSEMBLES = z.array(z.number().int().min(1).max(3));
 const ENSEMBLES_AIDE = "Ensembles d'armes avec lesquels l'aptitude s'utilise (« Utilisé avec l'Ensemble d'armes »), ex. [2]";
 
-/** Crée le serveur MCP. `api(méthode, url, corps)` renvoie la réponse JSON de l'API de l'outil. */
-export function createMcpServer({ api, interfaceUrl, openInterface = null, enLigne = false, lireGuide = null }) {
+/**
+ * Crée le serveur MCP. `api(méthode, url, corps)` renvoie la réponse JSON de l'API de l'outil.
+ * `client` : ce que dit de lui le logiciel de l'IA, quand il n'y a pas de session (version en ligne : son User-Agent).
+ */
+export function createMcpServer({ api, interfaceUrl, openInterface = null, enLigne = false, lireGuide = null, client = null }) {
   async function ui(cmd) {
     try {
-      return await api('POST', '/api/ui', cmd);
+      const ia = nomIA(server.server.getClientVersion()?.name, client);
+      return await api('POST', '/api/ui', ia ? { ...cmd, ia } : cmd);
     } catch {
       return null;
     }
@@ -117,6 +131,8 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
       instructions: instructions({ interfaceUrl, enLigne }),
     },
   );
+  const inscrire = server.registerTool.bind(server);
+  server.registerTool = (nom, config, fn) => inscrire(nom, { ...config, annotations: ANNOTATIONS.get(nom) }, fn);
 
   if (lireGuide) registerGuide(server, { lire: lireGuide, ok, fail });
 
@@ -261,8 +277,9 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
   server.registerTool('supprimer_build', {
     title: 'Supprimer un build',
     description: "Supprime définitivement un build. N'utiliser que si l'utilisateur l'a explicitement demandé.",
-    inputSchema: { build: z.string(), confirmer: z.literal(true).describe("Doit valoir true (demande explicite de l'utilisateur)") },
-  }, tool(async ({ build }) => {
+    inputSchema: { build: z.string(), confirmer: z.boolean().describe("Doit valoir true (demande explicite de l'utilisateur)") },
+  }, tool(async ({ build, confirmer }) => {
+    if (confirmer !== true) throw new Error("Suppression non confirmée : demande d'abord à l'utilisateur, puis mets « confirmer » à true.");
     const b = await api('GET', `/api/builds/${encodeURIComponent(build)}`);
     await api('DELETE', `/api/builds/${b.id}`);
     return `Build « ${b.name} » supprimé.`;
@@ -600,7 +617,7 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
 
   server.registerTool('afficher_message', {
     title: 'Afficher un message',
-    description: "Affiche un encart « Claude » dans l'interface (explication courte, conseil). Markdown simple accepté.",
+    description: "Affiche un encart signé de ton nom dans l'interface (explication courte, conseil). Markdown simple accepté.",
     inputSchema: { texte: z.string(), titre: z.string().optional() },
   }, tool(async ({ texte, titre }) => {
     const r = await ui({ action: 'message', title: titre, text: texte });

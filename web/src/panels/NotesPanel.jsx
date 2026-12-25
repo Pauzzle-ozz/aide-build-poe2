@@ -98,7 +98,7 @@ export default function NotesPanel({ build, setBuild, showToast }) {
             </div>
           }
         >
-          Écrivez ici comment jouer le build et dans quel ordre le monter. Claude peut aussi les écrire : demandez-lui d'expliquer votre build.
+          Écrivez ici comment jouer le build et dans quel ordre le monter. Votre IA peut aussi les écrire : demandez-lui d'expliquer votre build.
         </Vide>
       )}
     </Page>

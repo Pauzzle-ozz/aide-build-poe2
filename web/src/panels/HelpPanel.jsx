@@ -148,8 +148,8 @@ export default function HelpPanel({ connected, aller, allerWiki, retour }) {
         <h3>Ce que le site garde d'un compte</h3>
         <p>Votre pseudo, vos builds enregistrés et une empreinte de votre mot de passe. Le mot de passe lui-même ne quitte pas votre appareil. Un mot de passe oublié ne se retrouve donc pas. Vous pouvez supprimer votre compte quand vous voulez : tout est effacé.</p>
 
-        <h2>Avec Claude</h2>
-        {WEB ? <ClaudeEnLigne /> : <ClaudeInstalle connected={connected} />}
+        <h2>Avec une IA : Claude, ChatGPT ou Gemini</h2>
+        {WEB ? <IAEnLigne mobile={mobile} /> : <IAInstallee connected={connected} />}
 
         <h2>Sources</h2>
         <ul>
@@ -164,19 +164,20 @@ export default function HelpPanel({ connected, aller, allerWiki, retour }) {
   );
 }
 
-function ClaudeEnLigne() {
+function IAEnLigne({ mobile }) {
   return (
     <>
       <p>
-        Claude peut lire et modifier vos builds, chercher dans les données du jeu et vous montrer ce dont il parle. Le bouton « Claude » du menu donne un lien
-        personnel, à ajouter dans Claude comme connecteur personnalisé (un compte gratuit suffit).
+        Votre IA peut lire et modifier vos builds, chercher dans les données du jeu et vous montrer ce dont elle parle. Le bouton « Votre IA » du menu donne un
+        lien personnel et dit où le coller : dans Claude, ChatGPT ou Gemini.
       </p>
       <ul>
-        <li>Gardez cette page ouverte pendant qu'il travaille : c'est elle qui détient vos builds.</li>
-        <li>Ce qu'il change reste un brouillon jusqu'à ce que vous cliquiez sur « Valider ».</li>
+        <li>Gardez cette page ouverte pendant qu'elle travaille : c'est elle qui détient vos builds.</li>
+        <li>Ce qu'elle change reste un brouillon jusqu'à ce que vous cliquiez sur « Valider ».</li>
+        {mobile && <li>ChatGPT et Gemini se branchent depuis un ordinateur. Claude peut aussi l'être depuis votre téléphone.</li>}
         <li>
-          Pour qu'il garde la méthode « Expert build » dans toutes vos conversations, <a href="/expert-build-poe2.zip" download>téléchargez ce skill</a> et
-          ajoutez-le dans <Lien href="https://claude.ai/customize/skills">les réglages de Claude</Lien>.
+          Avec ce lien, elle connaît déjà la méthode « Expert build ». Pour qu'elle la garde dans toutes vos conversations,{' '}
+          <a href="/expert-build-poe2.zip" download>téléchargez ce skill</a> : la même fenêtre dit où le mettre.
         </li>
       </ul>
       <p className="muted">Il existe aussi une <Lien href={REPO}>version à installer sur votre ordinateur</Lien>.</p>
@@ -184,34 +185,50 @@ function ClaudeEnLigne() {
   );
 }
 
-function ClaudeInstalle({ connected }) {
+function IAInstallee({ connected }) {
   const [state, setState] = useState(null);
   useEffect(() => {
     get('/api/state').then(setState).catch(() => {});
   }, []);
   const mcpPath = `${state?.root || 'C:\\chemin\\vers\\aide build poe2'}\\src\\mcp\\server.mjs`;
-  const desktopJson = JSON.stringify({ mcpServers: { 'aide-build-poe2': { command: 'node', args: [mcpPath] } } }, null, 2);
+  const json = JSON.stringify({ mcpServers: { 'aide-build-poe2': { command: 'node', args: [mcpPath] } } }, null, 2);
+  const code = (nom, lignes, valeur) => (
+    <textarea className="input code-box" aria-label={nom} readOnly rows={lignes} value={valeur} onFocus={(e) => e.target.select()} />
+  );
   return (
     <>
       <p>
-        Claude peut lire et modifier vos builds, chercher dans les données du jeu et vous montrer ce dont il parle. Ce qu'il change reste un brouillon jusqu'à
-        « Valider ». Liaison avec l'outil : <span className={`status-dot ${connected ? 'on' : ''}`} /> {connected ? 'connectée' : 'coupée'}.
+        Votre IA peut lire et modifier vos builds, chercher dans les données du jeu et vous montrer ce dont elle parle. Ce qu'elle change reste un brouillon
+        jusqu'à « Valider ». Liaison avec l'outil : <span className={`status-dot ${connected ? 'on' : ''}`} /> {connected ? 'connectée' : 'coupée'}.
       </p>
       <p>Demandez-lui par exemple :</p>
       <ul>
         <li>« Crée-moi un build Titan niveau 70 et explique-moi la progression dans les notes. »</li>
-        <li>« Quels passifs remarquables proches m'apporteraient de la Résistance au Chaos ? »</li>
+        <li>« Quels Talents éminents proches m'apporteraient de la Résistance au Chaos ? »</li>
         <li>« Quelles Gemmes de soutien vont bien avec mon aptitude principale ? »</li>
       </ul>
       <details>
-        <summary>Brancher Claude Code</summary>
-        <p>Ouvrez Claude Code dans le dossier de l'outil et acceptez le serveur proposé. Pour l'avoir dans tous vos dossiers :</p>
-        <textarea className="input code-box" aria-label="Commande pour Claude Code" readOnly rows={3} value={`claude mcp add --scope user aide-build-poe2 -- node "${mcpPath}"`} onFocus={(e) => e.target.select()} />
+        <summary>Brancher Claude</summary>
+        <p>Claude Code : ouvrez-le dans le dossier de l'outil et acceptez le serveur proposé. Pour l'avoir dans tous vos dossiers :</p>
+        {code('Commande pour Claude Code', 3, `claude mcp add --scope user aide-build-poe2 -- node "${mcpPath}"`)}
+        <p>Claude Desktop : dans Paramètres, Développeur, « Modifier la config », ajoutez ceci à <code>claude_desktop_config.json</code>, puis redémarrez Claude :</p>
+        {code('Réglage pour Claude Desktop', 9, json)}
       </details>
       <details>
-        <summary>Brancher Claude Desktop</summary>
-        <p>Dans Paramètres, Développeur, « Modifier la config », ajoutez ceci à <code>claude_desktop_config.json</code>, puis redémarrez Claude :</p>
-        <textarea className="input code-box" aria-label="Réglage pour Claude Desktop" readOnly rows={9} value={desktopJson} onFocus={(e) => e.target.select()} />
+        <summary>Brancher ChatGPT</summary>
+        <p>L'application ChatGPT sur ordinateur et Codex partagent le même réglage. Dans un terminal :</p>
+        {code('Commande pour ChatGPT et Codex', 3, `codex mcp add aide-build-poe2 -- node "${mcpPath}"`)}
+        <p>Sans terminal, ajoutez ceci à la fin de <code>%USERPROFILE%\.codex\config.toml</code>, puis redémarrez l'application :</p>
+        {code('Réglage pour ChatGPT et Codex', 4, `[mcp_servers.aide-build-poe2]\ncommand = "node"\nargs = ['${mcpPath}']`)}
+        <p>Le site chatgpt.com ne voit pas un outil installé chez vous : utilisez la version en ligne.</p>
+      </details>
+      <details>
+        <summary>Brancher Gemini</summary>
+        <p>
+          Avec Antigravity, l'application de Google où travaille Gemini : Plugins, Installed, MCP Servers, « Copy Config File Path ». Ouvrez ce fichier
+          (<code>%USERPROFILE%\.gemini\config\mcp_config.json</code>) et mettez-y ceci :
+        </p>
+        {code('Réglage pour Antigravity', 9, json)}
       </details>
     </>
   );

@@ -1,14 +1,14 @@
-// Version en ligne : connexion de Claude à l'onglet du site.
+// Version en ligne : connexion d'une IA (Claude, ChatGPT, Gemini…) à l'onglet du site.
 //
 // Chaque navigateur reçoit un lien personnel secret, https://<site>/mcp/<jeton>, que le visiteur ajoute
-// dans Claude comme connecteur personnalisé. Quand Claude utilise un outil, le Worker Cloudflare
+// dans son IA (serveur MCP, sans autre connexion). Quand elle utilise un outil, le Worker Cloudflare
 // (cloudflare/worker.mjs) transmet la demande à cet onglet par un WebSocket (/relais/<jeton>) ; l'onglet
 // l'exécute sur les builds de ce navigateur (backend.js, mêmes routes que le serveur local) et renvoie
-// la réponse. Claude ne voit donc que ce qu'il demande, et jamais le compte du site (refusé plus bas).
+// la réponse. L'IA ne voit donc que ce qu'elle demande, et jamais le compte du site (refusé plus bas).
 import { CHEMIN as MON_COMPTE } from '@core/mon-compte.mjs';
 import { request } from './backend.js';
 
-const CLE = 'aide-build-poe2-claude:';
+const CLE = 'aide-build-poe2-claude:'; // nom d'origine, gardé : les liens déjà donnés sont rangés là
 const lire = (k) => {
   try {
     return localStorage.getItem(CLE + k);
@@ -28,7 +28,7 @@ function nouveauJeton() {
   return [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
 }
 
-/** Lien à ajouter dans Claude */
+/** Lien à ajouter dans son IA */
 export const lienMcp = (jeton) => `${location.origin}/mcp/${jeton}`;
 
 // statut : 'arrete' | 'connexion' | 'pret' | 'autreOnglet'
@@ -43,6 +43,10 @@ export function suivre(fn) {
   fn(etat);
   return () => abonnes.delete(fn);
 }
+
+/** IA dont la fenêtre montre les étapes : la dernière choisie ici */
+export const iaChoisie = () => lire('ia');
+export const choisirIA = (id) => ecrire('ia', id);
 
 let ws = null;
 let essais = 0;
@@ -110,7 +114,7 @@ function connecter() {
 }
 
 let demarre = false;
-/** Au chargement de la page : se reconnecte si Claude avait été activé dans ce navigateur */
+/** Au chargement de la page : se reconnecte si la connexion avait été activée dans ce navigateur */
 export function demarrer() {
   if (demarre) return;
   demarre = true;
@@ -139,7 +143,7 @@ export function desactiver() {
   fermer();
 }
 
-/** Nouveau lien : l'ancien ne fonctionne plus (il faut remplacer le connecteur dans Claude) */
+/** Nouveau lien : l'ancien ne fonctionne plus (il faut le remplacer dans son IA) */
 export function changerLien() {
   const jeton = nouveauJeton();
   ecrire('jeton', jeton);

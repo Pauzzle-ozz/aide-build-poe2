@@ -279,7 +279,7 @@ export class MonCompte {
   }
 }
 
-/** Routes de l'interface. Pas d'outil de Claude pour elles, et le relais du site les refuse (web/src/web/claude.js). */
+/** Routes de l'interface. Pas d'outil d'IA pour elles, et le relais du site les refuse (web/src/web/ia.js). */
 export const CHEMIN = '/api/mon-compte';
 export function mesRoutes(compte) {
   return [

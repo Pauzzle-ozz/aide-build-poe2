@@ -28,7 +28,7 @@ export function disqueMemoire() {
 
 /** lireGuide : (fichier du skill) => texte, pour brancher aussi guide_expert (absent par défaut). */
 /** disque : stockage déjà rempli (disqueMemoire() + write), par exemple avec un build 0.5 à migrer. */
-export async function ouvrirOutils({ pob = nodePob, lireGuide = null, disque = null } = {}) {
+export async function ouvrirOutils({ pob = nodePob, lireGuide = null, disque = null, enLigne = false } = {}) {
   donnees ||= loadData();
   const data = donnees;
   const store = new BuildStore(data, disque || disqueMemoire());
@@ -47,7 +47,7 @@ export async function ouvrirOutils({ pob = nodePob, lireGuide = null, disque = n
     const out = await hit.handler(req);
     return out === undefined ? {} : JSON.parse(JSON.stringify(out));
   };
-  const serveur = createMcpServer({ api, interfaceUrl: 'http://localhost:4747', lireGuide });
+  const serveur = createMcpServer({ api, interfaceUrl: 'http://localhost:4747', lireGuide, enLigne });
   const [cote1, cote2] = InMemoryTransport.createLinkedPair();
   const client = new Client({ name: 'banc-essai', version: '1.0.0' });
   await Promise.all([serveur.connect(cote1), client.connect(cote2)]);

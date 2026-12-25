@@ -1,12 +1,12 @@
 // Menu de gauche (ordinateur) : les trois espaces (votre build, le bac à sable, le wiki), les pages ou rubriques de celui qu'on regarde, la
-// miniature de l'arbre, puis l'aide, la langue et Claude.
+// miniature de l'arbre, puis l'aide, la langue et la connexion à son IA.
 import { useEffect, useState } from 'react';
 import { ESPACES, espaceDe, MON_PERSONNAGE, nomDePage, PAGES_BUILD, pageParId, RUBRIQUES, SANDBOX_ID } from '../adresse.js';
 import { WEB } from '../api.js';
 import { useLang } from '../lang.jsx';
 import Icone from './Icone.jsx';
 import MiniArbre from './MiniArbre.jsx';
-import ClaudeButton from './ClaudeConnect.jsx';
+import BoutonIA from './ConnecterIA.jsx';
 
 const CLE = 'aide-poe2-menu-replie';
 const lire = () => {
@@ -115,9 +115,9 @@ export default function Menu({ page, wiki, allerWiki, aller, allerEspace, data, 
       <div className="menu-pied">
         <LangueBouton />
         {WEB ? (
-          <ClaudeButton showToast={showToast} />
+          <BoutonIA showToast={showToast} />
         ) : (
-          <span className="menu-direct" title={connected ? "Synchronisé en temps réel : Claude peut piloter l'interface" : 'Connexion au serveur perdue'}>
+          <span className="menu-direct" title={connected ? "Synchronisé en temps réel : votre IA peut piloter l'interface" : 'Connexion au serveur perdue'}>
             <span className={`status-dot ${connected ? 'on' : ''}`} /> <span className="menu-mot">{connected ? 'En direct' : 'Hors ligne'}</span>
           </span>
         )}

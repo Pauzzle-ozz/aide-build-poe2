@@ -1,6 +1,6 @@
-// Outil MCP « guide_expert » : donne à Claude le contenu du skill expert-build-poe2
-// (.claude/skills/expert-build-poe2/), par morceaux, quelle que soit la façon dont Claude est branché
-// (Claude Code, application Claude, connecteur du site). Le skill reste la seule source : le serveur
+// Outil MCP « guide_expert » : donne à l'IA (Claude, ChatGPT, Gemini…) le contenu du skill expert-build-poe2
+// (.claude/skills/expert-build-poe2/), par morceaux, quelle que soit la façon dont elle est branchée
+// (terminal, application, connecteur du site). Le skill reste la seule source : le serveur
 // local lit ses fichiers, le Worker en ligne les embarque au déploiement, et le site propose le skill
 // complet en téléchargement (scripts/skill-zip.mjs).
 import { z } from 'zod';
@@ -81,6 +81,34 @@ function ficheAscendance(index, classe) {
   return null;
 }
 
+/** Au-delà, certaines IA coupent la réponse d'un outil par le milieu : elles peuvent la redemander par parties. */
+const TAILLE_PARTIE = 9000;
+
+/** Coupe un texte en parties, de préférence avant un titre, sinon en fin de ligne. */
+export function enParties(texte, taille = TAILLE_PARTIE) {
+  const parties = [];
+  let reste = texte;
+  while (reste.length > taille) {
+    const debut = reste.slice(0, taille);
+    const titre = debut.lastIndexOf('\n#');
+    const ligne = debut.lastIndexOf('\n');
+    const fin = titre > taille / 2 ? titre + 1 : ligne > 0 ? ligne + 1 : taille;
+    parties.push(reste.slice(0, fin));
+    reste = reste.slice(fin);
+  }
+  return [...parties, reste];
+}
+
+/** Le texte entier, ou la partie demandée ; un texte long dit en tête comment le relire par parties. */
+function presenter(texte, partie) {
+  const parties = enParties(texte);
+  if (partie == null) {
+    return parties.length > 1 ? `(Texte long. S'il t'arrive coupé, redemande-le avec « partie » : 1 à ${parties.length}.)\n\n${texte}` : texte;
+  }
+  if (partie > parties.length) throw new Error(`Ce texte n'a que ${parties.length} partie${parties.length > 1 ? 's' : ''}.`);
+  return `(Partie ${partie} sur ${parties.length}${partie < parties.length ? `, la suite avec « partie » : ${partie + 1}` : ', la dernière'}.)\n\n${parties[partie - 1]}`;
+}
+
 /**
  * Enregistre l'outil guide_expert.
  * @param lire (fichier relatif au skill) => texte (synchrone ou non)
@@ -96,8 +124,9 @@ export function registerGuide(server, { lire, ok, fail }) {
     inputSchema: {
       sujet: z.enum(Object.keys(SUJETS)).describe('« methode » en premier'),
       classe: z.string().optional().describe('Pour « ascendance » : classe ou ascendance, FR ou EN (ex : « Moine », « Évocateur », « Witch »)'),
+      partie: z.number().int().min(1).optional().describe("Seulement si le texte entier t'arrive coupé : numéro de la partie à lire (1, 2, 3…)"),
     },
-  }, async ({ sujet, classe }) => {
+  }, async ({ sujet, classe, partie }) => {
     try {
       let fichier = SUJETS[sujet]?.fichier;
       if (sujet === 'ascendance') {
@@ -106,7 +135,7 @@ export function registerGuide(server, { lire, ok, fail }) {
         if (!fichier) throw new Error(`Classe ou ascendance inconnue : ${classe}. Liste : guide_expert sujet « ascendances ».`);
       }
       const texte = sansEntete(await lire(fichier));
-      return ok(sujet === 'methode' ? NOTE_OUTIL + texte : texte);
+      return ok(presenter(sujet === 'methode' ? NOTE_OUTIL + texte : texte, partie));
     } catch (e) {
       return fail(e);
     }

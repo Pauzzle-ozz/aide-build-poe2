@@ -268,9 +268,9 @@
   .perso-partie > .btn, .perso-partie .row .btn { min-height: 48px; }
 
   /* ---------- Messages, fenêtres */
-  .claude-stack { left: 8px; right: 8px; bottom: 8px; width: auto; }
-  .claude-msg { max-height: 42dvh; }
-  .claude-msg .head .x { width: 44px; height: 44px; margin: -12px -14px -8px 0; }
+  .ia-stack { left: 8px; right: 8px; bottom: 8px; width: auto; }
+  .ia-msg { max-height: 42dvh; }
+  .ia-msg .head .x { width: 44px; height: 44px; margin: -12px -14px -8px 0; }
   .toast { top: 8px; }
   .modal { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); }
   .window-title { padding: 14px 58px 8px 16px; font-size: 19px; }

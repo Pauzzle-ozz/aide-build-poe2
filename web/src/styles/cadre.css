@@ -47,7 +47,7 @@
 .mini-arbre.on { border-color: var(--gold-dim); cursor: default; }
 .menu-pied { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 8px; }
 .menu-direct { display: inline-flex; align-items: center; gap: 7px; color: var(--text-dim); font-size: 15px; }
-.menu-pied .claude-btn { padding: 2px 10px; }
+.menu-pied .ia-btn { padding: 2px 10px; }
 .menu.replie { width: 64px; }
 .menu.replie .menu-marque, .menu.replie .menu-mot { display: none; }
 .menu.replie .menu-tete { justify-content: center; padding: 0; }
@@ -56,8 +56,8 @@
 .menu.replie .mini-arbre { padding: 0; }
 .menu.replie .menu-pied { flex-direction: column; }
 .menu.replie .lang-toggle { flex-direction: column; }
-.menu.replie .claude-btn { padding: 0; width: 44px; }
-.menu.replie .claude-btn .tb-label { display: none; }
+.menu.replie .ia-btn { padding: 0; width: 44px; }
+.menu.replie .ia-btn .tb-label { display: none; }
 /* petite hauteur : la place va aux pages */
 @media (max-height: 800px) {
   .menu:not(.replie) .mini-arbre { padding: 3px; }
@@ -166,18 +166,18 @@
 .vide-titre { margin: 0 0 4px; color: var(--white); font-size: 20px; font-weight: 500; }
 .vide p { margin-top: 0; }
 
-/* ---------- Messages de Claude, avis courts */
-.claude-stack { position: absolute; right: 16px; bottom: 16px; z-index: 40; display: flex; flex-direction: column; gap: 8px; width: min(420px, calc(100% - 32px)); pointer-events: none; }
-.claude-msg {
+/* ---------- Messages de l'IA, avis courts */
+.ia-stack { position: absolute; right: 16px; bottom: 16px; z-index: 40; display: flex; flex-direction: column; gap: 8px; width: min(420px, calc(100% - 32px)); pointer-events: none; }
+.ia-msg {
   pointer-events: auto; max-height: 50vh; overflow: auto; padding: 12px 14px;
   background: var(--panel-2); border: 1px solid #8d5645; border-radius: var(--rayon); box-shadow: var(--ombre); animation: slidein .25s ease-out;
 }
-.claude-msg .head { display: flex; align-items: center; justify-content: space-between; color: var(--claude); font-weight: 700; margin-bottom: 2px; }
-.claude-msg .head .x { display: grid; place-items: center; width: 32px; height: 32px; margin: -6px -8px -4px 0; border: 0; border-radius: var(--rayon); background: none; color: var(--text-dim); cursor: pointer; }
-.claude-msg .head .x:hover { background: var(--panel-3); color: var(--white); }
-.claude-msg .body { color: var(--white); line-height: 1.45; }
-.claude-msg .body p { margin: 0 0 8px; }
-.claude-msg .body ul { margin: 0 0 8px; padding-left: 18px; }
+.ia-msg .head { display: flex; align-items: center; justify-content: space-between; color: var(--claude); font-weight: 700; margin-bottom: 2px; }
+.ia-msg .head .x { display: grid; place-items: center; width: 32px; height: 32px; margin: -6px -8px -4px 0; border: 0; border-radius: var(--rayon); background: none; color: var(--text-dim); cursor: pointer; }
+.ia-msg .head .x:hover { background: var(--panel-3); color: var(--white); }
+.ia-msg .body { color: var(--white); line-height: 1.45; }
+.ia-msg .body p { margin: 0 0 8px; }
+.ia-msg .body ul { margin: 0 0 8px; padding-left: 18px; }
 .toast {
   position: absolute; left: 50%; top: 16px; transform: translateX(-50%); z-index: 60; max-width: min(720px, calc(100% - 24px)); width: max-content;
   padding: 10px 18px; background: var(--panel-3); border: 1px solid var(--line-2); border-radius: var(--rayon); color: var(--white); box-shadow: var(--ombre); animation: fadein .15s ease-out;
@@ -226,5 +226,7 @@ button.mig-nom:hover { background: #3a3e49; }
 .mig-liste { margin: 0; padding-left: 18px; line-height: 1.5; }
 .mig-actions { position: sticky; bottom: -20px; margin: 0 -22px -20px; padding: 12px 22px 16px; background: var(--panel-2); border-top: 1px solid var(--line); }
 
-.claude-btn { flex: none; }
-.claude-connect .input.code { font-family: Consolas, monospace; font-size: var(--t-petit); }
+.ia-btn { flex: none; }
+.ia-connect .input.code { font-family: Consolas, monospace; font-size: var(--t-petit); }
+.ia-connect ol, .ia-connect ul { margin: 6px 0; padding-left: 22px; line-height: 1.5; }
+.ia-connect .segments { margin-bottom: 4px; }

@@ -2,7 +2,7 @@
 
 Outil **local** et **entièrement en français** pour préparer ses builds Path of Exile 2, avec une interface
 qui reprend les menus du jeu (arbre passif, équipement, gemmes, personnage) et un **serveur MCP** qui permet
-à Claude de lire vos builds, chercher dans les données du jeu, modifier le build et piloter l'interface en direct.
+à votre IA (Claude, ChatGPT, Gemini…) de lire vos builds, chercher dans les données du jeu, modifier le build et piloter l'interface en direct.
 
 ## Télécharger et lancer (Windows)
 
@@ -24,7 +24,7 @@ sur **`lancer`**.
 - Si Windows affiche « Windows a protégé votre ordinateur » : cliquez sur **« Informations complémentaires »**, puis
   sur **« Exécuter quand même »**.
 - Pour arrêter l'outil, fermez la fenêtre noire. Pour le rouvrir, double-cliquez à nouveau sur `lancer`.
-- Si une ancienne version tourne encore en arrière-plan (démarrée par Claude, par exemple), `lancer` la remplace.
+- Si une ancienne version tourne encore en arrière-plan (démarrée par votre IA, par exemple), `lancer` la remplace.
 
 **Mettre à jour** : refaites les étapes 2 à 4, puis copiez le dossier `builds` de l'ancien dossier dans le nouveau pour
 garder vos builds.
@@ -95,7 +95,7 @@ un écran à la fois, et le bouton « retour » qui ferme ce qui est ouvert.
 | `D` | Dégâts théoriques de chaque aptitude, Créatures et Totems compris : le chiffre, ce que vos Touches provoquent (Embrasement, Poison, Gel…), « D'où ça vient » étape par étape avec les passifs, objets et gemmes de chacune, ce que le calcul suppose (ennemi, conditions, Charges : tout se change), « Ce qui aiderait le plus », et un repère pour comparer deux états |
 | `N` | Notes du build (Markdown), modifiées sur place ; le texte est gardé dans le brouillon dès qu'on quitte la page |
 | `W` | Wiki. Son accueil a une grande recherche dans tout le jeu à la fois, en français ou en anglais, et ses treize rubriques ; elle corrige les fautes de frappe et comprend les mots des joueurs (« shock », « crit », « vol de vie »). **Mon personnage** (`#/wiki/mon-personnage`) part du build ouvert, ou d'une classe, d'une ascendance, d'une arme et d'un niveau au choix, et montre ce qui lui va à ce moment du jeu : récompenses de l'acte, gemmes à graver, bases à porter, Uniques, Talents, et tout ce qui arrive dans l'acte. **Sur votre build** : la fiche d'un objet, d'une gemme, d'une Augmentation, d'un Talent à instiller ou d'une ascendance dit où il irait dans le build ouvert et ce qu'il remplacerait, puis le met en place (ou l'essaie dans le bac à sable) ; l'équipement, les gemmes et l'arbre mènent en retour à leurs fiches. Chaque rubrique a ses filtres : type d'objet, acte ou niveau, attributs, étiquettes, thème. Chaque fiche a son adresse (`#/wiki/gemmes/…`) : elle s'ouvre dans un autre onglet et se garde en favori. Une rubrique est rangée par personnage : choisissez une classe (portraits en haut) et tout est trié pour elle, avec un sommaire cliquable. **Passifs** : ses ascendances, puis l'arbre commun trié par distance depuis son départ (et par thème). **Gemmes** : sa famille officielle par palier (aptitudes 1→13, esprit 4→14), ses aptitudes d'ascendance, puis les soutiens communs par couleur et palier. **Affixes** : chaque affixe du jeu, avec ses Paliers sur chaque type d'objet, le niveau d'objet demandé et ce qui permet de l'avoir ; la fiche d'une base donne l'inverse, tous les affixes qu'elle peut avoir. **Artisanat** : orbes, Essences, Présages, os, Catalyseurs…, ce que chacun fait, ce qu'il garantit selon l'objet et comment l'obtenir. **Recettes de Délire** : tout ce que donnent les Émotions liquides ; cliquez sur celles que vous avez pour voir les Talents éminents qu'elles instillent sur une amulette (18 n'existent que là) et ce qu'elles font sur un joyau. **Uniques à améliorer** : les échanges secrets et l'Enclume de Vérisium, avec la Carte, les étapes, et si l'objet doit être équipé ou seulement dans l'inventaire. **Uniques / Bases** : ses armes, les armures adaptées à ses attributs (par emplacement et type de défense, triées par niveau), puis bijoux, flacons et charmes communs, et enfin les autres armes |
-| `H` | Aide + configuration de Claude |
+| `H` | Aide + branchement de votre IA |
 
 **Importer mon personnage** (page Mes builds) : l'outil ouvre [Path of Building PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases),
 montre les boutons à y cliquer, puis ouvre le personnage dès que Path of Building l'a reçu ; le réimporter met à jour le même
@@ -134,30 +134,36 @@ classes) ; l'interface de l'outil reste en français. Les textes anglais viennen
 
 **Bac à sable** : un espace à part, avec ses propres pages. On y essaie l'arbre, les gemmes et l'équipement sans jamais modifier un build enregistré. Il est conservé à part (`builds/_bac-a-sable.json`), n'apparaît pas dans la liste des builds, peut recevoir une copie d'un build (« Copier un build ici ») ou une gemme, un unique ou une base du wiki, et peut être enregistré comme nouveau build.
 
-## Brancher Claude (MCP)
+## Brancher votre IA (MCP)
+
+Le serveur MCP est le même pour toutes ; seul change l'endroit où le déclarer.
 
 - **Claude Code** : ouvrez Claude Code dans ce dossier ; `.mcp.json` déclare déjà le serveur `aide-build-poe2`.
   Pour l'avoir depuis n'importe quel dossier :
   `claude mcp add --scope user aide-build-poe2 -- node "C:\Users\...\aide build poe2\src\mcp\server.mjs"`
-- **Claude Desktop** : dans `claude_desktop_config.json` :
+- **Claude Desktop** (`claude_desktop_config.json`) et **Antigravity**, l'application de Google où travaille Gemini
+  (`~/.gemini/config/mcp_config.json`) :
   ```json
   { "mcpServers": { "aide-build-poe2": { "command": "node", "args": ["C:\\...\\aide build poe2\\src\\mcp\\server.mjs"] } } }
   ```
+- **Application ChatGPT sur ordinateur et Codex** (réglage partagé, `~/.codex/config.toml`) :
+  `codex mcp add aide-build-poe2 -- node "C:\Users\...\aide build poe2\src\mcp\server.mjs"`
 
 Le serveur MCP démarre tout seul le serveur local (port 4747) s'il ne tourne pas déjà.
 
-Outils disponibles pour Claude : `etat_outil`, `ouvrir_interface`, `lister_builds`, `creer_build`, `bac_a_sable`, `ouvrir_build`,
+Outils disponibles : `etat_outil`, `ouvrir_interface`, `lister_builds`, `creer_build`, `bac_a_sable`, `ouvrir_build`,
 `lire_build`, `modifier_build`, `dupliquer_build`, `supprimer_build`, `rechercher_passifs`, `details_passif`,
 `allouer_passifs`, `retirer_passifs`, `apercu_chemin`, `choisir_attributs`, `reinitialiser_arbre`,
 `rechercher_gemmes`, `details_gemme`, `soutiens_compatibles` (règles de compatibilité de PoB + « une gemme par catégorie de soutien et par aptitude »), `ajouter_competence`, `modifier_competence`, `retirer_competence`,
 `rechercher_objets`, `equiper_objet`, `retirer_objet`, `ecrire_notes`, `importer_pob`, `exporter_pob`,
 `valider_modifications`, `annuler_modifications`, `glossaire`, `verifier_texte`,
-`naviguer_interface` (centrer / surligner / ouvrir une page) et `afficher_message` (encart « Claude » dans l'interface).
+`naviguer_interface` (centrer / surligner / ouvrir une page) et `afficher_message` (encart signé du nom de l'IA dans l'interface).
+Chacun dit s'il ne fait que lire ou s'il efface quelque chose (`src/mcp/annotations.mjs`) : les IA s'en servent pour savoir quand demander votre accord.
 
-**Vocabulaire officiel** : les consignes du serveur MCP imposent à Claude les termes du client français. `glossaire` donne
+**Vocabulaire officiel** : les consignes du serveur MCP imposent à l'IA les termes du client français. `glossaire` donne
 les termes officiels et leur définition (on peut chercher en anglais : « shock » → Électrocution). `verifier_texte` repère
 le jargon et l'anglais (crit, AoE, buff, minion…). `ecrire_notes` lance cette vérification automatiquement et demande de
-corriger avant de terminer. Les modifications faites par Claude restent aussi en brouillon jusqu'à ce que vous cliquiez sur « Valider ».
+corriger avant de terminer. Les modifications faites par l'IA restent aussi en brouillon jusqu'à ce que vous cliquiez sur « Valider ».
 
 Exemples : « Crée-moi un Titan orienté Fracas niveau 70 et explique la progression dans les notes »,
 « Montre-moi dans l'arbre les Talents charnières utiles pour un build bouclier d'énergie ».
@@ -195,8 +201,8 @@ src/core/           logique partagée navigateur / serveur : arbre, stats, modè
                     hypotheses.mjs = ennemi et conditions, fiche-degats.mjs = ce que montre la page Dégâts)
 test/               npm test (node --test) ; les tests qui demandent le jeu ou son export sont sautés sans eux
 src/server/         serveur local : Express, WebSocket temps réel, fichiers builds/*.json, dossiers de PoB et du jeu (echanges)
-src/mcp/            outils MCP pour Claude (tools.mjs, guide.mjs = skill expert, partagés) ; server.mjs = serveur MCP local (stdio)
-web/                interface React (Vite) ; web/src/web/ = version en ligne (builds dans le navigateur, relais Claude)
+src/mcp/            outils MCP pour les IA (tools.mjs, annotations.mjs, guide.mjs = skill expert, partagés) ; server.mjs = serveur MCP local (stdio)
+web/                interface React (Vite) ; web/src/web/ = version en ligne (builds dans le navigateur, relais vers l'IA)
 cloudflare/         Worker de la version en ligne (serveur MCP, relais, comptes, skill embarqué) + code partagé avec functions/
 functions/          fonctions Cloudflare Pages du site (icônes poe2db, liens PoB, transmission vers le Worker)
 ```
@@ -211,22 +217,25 @@ Site : **https://aide-build-poe2.pages.dev**
 navigateur (mêmes routes que le serveur local) et **chaque visiteur garde ses builds dans son navigateur**
 (localStorage), avec sauvegarde/restauration dans un fichier depuis « Mes builds ».
 
-**Claude en ligne** : le bouton « ✦ Claude » donne à chaque navigateur un lien personnel secret
-`https://aide-build-poe2.pages.dev/mcp/<jeton>`, à ajouter dans Claude comme connecteur personnalisé.
+**Votre IA en ligne** : le bouton « Votre IA » donne à chaque navigateur un lien personnel secret
+`https://aide-build-poe2.pages.dev/mcp/<jeton>`, sans autre connexion, à ajouter dans Claude (connecteur personnalisé), ChatGPT
+(application sur ordinateur, Codex, ou site selon l'abonnement) ou Antigravity pour Gemini. L'application Gemini, elle, n'accepte ces
+liens qu'aux États-Unis et en anglais (page d'aide de Google, décembre 2026). La fenêtre du bouton donne les étapes (`web/src/components/ConnecterIA.jsx`).
 Les outils sont ceux du serveur MCP local (`src/mcp/tools.mjs`) ; chaque appel est relayé par un Durable Object
 (`SessionClaude`, un par lien) vers l'onglet du site, par WebSocket (`/relais/<jeton>`), et exécuté sur les builds
-du navigateur. L'onglet doit donc rester ouvert pendant que Claude travaille.
+du navigateur. L'onglet doit donc rester ouvert pendant que l'IA travaille.
+`functions/.well-known/` répond « rien ici » aux IA qui cherchent une page de connexion avant de se brancher.
 
 **Comptes** : un pseudo et un mot de passe, sans adresse mail (`/comptes/<action>`, `cloudflare/comptes.mjs`). Chaque pseudo a son
 Durable Object (`Compte`), qui garde ses builds enregistrés et une empreinte salée d'une clé tirée du mot de passe ; le mot de passe
 lui-même ne quitte pas l'appareil. L'échange avec les appareils est dans `src/core/mon-compte.mjs`, partagé avec l'outil local
 (`POE2_SITE` y change l'adresse du site, pour les essais). Un mot de passe oublié ne se retrouve pas.
 
-**Skill expert** : l'outil MCP `guide_expert` (`src/mcp/guide.mjs`) donne à Claude le contenu du skill
+**Skill expert** : l'outil MCP `guide_expert` (`src/mcp/guide.mjs`) donne à l'IA le contenu du skill
 `.claude/skills/expert-build-poe2/` par morceaux, en local comme en ligne ; les consignes du serveur MCP lui
 demandent de le consulter avant tout travail sur un build. Le site propose aussi le skill à télécharger
 (`/expert-build-poe2.zip`, généré par `scripts/skill-zip.mjs`) pour l'importer dans Claude
-(claude.ai/customize/skills).
+(claude.ai/customize/skills) ou le ranger dans `~/.agents/skills`, que lisent l'application ChatGPT, Codex et Antigravity.
 
 Deux projets Cloudflare, reliés au même dépôt GitHub (chaque `git push` sur `main` republie les deux) :
 

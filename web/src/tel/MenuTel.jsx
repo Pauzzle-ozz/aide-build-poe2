@@ -1,7 +1,7 @@
 // Téléphone, page « Menu » : tout ce qui n'est ni un build, ni le bac à sable, ni le wiki.
 import Icone from '../components/Icone.jsx';
 import Page from '../components/Page.jsx';
-import ClaudeButton from '../components/ClaudeConnect.jsx';
+import BoutonIA from '../components/ConnecterIA.jsx';
 import { LangueBouton } from '../components/Menu.jsx';
 import { WEB } from '../api.js';
 import { resumeCompte } from '../compte.js';
@@ -27,7 +27,7 @@ export default function MenuTel({ builds, aller, showToast, compte }) {
       <h2>Réglages</h2>
       <div className="rangees">
         <div className="rangee"><Icone nom="mots" /><span className="rangee-texte">Langue des textes du jeu</span><LangueBouton /></div>
-        {WEB && <div className="rangee"><Icone nom="bulle" /><span className="rangee-texte">Connecter Claude</span><ClaudeButton showToast={showToast} /></div>}
+        {WEB && <div className="rangee"><Icone nom="bulle" /><span className="rangee-texte">Connecter une IA<span className="muted">Claude, ChatGPT ou Gemini</span></span><BoutonIA showToast={showToast} /></div>}
       </div>
     </Page>
   );

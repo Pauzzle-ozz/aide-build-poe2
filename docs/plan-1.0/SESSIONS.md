@@ -1179,8 +1179,25 @@ vérifiée contre PoB sur des builds de référence.
   - **Piège** : pousser aussi `passage-1.0` lance une seconde construction du Worker, qui échoue toujours (réglage noté en S11). Seule celle de `main`
     compte : `gh api "repos/…/commits/main/check-runs?filter=all"` montre les deux.
 
+### S29 — ChatGPT et Gemini aussi ✅ (26/12/2026)
+- **Demande** : que le serveur MCP serve à d'autres IA que Claude, et dire si elles peuvent utiliser le skill.
+- **Fait** :
+  - Même lien personnel pour toutes. Fenêtre « Connecter votre IA » (`web/src/components/ConnecterIA.jsx`) : les étapes de Claude, ChatGPT ou Gemini, et
+    l'endroit où ranger le skill. L'aide de l'outil installé donne aussi les réglages de l'application ChatGPT, de Codex et d'Antigravity.
+  - Chaque outil dit s'il lit, écrit ou efface (`src/mcp/annotations.mjs`) : sans cela, ChatGPT demande un accord même pour une recherche.
+  - Pas de page de connexion : `/.well-known/…` et `/mcp/<jeton>/.well-known/…` répondent 404 (avant, l'accueil du site).
+  - L'essentiel des consignes tient dans les 512 premiers caractères (ChatGPT n'en garde pas plus de façon sûre). `guide_expert` se lit aussi par parties.
+  - Les messages dans l'interface sont signés du nom de l'IA (`src/core/ia.mjs`), « Votre IA » si on ne la reconnaît pas.
+- **Décision** : le skill reste dans `.claude/skills/`, seule source. Les autres IA le reçoivent par `guide_expert`, sans rien installer ; le même .zip va dans
+  `~/.agents/skills`, lu par l'application ChatGPT, Codex et Antigravity.
+- **Limites, qui viennent d'OpenAI et de Google (pages officielles lues le 25/12/2026)** : sur chatgpt.com, l'ajout n'est annoncé que pour Business, Enterprise
+  et Edu, et jamais depuis un téléphone ; l'application Gemini ne le permet qu'aux États-Unis, en anglais, à partir de 18 ans. En France : Antigravity.
+- **Essayé** : Codex 0.180, Gemini CLI 0.74 et Antigravity CLI 1.6, dans des dossiers à part (branchement, liste des outils ; création d'un build et message
+  avec Codex). Pas essayé : une vraie conversation, qui demande un compte ChatGPT ou Google.
+- Les noms internes `SessionClaude` (Cloudflare y attache les relais), `aide-build-poe2-claude` (Worker, liens déjà donnés) et `source: 'claude'` sont gardés.
+
 ### Plus tard — tes idées (B7)
-Les ajouter ici sous forme de sessions S29, S30… quand tu les donnes.
+Les ajouter ici sous forme de sessions S30, S31… quand tu les donnes.
 
 ---
 
