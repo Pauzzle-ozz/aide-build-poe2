@@ -7,6 +7,14 @@ import { FAMILLES_MECANIQUES, GENRES_ZONES } from './monde.mjs';
 
 /** Palier de gemme -> niveau de personnage requis pour la graver (tableau officiel des paliers). */
 export const TIER_LEVEL = { 0: 1, 1: 1, 2: 3, 3: 6, 4: 10, 5: 14, 6: 18, 7: 22, 8: 26, 9: 31, 10: 36, 11: 41, 12: 46, 13: 52, 14: 58, 15: 64, 16: 66, 17: 72, 18: 78, 19: 84, 20: 90 };
+/** Gemmes brutes : niveau de zone à partir duquel chacune tombe (BaseItemTypes.DropLevel), dans l'ordre de leurs niveaux. */
+export const CHUTES_BRUTES = {
+  aptitude: [1, 4, 7, 11, 15, 19, 23, 27, 32, 37, 42, 47, 53, 59, 62, 62, 62, 62, 62, 62],
+  esprit: [null, null, null, 11, 15, 19, 23, 27, 32, 37, 42, 47, 53, 59, 62, 62, 62, 62, 62, 62],
+  soutien: [1, 16, 33, 45, 55],
+};
+/** Niveau à partir duquel on peut graver une gemme. Un soutien ne demande aucun niveau : il attend que sa gemme brute tombe. */
+export const niveauPourGraver = (g) => (g.kind === 'support' ? CHUTES_BRUTES.soutien[(g.tier || 1) - 1] : TIER_LEVEL[g.tier ?? 0]);
 
 /** Niveaux des zones de chaque acte (table WorldAreas du jeu 1.0.1), puis les Cartes. */
 export const ACTES = [
@@ -146,7 +154,7 @@ export const FILTRES = {
     simple('type', 'Sorte', 'Toutes les sortes', SORTES_GEMMES, (it) => [it.kind]),
     parEtiquette,
     parAttribut((it) => [ATTRIBUTS[it.color] ? it.color : 'aucun']),
-    parNiveau((it) => (it.obtention === 'taillable' ? TIER_LEVEL[it.tier ?? 0] : null), 'Niveau pour la graver'),
+    parNiveau((it) => (it.obtention === 'taillable' ? niveauPourGraver(it) : null), 'Niveau pour la graver'),
     ARME_DEMANDEE,
     simple('obtention', "D'où elle vient", 'Toutes les origines', OBTENTIONS, (it) => [it.obtention]),
   ],

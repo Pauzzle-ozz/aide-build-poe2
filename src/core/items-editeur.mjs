@@ -337,10 +337,13 @@ export function aChercher(o, base, { niveau = NIVEAU_OBJET_MAX, stats = null } =
 
 const defenseTotale = (b) => Object.values(b.defenses || {}).reduce((s, v) => s + (v || 0), 0);
 const degatsBase = (b) => (b.arme ? ((b.arme.min + b.arme.max) / 2) * b.arme.attaquesParSeconde : 0);
-const meilleure = (a, b) => (b.niveauRequis || 1) - (a.niveauRequis || 1) || degatsBase(b) - degatsBase(a) || defenseTotale(b) - defenseTotale(a);
+/** Ordre des bases d'un même type : la plus avancée d'abord. */
+export const meilleureBase = (a, b) => (b.niveauRequis || 1) - (a.niveauRequis || 1) || degatsBase(b) - degatsBase(a) || defenseTotale(b) - defenseTotale(a);
 
 /** Objets de récompense qu'on ne trouve pas en jouant (« Visage en or »…). */
 const introuvable = (b) => b.etiquettes.includes('not_for_sale') || /Demigod/.test(b.id);
+/** Base qu'on trouve en jouant : ni cachée, ni runeforgée (elle se fait à l'Enclume), ni objet de récompense. */
+export const seTrouve = (b) => !b.cachee && !b.runeforgee && !introuvable(b);
 
 /** L'implicite d'un bijou comble-t-il un manque ? Résistances qui manquent (chacune compte), puis Vie. */
 function utiliteImplicite(o, base, manque) {
@@ -374,7 +377,7 @@ export function basesConseillees(o, slot, { niveau = 1, stats = null, classes = 
     return !t || !defenses?.length || t.every((d) => defenses.includes(d));
   };
   const portable = (b) => libre || !stats || Object.entries(b.attributs || {}).every(([k, v]) => !v || v <= stats[ATTRIBUTS[k]]);
-  const niveauOk = o.basesListe.filter((b) => !b.cachee && !b.runeforgee && !introuvable(b) && (b.niveauRequis || 1) <= niveau && (!classes || classes.includes(b.classe)) && voulue(b) && va(b));
+  const niveauOk = o.basesListe.filter((b) => seTrouve(b) && (b.niveauRequis || 1) <= niveau && (!classes || classes.includes(b.classe)) && voulue(b) && va(b));
   let liste = niveauOk.filter(portable);
   if (!liste.length) liste = niveauOk; // attributs trop bas pour tout : on propose quand même, la page dit ce qui manque
   const groupes = new Map();
@@ -385,9 +388,9 @@ export function basesConseillees(o, slot, { niveau = 1, stats = null, classes = 
   }
   const manque = resistancesManquantes(stats);
   const rangs = [...groupes.entries()].map(([cle, bases]) => {
-    if (cle !== 'bijoux') return bases.sort(meilleure);
+    if (cle !== 'bijoux') return bases.sort(meilleureBase);
     const u = new Map(bases.map((b) => [b, utiliteImplicite(o, b, manque)]));
-    return bases.sort((a, b) => u.get(b) - u.get(a) || meilleure(a, b));
+    return bases.sort((a, b) => u.get(b) - u.get(a) || meilleureBase(a, b));
   });
   // la meilleure de chaque groupe, puis la suivante de chacun… (une seule par sorte de défense)
   const out = [];

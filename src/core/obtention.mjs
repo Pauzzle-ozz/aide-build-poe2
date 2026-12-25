@@ -1,5 +1,8 @@
 // « Comment l'obtenir » : les façons d'obtenir un objet du wiki, en phrases prêtes à afficher.
 // Données : data/obtention.json (scripts/data/obtention.mjs). Sans module Node : navigateur et outils MCP.
+import { acteDe, premierEndroit } from './monde.mjs';
+import { CHUTES_BRUTES } from './wiki-filtres.mjs';
+
 const n = (nb, mot) => `${nb} ${mot}${nb > 1 ? 's' : ''}`;
 const liste = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} et ${l.at(-1)}` : l[0] || '');
 const BRUTES = { aptitude: "Gemme d'aptitude brute", soutien: 'Gemme de soutien brute', esprit: "Gemme d'esprit brute" };
@@ -9,14 +12,15 @@ const ORDINAIRES = new Set(['hasard', 'uniqueHasard']);
 const MAX_LIENS = 8;
 
 /**
- * @param data { objets, graph } : index des objets (indexerObjets10, avec `obtention`) et arbre
+ * @param data { objets, graph, monde } : index des objets (indexerObjets10, avec `obtention`), arbre, zones du jeu
  * @param genre 'artisanat' | 'augmentations' | 'gemmes' | 'uniques' | 'bases'
- * @returns null si l'objet n'a pas de fiche, sinon { voies, sert }
+ * @returns null si l'objet n'a pas de fiche, sinon { voies, tombe, sert }
  *   voie : { texte, precision?, ordinaire?, joueurs?, suite?: { genre, id } (fiche qui donne les étapes), liens?: [{ genre, id, nom, icone, nombre? }], inscriptions?: [nom], donne?: lien, reste? }
  *     ordinaire : tombe au hasard, comme le reste ; joueurs : relevé par des joueurs, pas écrit par le jeu ; donne : ce qu'on obtient des liens (reforgeage)
+ *   tombe : ce qui tombe au hasard : { texte (à partir de quel moment du jeu), zone: { id, nom } | null (la première), niveau } ; sinon null
  *   sert : lien vers ce que donnent trois exemplaires, 'hasard' (un autre du même genre), ou null
  */
-export function obtention({ objets: o, graph }, genre, id, lang = 'fr') {
+export function obtention({ objets: o, graph, monde }, genre, id, lang = 'fr') {
   const d = o?.obtention;
   if (!d) return null;
   const de = (x) => x?.nom?.[lang] || x?.nom?.fr;
@@ -78,15 +82,37 @@ export function obtention({ objets: o, graph }, genre, id, lang = 'fr') {
   };
   return {
     voies: fiche.voies.map(phrase).filter(Boolean),
+    tombe: tombe(monde, o, genre, id, fiche.voies, lang),
     sert: fiche.sert === 'hasard' ? 'hasard' : fiche.sert ? lien(genre, fiche.sert) : null,
   };
+}
+
+/** « à partir des zones de niveau 33 (Acte III) » */
+export function aPartirDe(monde, niveau, lang = 'fr') {
+  const e = premierEndroit(monde, niveau);
+  if (e.niveau === 1) return { ...e, texte: 'dès le début de la campagne' };
+  const ou = e.palier ? `des Cartes de Palier ${e.palier} (zones de niveau ${Math.max(65, niveau)})` : `des zones de niveau ${niveau}${e.acte ? ` (${acteDe(monde, e.acte).nom[lang]})` : ''}`;
+  return { ...e, texte: `à partir ${ou}` };
+}
+
+/** Le moment du jeu où il commence à tomber : l'objet lui-même, la base d'un Unique, ou la gemme brute qu'il faut graver. */
+function tombe(monde, o, genre, id, voies, lang) {
+  if (!monde) return null;
+  const hasard = voies.some((v) => ORDINAIRES.has(v));
+  const brute = voies.find((v) => v.brute);
+  const [sujet, niveau] = genre === 'bases' && hasard ? ['Elle tombe', o.bases.get(id).niveau]
+    : genre === 'uniques' && hasard ? ['Sa base tombe', o.bases.get(o.uniques.get(id).base)?.niveau]
+      : genre === 'gemmes' && brute ? ['Cette gemme brute tombe', CHUTES_BRUTES[brute.brute][brute.niveau - 1]] : [];
+  if (!niveau) return null;
+  const e = aPartirDe(monde, niveau, lang);
+  return { texte: `${sujet} ${e.texte}.`, niveau, zone: e.zone ? { id: e.zone.id, nom: e.zone.nom[lang] } : null };
 }
 
 /** Les mêmes façons, en lignes de texte (outils MCP). */
 export function obtentionTexte(data, genre, id, lang = 'fr') {
   const r = obtention(data, genre, id, lang);
   if (!r) return [];
-  return r.voies.map((v) => {
+  const lignes = r.voies.map((v) => {
     const liens = (v.liens || []).map((l) => `${l.nombre ? `${l.nombre} × ` : ''}${l.nom}`);
     return [
       v.texte,
@@ -96,4 +122,5 @@ export function obtentionTexte(data, genre, id, lang = 'fr') {
       v.joueurs ? '[relevé par des joueurs]' : '',
     ].filter(Boolean).join(' ').replace(/ \. /g, '. ');
   });
+  return r.tombe ? [...lignes, r.tombe.texte] : lignes;
 }

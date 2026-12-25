@@ -58,6 +58,12 @@ export default function Obtention({ data, genre, id, voir, sansTitre, titre: Tit
             {v.suite && voir && <button className="btn small" onClick={() => voir(v.suite.genre, v.suite.id)}>{v.precision ? "Ce qu'on en sait" : 'Voir les étapes'}</button>}
           </li>
         ))}
+        {r.tombe && (
+          <li>
+            <p>{r.tombe.texte}</p>
+            {r.tombe.zone && voir && <p className="muted">Première zone : <button className="lien" onClick={() => voir('zones', r.tombe.zone.id)}>{r.tombe.zone.nom}</button></p>}
+          </li>
+        )}
       </ul>
       {r.sert && (
         <>

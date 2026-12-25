@@ -80,10 +80,8 @@ export function mecaniqueSections(data, lang = 'fr') {
 // ---------------------------------------------------------------- Classes et ascendances
 
 export function classeSections(data, lang = 'fr') {
-  const passifs = new Map(); // ascendance -> ses Talents éminents
-  for (const n of Object.values(data.tree.nodes)) if (n.ascendancy && n.type === 'notable') passifs.set(n.ascendancy, [...(passifs.get(n.ascendancy) || []), n]);
   const ascendance = (c, a) => {
-    const talents = passifs.get(a.id) || [];
+    const talents = data.graph.talentsAscendance(a.id).filter((n) => n.type === 'notable');
     return {
       id: a.id, genre: 'ascendance', classe: c.id, name: a.name, nameEn: a.nameEn, portrait: a.background?.image, description: a.flavour || '', descriptionEn: a.flavourEn || '',
       stats: talents.map((n) => n.name), statsEn: talents.map((n) => n.nameEn).filter(Boolean), tags: [c.name, 'ascendance'],

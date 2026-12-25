@@ -2,28 +2,16 @@
 // les passifs, gemmes, uniques et bases. Les éléments communs à toutes les classes sont en bas.
 import { classFamilies, obtainable } from './gem-classes.js';
 import { lignesMod } from '@core/items-model.mjs';
-import { TIER_LEVEL, itemLevel } from '@core/wiki-filtres.mjs';
+import { itemLevel, niveauPourGraver } from '@core/wiki-filtres.mjs';
+import { CLASS_WEAPONS, classDefences, mainAttrs } from '@core/mon-personnage.mjs';
+
+export { CLASS_WEAPONS, classDefences, mainAttrs };
 
 const isSupport = (g) => g.kind === 'support' || g.kind === 'lineage';
 
-// Armes associées à chaque classe (arme de départ / famille de gemmes du jeu).
-// Les clés sont les classes d'objets du jeu 1.0 (ItemClasses) : Warstaff = Bâton de combat, TowerShield = Pavois…
-export const CLASS_WEAPONS = {
-  Warrior: { weapons: ['One Hand Mace', 'Two Hand Mace'], offhand: ['TowerShield'] },
-  Monk: { weapons: ['Warstaff'], offhand: [] },
-  Ranger: { weapons: ['Bow'], offhand: ['Quiver'] },
-  Mercenary: { weapons: ['Crossbow'], offhand: [] },
-  Huntress: { weapons: ['Spear'], offhand: ['Buckler'] },
-  Sorceress: { weapons: ['Staff', 'Wand'], offhand: ['Focus'] },
-  Witch: { weapons: ['Sceptre', 'Wand'], offhand: ['Focus'] },
-  Druid: { weapons: ['Talisman'], offhand: [] },
-  Duelist: { weapons: ['One Hand Sword', 'Two Hand Sword'], offhand: [] },
-  Shadow: { weapons: ['Dagger', 'TrapTool'], offhand: [] },
-};
 // seconde main qui protège : on garde celles de la défense de la classe
 const SHIELDS = new Set(['TowerShield', 'CrestShield', 'Targe', 'Buckler']);
 
-const DEF_BY_ATTR = { str: 'Armour', dex: 'Evasion', int: 'Energy Shield' };
 const DEF_FR = { Armour: 'Armure', Evasion: 'Évasion', 'Energy Shield': 'Bouclier d\'énergie' };
 const ARMOUR_SLOTS = [
   ['Helmet', 'Casques'],
@@ -43,17 +31,6 @@ const COMMON_GROUPS = [
 // titre d'un groupe : le pluriel officiel de la classe d'objet (ItemClasses), sinon le nom accordé
 export const groupTitle = (it, cls) => it.classPluralFr || plural(it.classFr || cls);
 
-export function mainAttrs(cls) {
-  const b = cls.base;
-  const min = Math.min(b.str, b.dex, b.int);
-  return ['str', 'dex', 'int'].filter((k) => b[k] > min);
-}
-
-/** Défenses que la classe privilégie (d'après ses attributs principaux) */
-export function classDefences(cls) {
-  return mainAttrs(cls).map((a) => DEF_BY_ATTR[a]);
-}
-
 export function defenceLabel(subType) {
   if (!subType) return null;
   return subType.split('/').map((d) => DEF_FR[d] || d).join(' / ');
@@ -70,7 +47,7 @@ export function passiveSections(data, classId, { dist }) {
   const classes = classId === 'all' ? graph.classes : [graph.classById[classId]];
   for (const c of classes) {
     for (const a of c.ascendancies) {
-      const asc = nodes.filter((n) => n.ascendancy === a.id && n.type !== 'ascendancyStart');
+      const asc = graph.talentsAscendance(a.id);
       if (!asc.length) continue;
       out.push({ id: `asc-${a.id}`, depth: 1, title: `Ascendance : ${a.name}`, hint: classId === 'all' ? c.name : 'propre à votre classe', items: [] });
       out.push({ id: `asc-${a.id}-n`, depth: 2, title: "Talents éminents de l'ascendance", items: asc.filter((n) => n.type === 'notable').sort(byName) });
@@ -137,14 +114,14 @@ export function gemSections(data, classId) {
     for (const t of tiers) {
       const items = list.filter((g) => (g.tier ?? 0) === t).sort(byName);
       items.forEach((g) => shown.add(g.id));
-      const lvl = TIER_LEVEL[t];
+      const lvl = items.length && niveauPourGraver(items[0]);
       out.push({
         id: `${idBase}-t${t}`,
         depth: 2,
         common,
         groupe: label,
         title: t === 0 ? 'De base' : `Palier ${t}`,
-        hint: [t === 0 ? 'toujours disponibles' : lvl ? `à graver dès le niveau ${lvl}` : '', hint].filter(Boolean).join(', '),
+        hint: [t === 0 ? 'toujours disponibles' : lvl ? (isSupport(items[0]) ? `leur gemme brute tombe dans les zones de niveau ${lvl} et plus` : `à graver dès le niveau ${lvl}`) : '', hint].filter(Boolean).join(', '),
         items,
       });
     }

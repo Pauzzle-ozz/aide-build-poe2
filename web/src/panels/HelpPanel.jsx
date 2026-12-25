@@ -42,6 +42,7 @@ export default function HelpPanel({ connected, aller, allerWiki, retour }) {
         <h2>Le wiki</h2>
         <ul>
           <li>La grande recherche de <button className="lien" onClick={() => allerWiki()}>son accueil</button> cherche partout à la fois : passifs, gemmes, objets, artisanat et mots du jeu, en français ou en anglais, par le nom ou par l'effet. Une faute de frappe est corrigée, et un mot de joueur est traduit : « shock » donne Électrocution.</li>
+          <li><button className="lien" onClick={() => allerWiki('mon-personnage')}>Mon personnage</button> : choisissez une classe, une ascendance, une arme et un niveau. La page montre ce qui lui va à ce moment du jeu : les récompenses de l'acte à ne pas rater, les gemmes, l'équipement, les Uniques et les Talents. Elle part de votre build, sans jamais le modifier.</li>
           <li>Dans une rubrique, les filtres gardent un type d'objet, un acte, un niveau, un attribut ou une étiquette. Le nombre entre parenthèses dit combien il en restera.</li>
           <li>Dans une rubrique, la recherche ne regarde que là, et vous dit combien il y en a dans les autres.</li>
           <li><button className="lien" onClick={() => allerWiki('zones')}>Zones et Cartes</button> : les zones de chaque acte avec leur niveau et leur Boss, et les récompenses permanentes à ne pas rater. Puis les Cartes et les autres lieux de fin de jeu.</li>

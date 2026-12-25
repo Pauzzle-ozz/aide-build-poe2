@@ -10,6 +10,7 @@ import { img } from '../../api.js';
 import { chercherWiki, lexiqueDe, nombreDe } from '../../wiki.js';
 import Compris from './Compris.jsx';
 import Entree, { LienWiki } from './Entree.jsx';
+import { VersMonPersonnage } from './MonPersonnage.jsx';
 
 const PAR_RUBRIQUE = 6;
 
@@ -56,7 +57,7 @@ function Rubriques({ data, build, ouvrir }) {
   );
 }
 
-export default function Accueil({ data, build, q, setQ, ouvrir, chercherDans }) {
+export default function Accueil({ data, build, perso, q, setQ, ouvrir, chercherDans }) {
   const { lang } = useLang();
   const champ = useRef(null);
   const mobile = useIsMobile();
@@ -94,7 +95,7 @@ export default function Accueil({ data, build, q, setQ, ouvrir, chercherDans }) 
           {resultats.map((r) => <button key={r.id} className="btn small" onClick={() => chercherDans(r.id, q)}>{rubriqueParMot.get(r.id).nom} <span className="muted">{r.resultats.length}</span></button>)}
         </div>
       )}
-      {!cherche.trim() ? <Rubriques data={data} build={build} ouvrir={ouvrir} /> : (
+      {!cherche.trim() ? <><VersMonPersonnage data={data} perso={perso} ouvrir={ouvrir} /><Rubriques data={data} build={build} ouvrir={ouvrir} /></> : (
         resultats.map(({ id, resultats: l }) => (
           <section key={id} className="wiki-groupe">
             <div className="wiki-groupe-tete">

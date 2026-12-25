@@ -119,6 +119,12 @@ const TRAITS = {
       <path d="M9 4v13.5M15 6.5V20" />
     </>
   ),
+  boussole: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="m15.8 8.2-2 5.6-5.6 2 2-5.6z" />
+    </>
+  ),
   portail: (
     <>
       <circle cx="12" cy="12" r="9" />

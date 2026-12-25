@@ -56,6 +56,19 @@ export const zonesDeActe = (m, n) => m.zonesListe.filter((z) => z.acte === n);
 /** La zone de fin de jeu qui porte ce nom de Carte ({ fr, en }), pour les échanges secrets de data/ameliorations.json. */
 export const zoneDeCarte = (m, nom) => (nom && m?.zonesListe.find((z) => !z.acte && z.nom.fr === nom.fr && z.nom.en === nom.en)) || null;
 
+/**
+ * Où un objet commence à tomber, d'après le niveau de zone qu'il demande.
+ * @returns { niveau, acte, zone } en campagne ; { niveau, palier } dans les Cartes (Palier 1 = niveau 65) ; { niveau } au-delà, et au niveau 1
+ */
+export function premierEndroit(m, niveau) {
+  if (!m || !(niveau > 1)) return { niveau: 1 };
+  // (les ruines vaal ont leur propre niveau, qui ne suit pas celui de l'acte)
+  const zone = m.zonesListe.filter((z) => z.acte && !z.ville && !z.id.startsWith('Incursion') && z.niveau >= niveau).sort((a, b) => a.niveau - b.niveau || a.acte - b.acte)[0];
+  if (zone && niveau < 65) return { niveau, acte: zone.acte, zone };
+  const palier = Math.max(1, niveau - 64);
+  return palier <= 16 ? { niveau, palier } : { niveau };
+}
+
 /** Nom de l'endroit où se range une zone : « Acte II », « Carte », « Zone de Boss »… */
 export const genreDeZone = (m, z, lang = 'fr') => (z.acte ? acteDe(m, z.acte).nom[lang] : GENRES_ZONES.find(([g]) => g === z.genre)?.[3] || '');
 /** Niveau à montrer : celui d'une ville ne sert à rien, celui d'une Carte ordinaire dépend de la Pierre de téléportation. */

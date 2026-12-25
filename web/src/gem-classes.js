@@ -3,6 +3,7 @@
 // Les soutiens ont aussi une famille, mais restent utilisables par toutes les classes.
 
 import { gemmeAMonstre } from '@core/monstres.mjs';
+import { mainAttrs } from '@core/mon-personnage.mjs';
 
 const COLOR_ATTR = { str: 'Force', dex: 'Dextérité', int: 'Intelligence' };
 const isSupport = (g) => g?.kind === 'support' || g?.kind === 'lineage';
@@ -39,13 +40,6 @@ export function gemOfClass(gem, classId) {
 
 /** Gemme qui peut encore être obtenue (les gemmes retirées du jeu ne servent qu'aux anciens builds) */
 export const obtainable = (g) => g.obtention !== 'indisponible';
-
-/** Attributs principaux d'une classe (ceux au-dessus du minimum de base) */
-function mainAttrs(cls) {
-  const b = cls.base;
-  const min = Math.min(b.str, b.dex, b.int);
-  return ['str', 'dex', 'int'].filter((k) => b[k] > min);
-}
 
 export function classFilters(graph, gems) {
   const fams = classFamilies(gems);

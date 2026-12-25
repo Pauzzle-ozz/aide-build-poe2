@@ -1,7 +1,7 @@
 // Adresses des pages (web/src/adresse.js) : retour, avance et rechargement du navigateur reposent dessus.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ACCUEIL_WIKI, ESPACES, PAGES, PAGES_BUILD, RUBRIQUES, SANDBOX_ID, adresseDe, courtId, espaceDe, lireAdresse, nomDePage } from '../web/src/adresse.js';
+import { ACCUEIL_WIKI, ESPACES, MON_PERSONNAGE, PAGES, PAGES_BUILD, RUBRIQUES, SANDBOX_ID, adresseDe, courtId, espaceDe, lireAdresse, nomDePage } from '../web/src/adresse.js';
 import { SANDBOX_ID as ID_DU_COEUR } from '../src/core/build-store.mjs';
 import { loadData } from '../src/server/data.mjs';
 
@@ -33,7 +33,7 @@ test('adresses incomplètes, anciennes ou inconnues', () => {
 test('wiki : une adresse par rubrique et par fiche', () => {
   const lire = (a) => lireAdresse(a).wiki;
   assert.equal(adresseDe('library', 'x', ACCUEIL_WIKI), '#/wiki');
-  for (const { mot } of RUBRIQUES) {
+  for (const { mot } of [MON_PERSONNAGE, ...RUBRIQUES]) {
     assert.equal(adresseDe('library', 'x', { rubrique: mot, id: null }), `#/wiki/${mot}`);
     assert.deepEqual(lire(`#/wiki/${mot}`), { rubrique: mot, id: null });
   }

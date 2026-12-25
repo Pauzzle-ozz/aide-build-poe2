@@ -55,6 +55,18 @@ export class TreeGraph {
     return this.classOption(node, build)?.ascendancy ?? node?.ascendancy ?? null;
   }
 
+  /** Les Talents d'une ascendance, tels qu'elle les donne (la Liche abyssale reprend l'arbre de la Liche avec ses propres effets). */
+  talentsAscendance(id) {
+    const build = { class: this.ascById[id]?.classId, ascendancy: id };
+    return Object.values(this.nodes).filter((n) => this.ascendancyOf(n, build) === id && n.type !== 'ascendancyStart' && n.type !== 'image').map((n) => this.view(n, build));
+  }
+
+  /** Ce qu'un nœud devient pour d'autres classes ou ascendances : [{ cle, qui (son nom), ascendance (booléen), name, stats… }]. */
+  versionsDe(node) {
+    return Object.entries(node?.classOptions || {}).filter(([, o]) => o.stats)
+      .map(([cle, o]) => ({ ...o, cle, qui: (this.classById[cle] || this.ascById[cle])?.name, ascendance: !!this.ascById[cle] }));
+  }
+
   /** Variante choisie d'un nœud à variantes (ou null). */
   variantOf(node, build) {
     const e = build?.tree?.variants?.[node.id];

@@ -1,4 +1,5 @@
 // Contenu du wiki, rubrique par rubrique : rien n'est préparé avant qu'on ouvre la rubrique ou qu'on cherche.
+import { passe } from '@core/wiki-filtres.mjs';
 import { chercher, faireLexique } from '@core/wiki-recherche.mjs';
 import { RUBRIQUES, courtId } from './adresse.js';
 import { affixSections, affixeSur } from './wiki-affixes.js';
@@ -74,6 +75,9 @@ export const contexteDe = (data, lang) => garde(data, 'contexte', () => ({
   categories: data.objets?.categoriesAug,
   affixeSur: (it, classes) => affixeSur(data.objets, it, classes, lang),
 }));
+
+/** Combien d'articles d'une rubrique passent ces filtres, toutes classes comprises. */
+export const nombreAvec = (data, lang, rubrique, choix) => listeDe(data, lang, rubrique).filter((it) => passe(it, rubrique, choix, contexteDe(data, lang))).length;
 
 /** Cherche dans tout le wiki : [{ id: rubrique, resultats }], la rubrique du meilleur résultat d'abord. */
 export const chercherWiki = (data, lang, q) => (q.trim() ? chercher(RUBRIQUES.map((r) => ({ id: r.mot, articles: listeDe(data, lang, r.mot) })), q, lexiqueDe(data, lang)) : []);

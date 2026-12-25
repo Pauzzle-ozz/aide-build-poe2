@@ -20,6 +20,8 @@ const SORTES = {
   support: 'gemme de soutien support gem', lineage: 'soutien de lignage lineage support gem', spirit: "gemme d'esprit spirit gem", meta: 'gemme méta meta gem',
 };
 const effetsGemme = (t) => (t?.sets || []).flatMap((s) => [s.title, ...(s.lines || [])]);
+/** Un Talent qui change selon la classe : ce qu'il devient, nom compris. */
+const versions = (it, nom = 'name', effets = 'stats') => Object.values(it.classOptions || {}).filter((o) => o.stats).map((o) => `${o[nom]} : ${(o[effets] || []).join(', ')}`);
 const prets = new WeakMap(); // article -> ses textes simplifiés, préparés une fois
 const bloc = (l) => ` ${enMots(l.filter(Boolean).join(' '))} `;
 
@@ -30,7 +32,7 @@ function preparer(it, lexique) {
     p = {
       noms: [it.name, it.nameEn].filter(Boolean).map((n) => ` ${enMots(n)} `),
       etiquettes: bloc([...champs(ETIQUETTES), SORTES[it.type] || SORTES[it.kind], lexique?.ascendances.get(it.ascendancy)]),
-      texte: bloc([...champs(TEXTES), ...effetsGemme(it.tooltip), ...effetsGemme(it.tooltipEn)]),
+      texte: bloc([...champs(TEXTES), ...effetsGemme(it.tooltip), ...effetsGemme(it.tooltipEn), ...versions(it), ...versions(it, 'nameEn', 'statsEn')]),
     };
     prets.set(it, p);
   }
@@ -272,7 +274,7 @@ export function noter(it, r, lexique) {
 export function extrait(it, r, lexique) {
   if (!r.groupes.length || noter(it, r, lexique).nom) return null;
   const phrases = [it.description].flat().filter(Boolean).flatMap((d) => d.split(/(?<=[.!?])\s+/));
-  const lignes = [...['stats', 'implicits', 'explicits'].flatMap((c) => it[c] || []), ...effetsGemme(it.tooltip), ...phrases].filter(Boolean);
+  const lignes = [...['stats', 'implicits', 'explicits'].flatMap((c) => it[c] || []), ...effetsGemme(it.tooltip), ...phrases, ...versions(it)].filter(Boolean);
   let mieux = null;
   let note = 0;
   for (const l of lignes) {

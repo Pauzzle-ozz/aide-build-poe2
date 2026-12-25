@@ -20,6 +20,7 @@ import { gemClassLabel } from '../../gem-classes.js';
 import { SLOT_LABEL, ensembleDuSlot, nombreEnsembles, slotShown, unlockedSlots } from '@core/build-model.mjs';
 import { estSlotEcuyer } from '@core/ecuyer.mjs';
 import { itemLevel } from '@core/wiki-filtres.mjs';
+import { aPartirDe } from '@core/obtention.mjs';
 import { defenceLabel, garantiesDe } from '../../library-sections.js';
 import { chercherWiki, sousTypes, trouverArticle } from '../../wiki.js';
 import { useLang } from '../../lang.jsx';
@@ -56,15 +57,15 @@ export default function Fiche({ rubrique, article, data, build, cls, dist, doOps
   if (it.genre === 'classe') return <FicheClasse {...monde} />;
   if (it.genre === 'ascendance') return <FicheAscendance key={it.id} {...monde} />;
   if (rubrique === 'passifs') {
-    const sameClass = cls === build.class || cls === 'all';
     const cache = !build.tree.nodes.includes(it.id) && !!graph.raisonCache(build, it.id);
-    const canAlloc = !cache && sameClass && !build.tree.nodes.includes(it.id) && graph.isAllocatable(it, build);
+    const canAlloc = !cache && !build.tree.nodes.includes(it.id) && graph.isAllocatable(it, build);
     const d = dist?.get(it.id);
     const instillable = data.objets?.instillables.get(it.id);
     const place = graph.aSaPlace(it, build);
+    const versions = graph.versionsDe(data.tree.nodes[it.id]);
     return (
       <>
-        <div className="lib-where">{instillable && !it.links?.length ? "Seulement par instillation : il n'est pas relié à l'arbre" : it.ascendancy ? `Ascendance ${graph.ascById[it.ascendancy]?.name} (${graph.classById[graph.ascById[it.ascendancy]?.classId]?.name})` : it.isQuestReward ? `Récompense de quête${it.quest?.name ? ` : ${it.quest.name}` : ''}` : `Arbre commun${d != null ? `, à ${d} point${d > 1 ? 's' : ''} du départ` : ''}`}{it.copies > 1 ? `, présent ${it.copies} fois` : ''}</div>
+        <div className="lib-where">{instillable && !it.links?.length ? "Seulement par instillation : il n'est pas relié à l'arbre" : it.ascendancy ? `Ascendance ${graph.ascById[it.ascendancy]?.name} (${graph.classById[graph.ascById[it.ascendancy]?.classId]?.name})` : it.isQuestReward ? `Récompense de quête${it.quest?.name ? ` : ${it.quest.name}` : ''}` : `Arbre commun${d != null ? `, à ${d} point${d > 1 ? 's' : ''} du départ de la classe ${graph.classById[cls]?.name}` : ''}`}{it.copies > 1 ? `, présent ${it.copies} fois` : ''}</div>
         <div className="lib-image"><PassiveIcon node={it} graph={graph} build={build} sprites={data.sprites} taille={112} cadre /></div>
         <PassiveTooltip node={it} graph={graph} build={build} floating={false} />
         <div className="row wrap" style={{ marginTop: 8, justifyContent: 'center' }}>
@@ -80,8 +81,17 @@ export default function Fiche({ rubrique, article, data, build, cls, dist, doOps
             <RecetteInstillation talent={instillable} voir={(id) => voir('artisanat', id)} />
           </section>
         )}
+        {versions.length > 0 && (
+          <section className="obtention">
+            <h3>Il change selon {versions.some((v) => v.ascendance) ? "l'ascendance" : 'la classe'}</h3>
+            <ul className="talents versions">
+              {versions.map((v) => (
+                <li key={v.cle}><button onClick={() => voir('ascendances', v.cle)}><span><b>{v.name}</b> <span className="muted">{v.qui}</span>{v.stats.map((e) => <span key={e} className="talent-effet">{e}</span>)}</span></button></li>
+              ))}
+            </ul>
+          </section>
+        )}
         {!place && it.ascendancy && <HorsArbre data={data} build={build} />}
-        {!sameClass && !it.ascendancy && <p className="small muted" style={{ textAlign: 'center' }}>Le build ouvert est un {graph.classById[build.class]?.name} : allocation possible seulement pour sa classe.</p>}
       </>
     );
   }
@@ -95,7 +105,7 @@ export default function Fiche({ rubrique, article, data, build, cls, dist, doOps
     const conditions = [
       it.modMin && `Le modificateur ajouté est au moins de niveau ${it.modMin} : ses Paliers les plus faibles ne tombent pas.`,
       it.objetMax && `Seulement sur un objet de niveau ${it.objetMax} ou moins.`,
-      it.niveau > 1 && `Tombe dans les zones de niveau ${it.niveau} et plus.`,
+      it.niveau > 1 && `Tombe ${aPartirDe(data.monde, it.niveau, lang).texte}.`,
     ].filter(Boolean);
     return (
       <>

@@ -76,7 +76,7 @@ function Recompense({ r, data, build, montrer, voir, zone }) {
   );
 }
 
-function Recompenses({ zones, titre, ouZone, ...p }) {
+export function Recompenses({ zones, titre, ouZone, ...p }) {
   const { lang } = useLang();
   const { data } = p;
   const liste = zones.flatMap((z) => recompenses(data.monde, data.tree.nodes, z.id, lang).map((r, i) => ({ z, r, cle: `${z.id} ${i}` })));
@@ -86,6 +86,21 @@ function Recompenses({ zones, titre, ouZone, ...p }) {
       {titre && <h3>{titre}</h3>}
       <ul className="recompenses">{liste.map(({ z, r, cle }) => <Recompense key={cle} r={r} zone={ouZone ? z : null} {...p} />)}</ul>
     </section>
+  );
+}
+
+/** Les Bénédictions qui ne se gagnent qu'après la campagne. */
+export function RecompensesFinDeJeu({ data, ...p }) {
+  return (
+    <>
+      <p>Trois Bénédictions s'obtiennent par les quêtes des Journaux de bord d'Expédition :</p>
+      <ul className="recompenses">
+        {data.monde.finDeJeu.passifs.map((id) => {
+          const n = data.tree.nodes[id];
+          return <Recompense key={id} r={{ passif: id, effets: n.stats, faire: `${n.name}.` }} data={data} {...p} />;
+        })}
+      </ul>
+    </>
   );
 }
 
@@ -103,13 +118,7 @@ export function AideZones({ data, build, voir, montrer }) {
       <p>Ces récompenses améliorent votre personnage pour toujours. La plupart sont hors du chemin : vérifiez chaque acte avant de le quitter.</p>
       {m.actes.map((a) => <Recompenses key={a.id} titre={a.nom[lang]} zones={zonesDeActe(m, a.id)} ouZone {...p} />)}
       <h3>En fin de jeu</h3>
-      <p>Trois Bénédictions s'obtiennent par les quêtes des Journaux de bord d'Expédition :</p>
-      <ul className="recompenses">
-        {m.finDeJeu.passifs.map((id) => {
-          const n = data.tree.nodes[id];
-          return <Recompense key={id} r={{ passif: id, effets: n.stats, faire: `${n.name}.` }} {...p} />;
-        })}
-      </ul>
+      <RecompensesFinDeJeu {...p} />
       <p className="small muted">La campagne donne {total} des {max} Points de Talent d'Ensemble d'armes. Des deux derniers, l'un vient d'une Expédition de fin de jeu ; les fichiers du jeu rattachent l'autre à la pêche, sans dire comment l'obtenir.</p>
     </div>
   );
@@ -384,7 +393,7 @@ export const HorsArbre = ({ data, build }) => (
 export function FicheAscendance({ it, data, build, voir, montrer }) {
   const { lang } = useLang();
   const c = data.graph.classById[it.classe];
-  const siens = Object.values(data.tree.nodes).filter((n) => n.ascendancy === it.id && n.type !== 'ascendancyStart' && n.type !== 'image');
+  const siens = data.graph.talentsAscendance(it.id);
   const parNom = (a, b) => a.name.localeCompare(b.name, lang);
   const eminents = siens.filter((n) => n.type === 'notable').sort(parNom);
   const mineurs = [...new Map(siens.filter((n) => n.type !== 'notable' && n.stats.length).map((n) => [`${n.name}|${n.stats.join()}`, n])).values()].sort(parNom);

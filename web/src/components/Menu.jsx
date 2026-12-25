@@ -1,7 +1,7 @@
 // Menu de gauche (ordinateur) : les trois espaces (votre build, le bac à sable, le wiki), les pages ou rubriques de celui qu'on regarde, la
 // miniature de l'arbre, puis l'aide, la langue et Claude.
 import { useEffect, useState } from 'react';
-import { ESPACES, espaceDe, nomDePage, PAGES_BUILD, pageParId, RUBRIQUES, SANDBOX_ID } from '../adresse.js';
+import { ESPACES, espaceDe, MON_PERSONNAGE, nomDePage, PAGES_BUILD, pageParId, RUBRIQUES, SANDBOX_ID } from '../adresse.js';
 import { WEB } from '../api.js';
 import { useLang } from '../lang.jsx';
 import Icone from './Icone.jsx';
@@ -74,7 +74,7 @@ export default function Menu({ page, wiki, allerWiki, aller, allerEspace, data, 
   const pages = {
     build: () => [pageParId.get('builds'), ...PAGES_BUILD].map((p) => pageDe(p, 'build')),
     bac: () => PAGES_BUILD.map((p) => pageDe(p, 'bac')),
-    wiki: () => RUBRIQUES.map(rubrique),
+    wiki: () => [MON_PERSONNAGE, ...RUBRIQUES].map(rubrique),
   };
 
   return (

@@ -2,25 +2,31 @@
 // sa recherche ; une fiche prend tout l'écran, et la flèche ramène d'où l'on vient. La liste reste dessous, là où on l'a laissée.
 import { useEffect, useRef, useState } from 'react';
 import { emotionsDe } from '@core/instillation.mjs';
-import { rubriqueParMot } from '../adresse.js';
+import { MON_PERSONNAGE, rubriqueParMot } from '../adresse.js';
 import { useLang } from '../lang.jsx';
 import Icone from '../components/Icone.jsx';
 import Accueil from '../panels/wiki/Accueil.jsx';
 import Compris from '../panels/wiki/Compris.jsx';
 import { Palette } from '../panels/wiki/Delire.jsx';
+import MonPersonnage from '../panels/wiki/MonPersonnage.jsx';
 import Fiche from '../panels/wiki/Fiche.jsx';
 import { Effacer, filtresPoses, ListesFiltres } from '../panels/wiki/Filtres.jsx';
 import { AIDES, Ailleurs, Manque, Sections, Sommaire } from '../panels/wiki/Rubrique.jsx';
 import { TOUT, useRubrique } from '../panels/wiki/rubrique-etat.js';
 import { Feuille, TeteSous } from './retour.jsx';
 
-export default function WikiTel({ rubrique, recherche, setRecherche, ...p }) {
+export default function WikiTel({ rubrique, recherche, setRecherche, monPersonnage, ...p }) {
   return (
     <section className="page library wiki-tel" aria-label={rubriqueParMot.get(rubrique)?.nom || 'Wiki'}>
-      {rubrique ? <RubriqueTel key={rubrique} rubrique={rubrique} {...p} /> : (
+      {rubrique === MON_PERSONNAGE.mot ? (
+        <>
+          <TeteSous mot="Wiki" revenir={p.versAccueil} titre={MON_PERSONNAGE.nom} />
+          <div className="page-corps"><MonPersonnage data={p.data} build={p.build} montrer={p.montrer} {...monPersonnage} /></div>
+        </>
+      ) : rubrique ? <RubriqueTel key={rubrique} rubrique={rubrique} {...p} /> : (
         <div className="page-corps">
           <h1 className="cache-lecteur">Wiki</h1>
-          <Accueil data={p.data} build={p.build} q={recherche} setQ={setRecherche} ouvrir={p.ouvrir} chercherDans={p.chercherDans} />
+          <Accueil data={p.data} build={p.build} perso={monPersonnage.perso} q={recherche} setQ={setRecherche} ouvrir={p.ouvrir} chercherDans={p.chercherDans} />
         </div>
       )}
     </section>

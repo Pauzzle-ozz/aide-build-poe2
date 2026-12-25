@@ -253,6 +253,20 @@
   .palette-choix { flex-direction: column; align-items: stretch; }
   .palette-choix .segments { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
+  .wiki-perso { gap: 12px; margin-bottom: 8px; padding: 10px 12px; border-radius: 8px; }
+  .wiki-perso > img { width: 58px; height: 58px; }
+  .wiki-perso .nom { font-size: 19px; }
+  .wiki-perso .texte { display: none; }
+  .perso-choix { margin: 0 calc(-1 * var(--bord)); padding: 14px var(--bord) 10px; border-radius: 0; gap: 10px; }
+  .perso-suit .btn { margin: 8px 0 0; display: block; }
+  .perso-liste > span { flex: 0 0 88px; }
+  .perso-liste .input { flex: 1; min-width: 0; min-height: 48px; }
+  .route-actes { margin-bottom: 4px; }
+  .route-niveaux { font-size: 13px; }
+  .perso-partie { margin-top: 26px; }
+  .perso-partie .wiki-groupe-tete .btn { flex: none; }
+  .perso-partie > .btn, .perso-partie .row .btn { min-height: 48px; }
+
   /* ---------- Messages, fenêtres */
   .claude-stack { left: 8px; right: 8px; bottom: 8px; width: auto; }
   .claude-msg { max-height: 42dvh; }

@@ -144,3 +144,16 @@ test('chaque échange secret dont la Carte est connue mène à la fiche de cette
   }
   assert.equal(zoneDeCarte(m, null), null);
 });
+
+test('wiki : une ascendance qui reprend l\'arbre d\'une autre montre ses propres Talents', () => {
+  const { graph } = data;
+  for (const c of graph.classes) for (const a of c.ascendancies) assert.ok(graph.talentsAscendance(a.id).filter((n) => n.type === 'notable').length > 3, a.name);
+  const noms = (id) => graph.talentsAscendance(id).map((n) => n.name);
+  assert.ok(noms('Abyssal Lich').includes("Puits de l'Umbra") && !noms('Lich').includes("Puits de l'Umbra"));
+  // la recherche trouve ces Talents, et la ligne montrée dit lequel
+  const passifs = chercherWiki(data, 'fr', "puits de l'umbra").find((r) => r.id === 'passifs').resultats;
+  assert.equal(passifs[0].name, 'Conduit nécromantique');
+  assert.deepEqual(graph.versionsDe(passifs[0]).map((v) => [v.qui, v.name]), [['Liche abyssale', "Puits de l'Umbra"]]);
+  // sur l'arbre commun aussi, un Talent peut changer selon la classe
+  assert.ok(Object.values(data.tree.nodes).some((n) => !n.ascendancy && graph.versionsDe(n).some((v) => !v.ascendance)));
+});

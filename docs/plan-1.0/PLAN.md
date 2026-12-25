@@ -1,6 +1,6 @@
 # Plan « Aide Build PoE2 » — passage à la 1.0
 
-> **Prochaine étape : S27** (« Mon personnage » et objets par acte et par niveau). L'Atelier et l'espace Wiki sont en ligne depuis le 24/12/2026 (S22).
+> **Prochaine étape : S28** (ponts entre le wiki et les builds, mise en ligne). L'Atelier et l'espace Wiki sont en ligne depuis le 24/12/2026 (S22).
 > **[plan de sessions](SESSIONS.md)**, qui dit quoi faire à chaque session. Acte 1 terminé le 21/12/2026
 > ([synthèse](recherche/09-synthese.md)) ; décisions D1, D2, D3 prises ; S1 à S7 (pipeline du jeu, arbre, gemmes,
 > objets, glossaire, outils MCP, Path of Building) faites le 21/12, S8 (skill expert en 1.0), S9 (migration des
@@ -158,8 +158,8 @@ Moteur et interface avancent ensemble. Choix d'interface : [refonte-interface.md
       (type, emplacement, niveau, attributs, classe, acte, étiquettes), résultats groupés par catégorie.
 - [x] **B3 Fiches** (sessions S25 et S26) : bases, uniques, affixes (tableau des paliers), gemmes, passifs, ascendances, mécaniques, zones et
       actes, monnaies, runes… avec liens entre fiches.
-- [ ] **B4 « Mon personnage »** : choisir classe (+ ascendance, niveau, arme) → tout ce qui le concerne.
-- [ ] **B5 Objets par acte et par niveau**.
+- [x] **B4 « Mon personnage »** : choisir classe (+ ascendance, niveau, arme) → tout ce qui le concerne.
+- [x] **B5 Objets par acte et par niveau**.
 - [ ] **B6 Ponts wiki ↔ build** : « équiper », « ajouter au build », « voir dans l'arbre ».
 - [ ] **B7** Idées à venir de l'utilisateur.
 
@@ -226,3 +226,4 @@ Moteur et interface avancent ensemble. Choix d'interface : [refonte-interface.md
 | 25/12/2026 | S. E8 | **Version téléphone**, demandée par l'utilisateur : quatre endroits en bas, un écran à la fois avec une flèche qui dit où l'on revient, feuilles pour le build, les filtres et le sommaire, « retour » qui ferme avant de changer de page. Version ordinateur inchangée (comparée au pixel). 600 tests |
 | 25/12/2026 | S. E9 | **Comptes**, demandés par l'utilisateur : un pseudo et un mot de passe, sans adresse mail, pour retrouver ses builds enregistrés sur tous ses appareils, dans l'outil local aussi. Rien n'est écrasé en cas de changement des deux côtés. Mot de passe jamais envoyé. 615 tests |
 | 25/12/2026 | S. S26 | **Fiches du reste** (B3, fin) : zones et Cartes (325, avec les récompenses permanentes de la campagne), 22 mécaniques, classes et ascendances, monnaies et clés ; niveau réglable sur la fiche d'une gemme ; liens entre toutes ces fiches. Mots officiels partout : Talent éminent, Talent charnière, Talent mineur. « Voir dans l'arbre » ne mène plus à un écran vide pour l'ascendance d'une autre classe. 628 tests |
+| 25/12/2026 | S. S27 | **« Mon personnage »** (B4, B5) : une page du wiki qui part du build ouvert, ou d'une classe, d'une ascendance, d'une arme et d'un niveau au choix, et montre ce qui lui va, acte par acte : récompenses à ne pas rater, gemmes, bases, Uniques, Talents. Chaque objet dit à partir de quelle zone il tombe. Niveau des Gemmes de soutien corrigé d'après les fichiers du jeu. La Liche abyssale montre enfin ses propres Talents. 637 tests |

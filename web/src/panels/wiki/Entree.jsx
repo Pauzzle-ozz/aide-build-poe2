@@ -56,8 +56,8 @@ const SOUS = {
 /** Rubriques dont la ligne montre déjà des effets : pendant une recherche, celui qui répond prend leur place. */
 const EFFETS = ['passifs', 'artisanat', 'augmentations', 'glossaire'];
 
-/** points : distance depuis le départ de la classe (passifs) ; trouve : l'effet qui répond à la recherche. */
-export default memo(function Entree({ rubrique, it, data, build, points, trouve, on, ouvrir }) {
+/** note : une précision à droite du nom (« au niveau 41 ») ; points : distance depuis le départ de la classe (passifs) ; trouve : l'effet qui répond à la recherche. */
+export default memo(function Entree({ rubrique, it, data, build, points, note, trouve, on, ouvrir }) {
   const { lang } = useLang();
   const sous = it.garanties ? null : (EFFETS.includes(rubrique) && trouve) || SOUS[rubrique](it, data.objets, lang);
   return (
@@ -66,6 +66,7 @@ export default memo(function Entree({ rubrique, it, data, build, points, trouve,
       <span className="lib-entry-texte">
         <span className={`title ${rubrique === 'gemmes' ? `gem-${it.color}` : rubrique === 'uniques' || it.genre === 'forge' ? 'nom-unique' : rubrique === 'affixes' ? 'nom-affixe' : ''}`}>
           {it.name}
+          {note && <span className="entree-note">{note}</span>}
           {it.copies > 1 && <span className="muted small"> ×{it.copies}</span>}
         </span>
         {it.garanties ? (

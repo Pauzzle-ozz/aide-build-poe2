@@ -1,8 +1,8 @@
 # Sessions de travail — passage à la 1.0
 
-> ▶ **Prochaine session : S27 — « Mon personnage » et objets par acte** (Acte 3)
+> ▶ **Prochaine session : S28 — Ponts entre Wiki et Atelier, mise en ligne** (Acte 3)
 >
-> ⏳ **E6, S24, S25, E7, E8, E9 et S26 faites le 25/12/2026, pas encore en ligne** : infobulle qui ne gêne plus, carte de l'arbre comme en jeu, recettes de Délire, Uniques à améliorer, recherche et filtres du wiki, affixes et leurs Paliers, version téléphone, comptes, zones, mécaniques et classes dans le wiki.
+> ⏳ **E6, S24, S25, E7, E8, E9, S26 et S27 faites le 25/12/2026, pas encore en ligne** : infobulle qui ne gêne plus, carte de l'arbre comme en jeu, recettes de Délire, Uniques à améliorer, recherche et filtres du wiki, affixes et leurs Paliers, version téléphone, comptes, zones, mécaniques et classes dans le wiki.
 >
 > ✅ **En ligne depuis le 24/12/2026** : l'Atelier, le bac à sable et le wiki (S18 à S23, E3, E4), puis E5 (`main` = ceadf4a : Écuyer, Gemmes Méta
 > et les autres manques trouvés). L'utilisateur a annoncé la suite : S24, S25, S26, S27 et S28, dans une autre conversation. Prochaine mise en ligne prévue : S28, avec son accord.
@@ -1145,9 +1145,23 @@ vérifiée contre PoB sur des builds de référence.
   - Les fiches ne donnent ni la liste des monstres d'une zone, ni les chances de trouver un objet.
   - Le nom de fichier `cles-de-voute.md` et le sujet MCP `cles-de-voute` sont gardés, pour ne rien casser chez Claude.
 
-### S27 — « Mon personnage » et objets par acte (B4, B5)
+### S27 — « Mon personnage » et objets par acte (B4, B5) ✅
 - **À faire** : choisir classe, ascendance, niveau, arme → tout ce qui le concerne ; objets disponibles par acte et
   par niveau.
+- **Fait** :
+  - Page `#/wiki/mon-personnage` (en tête du wiki et de son menu, ordinateur et téléphone). Elle suit le build ouvert tant qu'on ne change
+    rien ; les choix sont gardés dans le navigateur, et le build n'est jamais modifié.
+  - Contenu : l'acte (niveaux, baisse des Résistances, Épreuve d'Ascendance, « À ne pas rater »), les gemmes qui arrivent, les bases à
+    porter et la prochaine à guetter, les Uniques de l'acte, les Talents, puis tout ce qui arrive dans l'acte pour toutes les classes.
+  - Chaque base, Unique et gemme dit à partir de quelle zone il tombe (`tombe` dans `src/core/obtention.mjs`), dans les outils de Claude aussi.
+  - Logique : `src/core/mon-personnage.mjs` ; page : `web/src/panels/wiki/MonPersonnage.jsx`.
+- **Corrigé au passage** :
+  - Les Gemmes de soutien de Palier 2 à 5 étaient annoncées trop tôt : leur gemme brute tombe à partir des zones 16, 33, 45 et 55.
+  - La Liche abyssale n'avait aucun Talent dans le wiki (elle reprend l'arbre de la Liche) : `graph.talentsAscendance`. Un Talent qui change
+    selon la classe montre toutes ses versions sur sa fiche, et la recherche les trouve (`graph.versionsDe`).
+- **À transmettre** :
+  - L'arbre n'a aucun Talent éminent qui nomme les Bâtons, les Baguettes ou les Sceptres : la page n'en montre pas pour ces armes.
+  - Les Uniques sont rangés par niveau requis ; le jeu ne donne pas leurs chances de tomber.
 
 ### S28 — Ponts entre Wiki et Atelier, mise en ligne (B6)
 - **À faire** : « équiper », « ajouter au build », « voir dans l'arbre » ; recette et mise en ligne avec ton accord.

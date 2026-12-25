@@ -45,7 +45,9 @@ export const RUBRIQUES = [
   { mot: 'mecaniques', nom: 'Mécaniques', icone: 'portail', texte: "Brèche, Délire, Épreuves… et ce qu'on y gagne" },
   { mot: 'glossaire', nom: 'Glossaire', icone: 'mots', texte: 'Les mots du jeu et leur définition officielle' },
 ];
-export const rubriqueParMot = new Map(RUBRIQUES.map((r) => [r.mot, r]));
+/** Une page du wiki à part : elle ne contient rien à elle, elle choisit dans les rubriques. */
+export const MON_PERSONNAGE = { mot: 'mon-personnage', nom: 'Mon personnage', icone: 'boussole', texte: 'Ce qui lui va à son niveau : gemmes, équipement, Uniques, Talents, et ce que l\'acte lui réserve' };
+export const rubriqueParMot = new Map([MON_PERSONNAGE, ...RUBRIQUES].map((r) => [r.mot, r]));
 /** « Metadata/Items/Gems/SkillGemSpark » -> « SkillGemSpark » : assez pour reconnaître un article dans sa rubrique. */
 export const courtId = (id) => String(id).split('/').pop();
 export const ACCUEIL_WIKI = { rubrique: null, id: null };

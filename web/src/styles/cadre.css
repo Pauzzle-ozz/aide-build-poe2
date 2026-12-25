@@ -67,8 +67,13 @@
 /* le wiki a plus de rubriques qu'un build n'a de pages */
 @media (max-height: 1000px) {
   .menu:not(.replie):has(.wiki .menu-pages) .mini-arbre { padding: 3px; }
-  .menu:not(.replie):has(.wiki .menu-pages) .mini-arbre-dessin { width: 84px !important; height: 84px !important; }
+  .menu:not(.replie):has(.wiki .menu-pages) .mini-arbre-dessin { width: 72px !important; height: 72px !important; }
+  .menu:not(.replie) .menu-espace.wiki .menu-entree { min-height: 31px; }
   .menu:has(.wiki .menu-pages) .menu-groupe .menu-entree { min-height: 36px; }
+}
+@media (max-height: 800px) {
+  .menu:not(.replie) .menu-espace.wiki .menu-entree { min-height: 29px; }
+  .menu:not(.replie):has(.wiki .menu-pages) .mini-arbre { display: none; }
 }
 
 /* ---------- Bandeau du personnage */
