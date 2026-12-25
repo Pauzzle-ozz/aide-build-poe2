@@ -1,7 +1,7 @@
 # Plan « Aide Build PoE2 » — passage à la 1.0
 
-> **Prochaine étape : S28** (ponts entre le wiki et les builds, mise en ligne). L'Atelier et l'espace Wiki sont en ligne depuis le 24/12/2026 (S22).
-> **[plan de sessions](SESSIONS.md)**, qui dit quoi faire à chaque session. Acte 1 terminé le 21/12/2026
+> **Projet terminé et en ligne le 25/12/2026** : les trois actes sont finis (S1 à S28). La suite éventuelle : tes nouvelles idées (B7).
+> **[plan de sessions](SESSIONS.md)**, qui garde ce qui a été fait à chaque session. Acte 1 terminé le 21/12/2026
 > ([synthèse](recherche/09-synthese.md)) ; décisions D1, D2, D3 prises ; S1 à S7 (pipeline du jeu, arbre, gemmes,
 > objets, glossaire, outils MCP, Path of Building) faites le 21/12, S8 (skill expert en 1.0), S9 (migration des
 > builds 0.5), S10 (français) et S11 (mise en ligne) le 22/12. Acte 2 terminé.
@@ -228,3 +228,4 @@ Moteur et interface avancent ensemble. Choix d'interface : [refonte-interface.md
 | 25/12/2026 | S. S26 | **Fiches du reste** (B3, fin) : zones et Cartes (325, avec les récompenses permanentes de la campagne), 22 mécaniques, classes et ascendances, monnaies et clés ; niveau réglable sur la fiche d'une gemme ; liens entre toutes ces fiches. Mots officiels partout : Talent éminent, Talent charnière, Talent mineur. « Voir dans l'arbre » ne mène plus à un écran vide pour l'ascendance d'une autre classe. 628 tests |
 | 25/12/2026 | S. S27 | **« Mon personnage »** (B4, B5) : une page du wiki qui part du build ouvert, ou d'une classe, d'une ascendance, d'une arme et d'un niveau au choix, et montre ce qui lui va, acte par acte : récompenses à ne pas rater, gemmes, bases, Uniques, Talents. Chaque objet dit à partir de quelle zone il tombe. Niveau des Gemmes de soutien corrigé d'après les fichiers du jeu. La Liche abyssale montre enfin ses propres Talents. 637 tests |
 | 25/12/2026 | S. S28 | **Ponts entre le wiki et les builds** (B6) : sur chaque fiche, « Sur votre build » dit où va l'objet, la gemme, l'Augmentation, le Talent à instiller ou l'ascendance, et ce qu'il remplace, puis le met en place et montre le résultat. L'équipement, les gemmes, l'arbre et la page Personnage mènent en retour au wiki. 646 tests |
+| 25/12/2026 | Clôture | **Tout est en ligne** (`main` = 215ffb1) : version téléphone, comptes, carte de l'arbre comme en jeu, recettes de Délire, Uniques à améliorer, et tout le wiki de S24 à S28. Vérifié sur le vrai site. |

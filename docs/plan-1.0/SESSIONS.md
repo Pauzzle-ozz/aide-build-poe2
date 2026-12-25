@@ -1,15 +1,9 @@
 # Sessions de travail — passage à la 1.0
 
-> ▶ **Prochaine session : S28 — Ponts entre Wiki et Atelier, mise en ligne** (Acte 3)
+> ✅ **Projet terminé et en ligne le 25/12/2026** : S1 à S28, U1, U2 et E1 à E9 sont faites et publiées (`main` et `passage-1.0` au même point).
+> Il n'y a plus de session marquée ▶. Une nouvelle idée devient une session S29, S30… (voir « Plus tard », B7).
 >
-> ⏳ **E6, S24, S25, E7, E8, E9, S26 et S27 faites le 25/12/2026, pas encore en ligne** : infobulle qui ne gêne plus, carte de l'arbre comme en jeu, recettes de Délire, Uniques à améliorer, recherche et filtres du wiki, affixes et leurs Paliers, version téléphone, comptes, zones, mécaniques et classes dans le wiki.
->
-> ✅ **En ligne depuis le 24/12/2026** : l'Atelier, le bac à sable et le wiki (S18 à S23, E3, E4), puis E5 (`main` = ceadf4a : Écuyer, Gemmes Méta
-> et les autres manques trouvés). L'utilisateur a annoncé la suite : S24, S25, S26, S27 et S28, dans une autre conversation. Prochaine mise en ligne prévue : S28, avec son accord.
->
-> ⚠ Le travail continue sur la branche **`passage-1.0`**, et ce fichier n'est à jour que là : `main` (= le site en
-> ligne) n'avance qu'aux mises en ligne, avec l'accord de l'utilisateur. Toujours changer
-> de branche **avant** de lire la suite.
+> ⚠ Un envoi sur `main` publie le site aussitôt : toujours demander l'accord de l'utilisateur avant.
 
 **Pour l'utilisateur** : au début d'une session, dis simplement « **Session suivante** » (ou « lis le plan et fais la
 suite »). Claude lit ce fichier, fait la session marquée ▶, puis te dit à la fin ce qui a été fait, ce que tu peux
@@ -1177,6 +1171,13 @@ vérifiée contre PoB sur des builds de référence.
 - **À transmettre** :
   - Une gemme donnée par un objet ou un Talent ne s'ajoute pas à la main : la fiche dit ce qu'il faut équiper ou prendre.
   - `test/ponts.test.mjs` lance pour de vrai l'opération de chaque Unique, Augmentation et soutien, et vérifie qu'elle fait ce qui est annoncé.
+- ✅ **Mis en ligne le 25/12/2026** (accord donné, `main` = 215ffb1, avance rapide, avec E6 à E9 et S24 à S27).
+  - **Avant l'envoi** : clone neuf (646 tests, dont 26 sautés sans l'export du jeu ; 38 Mo, 255 fichiers) ; 20 builds de toutes les classes ouverts sur le
+    site d'avant puis dans la nouvelle version à la même adresse : mêmes valeurs, mêmes enregistrements ; Worker essayé avec `wrangler deploy --dry-run`.
+  - **Sur le vrai site** : 38 pages sur 38 sur ordinateur et en taille téléphone, sans erreur ; les ponts vers le build ; un compte d'essai sur deux
+    navigateurs (création, synchronisation, mot de passe changé), puis supprimé ; les 36 outils de Claude par un lien personnel.
+  - **Piège** : pousser aussi `passage-1.0` lance une seconde construction du Worker, qui échoue toujours (réglage noté en S11). Seule celle de `main`
+    compte : `gh api "repos/…/commits/main/check-runs?filter=all"` montre les deux.
 
 ### Plus tard — tes idées (B7)
 Les ajouter ici sous forme de sessions S29, S30… quand tu les donnes.
