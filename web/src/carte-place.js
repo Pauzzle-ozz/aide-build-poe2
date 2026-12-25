@@ -1,9 +1,10 @@
-// Où poser l'infobulle au survol : derrière la souris, jamais du côté où elle va.
+// Où poser l'infobulle au survol : au-dessus du talent dans l'arbre, comme en jeu ; ailleurs, derrière la souris, jamais du côté où elle va.
 // Sans module du navigateur : essayé par les tests.
 
 const DEMI_TOUR = 36; // pixels parcourus dans l'autre sens avant de changer de côté (une main qui tremble ne compte pas)
 const ECART = 18; // entre la souris et la carte
 const MARGE = 8; // avec le bord de l'écran
+const DISTANCE = 14; // entre un talent de l'arbre et sa carte
 
 /** Un axe : `vers` est le sens du mouvement (1 : droite ou bas), `bout` le point le plus loin atteint dans ce sens. */
 function axe({ vers, bout }, p) {
@@ -39,4 +40,26 @@ export function placer({ x, y, w, h, ecran, dock, route }) {
   // elle descend : la carte s'étend vers le haut ; elle monte : vers le bas
   const top = route?.v.vers > 0 ? y + ECART - h : y - ECART;
   return { left: borner(cote === 'droite' ? adroite : agauche, w, ecran.w), top: borner(top, h, ecran.h) };
+}
+
+/**
+ * Carte d'un talent de l'arbre, posée comme en jeu : centrée au-dessus de lui, sinon en dessous, sinon à côté. Elle ne le
+ * couvre pas et ne dépend pas de la souris.
+ * @param ancre { x, y, r, zone } : le centre du talent à l'écran et son rayon ; zone { left, top, right, bottom } : l'arbre, d'où la
+ *   carte ne sort pas (le menu et le bandeau restent lisibles) ; w, h la taille de la carte
+ * @param cote là où elle est déjà (carte épinglée, qui grandit) : elle y reste
+ * @returns { left, top, cote }
+ */
+export function placerAutour({ ancre, w, h, cote }) {
+  const { x, y, zone } = ancre;
+  const d = ancre.r + DISTANCE;
+  const places = {
+    dessus: { left: x - w / 2, top: y - d - h, tient: y - d - h >= zone.top + MARGE },
+    dessous: { left: x - w / 2, top: y + d, tient: y + d + h <= zone.bottom - MARGE },
+    droite: { left: x + d, top: y - h / 2, tient: x + d + w <= zone.right - MARGE },
+    gauche: { left: x - d - w, top: y - h / 2, tient: x - d - w >= zone.left + MARGE },
+  };
+  const choix = cote || Object.keys(places).find((k) => places[k].tient) || 'dessus';
+  const dans = (p, taille, debut, fin) => debut + borner(p - debut, taille, fin - debut);
+  return { left: dans(places[choix].left, w, zone.left, zone.right), top: dans(places[choix].top, h, zone.top, zone.bottom), cote: choix };
 }

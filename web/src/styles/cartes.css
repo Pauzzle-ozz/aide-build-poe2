@@ -37,6 +37,20 @@
 .tt-variants { margin-top: 6px; }
 .tt-variant { margin-top: 4px; }
 .tt-variant b { color: var(--white); font-weight: 500; }
+/* carte d'un talent, comme en jeu : grand cadre pour le nom, effets à gauche, état en gris tout en bas */
+.tt-talent { text-align: left; }
+.tt-talent .tt-header > div { font-weight: 500; font-size: 22px; padding: 0 10px; text-align: center; }
+.tt-talent .tt-body { padding: 14px 12px 12px; }
+.tt-talent .tt-body > * + * { margin-top: 12px; }
+.tt-talent .tt-effet { padding-top: 0; border-top: 0; }
+.tt-talent .tt-effet-choix, .tt-talent .tt-radii { justify-content: flex-start; }
+.tt-talent .ecarts, .tt-talent .tt-effet-choix .ecarts { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 0 16px; }
+.tt-talent .tt-etat { color: var(--text-dim); }
+/* au-dessus de l'arbre : pas de bordure, et on devine l'arbre derrière */
+.tooltip.card.tt-talent { width: max-content; min-width: 340px; max-width: min(620px, calc(100vw - 16px)); border: 0; background: #000000d1; box-shadow: none; font-size: 17px; }
+.tooltip.card.tt-talent.locked { background: #050607f2; box-shadow: 0 0 0 1px var(--gold), var(--ombre); }
+.tooltip.card.tt-talent .tt-effet, .tooltip.card.tt-talent .tt-etat, .tooltip.card.tt-talent .unofficial { box-sizing: border-box; width: 0; min-width: 100%; } /* n'élargissent pas la carte : ses effets seuls en décident */
+
 /* ce que changerait un clic */
 .tt-effet { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line-2); }
 .tt-effet-titre { color: var(--text-dim); }

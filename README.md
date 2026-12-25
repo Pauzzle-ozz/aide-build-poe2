@@ -118,8 +118,8 @@ tiré des fichiers du jeu) ; un clic sur le mot la garde ouverte. Les noms de ge
 définition, un clic sur un mot souligné ouvre le sien (avec « ← retour »).
 
 **Infobulles « cartes »** (arbre, équipement, gemmes) : elles s'ouvrent quand la souris se pose et se ferment dès qu'elle repart. La
-souris passe au travers, et dans l'arbre la carte se met derrière elle, jamais du côté où elle va ; dans les pages Gemmes et
-Équipement elle se colle au bord de la colonne. Un clic droit épingle la carte pour lire ses mots soulignés ; un clic en dehors ou
+souris passe au travers. Dans l'arbre, la carte ressemble à celle du jeu et se pose au-dessus du talent ; dans les pages Gemmes et
+Équipement elle se colle au bord de la colonne. Un clic droit épingle la carte pour lire ses mots soulignés et son nom anglais ; un clic en dehors ou
 Échap la ferme (ce clic-là ne fait rien d'autre).
 
 **Définitions à côté des cartes épinglées** : survol d'un mot souligné = aperçu ; clic = définition gardée ouverte, en colonne à côté de la

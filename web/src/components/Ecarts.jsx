@@ -74,9 +74,10 @@ export function EffetPassif({ node, build, graph, mode }) {
   if (!effet) return null;
   const { retirer, nb, essais } = effet;
   const titre = retirer ? (nb > 1 ? `En retirant ces ${nb} passifs` : 'En le retirant') : nb > 1 ? `Avec les ${nb} passifs du chemin` : 'Avec ce passif';
+  const rien = essais.length === 1 && !essais[0].liste.length;
   return (
     <div className="tt-effet">
-      <div className="tt-effet-titre">{titre}{effet.ensemble !== tenu && `, ${weaponSetLabel(effet.ensemble)} équipé`}</div>
+      <div className="tt-effet-titre">{titre}{effet.ensemble !== tenu && `, ${weaponSetLabel(effet.ensemble)} équipé`}{rien && ', aucun de vos chiffres ne change'}</div>
       {essais.length > 1 ? (
         essais.map((x) => (
           <div key={x.nom} className="tt-effet-choix">
@@ -84,11 +85,7 @@ export function EffetPassif({ node, build, graph, mode }) {
             <ListeEcarts liste={x.liste.filter((e) => e.principale)} max={5} />
           </div>
         ))
-      ) : essais[0].liste.length ? (
-        <ListeEcarts liste={essais[0].liste} />
-      ) : (
-        <p className="muted">{RIEN}</p>
-      )}
+      ) : !rien && <ListeEcarts liste={essais[0].liste} />}
     </div>
   );
 }

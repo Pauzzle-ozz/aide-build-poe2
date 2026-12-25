@@ -84,7 +84,7 @@ export default function HelpPanel({ connected, aller, allerWiki }) {
         <h2>Cartes et mots soulignés</h2>
         <ul>
           <li>Un mot souligné a sa définition officielle : survolez-le ou touchez-le. Un clic sur le mot la garde ouverte.</li>
-          <li>Au survol, une carte ne gêne jamais la souris : elle passe au travers. Pour la garder ouverte, faites un <b>clic droit</b> sur le passif, l'objet ou la gemme. Vous pouvez alors cliquer sur ses mots soulignés : leurs définitions s'ouvrent à côté. Un clic en dehors ferme tout, sans rien changer au build.</li>
+          <li>Au survol, une carte ne gêne jamais la souris : elle passe au travers. Dans l'arbre, elle se pose au-dessus du talent, comme en jeu. Pour la garder ouverte, faites un <b>clic droit</b> sur le passif, l'objet ou la gemme. Vous pouvez alors cliquer sur ses mots soulignés : leurs définitions s'ouvrent à côté. Un clic en dehors ferme tout, sans rien changer au build.</li>
           <li>Le bouton FR / EN affiche les textes du jeu en anglais, pratique pour suivre un guide étranger.</li>
         </ul>
 

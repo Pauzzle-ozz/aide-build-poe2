@@ -2,7 +2,7 @@
 
 > ▶ **Prochaine session : S26 — Fiches du wiki, partie 2 : le reste** (Acte 3)
 >
-> ⏳ **E6, S24 et S25 faites le 25/12/2026, pas encore en ligne** : infobulle qui ne gêne plus, recettes de Délire, Uniques à améliorer, recherche et filtres du wiki, affixes et leurs Paliers.
+> ⏳ **E6, S24, S25 et E7 faites le 25/12/2026, pas encore en ligne** : infobulle qui ne gêne plus, carte de l'arbre comme en jeu, recettes de Délire, Uniques à améliorer, recherche et filtres du wiki, affixes et leurs Paliers.
 >
 > ✅ **En ligne depuis le 24/12/2026** : l'Atelier, le bac à sable et le wiki (S18 à S23, E3, E4), puis E5 (`main` = ceadf4a : Écuyer, Gemmes Méta
 > et les autres manques trouvés). L'utilisateur a annoncé la suite : S24, S25, S26, S27 et S28, dans une autre conversation. Prochaine mise en ligne prévue : S28, avec son accord.
@@ -1072,6 +1072,16 @@ vérifiée contre PoB sur des builds de référence.
     l'export du jeu a échoué deux fois sans message (`objets-jeu` en S24, `glossaire` en S25), jamais seul. Cause non prouvée.
   - `npm run donnees -- calcul` en entier (3 min 20) a perdu 2 des 842 cas de `test/fixtures/calc/degats.json`, que Path of Building donne
     pourtant bien quand on les lui demande seuls, avec les mêmes chiffres. Les anciens cas sont gardés. Si on le relance, comparer le nombre de cas.
+
+### E7 — Carte d'un talent comme en jeu (demandé le 25/12/2026, capture à l'appui) ✅
+- **À faire** : dans l'arbre, que la carte au survol ressemble à celle du jeu.
+- **Fait** :
+  - Elle se pose au-dessus du talent, centrée (sinon en dessous, sinon à côté), ne suit plus la souris et ne sort pas de l'arbre :
+    `placerAutour` (`web/src/carte-place.js`), option `ancre` de `useHoverCard`.
+  - Grand cadre pour le nom, fond noir transparent sans bordure, effets à gauche, état en gris tout en bas (« Talent non attribué »,
+    `PassiveNodeUnallocated` du jeu) avec le nombre de points. Classe `.tt-talent` (`cartes.css`), partagée avec le wiki et la fiche du téléphone.
+  - Au survol, elle ne dit que l'essentiel et ce qu'un clic changerait. Le type et le nom anglais viennent quand on l'épingle.
+- **À transmettre** : les cartes des gemmes et des objets n'ont pas changé ; l'utilisateur n'a parlé que de l'arbre.
 
 ### S26 — Fiches, partie 2 : le reste (B3)
 - **À faire** : gemmes, passifs, ascendances, mécaniques, zones et actes, monnaies. L'ancienne Bibliothèque est retirée

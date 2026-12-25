@@ -512,6 +512,13 @@ function TreeView({ tree, graph, sprites, build, onAscendance, onAllocate, onDea
   }
 
   // --- Interaction
+  /** Où est ce talent à l'écran, avec son cadre : sa carte se pose autour. */
+  function ancreDe(n) {
+    const r = canvasRef.current.getBoundingClientRect();
+    const { s, ox, oy } = view.current;
+    const rayon = n.type === 'keystone' ? 170 : n.type === 'notable' || n.type === 'jewel' ? 125 : 95;
+    return { x: r.left + ox + n.x * s, y: r.top + oy + n.y * s, r: rayon * s, zone: { left: r.left, top: r.top, right: r.right, bottom: r.bottom } };
+  }
   function toWorld(ev) {
     const r = canvasRef.current.getBoundingClientRect();
     const { s, ox, oy } = view.current;
@@ -588,7 +595,7 @@ function TreeView({ tree, graph, sprites, build, onAscendance, onAllocate, onDea
     if ((n?.id ?? null) !== (hover?.node.id ?? null)) {
       setHover(n ? { node: n, x: ev.clientX, y: ev.clientY } : null);
       setCursor(n ? 'hovering' : '');
-      if (n) hc.show(n.id, n, ev.clientX, ev.clientY);
+      if (n) hc.show(n.id, n, ev.clientX, ev.clientY, { ancre: ancreDe(n) });
       else hc.hide();
     }
   }
@@ -621,7 +628,7 @@ function TreeView({ tree, graph, sprites, build, onAscendance, onAllocate, onDea
     const w = toWorld(ev);
     const n = hitTest(w.x, w.y);
     if (!n) return;
-    if (!clicDroitChange(n)) return hc.open(n.id, n, ev.clientX, ev.clientY);
+    if (!clicDroitChange(n)) return hc.open(n.id, n, ev.clientX, ev.clientY, { ancre: ancreDe(n) });
     if (n.isAttribute) setAttrPick({ node: n, x: ev.clientX, y: ev.clientY });
     else setVariantPick({ node: n, x: ev.clientX, y: ev.clientY });
   }
@@ -833,7 +840,7 @@ function TreeView({ tree, graph, sprites, build, onAscendance, onAllocate, onDea
             y={hc.card.y}
             allocated={alloc.has(cn.id)}
             pathLen={pathCost(graph, cPath)}
-            card={clicDroitChange(cn) ? { ...hc.cardProps, sansEpingle: true } : hc.cardProps}
+            card={hc.cardProps}
             chasse={chasses.get(cn.id)}
             rayons={calcul?.env(build, ensemble)?.joueur.rayons}
             objets={objets}

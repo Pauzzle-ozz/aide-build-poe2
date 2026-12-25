@@ -1,7 +1,7 @@
-// Place des infobulles au survol (web/src/carte-place.js) : derrière la souris, dans l'écran.
+// Place des infobulles au survol (web/src/carte-place.js) : au-dessus du talent dans l'arbre, derrière la souris ailleurs, dans l'écran.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { garder, placer, suivre } from '../web/src/carte-place.js';
+import { garder, placer, placerAutour, suivre } from '../web/src/carte-place.js';
 
 const ecran = { w: 1600, h: 900 };
 const carte = { w: 400, h: 300 };
@@ -50,4 +50,31 @@ test('carte épinglée : elle ne bouge que pour rester dans l\'écran', () => {
   assert.deepEqual(garder({ left: 300, top: 200 }, carte.w, carte.h, ecran), { left: 300, top: 200 });
   const p = garder({ left: 300, top: ecran.h - 100 }, carte.w, carte.h, ecran);
   assert.deepEqual([p.left, p.top + carte.h], [300, ecran.h - 8]);
+});
+
+test("carte d'un talent : centrée au-dessus de lui, comme en jeu ; sinon en dessous, sinon à côté", () => {
+  const zone = { left: 200, top: 80, right: 1600, bottom: 900 };
+  const poser = (x, y, r = 40, h = 300) => placerAutour({ ancre: { x, y, r, zone }, w: 400, h });
+  assert.deepEqual(poser(900, 600), { left: 700, top: 246, cote: 'dessus' });
+  assert.deepEqual(poser(900, 200), { left: 700, top: 254, cote: 'dessous' });
+  assert.equal(poser(900, 500, 200, 500).cote, 'droite');
+  assert.equal(poser(1500, 500, 200, 500).cote, 'gauche');
+});
+
+test("carte d'un talent : elle reste dans l'arbre (ni sur le menu, ni sur le bandeau) et ne couvre pas le talent", () => {
+  const zone = { left: 200, top: 80, right: 1600, bottom: 900 };
+  for (const x of [205, 400, 900, 1400, 1595]) for (const y of [85, 300, 500, 700, 895]) for (const r of [5, 40, 90]) {
+    const { left, top } = placerAutour({ ancre: { x, y, r, zone }, w: 400, h: 200 });
+    assert.ok(left >= 208 && left + 400 <= 1592 && top >= 88 && top + 200 <= 892, `${x},${y} : sort de l'arbre`);
+    const [dx, dy] = [Math.max(left - x, 0, x - left - 400), Math.max(top - y, 0, y - top - 200)];
+    assert.ok(Math.hypot(dx, dy) > r, `${x},${y} : talent couvert`);
+  }
+});
+
+test("carte d'un talent épinglée : elle grandit sans changer de côté", () => {
+  const ancre = { x: 900, y: 420, r: 40, zone: { left: 0, top: 80, right: 1600, bottom: 900 } };
+  const avant = placerAutour({ ancre, w: 400, h: 200 });
+  const apres = placerAutour({ ancre, w: 400, h: 270, cote: avant.cote });
+  assert.equal(avant.top + 200, apres.top + 270, 'son bas ne bouge pas');
+  assert.equal(placerAutour({ ancre, w: 400, h: 500, cote: avant.cote }).cote, 'dessus');
 });

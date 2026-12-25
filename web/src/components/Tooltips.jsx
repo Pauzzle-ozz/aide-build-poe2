@@ -8,7 +8,7 @@ import { LiesCtx } from '../calcul.js';
 import { CardChrome } from './HoverCard.jsx';
 import { CardTerms } from './CardDefs.jsx';
 import { NonOfficiel } from './NonOfficiel.jsx';
-import { garder, placer } from '../carte-place.js';
+import { garder, placer, placerAutour } from '../carte-place.js';
 import { COULEUR_RAYON, WEAPON_SET_COLOR, weaponSetLabel, jewelRadiiShown } from '../tree-style.js';
 
 const U = (f) => `url(/assets/ui/${f})`;
@@ -31,13 +31,19 @@ export function Sep({ kind = 'white' }) {
 function useFloating(x, y, card) {
   const ref = useRef(null);
   const [pos, setPos] = useState({ left: x + 18, top: y + 18 });
-  const dock = card?.dock;
+  const { dock, ancre } = card || {};
+  const cote = useRef(null); // carte d'un talent : au-dessus de lui, en dessous ou à côté
   const souris = useRef(null); // là où elle était quand la carte a été posée
   const poser = useRef(null);
   poser.current = () => {
     const el = ref.current;
     if (!el) return;
     const w = el.offsetWidth, h = el.offsetHeight, ecran = { w: window.innerWidth, h: window.innerHeight };
+    if (ancre) {
+      const { cote: choisi, ...place } = placerAutour({ ancre, w, h, cote: card.locked ? cote.current : null });
+      cote.current = choisi;
+      return setPos(place);
+    }
     const s = souris.current;
     // on l'épingle : elle reste où elle est
     if (card?.locked && s && Math.hypot(x - s.x, y - s.y) < 12) setPos((p) => garder(p, w, h, ecran));
@@ -53,7 +59,7 @@ function useFloating(x, y, card) {
   }, []);
   useLayoutEffect(() => {
     poser.current();
-  }, [x, y, dock, card?.route, card?.locked]);
+  }, [x, y, dock, ancre, card?.route, card?.locked]);
   const setRef = (el) => {
     ref.current = el;
     card?.setEl?.(el);
@@ -141,10 +147,15 @@ function RenfortsJoyaux({ node, rayons, objets, lang }) {
 
 const PASSIVE_HEADER = { normal: 'normal', notable: 'notable', keystone: 'keystone', jewel: 'jewel' };
 
-/** chasse : Châsse de Joyau ouverte (chassesJoyaux), si ce passif en est une ; rayons : joyaux à rayon du build (moteur). */
+/**
+ * Carte d'un talent, présentée comme en jeu : son nom dans le cadre, ses effets à gauche, son état en gris tout en bas.
+ * Au survol, elle s'en tient à ça et à ce qu'un clic changerait ; épinglée, dans une fiche ou sur téléphone, elle dit tout.
+ * chasse : Châsse de Joyau ouverte (chassesJoyaux), si ce passif en est une ; rayons : joyaux à rayon du build (moteur).
+ */
 export function PassiveTooltip({ node, graph, build, mode = 0, x, y, allocated, pathLen, floating = true, card, effet, chasse, rayons, objets }) {
   const [ref, pos] = useFloating(x, y, card);
   const { L, lang } = useLang();
+  const complet = !floating || !!card?.locked;
   const ascId = graph.ascendancyOf(node, build);
   const asc = ascId ? graph.ascById[ascId] : null;
   const prefix = asc ? 'ascendancypassiveheader' : `${PASSIVE_HEADER[node.type] || 'normal'}passiveheader`;
@@ -167,35 +178,35 @@ export function PassiveTooltip({ node, graph, build, mode = 0, x, y, allocated, 
     const v = parent?.variants?.find((x) => x.effectId === node.variantRequirement.effectId);
     if (parent && v) reveal = `Révélé par la variante « ${lang === 'fr' ? v.name : v.nameEn || v.name} » de « ${graph.baseLabel(parent, build, lang)} »`;
   }
-  let hint = null;
-  if (floating) {
-    // les Châsses Sénestres viennent des Voix : on ne les retire pas une par une
-    if (chasse) hint = (chasse.item ? 'Clic : voir ce joyau' : 'Clic : choisir un joyau') + (allocated ? ' ou retirer la Châsse' : '');
-    else if (allocated) {
-      hint = node.isAttribute ? "Clic : retirer · Clic droit : changer d'attribut" : variants ? 'Clic : retirer · Clic droit : changer de variante' : 'Clic : retirer ce passif (et ceux qui en dépendent)';
-    } else if (pathLen != null) {
-      const cost = pathLen ? `${pathLen} point${pathLen > 1 ? 's' : ''}` : 'gratuit';
-      hint = `Clic : allouer (${cost}${m ? ` · ${weaponSetLabel(m)}` : ''})${variants ? ', puis choisir la variante' : ''}`;
-    } else if (cache) hint = 'Clic : voir comment le débloquer';
-    else if (node.type !== 'ascendancyStart') hint = blockedHint(node, graph, build, mode, asc);
+  // la dernière ligne, en gris : l'état du talent (mots du jeu) et ce que fait un clic quand ça ne va pas de soi
+  let etat = null;
+  if (floating && node.type !== 'ascendancyStart') {
+    // les Châsses Sénestres viennent des Voix : on ne les attribue pas
+    if (chasse) etat = `${allocated ? 'Talent attribué : cliquez' : 'Cliquez'} pour ${chasse.item ? 'voir ce' : 'choisir un'} joyau`;
+    else if (allocated) etat = `Talent attribué${node.isAttribute ? " : clic droit pour changer d'attribut" : variants ? ' : clic droit pour changer de variante' : ''}`;
+    else if (pathLen != null) {
+      const cout = pathLen ? `${pathLen} point${pathLen > 1 ? 's' : ''} pour l'attribuer` : 'gratuit';
+      etat = `Talent non attribué : ${cout}${m ? ` à l'${weaponSetLabel(m)}` : ''}`;
+    } else etat = `Talent non attribué. ${cache ? 'Cliquez pour voir comment le débloquer' : blockedHint(node, graph, build, mode, asc)}`;
   }
   return (
-    <Frame floating={floating} card={card} setRef={ref} pos={pos} className={`tt-${node.type === 'keystone' ? 'keystone' : node.type === 'notable' ? 'notable' : 'passive'}`}>
-      <Header prefix={prefix} double={false}>
+    <Frame floating={floating} card={card} setRef={ref} pos={pos} className={`tt-talent tt-${node.type === 'keystone' ? 'keystone' : node.type === 'notable' ? 'notable' : 'passive'}`}>
+      <Header prefix={prefix} double>
         <span>{label}</span>
       </Header>
       <div className="tt-body">
-        {typeFr !== label && <div className="prop">{asc ? `${typeFr}, ${asc.name}` : typeFr}</div>}
+        {complet && typeFr !== label && <div className="prop">{asc ? `${typeFr}, ${asc.name}` : typeFr}</div>}
         {set > 0 && (
           <div className="prop tt-set" style={{ '--set': WEAPON_SET_COLOR[set] }}>
             <i className="set-dot" aria-hidden="true" /> Attribué à l'{weaponSetLabel(set)} : n'agit que quand cet ensemble est équipé
           </div>
         )}
         {node.isOnlyWeaponSet && !set && <div className="prop">S'attribue seulement avec des Points de Talent d'Ensemble d'armes</div>}
-        {stats.length > 0 && <Sep kind="white" />}
-        {stats.map((s, i) => (
-          <div key={i} className="line"><Lk>{s}</Lk></div>
-        ))}
+        {stats.length > 0 && (
+          <div className="tt-lignes">
+            {stats.map((s, i) => <div key={i} className="line"><Lk>{s}</Lk></div>)}
+          </div>
+        )}
         {node.isAttribute && !build.tree.attributes?.[node.id] && (
           <div className="prop" style={{ marginTop: 4 }}>Choix : <Lk>Force, Dextérité ou Intelligence</Lk></div>
         )}
@@ -229,9 +240,9 @@ export function PassiveTooltip({ node, graph, build, mode = 0, x, y, allocated, 
         {cache && <div className="tt-cache">{cache}</div>}
         {reveal && <div className="prop" style={{ marginTop: 4 }}>{reveal}</div>}
         {node.flavour && <div className="flavour">{node.flavour}</div>}
-        {labelOther && labelOther !== label && <div className="en" style={{ marginTop: 6 }}>{L.otherName} : {labelOther}</div>}
+        {complet && labelOther && labelOther !== label && <div className="en">{L.otherName} : {labelOther}</div>}
         <NonOfficiel maison={[...graph.maisonDe(node, build), ...(variants?.some((v) => v.effectId !== chosen?.effectId && v.maison) ? ['variantes'] : [])]} anglais={node.frManquant} />
-        {hint && <div className="hint">{hint}</div>}
+        {etat && <div className="tt-etat">{etat}</div>}
       </div>
     </Frame>
   );

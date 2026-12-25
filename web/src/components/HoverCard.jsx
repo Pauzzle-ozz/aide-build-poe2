@@ -1,6 +1,7 @@
 // Infobulles « cartes » (arbre, équipement, gemmes) :
 // - elles s'ouvrent quand la souris se pose, et se ferment dès qu'elle quitte l'élément ;
-// - la souris passe au travers : elles ne retiennent ni un mouvement, ni un clic, et se posent derrière elle (carte-place.js) ;
+// - la souris passe au travers : elles ne retiennent ni un mouvement, ni un clic. Elles se posent derrière elle, ou au-dessus du
+//   talent dans l'arbre, comme en jeu (carte-place.js) ;
 // - un clic droit sur l'élément ÉPINGLE sa carte : elle reste ouverte, et ses mots soulignés donnent leur définition ;
 // - un clic en dehors (ou Échap) ferme une carte épinglée. Ce premier clic ne fait rien d'autre, pour ne pas
 //   allouer un passif ou changer d'objet par mégarde.
@@ -21,7 +22,7 @@ let route = null;
 if (typeof window !== 'undefined') window.addEventListener('mousemove', (e) => { route = suivre(route, e.clientX, e.clientY); }, { capture: true, passive: true });
 
 export function useHoverCard() {
-  const [card, setCard] = useState(null); // { key, payload, x, y, dock, el, route, locked }
+  const [card, setCard] = useState(null); // { key, payload, x, y, dock, ancre, el, route, locked }
   const st = useRef({ card: null, attente: null, hideT: 0, showT: 0, swallowUntil: 0, calme: 0, el: null });
   st.current.card = card;
 
@@ -32,6 +33,7 @@ export function useHoverCard() {
   };
 
   // opts.dock = 'right' | 'left' : carte collée au bord d'une colonne (x = bord), qui suit la souris en hauteur
+  // opts.ancre = { x, y, r, zone } : talent de l'arbre (centre et rayon à l'écran) ; la carte se pose au-dessus et ne suit pas la souris
   // opts.el = élément survolé : s'il disparaît (liste filtrée, gemme choisie), sa carte se ferme ; un clic droit dessus l'épingle
   const show = useCallback((key, payload, x, y, opts = {}) => {
     const s = st.current;
@@ -39,10 +41,11 @@ export function useHoverCard() {
     if (c?.locked || isTouchInput() || Date.now() < s.calme) return;
     clearTimers();
     if (c && c.key === key) {
-      if (c.payload !== payload) setCard((p) => (p && p.key === key ? { ...p, payload } : p));
+      // la même carte, dont le talent a bougé (arbre glissé, zoom) : elle le suit
+      if (c.payload !== payload || opts.ancre) setCard((p) => (p && p.key === key ? { ...p, payload, ancre: opts.ancre || null } : p));
       return;
     }
-    s.attente = { key, payload, x, y, dock: opts.dock || null, el: opts.el || null, locked: false };
+    s.attente = { key, payload, x, y, dock: opts.dock || null, ancre: opts.ancre || null, el: opts.el || null, locked: false };
     s.showT = setTimeout(() => {
       const next = s.attente;
       s.attente = null;
@@ -77,7 +80,7 @@ export function useHoverCard() {
   // ouverture directe, carte épinglée (toucher sur un téléphone, clic droit à la souris)
   const open = useCallback((key, payload, x = 0, y = 0, opts = {}) => {
     clearTimers();
-    setCard({ key, payload, x, y, dock: opts.dock || null, el: opts.el || null, route, locked: true });
+    setCard({ key, payload, x, y, dock: opts.dock || null, ancre: opts.ancre || null, el: opts.el || null, route, locked: true });
   }, []);
 
   // élément survolé retiré de la page : la souris ne le « quitte » jamais, on ferme sa carte nous-mêmes
@@ -144,17 +147,20 @@ export function useHoverCard() {
 
   // Propriétés à passer à l'infobulle affichée
   const cardProps = useMemo(
-    () => card && { locked: card.locked, dock: card.dock, route: card.route, setEl: (el) => (st.current.el = el), onClose: close },
+    () => card && { locked: card.locked, dock: card.dock, ancre: card.ancre, route: card.route, setEl: (el) => (st.current.el = el), onClose: close },
     [card, close],
   );
 
   return { card, show, open, follow, hide, close, cardProps };
 }
 
-/** Habillage commun : bouton de fermeture + ce que fait le clic droit (card.sansEpingle : il sert à autre chose ici) */
+/**
+ * Habillage commun : bouton de fermeture + ce que fait le clic droit. Pas de consigne sur un talent de l'arbre : sa carte est
+ * celle du jeu, et l'arbre dit lui-même ce que fait le clic droit.
+ */
 export function CardChrome({ card }) {
   if (!card) return null;
-  if (!card.locked) return card.sansEpingle ? null : <div className="card-hint">Clic droit : garder cette carte ouverte et lire ses mots soulignés</div>;
+  if (!card.locked) return card.ancre ? null : <div className="card-hint">Clic droit : garder cette carte ouverte et lire ses mots soulignés</div>;
   return (
     <>
       <button className="card-x" title="Fermer (Échap)" aria-label="Fermer la carte" onClick={card.onClose}>
