@@ -23,7 +23,7 @@ export function useObtention(objets) {
   return prete;
 }
 
-function Puce({ l, voir }) {
+export function Puce({ l, voir }) {
   const contenu = (
     <>
       {l.icone && <img src={img(l.icone)} alt="" loading="lazy" />}
@@ -54,6 +54,8 @@ export default function Obtention({ data, genre, id, voir, sansTitre, titre: Tit
               </div>
             )}
             {v.inscriptions && <p className="muted">{v.inscriptions.join(', ')}</p>}
+            {v.precision && <p>{v.precision}</p>}
+            {v.suite && voir && <button className="btn small" onClick={() => voir(v.suite.genre, v.suite.id)}>{v.precision ? "Ce qu'on en sait" : 'Voir les étapes'}</button>}
           </li>
         ))}
       </ul>

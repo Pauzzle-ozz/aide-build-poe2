@@ -4,7 +4,9 @@ import PassiveIcon from '../../components/PassiveIcon.jsx';
 import { GemIcon } from '../SkillsPanel.jsx';
 import { img } from '../../api.js';
 import { adresseDe } from '../../adresse.js';
+import { useLang } from '../../lang.jsx';
 import { defenceLabel, itemLevel } from '../../library-sections.js';
+import { sousAmelioration } from '../../wiki-recettes.js';
 
 const TYPE_FR = { notable: 'Notable', keystone: 'Clé de voûte', normal: 'Petit passif', jewel: 'Châsse de joyau' };
 
@@ -26,7 +28,7 @@ export function LienWiki({ rubrique, id = null, ouvrir, children, ...reste }) {
 }
 
 function Image({ rubrique, it, data, build }) {
-  if (rubrique === 'passifs') return <PassiveIcon node={it} graph={data.graph} build={build} sprites={data.sprites} taille={38} />;
+  if (rubrique === 'passifs' || it.genre === 'talent') return <PassiveIcon node={it} graph={data.graph} build={build} sprites={data.sprites} taille={38} />;
   if (rubrique === 'gemmes') return <GemIcon gem={it} support={it.kind === 'support' || it.kind === 'lineage'} />;
   return it.iconUrl ? <img className="thumb" src={img(it.iconUrl)} alt="" loading="lazy" /> : null;
 }
@@ -39,20 +41,32 @@ const SOUS = {
   bases: (it) => `${defenceLabel(it.pob?.subType) || it.classFr}, niveau ${itemLevel(it)}`,
   artisanat: (it) => [...new Set(it.stats)].slice(0, 2).join(', ') || it.description,
   augmentations: (it) => [...new Set(it.stats)].slice(0, 2).join(', '),
+  delire: (it) => it.stats.join(', '),
+  ameliorations: (it, o, lang) => sousAmelioration(it, o, lang),
   glossaire: (it) => it.description,
 };
 
 /** points : distance depuis le départ de la classe (passifs). */
 export default memo(function Entree({ rubrique, it, data, build, points, on, ouvrir }) {
+  const { lang } = useLang();
   return (
     <LienWiki rubrique={rubrique} id={it.id} ouvrir={ouvrir} className={`lib-entry ${on ? 'on' : ''} ${rubrique === 'passifs' ? `t-${it.type}` : ''}`} aria-current={on || undefined}>
       <Image rubrique={rubrique} it={it} data={data} build={build} />
       <span className="lib-entry-texte">
-        <span className={`title ${rubrique === 'gemmes' ? `gem-${it.color}` : rubrique === 'uniques' ? 'nom-unique' : ''}`}>
+        <span className={`title ${rubrique === 'gemmes' ? `gem-${it.color}` : rubrique === 'uniques' || it.genre === 'forge' ? 'nom-unique' : ''}`}>
           {it.name}
           {it.copies > 1 && <span className="muted small"> ×{it.copies}</span>}
         </span>
-        <span className="sub">{SOUS[rubrique](it)}</span>
+        {it.garanties ? (
+          it.garanties.map((g) => <span key={g.sur} className="sub entier"><b>{g.sur}</b> {g.effets.join(' ou ')}</span>)
+        ) : (
+          <span className={`sub ${it.genre === 'talent' ? 'entier' : ''}`}>{SOUS[rubrique](it, data.objets, lang)}</span>
+        )}
+        {it.recette && (
+          <span className="entree-recette" aria-label={`Recette : ${it.recette.map((e) => e.court).join(', ')}`}>
+            {it.recette.map((e, i) => <span key={i}><img src={img(e.icone)} alt="" loading="lazy" />{e.court}</span>)}
+          </span>
+        )}
       </span>
       {points != null && !it.ascendancy && <span className="pts">{points} pt{points > 1 ? 's' : ''}</span>}
     </LienWiki>

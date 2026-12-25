@@ -20,6 +20,24 @@ export function indexerInstillables(tree, artisanat) {
   return out;
 }
 
+/** Les Émotions liquides des recettes, avec leur nom court (« Ire ») : [{ id, nom, court, icone }], dans l'ordre du jeu. */
+export function emotionsDe(o, lang = 'fr') {
+  const { emotions = [], courts = [] } = o.instillation || {};
+  return emotions.map((id, i) => {
+    const a = o.artisanat.get(id);
+    return { id, nom: a.nom[lang], court: courts[i][lang], icone: a.icone };
+  });
+}
+/** Une émotion antique et l'émotion ordinaire du même nom : « DistilledEmotionTimeLost4 » → « DistilledEmotion4 ». */
+export const emotionSimple = (id) => id.replace('TimeLost', '');
+
+/** Un Talent éminent se fait-il avec les émotions choisies ? seules : rien qu'avec elles ; sinon, sa recette les contient toutes. */
+export function recetteVa(talent, choisies, seules) {
+  if (!choisies.length) return true;
+  const ids = talent.emotions.map((e) => e.id);
+  return seules ? ids.every((id) => choisies.includes(id)) : choisies.every((id) => ids.includes(id));
+}
+
 export const texteInstille = (talent, lang = 'fr') => TEXTE[lang === 'en' ? 'en' : 'fr'](talent.nom[lang === 'en' ? 'en' : 'fr']);
 
 /** Le Talent éminent qu'attribue cette ligne d'objet (« Attribue Soif de pouvoir », « Allocates … »), ou null. */

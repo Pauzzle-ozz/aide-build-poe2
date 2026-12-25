@@ -12,7 +12,7 @@ const MAX_LIENS = 8;
  * @param data { objets, graph } : index des objets (indexerObjets10, avec `obtention`) et arbre
  * @param genre 'artisanat' | 'augmentations' | 'gemmes' | 'uniques' | 'bases'
  * @returns null si l'objet n'a pas de fiche, sinon { voies, sert }
- *   voie : { texte, ordinaire?, joueurs?, liens?: [{ genre, id, nom, icone, nombre? }], inscriptions?: [nom], donne?: lien, reste? }
+ *   voie : { texte, precision?, ordinaire?, joueurs?, suite?: { genre, id } (fiche qui donne les étapes), liens?: [{ genre, id, nom, icone, nombre? }], inscriptions?: [nom], donne?: lien, reste? }
  *     ordinaire : tombe au hasard, comme le reste ; joueurs : relevé par des joueurs, pas écrit par le jeu ; donne : ce qu'on obtient des liens (reforgeage)
  *   sert : lien vers ce que donnent trois exemplaires, 'hasard' (un autre du même genre), ou null
  */
@@ -49,6 +49,17 @@ export function obtention({ objets: o, graph }, genre, id, lang = 'fr') {
       const liens = v.forgeUnique.map((u) => lien('uniques', u)).filter(Boolean);
       return { texte: `À l'Enclume de Vérisium, seulement en runeforgeant ${liens.length > 1 ? "l'un de ces objets Uniques" : 'cet objet Unique'} :`, liens };
     }
+    if (v.echange) {
+      const carte = v.carte && (v.carte[lang] || v.carte.fr);
+      return {
+        texte: `En échange secret${carte ? `, dans la Carte « ${carte} »` : ''}, contre ${v.contre.length > 1 ? 'ces objets' : 'cet objet'} :`,
+        liens: v.contre.map((u) => lien('uniques', u)),
+        donne: soi,
+        joueurs: true,
+        suite: { genre: 'ameliorations', id: v.echange },
+        ...(v.inconnu ? { precision: "Personne n'a encore trouvé où se fait cet échange, et on ne sait pas s'il tombe aussi." } : {}),
+      };
+    }
     if (v.minerai) return { texte: `À l'Enclume de Vérisium, avec un ${d.materiaux[v.minerai]}.` };
     if (v.detruit) return { texte: d.sources.heritage.texte, liens: [lien('uniques', v.detruit)] };
     if (v.brute) return { texte: `Gravez-la avec une ${BRUTES[v.brute]}${v.niveau > 1 ? ` de niveau ${v.niveau} ou plus` : ''}.` };
@@ -79,9 +90,10 @@ export function obtentionTexte(data, genre, id, lang = 'fr') {
     const liens = (v.liens || []).map((l) => `${l.nombre ? `${l.nombre} × ` : ''}${l.nom}`);
     return [
       v.texte,
-      liens.length ? `${liste(liens)}${v.reste ? ` et ${v.reste} autres` : ''}${v.donne ? ` → ${v.donne.nombre} × ${v.donne.nom}` : ''}` : '',
+      liens.length ? `${liste(liens)}${v.reste ? ` et ${v.reste} autres` : ''}${v.donne ? ` → ${v.donne.nombre ? `${v.donne.nombre} × ` : ''}${v.donne.nom}` : ''}` : '',
       v.inscriptions ? `(${v.inscriptions.join(', ')})` : '',
+      v.precision ? `. ${v.precision}` : '',
       v.joueurs ? '[relevé par des joueurs]' : '',
-    ].filter(Boolean).join(' ');
+    ].filter(Boolean).join(' ').replace(/ \. /g, '. ');
   });
 }

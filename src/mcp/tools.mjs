@@ -461,7 +461,7 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
   // ---------- Objets
   server.registerTool('rechercher_objets', {
     title: 'Rechercher des objets',
-    description: "Cherche dans les objets de la 1.0 (fichiers du jeu, noms FR officiels) : uniques, objets de base, affixes possibles sur une base (avec leur Palier : 1 = le meilleur, et leur niveau d'objet minimal) ou Augmentations (Runes, Noyaux d'âme, Idoles…) qu'on peut enchâsser dans une base. Donne aussi la façon d'obtenir chaque objet (« commentObtenir »), y compris pour les objets d'artisanat (type artisanat). Filtrable par emplacement ou classe d'objet. Les Joyaux en font partie : emplacement « joyau ».",
+    description: "Cherche dans les objets de la 1.0 (fichiers du jeu, noms FR officiels) : uniques, objets de base, affixes possibles sur une base (avec leur Palier : 1 = le meilleur, et leur niveau d'objet minimal) ou Augmentations (Runes, Noyaux d'âme, Idoles…) qu'on peut enchâsser dans une base. Donne aussi la façon d'obtenir chaque objet (« commentObtenir »), y compris pour les objets d'artisanat (type artisanat). « commentAmeliorer » dit comment faire évoluer un unique (échange secret dans une Carte, Enclume de Vérisium), et s'il doit être équipé. Filtrable par emplacement ou classe d'objet. Les Joyaux en font partie : emplacement « joyau ».",
     inputSchema: {
       recherche: z.string().optional().describe('Nom ou effet (FR ou EN)'),
       type: z.enum(['unique', 'base', 'affixe', 'rune', 'artisanat']).optional().describe("unique (défaut), base, affixe (demande « base »), rune (Augmentations, demande « base ») ou artisanat (orbes, essences, émotions liquides, présages…)"),
@@ -585,7 +585,7 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
       centrer_sur: z.union([z.string(), z.number()]).optional().describe('Id ou nom de passif à centrer'),
       surligner: z.array(z.union([z.string(), z.number()])).optional().describe('Passifs à surligner (ids ou noms)'),
       zoom: z.number().min(0.05).max(2).optional(),
-      recherche_wiki: z.string().optional().describe('Texte à rechercher dans tout le wiki (passifs, gemmes, uniques, bases, artisanat, augmentations, glossaire), en français ou en anglais'),
+      recherche_wiki: z.string().optional().describe('Texte à rechercher dans tout le wiki (passifs, gemmes, uniques, bases, artisanat, augmentations, recettes de Délire, uniques à améliorer, glossaire), en français ou en anglais'),
       ensemble: z.number().int().min(1).max(3).optional().describe("Ensemble d'armes à montrer : toutes les valeurs affichées deviennent celles de cet ensemble"),
     },
   }, tool(async ({ panneau, centrer_sur, surligner, zoom, recherche_wiki, ensemble }) => {

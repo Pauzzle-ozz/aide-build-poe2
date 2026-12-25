@@ -50,7 +50,7 @@ function TreeView({ tree, graph, sprites, build, onAscendance, onAllocate, onDea
   const drag = useRef(null);
   const state = useRef({});
   const [hover, setHover] = useState(null);
-  const hc = useHoverCard(); // infobulle du passif survolé (bloquable d'un clic)
+  const hc = useHoverCard(); // infobulle du passif survolé (un clic droit l'épingle)
   const [attrPick, setAttrPick] = useState(null);
   const [variantPick, setVariantPick] = useState(null);
   const [cache, setCache] = useState(null); // passif caché dont on montre la marche à suivre
@@ -613,15 +613,17 @@ function TreeView({ tree, graph, sprites, build, onAscendance, onAllocate, onDea
       onAllocate(n.id, { mode }); // refusé avec l'explication (commun à tous les ensembles)
     }
   }
+  /** Le clic droit change l'attribut ou la variante d'un passif attribué ; sur les autres, il épingle leur carte. */
+  const clicDroitChange = (n) => state.current.alloc.has(n.id) && (n.isAttribute || (n.isMultipleChoiceVariant && n.variants?.length > 1));
   function onContextMenu(ev) {
     ev.preventDefault(); // aussi l'appui long au doigt : pas de menu du navigateur sur l'arbre
     if (isTouchInput()) return;
     const w = toWorld(ev);
     const n = hitTest(w.x, w.y);
-    if (n && state.current.chasses.has(n.id)) return setJoyauPick({ node: n, x: ev.clientX, y: ev.clientY });
-    if (!n || !state.current.alloc.has(n.id)) return;
+    if (!n) return;
+    if (!clicDroitChange(n)) return hc.open(n.id, n, ev.clientX, ev.clientY);
     if (n.isAttribute) setAttrPick({ node: n, x: ev.clientX, y: ev.clientY });
-    else if (n.isMultipleChoiceVariant && n.variants?.length > 1) setVariantPick({ node: n, x: ev.clientX, y: ev.clientY });
+    else setVariantPick({ node: n, x: ev.clientX, y: ev.clientY });
   }
   /** Zoom de facteur f autour d'un point de l'écran (sx, sy : coordonnées dans le canevas) */
   function zoomAround(sx, sy, f) {
@@ -641,6 +643,8 @@ function TreeView({ tree, graph, sprites, build, onAscendance, onAllocate, onDea
       e.preventDefault();
       const r = c.getBoundingClientRect();
       zoomAround(e.clientX - r.left, e.clientY - r.top, Math.pow(1.0015, -e.deltaY));
+      hc.hide(); // le passif n'est plus sous la souris : sa carte ne reste pas en travers
+      setHover(null);
     };
     c.addEventListener('wheel', h, { passive: false });
     const ro = new ResizeObserver(() => (dirty.current = true));
@@ -829,7 +833,7 @@ function TreeView({ tree, graph, sprites, build, onAscendance, onAllocate, onDea
             y={hc.card.y}
             allocated={alloc.has(cn.id)}
             pathLen={pathCost(graph, cPath)}
-            card={hc.cardProps}
+            card={clicDroitChange(cn) ? { ...hc.cardProps, sansEpingle: true } : hc.cardProps}
             chasse={chasses.get(cn.id)}
             rayons={calcul?.env(build, ensemble)?.joueur.rayons}
             objets={objets}

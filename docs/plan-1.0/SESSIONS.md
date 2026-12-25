@@ -2,6 +2,8 @@
 
 > ▶ **Prochaine session : S24 — Recherche du wiki** (Acte 3)
 >
+> ⏳ **E6 faite le 25/12/2026, pas encore en ligne** : infobulle qui ne gêne plus, recettes de Délire, Uniques à améliorer.
+>
 > ✅ **En ligne depuis le 24/12/2026** : l'Atelier, le bac à sable et le wiki (S18 à S23, E3, E4), puis E5 (`main` = ceadf4a : Écuyer, Gemmes Méta
 > et les autres manques trouvés). L'utilisateur a annoncé la suite : S24, S25, S26, S27 et S28, dans une autre conversation. Prochaine mise en ligne prévue : S28, avec son accord.
 >
@@ -1011,6 +1013,27 @@ vérifiée contre PoB sur des builds de référence.
   effets détaillés des gemmes (`tooltip.sets`) ne sont pas cherchés, seulement leur description et leurs étiquettes.
 - **Piège** : dans Chrome, `scrollTo` et `scrollIntoView` rendent une promesse. Un `useEffect(() => x.scrollTo(…))` sans accolades fait
   planter la page quand on la quitte.
+
+### E6 — Infobulle, recettes de Délire, Uniques à améliorer (demandé le 25/12/2026) ✅
+- **À faire** (mots de l'utilisateur, résumés)
+  - [x] **Infobulle au survol** : elle « bloque le mouvement » de la souris ; trouver une façon de ne plus être gêné.
+  - [x] **Recettes de Délire** : un index de toutes les recettes et de tout ce qu'on peut en faire, dans le wiki.
+  - [x] **Uniques à améliorer** : la liste des armures, armes et amulettes qui évoluent, avec la Carte, les étapes, et si l'objet doit être
+    équipé ou seulement dans l'inventaire.
+- **Fait** :
+  - **Infobulle** : `web/src/carte-place.js` (elle se pose derrière la souris, d'après son sens), `HoverCard.jsx` (la souris passe au travers ;
+    clic droit = épingler, sans qu'elle bouge ; clic dehors ou Échap = fermer). Même règle pour les définitions des mots soulignés (`Terms.jsx`).
+  - **`#/wiki/delire`** : `web/src/wiki-recettes.js`, `web/src/panels/wiki/Delire.jsx`, `src/core/instillation.mjs` (`emotionsDe`, `recetteVa`).
+    963 Talents éminents par thème, dont 18 absents de l'arbre (identifiants `DeliriumAnoint_…`) ; 26 émotions sur les joyaux.
+  - **`#/wiki/ameliorations`** : `src/core/ameliorations.mjs`, `web/src/panels/wiki/Ameliorer.jsx`, `data/ameliorations.json`. 289 Uniques à
+    l'Enclume de Vérisium, dont 11 kalguuriens (une version au hasard), et 11 autres façons (`scripts/data/ameliorations-sources.mjs`).
+  - Les outils de Claude donnent `commentAmeliorer` dans `rechercher_objets`.
+- **À transmettre** :
+  - Trois échanges existent dans le jeu sans que personne ait trouvé où (Lame de la Confluence, Œil de Chayula, Elysium), un n'est pas
+    activé (Rougebec, Languebleue, Défenseverte, Sang de mage) : à compléter dans `ameliorations-sources.mjs` quand on saura.
+  - Les étapes des échanges viennent de joueurs, pas du jeu ; à vérifier si l'utilisateur les essaie.
+  - 11 Uniques ont une recette à l'Enclume mais pas de fiche (Path of Building ne les a pas encore).
+  - Les 55 combinaisons d'émotions sans résultat dans les fichiers du jeu ne sont pas montrées.
 
 ### S24 — Recherche (B2)
 - **À faire** : recherche FR / EN tolérante (accents, fautes, synonymes : « shock » → Électrocution), filtres (type,

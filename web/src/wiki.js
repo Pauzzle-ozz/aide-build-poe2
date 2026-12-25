@@ -1,6 +1,7 @@
 // Contenu du wiki, rubrique par rubrique : rien n'est préparé avant qu'on ouvre la rubrique ou qu'on cherche.
 import { chercher } from '@core/wiki-recherche.mjs';
 import { RUBRIQUES, courtId } from './adresse.js';
+import { ameliorationSections, delireSections } from './wiki-recettes.js';
 import { passiveSections, gemSections, uniqueSections, baseSections, glossarySections, artisanatSections, augmentationSections } from './library-sections.js';
 
 const SECTIONS = {
@@ -10,6 +11,8 @@ const SECTIONS = {
   bases: (d, lang, classe) => baseSections(d, classe),
   artisanat: (d, lang) => artisanatSections(d, lang),
   augmentations: (d, lang) => augmentationSections(d, lang),
+  delire: (d, lang, classe, choix) => delireSections(d, lang, choix),
+  ameliorations: (d, lang, classe, choix) => ameliorationSections(d, lang, choix),
   glossaire: (d) => glossarySections(d),
 };
 
@@ -22,7 +25,7 @@ const garde = (data, cle, faire) => {
 };
 export const sousTypes = (data) => garde(data, 'sousTypes', () => new Map(data.items.bases.map((b) => [b.nameEn, b.pob?.subType])));
 
-/** Sections d'une rubrique, rangées pour une classe (ou 'all'). choix : { theme, dist } pour les passifs. */
+/** Sections d'une rubrique, rangées pour une classe (ou 'all'). choix : les filtres propres à une rubrique ({ theme, dist } pour les passifs…). */
 export const sectionsDe = (data, lang, rubrique, classe, choix = {}) => SECTIONS[rubrique]({ ...data, baseSubType: sousTypes(data) }, lang, classe, choix);
 
 /** Tous les articles d'une rubrique : identifiant court -> { it, sec }. Un petit passif répond aussi à l'identifiant de ses copies. */

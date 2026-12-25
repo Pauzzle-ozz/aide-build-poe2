@@ -85,13 +85,13 @@ Chaque page a sa propre adresse (« retour » du navigateur marche) ; hors de l'
 | Raccourci | Page |
 |---|---|
 | `M` | Mes builds, l'accueil : reprendre le build ouvert, en ouvrir un autre, en créer un en trois choix (classe, ascendance, niveau), importer, sauvegarder |
-| `P` / `Échap` | Arbre passif : glisser pour se déplacer, molette pour zoomer, survol = aperçu du chemin et du coût, clic = allouer / retirer, clic droit sur un nœud d'attribut = Force / Dextérité / Intelligence, passif caché = les étapes exactes pour le débloquer, barre de recherche (anneaux jaunes comme en jeu) |
+| `P` / `Échap` | Arbre passif : glisser pour se déplacer, molette pour zoomer, survol = aperçu du chemin et du coût, clic = allouer / retirer, clic droit sur un nœud d'attribut attribué = Force / Dextérité / Intelligence, sur un autre = garder sa carte ouverte, passif caché = les étapes exactes pour le débloquer, barre de recherche (anneaux jaunes comme en jeu) |
 | `I` | Équipement, disposé comme l'inventaire du jeu : une case vide propose quoi y mettre ; éditeur d'objets avec seulement les affixes, les Paliers, les runes et les effets de corruption possibles ; « Comment le fabriquer » : les objets d'artisanat qu'il faut pour obtenir l'objet voulu, et dans quel ordre ; ce que chaque objet apporte aux dégâts ; objet copié dans le jeu (Ctrl+C) à coller avec Ctrl+V ; joyaux de l'arbre et des objets. Après l'import d'un personnage, son équipement du jeu ne se modifie pas : les essais se font dans le bac à sable, comparés au vrai |
 | `G` | Gemmes : les aptitudes du build, celle qu'on a choisie avec ses soutiens (5 au plus), ses dégâts comme sur la page Dégâts, et les soutiens possibles avec les dégâts que chacun ajoute, côte à côte. Aptitudes filtrées par classe (familles officielles du jeu), soutiens selon leur compatibilité réelle. L'aptitude que donne un objet ou un passif (baguettes, bâtons, sceptres, certains uniques…) y apparaît toute seule, et peut recevoir des soutiens |
 | `C` | Personnage : attributs, Vie, Mana, Esprit, Bouclier d'énergie, Armure, Évasion, Blocage, Résistances, et ce que vous encaissez avant de mourir, calculés en direct ; un clic sur une valeur montre d'où elle vient (niveau, passifs, objets). Avec plusieurs Ensembles d'armes, celui qu'on tient se choisit en haut de l'écran et vaut sur toutes les pages. Tout part du personnage tel qu'il est : classe, ascendance, niveau, passifs, objets et aptitudes |
 | `D` | Dégâts théoriques de chaque aptitude, Créatures et Totems compris : le chiffre, ce que vos Touches provoquent (Embrasement, Poison, Gel…), « D'où ça vient » étape par étape avec les passifs, objets et gemmes de chacune, ce que le calcul suppose (ennemi, conditions, Charges : tout se change), « Ce qui aiderait le plus », et un repère pour comparer deux états |
 | `N` | Notes du build (Markdown), modifiées sur place ; le texte est gardé dans le brouillon dès qu'on quitte la page |
-| `W` | Wiki. Son accueil a une grande recherche dans tout le jeu à la fois, en français ou en anglais, et ses sept rubriques. Chaque fiche a son adresse (`#/wiki/gemmes/…`) : elle s'ouvre dans un autre onglet et se garde en favori. Une rubrique est rangée par personnage : choisissez une classe (portraits en haut) et tout est trié pour elle, avec un sommaire cliquable. **Passifs** : ses ascendances, puis l'arbre commun trié par distance depuis son départ (et par thème). **Gemmes** : sa famille officielle par palier (aptitudes 1→13, esprit 4→14), ses aptitudes d'ascendance, puis les soutiens communs par couleur et palier. **Artisanat** : orbes, Essences, Présages, os, Catalyseurs…, ce que chacun fait, ce qu'il garantit selon l'objet et comment l'obtenir. **Uniques / Bases** : ses armes, les armures adaptées à ses attributs (par emplacement et type de défense, triées par niveau), puis bijoux, flacons et charmes communs, et enfin les autres armes |
+| `W` | Wiki. Son accueil a une grande recherche dans tout le jeu à la fois, en français ou en anglais, et ses neuf rubriques. Chaque fiche a son adresse (`#/wiki/gemmes/…`) : elle s'ouvre dans un autre onglet et se garde en favori. Une rubrique est rangée par personnage : choisissez une classe (portraits en haut) et tout est trié pour elle, avec un sommaire cliquable. **Passifs** : ses ascendances, puis l'arbre commun trié par distance depuis son départ (et par thème). **Gemmes** : sa famille officielle par palier (aptitudes 1→13, esprit 4→14), ses aptitudes d'ascendance, puis les soutiens communs par couleur et palier. **Artisanat** : orbes, Essences, Présages, os, Catalyseurs…, ce que chacun fait, ce qu'il garantit selon l'objet et comment l'obtenir. **Recettes de Délire** : tout ce que donnent les Émotions liquides ; cliquez sur celles que vous avez pour voir les Talents éminents qu'elles instillent sur une amulette (18 n'existent que là) et ce qu'elles font sur un joyau. **Uniques à améliorer** : les échanges secrets et l'Enclume de Vérisium, avec la Carte, les étapes, et si l'objet doit être équipé ou seulement dans l'inventaire. **Uniques / Bases** : ses armes, les armures adaptées à ses attributs (par emplacement et type de défense, triées par niveau), puis bijoux, flacons et charmes communs, et enfin les autres armes |
 | `H` | Aide + configuration de Claude |
 
 **Importer mon personnage** (page Mes builds) : l'outil ouvre [Path of Building PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases),
@@ -114,14 +114,15 @@ Les builds sont de simples fichiers JSON dans `builds/`.
 
 **Termes soulignés** : partout où un texte du jeu s'affiche (notes, arbre, gemmes, équipement, personnage, wiki),
 les termes officiels sont soulignés comme en jeu, avec leur définition officielle au survol (glossaire `data/glossary.json`,
-tiré des fichiers du jeu). Les noms de gemmes, passifs et uniques ouvrent leur fiche. Dans une
+tiré des fichiers du jeu) ; un clic sur le mot la garde ouverte. Les noms de gemmes, passifs et uniques ouvrent leur fiche. Dans une
 définition, un clic sur un mot souligné ouvre le sien (avec « ← retour »).
 
-**Infobulles « cartes »** (arbre, équipement, gemmes) : elles restent en place ; dans les pages Gemmes et Équipement elles se
-collent au bord de la colonne et suivent la souris en hauteur, puis s'arrêtent quand on va vers elles. Un clic sur la carte la bloque ;
-un clic en dehors ou Échap la ferme (ce clic-là ne fait rien d'autre).
+**Infobulles « cartes »** (arbre, équipement, gemmes) : elles s'ouvrent quand la souris se pose et se ferment dès qu'elle repart. La
+souris passe au travers, et dans l'arbre la carte se met derrière elle, jamais du côté où elle va ; dans les pages Gemmes et
+Équipement elle se colle au bord de la colonne. Un clic droit épingle la carte pour lire ses mots soulignés ; un clic en dehors ou
+Échap la ferme (ce clic-là ne fait rien d'autre).
 
-**Définitions à côté des cartes** : survol d'un mot souligné = aperçu ; clic = définition gardée ouverte, en colonne à côté de la
+**Définitions à côté des cartes épinglées** : survol d'un mot souligné = aperçu ; clic = définition gardée ouverte, en colonne à côté de la
 carte. Un clic dans une définition ouvre la suivante en dessous ; un clic sur un autre mot de la carte remplace toute la série.
 
 **FR / EN** (en bas du menu) : bascule les textes du jeu en anglais officiel (passifs, gemmes, objets, définitions, noms de
@@ -171,6 +172,7 @@ scripts/            génération des données (fichiers du jeu + PoB) et des ima
                       affichent les écarts avec PoB
   setup.mjs           npm run setup : télécharge PoB, refait les images, les données (si export du jeu) et l'interface
   data/obtention*.mjs façon d'obtenir chaque objet (data/obtention.json) : tables du jeu + relevés de joueurs, signalés
+  data/ameliorations*.mjs Uniques à améliorer (data/ameliorations.json) : Enclume de Vérisium + échanges secrets relevés par des joueurs
   data/jeu/           lecture du jeu (index Steam, tables, descriptions de stats .csd, filtres) et de son export
 src/core/           logique partagée navigateur / serveur : arbre, stats, modèle de build, opérations,
                     stockage des builds (build-store), routes de l'API (build-routes, search-routes),
@@ -178,7 +180,7 @@ src/core/           logique partagée navigateur / serveur : arbre, stats, modè
                     items-logic (affixes, Paliers), items-model (objet en structure, infobulle, emplacements),
                     items-copie (lecture d'un objet copié en jeu ou depuis PoB),
                     items-editeur (rareté, base, affixes et Paliers modifiables, bases conseillées),
-                    joyaux (Châsses de Joyau, rayon, passifs touchés), wiki-recherche (recherche dans tout le wiki), equipement (équipement du jeu, qui ne se modifie pas), ordres (attaques qu'on commande à une Créature),
+                    joyaux (Châsses de Joyau, rayon, passifs touchés), wiki-recherche (recherche dans tout le wiki), ameliorations (Uniques à améliorer), instillation (recettes de Délire), equipement (équipement du jeu, qui ne se modifie pas), ordres (attaques qu'on commande à une Créature),
                     artisanat (recette d'un objet : ce qu'il faut et dans quel ordre), obtention (où trouver un objet) ;
                     calc/ = moteur de calcul (modificateurs avec leur provenance, objets, personnage, défenses ;
                     fiche.mjs = valeurs affichées, écarts, « D'où ça vient » ; degats.mjs = dégâts au Toucher,

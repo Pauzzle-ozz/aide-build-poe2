@@ -32,7 +32,7 @@ export const RARETES = Object.keys(RARETE_DONNEES);
 // ---------------------------------------------------------------------------------------------------------
 
 /** Index des fichiers d'objets 1.0 (une fois au chargement). */
-export function indexerObjets10({ bases, mods, statTexts, socketables, uniques, artisanat = { objets: [] }, obtention = null, tree = null }) {
+export function indexerObjets10({ bases, mods, statTexts, socketables, uniques, artisanat = { objets: [] }, obtention = null, ameliorations = null, tree = null }) {
   const o = {
     classesListe: bases.classes,
     classes: new Map(bases.classes.map((c) => [c.id, c])),
@@ -52,8 +52,10 @@ export function indexerObjets10({ bases, mods, statTexts, socketables, uniques, 
     uniques: new Map(uniques.uniques.map((u) => [u.id, u])),
     artisanatListe: artisanat.objets,
     artisanat: new Map(artisanat.objets.map((a) => [a.id, a])),
+    instillation: artisanat.instillation || null, // Émotions liquides des recettes, avec leur nom court
     instillables: indexerInstillables(tree, artisanat), // Talents éminents qu'on peut instiller (instillation.mjs)
     obtention, // comment obtenir chaque objet (obtention.mjs)
+    ameliorations, // Uniques à améliorer (ameliorations.mjs)
     basesParNom: new Map(),
     uniquesParNom: new Map(),
     augParNom: new Map(),

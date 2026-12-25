@@ -34,6 +34,8 @@ export const RUBRIQUES = [
   { mot: 'bases', nom: 'Bases', icone: 'armour', texte: 'Armes, armures, bijoux, flacons et charmes' },
   { mot: 'artisanat', nom: 'Artisanat', icone: 'marteau', texte: 'Orbes, Essences, Présages, Émotions liquides…' },
   { mot: 'augmentations', nom: 'Augmentations', icone: 'rune', texte: "Runes, Noyaux d'âme et Idoles à enchâsser" },
+  { mot: 'delire', nom: 'Recettes de Délire', icone: 'goutte', texte: 'Tout ce que donnent les Émotions liquides' },
+  { mot: 'ameliorations', nom: 'Uniques à améliorer', icone: 'enclume', texte: "Échanges secrets et Enclume, étape par étape" },
   { mot: 'glossaire', nom: 'Glossaire', icone: 'mots', texte: 'Les mots du jeu et leur définition officielle' },
 ];
 export const rubriqueParMot = new Map(RUBRIQUES.map((r) => [r.mot, r]));

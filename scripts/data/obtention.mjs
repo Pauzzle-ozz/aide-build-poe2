@@ -16,6 +16,7 @@
 //          { forge: idBase, avec: [[id, nombre]] }   forge runique
 //          { forgeUnique: [id] }       forge runique, mais seulement pour ces Uniques
 //          { brute, niveau }            gemme à graver
+//          { echange: id, contre: [id], carte?, inconnu? }  échange secret (data/ameliorations.json) : contre ces Uniques, dans cette Carte
 //          { minerai: id }              Minerai étoilé, à l'Enclume de Vérisium ; { detruit: id } Unique détruit pour l'obtenir
 //          { objets: [{ base | unique }] }  octroyée par ces objets ; { passifs: [id] } par ces passifs
 // Une base absente tombe au hasard ; les versions runeforgées d'un Unique n'ont pas de fiche.
@@ -37,7 +38,7 @@ const SORTES = {
 /** Sources qui veulent dire « comme les autres » : l'Orbe de chance et les Vestiges valent alors aussi. */
 const ORDINAIRE = 'uniqueHasard';
 
-export function buildObtention({ gems, tree, bases, uniques, socketables, artisanat }) {
+export function buildObtention({ gems, tree, bases, uniques, socketables, artisanat, ameliorations }) {
   const B = table('BaseItemTypes'), BF = table('BaseItemTypes', 'French');
   const nomFr = (i) => BF[i]?.Name || B[i].Name;
   const inconnus = [];
@@ -170,7 +171,13 @@ export function buildObtention({ gems, tree, bases, uniques, socketables, artisa
 
   // --- Uniques
   verifier(UNIQUES, new Set([...uniques.uniques.map((u) => u.nom.en), ...ABSENTS]), 'Unique');
+  const echanges = new Map(ameliorations.facons.filter((f) => f.genre === 'echange' && f.donne?.id).map((f) => [f.donne.id, f]));
   for (const u of uniques.uniques) {
+    const echange = echanges.get(u.id);
+    if (echange) {
+      sortie.uniques[u.id] = fiche([{ echange: echange.id, contre: echange.entrees.map((e) => e.id), ...(echange.carte ? { carte: echange.carte } : { inconnu: true }) }]);
+      continue;
+    }
     const cles = UNIQUES.get(u.nom.en);
     const minerai = minerais.get(u.nom.en);
     const voies = (cles || [ORDINAIRE, 'chance']).map(source);

@@ -8,6 +8,10 @@ import { NonOfficiel } from './NonOfficiel.jsx';
 import { useLang } from '../lang.jsx';
 import { isTouchInput } from '../mobile.js';
 
+const OUVRIR = 140; // la souris se pose sur le mot : en traversant un texte, rien ne s'ouvre
+const FERMER = 60;
+const DANS_UN_BOUTON = 'button, a, [role="button"]'; // là, un clic sur le mot reste un clic sur le bouton
+
 const Ctx = createContext(null);
 export const TermsCtx = Ctx;
 export const useTerms = () => useContext(Ctx);
@@ -66,9 +70,9 @@ function buildIndex(data) {
 /**
  * Découpe un texte en morceaux, avec les termes reconnus soulignés.
  * enter / leave : réaction au survol ; click : réaction au clic (les deux peuvent être combinés).
- * tap : réaction au clic seulement quand elle renvoie true (sinon le clic continue son chemin) — sert au doigt.
+ * tap : réaction au clic seulement quand elle renvoie true (sinon le clic continue son chemin) ; menu : au clic droit.
  */
-export function makeLinkify(index, { enter, leave, click, tap }) {
+export function makeLinkify(index, { enter, leave, click, tap, menu }) {
   const props = (target) => ({
     ...(enter ? { onMouseEnter: (e) => enter(e, target), onMouseLeave: (e) => leave?.(e, target) } : {}),
     ...(click
@@ -76,6 +80,7 @@ export function makeLinkify(index, { enter, leave, click, tap }) {
       : tap
         ? { onClick: (e) => tap(target, e) && e.stopPropagation() }
         : {}),
+    ...(menu ? { onContextMenu: (e) => menu(target, e) } : {}),
   });
   return (text, keyBase = 't') => {
     if (!text) return text;
@@ -120,61 +125,82 @@ export function makeLinkify(index, { enter, leave, click, tap }) {
 export function TermsProvider({ data, page, children, onWiki, onNode }) {
   const [pop, setPop] = useState(null);
   useEffect(() => setPop(null), [page]); // la définition ouverte ne suit pas d'une page à l'autre
-  const closeT = useRef(null);
+  const minuterie = useRef(null);
+  const epinglee = useRef(false);
+  epinglee.current = !!pop?.epinglee;
   const index = useMemo(() => buildIndex(data), [data]);
 
   const api = useMemo(() => {
+    const ouvrir = (e, target, epingler) => {
+      clearTimeout(minuterie.current);
+      const mot = e.currentTarget;
+      const r = mot.getBoundingClientRect();
+      const p = { rect: { left: r.left, top: r.top, bottom: r.bottom }, target, stack: [], epinglee: epingler, dansBouton: !!mot.closest(DANS_UN_BOUTON) };
+      if (epingler) setPop(p);
+      else minuterie.current = setTimeout(() => mot.isConnected && !epinglee.current && setPop(p), OUVRIR);
+    };
+    // au survol, la définition s'affiche mais la souris passe au travers ; elle ne retient ni un mouvement, ni un clic
     const enter = (e, target) => {
-      clearTimeout(closeT.current);
-      const r = e.currentTarget.getBoundingClientRect();
-      setPop({ rect: { left: r.left, top: r.top, bottom: r.bottom }, target, stack: [] });
+      if (!isTouchInput() && !epinglee.current) ouvrir(e, target, false);
     };
     const leave = () => {
-      clearTimeout(closeT.current);
-      closeT.current = setTimeout(() => setPop(null), 300); // laisse le temps de rejoindre la fenêtre
+      if (epinglee.current) return;
+      clearTimeout(minuterie.current);
+      minuterie.current = setTimeout(() => setPop((p) => (p?.epinglee ? p : null)), FERMER);
     };
-    // au doigt, pas de survol : un toucher sur le mot ouvre sa définition
+    // un clic sur le mot (ou un toucher) la garde ouverte
     const tap = (target, e) => {
-      if (!isTouchInput()) return false;
-      enter(e, target);
+      if (!isTouchInput() && e.currentTarget.closest(DANS_UN_BOUTON)) return false;
+      ouvrir(e, target, true);
       return true;
     };
-    return { linkify: makeLinkify(index, { enter, leave, tap }), enter, leave, index, data, onWiki, onNode };
+    const menu = (target, e) => {
+      if (e.defaultPrevented || isTouchInput()) return;
+      e.preventDefault();
+      ouvrir(e, target, true);
+    };
+    return { linkify: makeLinkify(index, { enter, leave, tap, menu }), index, data, onWiki, onNode };
   }, [index, data, onWiki, onNode]);
+  useEffect(() => () => clearTimeout(minuterie.current), []);
 
-  // au doigt : toucher en dehors de la fenêtre de définition la ferme
+  // gardée ouverte : un clic ailleurs ou Échap la ferme
   useEffect(() => {
-    if (!pop) return;
+    if (!pop?.epinglee) return;
     const down = (e) => {
-      if (e.pointerType === 'mouse' || e.target.closest?.('.term-popup, .kw, .ent')) return;
+      if (!e.target.closest?.('.term-popup, .kw, .ent')) setPop(null);
+    };
+    const key = (e) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      e.preventDefault();
       setPop(null);
     };
     window.addEventListener('pointerdown', down, true);
-    return () => window.removeEventListener('pointerdown', down, true);
-  }, [!!pop]);
+    window.addEventListener('keydown', key, true);
+    return () => {
+      window.removeEventListener('pointerdown', down, true);
+      window.removeEventListener('keydown', key, true);
+    };
+  }, [!!pop?.epinglee]);
 
-  const keep = () => clearTimeout(closeT.current);
   const close = () => setPop(null);
   const go = (target) => setPop((p) => (p ? { ...p, target, stack: [...p.stack, p.target] } : p));
   const back = () => setPop((p) => (p && p.stack.length ? { ...p, target: p.stack[p.stack.length - 1], stack: p.stack.slice(0, -1) } : p));
   // dans la fenêtre de définition : les mots soulignés s'ouvrent d'un clic (avec « retour »)
   const nested = useMemo(() => ({ linkify: makeLinkify(index, { click: go }) }), [index]);
-  const popupLeave = (e) => {
-    api.leave();
-    window.dispatchEvent(new CustomEvent('terms:popup-leave', { detail: { to: e.relatedTarget } }));
-  };
 
   return (
     <Ctx.Provider value={api}>
       {children}
       {pop && (
-        <TermPopup pop={pop} data={data} nested={nested} onEnter={keep} onLeave={popupLeave} go={go} back={back} close={close} onWiki={onWiki} onNode={onNode} />
+        <TermPopup pop={pop} data={data} nested={nested} go={go} back={back} close={close} onWiki={onWiki} onNode={onNode} />
       )}
     </Ctx.Provider>
   );
 }
 
-function TermPopup({ pop, data, nested, onEnter, onLeave, go, back, close, onWiki, onNode }) {
+/** Au survol, elle ne fait que montrer ; ses boutons et ses mots ne servent que gardée ouverte. */
+function TermPopup({ pop, data, nested, go, back, close, onWiki, onNode }) {
   const ref = useRef(null);
   const { L } = useLang();
   const [pos, setPos] = useState({ left: pop.rect.left, top: pop.rect.bottom + 6 });
@@ -183,7 +209,7 @@ function TermPopup({ pop, data, nested, onEnter, onLeave, go, back, close, onWik
     if (!el) return;
     const w = el.offsetWidth;
     const h = el.offsetHeight;
-    let left = Math.min(pop.rect.left, window.innerWidth - w - 10);
+    const left = Math.min(pop.rect.left, window.innerWidth - w - 10);
     let top = pop.rect.bottom + 6;
     if (top + h > window.innerHeight - 8) top = Math.max(8, pop.rect.top - h - 6);
     setPos({ left: Math.max(8, left), top });
@@ -207,7 +233,7 @@ function TermPopup({ pop, data, nested, onEnter, onLeave, go, back, close, onWik
           dangerouslySetInnerHTML={{ __html: e.d }}
         />
         <NonOfficiel maison={e.maison} anglais={e.frManquant} />
-        <div className="kw-foot">{e.maison?.includes('definition') ? 'Définition du jeu, traduite par le projet' : 'Définition officielle du jeu'}{e.d.includes('class="kw"') ? '. Cliquez sur un mot souligné pour sa définition.' : ''}</div>
+        <div className="kw-foot">{e.maison?.includes('definition') ? 'Définition du jeu, traduite par le projet' : 'Définition officielle du jeu'}{pop.epinglee && e.d.includes('class="kw"') ? '. Cliquez sur un mot souligné pour sa définition.' : ''}</div>
       </div>
     ) : (
       <div className="kw-pop">Terme inconnu.</div>
@@ -232,8 +258,8 @@ function TermPopup({ pop, data, nested, onEnter, onLeave, go, back, close, onWik
   }
 
   return (
-    <div ref={ref} className="term-popup" style={pos} onMouseEnter={onEnter} onMouseLeave={onLeave}>
-      {isTouchInput() && (
+    <div ref={ref} className={`term-popup ${pop.epinglee ? 'epinglee' : ''}`} style={pos}>
+      {pop.epinglee && (
         <button className="sheet-close term-close" aria-label="Fermer la définition" onClick={close}>
           ✕
         </button>
@@ -244,8 +270,9 @@ function TermPopup({ pop, data, nested, onEnter, onLeave, go, back, close, onWik
         </button>
       )}
       <Ctx.Provider value={nested}>{body}</Ctx.Provider>
-      {t.kind !== 'kw' && <div className="kw-foot">Cliquez sur un mot souligné pour sa définition</div>}
-      {actions && <div className="row wrap" style={{ justifyContent: 'center', marginTop: 6 }}>{actions}</div>}
+      {!pop.epinglee && <div className="kw-foot">{pop.dansBouton ? 'Clic droit' : 'Clic'} sur le mot : garder cette carte ouverte</div>}
+      {pop.epinglee && t.kind !== 'kw' && <div className="kw-foot">Cliquez sur un mot souligné pour sa définition</div>}
+      {pop.epinglee && actions && <div className="row wrap" style={{ justifyContent: 'center', marginTop: 6 }}>{actions}</div>}
     </div>
   );
 }

@@ -124,7 +124,7 @@ export default function App() {
   useEffect(() => {
     (async () => {
       try {
-        const [tree, gems, bases, mods, statTexts, socketables, uniques, artisanat, monstres, sprites, state, list, glossary] = await Promise.all([
+        const [tree, gems, bases, mods, statTexts, socketables, uniques, artisanat, ameliorations, monstres, sprites, state, list, glossary] = await Promise.all([
           get('/data/tree.json'),
           get('/data/gems.json'),
           get('/data/bases.json'),
@@ -133,6 +133,7 @@ export default function App() {
           get('/data/socketables.json'),
           get('/data/uniques.json'),
           get('/data/artisanat.json').catch(() => undefined),
+          get('/data/ameliorations.json').catch(() => null),
           get('/data/monstres.json').catch(() => []),
           get('/assets/sprites.json'),
           get('/api/state'),
@@ -141,7 +142,7 @@ export default function App() {
         ]);
         const graph = new TreeGraph(tree);
         // objets 1.0 : index (modèle d'objet, infobulles, éditeur) et listes au format du wiki
-        const objets = indexerObjets10({ bases, mods, statTexts, socketables, uniques, artisanat, tree });
+        const objets = indexerObjets10({ bases, mods, statTexts, socketables, uniques, artisanat, ameliorations, tree });
         brancherJoyaux(graph, objets);
         const items = vueObjets(objets);
         const gemsById = new Map(gems.map((g) => [g.id, g]));
@@ -475,7 +476,7 @@ export default function App() {
             onJoyau={(id) => voirObjet(slotJoyau(id))}
             onChooseVariant={(id, variant) => doOps({ op: 'chooseVariant', node: id, variant })}
           />
-          {!mobile && <div className="tree-legend">Glisser pour se déplacer, molette pour zoomer, clic pour allouer ou retirer, clic droit pour changer un attribut ou une variante</div>}
+          {!mobile && <div className="tree-legend">Glisser pour se déplacer, molette pour zoomer, clic pour allouer ou retirer, clic droit pour garder une carte ouverte ou changer un attribut</div>}
         </Scene>
         {PAGES.filter((p) => p.id !== 'tree' && visitees.current.has(p.id)).map((p) => (
           <Activity key={p.id} mode={page === p.id ? 'visible' : 'hidden'}>

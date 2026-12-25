@@ -1,13 +1,14 @@
-import { useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { RARITY_FR } from '@core/build-model.mjs';
 import { decrireObjet } from '@core/items-model.mjs';
 import { genreChasse, genrePassif, lignesRenfort } from '@core/joyaux.mjs';
 import { useTerms, Lk } from './Terms.jsx';
 import { useLang, englishItem } from '../lang.jsx';
 import { LiesCtx } from '../calcul.js';
-import { CardChrome, cardRootProps } from './HoverCard.jsx';
+import { CardChrome } from './HoverCard.jsx';
 import { CardTerms } from './CardDefs.jsx';
 import { NonOfficiel } from './NonOfficiel.jsx';
+import { garder, placer } from '../carte-place.js';
 import { COULEUR_RAYON, WEAPON_SET_COLOR, weaponSetLabel, jewelRadiiShown } from '../tree-style.js';
 
 const U = (f) => `url(/assets/ui/${f})`;
@@ -26,34 +27,33 @@ export function Sep({ kind = 'white' }) {
   return <div className="tt-sep" style={{ backgroundImage: U(`itemsseparator${kind}.png`) }} />;
 }
 
-/**
- * Positionne une infobulle flottante sans sortir de l'écran :
- * - par défaut à côté du curseur (x, y) ;
- * - card.dock = 'right' | 'left' : collée au bord d'une colonne (x = bord), y suit la souris.
- */
+/** Positionne une infobulle flottante sans sortir de l'écran (carte-place.js). */
 function useFloating(x, y, card) {
   const ref = useRef(null);
   const [pos, setPos] = useState({ left: x + 18, top: y + 18 });
   const dock = card?.dock;
-  useLayoutEffect(() => {
+  const souris = useRef(null); // là où elle était quand la carte a été posée
+  const poser = useRef(null);
+  poser.current = () => {
     const el = ref.current;
     if (!el) return;
-    const w = el.offsetWidth;
-    const h = el.offsetHeight;
-    let left = x + 18;
-    let top = y + 18;
-    if (dock === 'right') {
-      left = Math.min(x + 10, window.innerWidth - w - 8);
-      top = y - 28;
-    } else if (dock === 'left') {
-      left = Math.max(8, x - w - 10);
-      top = y - 28;
-    } else if (left + w > window.innerWidth - 8) left = x - w - 18;
-    if (top + h > window.innerHeight - 8) top = window.innerHeight - h - 8;
-    if (top < 8) top = 8;
-    if (left < 8) left = 8;
-    setPos({ left, top });
-  }, [x, y, dock, card?.locked]);
+    const w = el.offsetWidth, h = el.offsetHeight, ecran = { w: window.innerWidth, h: window.innerHeight };
+    const s = souris.current;
+    // on l'épingle : elle reste où elle est
+    if (card?.locked && s && Math.hypot(x - s.x, y - s.y) < 12) setPos((p) => garder(p, w, h, ecran));
+    else setPos(placer({ x, y, w, h, ecran, dock, route: card?.route }));
+    souris.current = { x, y };
+  };
+  // une ligne arrivée après coup (dégâts calculés) l'agrandit : on la repose
+  useEffect(() => {
+    if (!ref.current) return;
+    const ro = new ResizeObserver(() => poser.current());
+    ro.observe(ref.current);
+    return () => ro.disconnect();
+  }, []);
+  useLayoutEffect(() => {
+    poser.current();
+  }, [x, y, dock, card?.route, card?.locked]);
   const setRef = (el) => {
     ref.current = el;
     card?.setEl?.(el);
@@ -61,11 +61,11 @@ function useFloating(x, y, card) {
   return [setRef, pos];
 }
 
-/** Cadre commun des infobulles : statique, flottante, ou « carte » (bloquable, définitions à côté) */
+/** Cadre commun des infobulles : statique, flottante, ou « carte » (à épingler, définitions à côté) */
 function Frame({ floating, card, setRef, pos, className, style, children }) {
   const cls = `tooltip ${floating ? '' : 'static'} ${card ? 'card' : ''} ${card?.locked ? 'locked' : ''} ${card?.dock ? `dock-${card.dock}` : ''} ${className}`;
   return (
-    <div ref={floating ? setRef : null} className={cls} style={floating ? { ...pos, ...style } : undefined} {...cardRootProps(card)}>
+    <div ref={floating ? setRef : null} className={cls} style={floating ? { ...pos, ...style } : undefined}>
       {card ? (
         <>
           <CardChrome card={card} />

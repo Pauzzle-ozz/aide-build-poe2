@@ -43,7 +43,7 @@ const COMMON_GROUPS = [
   ['UtilityFlask', 'Charmes'],
 ];
 // titre d'un groupe : le pluriel officiel de la classe d'objet (ItemClasses), sinon le nom accordé
-const groupTitle = (it, cls) => it.classPluralFr || plural(it.classFr || cls);
+export const groupTitle = (it, cls) => it.classPluralFr || plural(it.classFr || cls);
 
 export function mainAttrs(cls) {
   const b = cls.base;
@@ -343,6 +343,12 @@ const ARTISANAT = [
   ['vaal', 'Objets corrompus', 'dernières améliorations, souvent risquées'],
   ['gemme', "Gemmes d'aptitude"],
 ];
+/** Ce qu'un objet d'artisanat garantit, selon l'objet sur lequel on l'utilise : [{ sur, effets: [texte], hasard }]. */
+export const garantiesDe = (o, it, lang = 'fr') => (it.garantit || []).map((g) => ({
+  sur: g.sur?.[lang] || o.bases.get(g.base)?.nom[lang],
+  hasard: g.mods.length > 1, // l'un d'eux
+  effets: g.mods.map((id) => lignesMod(o, o.mods.get(id), null, lang).join(', ')),
+}));
 /** Objets d'artisanat (orbes, Essences, Présages…), communs à toutes les classes. */
 export function artisanatSections(data, lang = 'fr') {
   const o = data.objets;

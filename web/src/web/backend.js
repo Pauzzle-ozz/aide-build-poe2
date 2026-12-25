@@ -169,9 +169,10 @@ function init() {
     data.chargerMigration05 = async () => {
       data.migration05 ||= await fetchJson('/data/migration-0.5.json');
     };
-    // façon d'obtenir chaque objet : téléchargée quand Claude cherche un objet ou une gemme
+    // façon d'obtenir et d'améliorer chaque objet : téléchargée quand Claude cherche un objet ou une gemme
     data.chargerObtention = async () => {
-      data.objets.obtention ||= await fetchJson('/data/obtention.json');
+      const lire = async (n) => { data.objets[n] ||= await fetchJson(`/data/${n}.json`); };
+      await Promise.all([lire('obtention'), lire('ameliorations')]);
     };
     const ancien = (n) => {
       try {

@@ -8,6 +8,7 @@ import { trouverBase, paliersBase, augmentationsPossibles, effetRune, emplacemen
 import { affixesPossibles, nomAccorde, DOMAINES } from './items-logic.mjs';
 import { CLASSE_JOYAU, estSlotJoyau } from './joyaux.mjs';
 import { obtention, obtentionTexte } from './obtention.mjs';
+import { ameliorationTexte } from './ameliorations.mjs';
 import { CATEGORIES, espritMonstre, gemmeAMonstre, monstresPour } from './monstres.mjs';
 
 /**
@@ -327,6 +328,7 @@ export function searchRoutes({ store, data, glossary }) {
           ...(it.explicits?.length ? { modificateurs: it.explicits } : {}),
           ...(it.variantes ? { variantes: it.variantes } : {}),
           commentObtenir: obtentionTexte(data, kind === 'base' ? 'bases' : 'uniques', it.id),
+          ...(kind !== 'base' && ameliorationTexte(data.objets, it.id).length ? { commentAmeliorer: ameliorationTexte(data.objets, it.id) } : {}),
           ...nonOfficiel(it.maison),
         }));
     }],

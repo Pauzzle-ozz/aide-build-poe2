@@ -4,7 +4,7 @@
 //
 // Remplace pas à pas l'ancienne chaîne 0.5 (`npm run data`, scripts/build-data.mjs) pendant l'Acte 2 :
 // S2 = arbre (data/tree.json) ; S4 = gemmes (data/gems.json, data/gem-levels.json) ; S5 = objets (data/bases.json,
-// data/mods.json, data/stat-texts.json, data/socketables.json, data/uniques.json, data/artisanat.json ; E4 = data/obtention.json ; l'interface les lit depuis S6,
+// data/mods.json, data/stat-texts.json, data/socketables.json, data/uniques.json, data/artisanat.json ; E4 = data/obtention.json, E6 = data/ameliorations.json ; l'interface les lit depuis S6,
 // data/items.json 0.5 a été retiré) ; S7 = glossaire (data/glossary.json, table KeywordPopups + formes relevées dans
 // les textes du jeu) ; S9 = instantané 0.5 pour migrer les anciens builds (data/migration-0.5.json, seulement sur
 // demande : il ne dépend pas de l'export du jeu, voir scripts/data/migration-05.mjs).
@@ -23,6 +23,7 @@ import { buildGems } from './data/gems.mjs';
 import { buildItems } from './data/items.mjs';
 import { buildArtisanat } from './data/artisanat.mjs';
 import { buildObtention } from './data/obtention.mjs';
+import { buildAmeliorations } from './data/ameliorations.mjs';
 import { buildGlossary } from './data/glossary.mjs';
 import { buildMigration05 } from './data/migration-05.mjs';
 import { maison } from './data/maison.mjs';
@@ -133,9 +134,16 @@ async function main() {
   }
 
   if (veut('gemmes') || veut('objets')) {
-    console.log("Comment obtenir chaque objet...");
     const lire = (n) => JSON.parse(fs.readFileSync(path.join(DATA_DIR, `${n}.json`), 'utf8'));
-    const r = buildObtention({ gems: lire('gems'), tree: lire('tree'), bases: lire('bases'), uniques: lire('uniques'), socketables: lire('socketables'), artisanat: lire('artisanat') });
+    console.log('Uniques à améliorer...');
+    const ameliorations = buildAmeliorations({ bases: lire('bases'), uniques: lire('uniques'), artisanat: lire('artisanat') });
+    const { inconnus } = ameliorations._bilan;
+    delete ameliorations._bilan;
+    enregistrer('ameliorations.json', ameliorations);
+    console.log(`  ${Object.keys(ameliorations.forges).length} uniques à l'Enclume de Vérisium (${ameliorations.sansFiche.length} autres ont une recette, sans être dans la liste des uniques), ${ameliorations.facons.length} autres façons`);
+    if (inconnus.length) console.warn(`  ! à vérifier (scripts/data/ameliorations-sources.mjs) : ${inconnus.join(' ; ')}`);
+    console.log("Comment obtenir chaque objet...");
+    const r = buildObtention({ gems: lire('gems'), tree: lire('tree'), bases: lire('bases'), uniques: lire('uniques'), socketables: lire('socketables'), artisanat: lire('artisanat'), ameliorations });
     const b = r._bilan;
     delete r._bilan;
     enregistrer('obtention.json', r);

@@ -30,12 +30,14 @@ export default function HelpPanel({ connected, aller, allerWiki }) {
         <ul>
           <li>La grande recherche de <button className="lien" onClick={() => allerWiki()}>son accueil</button> cherche partout à la fois : passifs, gemmes, objets, artisanat et mots du jeu, en français ou en anglais, par le nom ou par l'effet.</li>
           <li>Dans une rubrique, le filtre ne cherche que là, et vous dit combien il y en a dans les autres.</li>
+          <li><button className="lien" onClick={() => allerWiki('delire')}>Recettes de Délire</button> : cliquez sur vos Émotions liquides pour voir tout ce qu'elles donnent, sur une amulette ou un joyau.</li>
+          <li><button className="lien" onClick={() => allerWiki('ameliorations')}>Uniques à améliorer</button> : les armures, armes et bijoux qui peuvent évoluer, avec l'endroit, les étapes, et s'il faut équiper l'objet.</li>
           <li>Chaque fiche a sa propre adresse : le bouton « retour » du navigateur marche, et un clic avec Ctrl l'ouvre dans un autre onglet.</li>
         </ul>
 
         <h2>L'arbre</h2>
         <ul>
-          <li><b>À la souris</b> : glissez pour vous déplacer, molette pour zoomer. Survoler un passif montre le chemin et son coût, cliquer le prend ou le retire. Un clic droit sur un passif d'attribut choisit Force, Dextérité ou Intelligence.</li>
+          <li><b>À la souris</b> : glissez pour vous déplacer, molette pour zoomer. Survoler un passif montre le chemin et son coût, cliquer le prend ou le retire. Un clic droit sur un passif d'attribut déjà pris choisit Force, Dextérité ou Intelligence.</li>
           <li><b>Au doigt</b> : glissez pour vous déplacer, pincez pour zoomer. Toucher un passif ouvre sa carte, et rien n'est pris tant que vous n'appuyez pas sur « Allouer ».</li>
           <li><b>Joyaux</b> : attribuez une Châsse de Joyau, puis cliquez dessus pour choisir le joyau. Vos Châsses sont aussi listées sous l'équipement. Un cercle montre le rayon d'un joyau qui agit sur les passifs autour de lui.</li>
           <li><b>Passif caché</b> : certains passifs ne se débloquent qu'après d'autres. Cliquez dessus : l'outil donne les étapes exactes pour l'atteindre.</li>
@@ -79,8 +81,8 @@ export default function HelpPanel({ connected, aller, allerWiki }) {
 
         <h2>Cartes et mots soulignés</h2>
         <ul>
-          <li>Un mot souligné a sa définition officielle : survolez-le ou touchez-le.</li>
-          <li>Cliquez sur une carte pour la garder ouverte. Vous pouvez alors cliquer sur ses mots soulignés : leurs définitions s'ouvrent à côté. Un clic en dehors ferme tout, sans rien changer au build.</li>
+          <li>Un mot souligné a sa définition officielle : survolez-le ou touchez-le. Un clic sur le mot la garde ouverte.</li>
+          <li>Au survol, une carte ne gêne jamais la souris : elle passe au travers. Pour la garder ouverte, faites un <b>clic droit</b> sur le passif, l'objet ou la gemme. Vous pouvez alors cliquer sur ses mots soulignés : leurs définitions s'ouvrent à côté. Un clic en dehors ferme tout, sans rien changer au build.</li>
           <li>Le bouton FR / EN affiche les textes du jeu en anglais, pratique pour suivre un guide étranger.</li>
         </ul>
 

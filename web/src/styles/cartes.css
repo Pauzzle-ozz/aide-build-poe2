@@ -73,6 +73,7 @@
 .ent-unique { color: #eaa96d; border-bottom-color: #af602599; }
 .kw.click, .ent.click { cursor: pointer; }
 .term-popup { position: fixed; z-index: 200; max-width: 440px; min-width: 270px; padding: 12px 14px; background: var(--panel-2); border: 1px solid var(--line-2); border-radius: var(--rayon); box-shadow: var(--ombre); }
+.term-popup:not(.epinglee), .term-popup:not(.epinglee) * { pointer-events: none; }
 .term-popup .tooltip.static { border: none; }
 .term-popup:has(.tooltip.static) { padding: 6px; }
 .term-popup > .term-close { position: absolute; top: 4px; right: 4px; z-index: 2; }
@@ -83,11 +84,11 @@
 .kw-def .kw { color: var(--gold-2); cursor: pointer; }
 .kw-foot, .def-foot { color: var(--text-dim); font-size: var(--t-petit); margin-top: 8px; }
 
-/* Cartes : elles restent en place, un clic les bloque */
-.tooltip.card { pointer-events: auto; cursor: pointer; display: flex; flex-direction: column; }
-.tooltip.card.locked { cursor: default; border-color: var(--gold); z-index: 150; }
+/* Cartes : la souris passe au travers, sauf d'une carte épinglée (clic droit, ou toucher) */
+.tooltip.card { display: flex; flex-direction: column; background: #08090bf7; }
+.tooltip.card.locked { pointer-events: auto; border-color: var(--gold); z-index: 150; }
 .tooltip.card > .card-hint { order: 10; }
-.card-hint { color: var(--text-dim); font-size: var(--t-petit); padding: 0 12px 8px; }
+.card-hint { box-sizing: border-box; width: 0; min-width: 100%; color: var(--text-dim); font-size: var(--t-petit); padding: 0 12px 8px; } /* n'élargit jamais la carte */
 .card-hint.locked { color: var(--gold-2); }
 .card-x { position: absolute; top: 4px; right: 4px; z-index: 2; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--rayon); background: var(--panel-3); color: var(--white); cursor: pointer; }
 .card-x:hover { background: #3a3e49; }

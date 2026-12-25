@@ -29,6 +29,7 @@ export function loadData() {
       uniques: readJson('uniques.json', null),
       artisanat: readJson('artisanat.json', { objets: [] }),
       obtention: readJson('obtention.json', null),
+      ameliorations: readJson('ameliorations.json', null),
     },
     translations: readJson('translations.json', {}),
     glossary: readJson('glossary.json', { entries: {}, forms: {} }),

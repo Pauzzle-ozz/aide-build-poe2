@@ -22,6 +22,8 @@ function vitrine(data) {
     bases: data.items.bases.find((b) => b.itemClass === 'Two Hand Sword' && b.iconUrl)?.iconUrl,
     artisanat: o.artisanat?.get('CurrencyModValues')?.icone || o.artisanatListe?.[0]?.icone,
     augmentations: o.augmentationsListe?.[0]?.icone,
+    delire: o.artisanat?.get('DistilledEmotion7')?.icone,
+    ameliorations: o.uniques.get('Hinekoras_Will')?.icone,
   };
 }
 

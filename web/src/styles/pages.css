@@ -309,6 +309,71 @@ textarea.notes { width: 100%; min-height: 60vh; resize: vertical; line-height: 1
 .obtention p { margin: 0; }
 .obtention .recette-puces { align-items: center; }
 .obtention-donne { color: var(--gold); font-size: 20px; }
+.etapes { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 12px; padding: 0; list-style: none; counter-reset: etape; }
+.etapes > li { position: relative; min-height: 26px; padding-left: 38px; border: 0; counter-increment: etape; }
+.obtention .etapes > li { padding-left: 38px; border: 0; }
+.obtention .instillation-recette { flex-direction: column; gap: 4px; margin: 6px 0 14px; }
+.obtention .instillation-recette li { padding: 0; border: 0; }
+.etapes > li::before { content: counter(etape); position: absolute; left: 0; top: 0; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: var(--or-voile); color: var(--gold-2); font-weight: 700; line-height: 1; }
+
+/* ce qu'on lit avant de choisir un article */
+.lib-guide { padding: 4px 6px; line-height: 1.45; }
+.lib-guide h3 { margin: 20px 0 4px; }
+.lib-guide h3:first-child { margin-top: 0; }
+.lib-guide p { margin: 0 0 8px; }
+.lib-aide { margin-bottom: 14px; background: var(--panel); border-radius: var(--rayon); }
+.lib-aide summary { padding: 11px 12px; color: var(--gold-2); cursor: pointer; }
+.lib-aide .lib-guide { padding: 0 12px 6px; }
+.lib-titre { margin: 0 0 10px; font-size: 23px; line-height: 1.2; text-align: center; color: var(--white); }
+.lib-titre.nom-unique, .echange .nom-unique { color: var(--unique); }
+.lib-alerte { margin: 14px 4px; padding: 12px 14px; line-height: 1.45; background: var(--or-voile); border-radius: var(--rayon); }
+
+/* Recettes de Délire */
+.palette { margin-bottom: 12px; }
+.palette-emotions { display: flex; flex-wrap: wrap; gap: 4px; }
+.palette-emotion { display: flex; align-items: center; gap: 3px; min-height: 44px; padding: 2px 7px 2px 3px; background: var(--panel); border: 1px solid transparent; border-radius: var(--rayon); color: var(--text); font: inherit; cursor: pointer; }
+.palette-emotion img { width: 28px; height: 28px; object-fit: contain; }
+.palette-emotion:hover { background: var(--panel-2); color: var(--white); }
+.palette-emotion.on { border-color: var(--gold); background: var(--or-voile); color: var(--gold-2); }
+.palette-choix { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 8px; }
+.palette-aide { margin: 8px 0 0; }
+.palette-noms { display: none; }
+.lib-grid.delire { grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); }
+.lib-grid.delire .lib-entry { align-items: flex-start; }
+.lib-entry .sub.entier { display: block !important; }
+.lib-entry .sub.entier b { margin-right: 4px; font-weight: 500; color: var(--text); }
+.entree-recette { display: flex !important; flex-wrap: wrap; gap: 2px 14px; margin-top: 5px; color: var(--gold-2); }
+.entree-recette > span { display: inline-flex; align-items: center; gap: 4px; }
+.entree-recette img { width: 26px; height: 26px; object-fit: contain; }
+
+/* Uniques à améliorer */
+.echange { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 12px; padding: 14px 10px; border-radius: var(--rayon); background: radial-gradient(closest-side, #2b2f39, transparent); }
+.echange.beaucoup { flex-direction: column; gap: 4px; }
+.echange.beaucoup .echange-fleche { transform: rotate(90deg); line-height: 1; }
+.echange-entrees { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.echange-objet { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 104px; padding: 4px; background: none; border: 1px solid transparent; border-radius: var(--rayon); color: var(--text); font: inherit; line-height: 1.2; text-align: center; }
+button.echange-objet { cursor: pointer; }
+button.echange-objet:hover { border-color: var(--line-2); background: var(--panel); }
+.echange-image { display: grid; place-items: center; width: 76px; height: 84px; }
+.echange-image img { max-width: 76px; max-height: 84px; object-fit: contain; }
+.echange-image.mystere { font-size: 44px; color: var(--text-dim); }
+.echange-fleche { flex: none; font-size: 30px; color: var(--gold); }
+.reperes { display: grid; gap: 8px; margin: 12px 4px 16px; line-height: 1.4; }
+.reperes > div { padding: 10px 14px; background: var(--panel); border-radius: var(--rayon); }
+.reperes .porter { background: var(--or-voile); }
+.reperes dt { color: var(--text-dim); font-size: var(--t-petit); }
+.reperes dd { margin: 0; color: var(--white); }
+.reperes .porter dd b { display: block; font-size: 20px; color: var(--gold-2); }
+.forge-etape { padding-top: 14px; border-top: 1px solid var(--line-2); }
+.forge-version { margin: 10px 0 0; padding: 8px 12px 10px; background: var(--panel); border-radius: var(--rayon); }
+.forge-version h4 { margin: 0 0 2px; color: var(--gold-2); }
+.avant-apres { width: 100%; border-collapse: collapse; line-height: 1.3; }
+.avant-apres th, .avant-apres td { padding: 5px 8px 5px 0; border-bottom: 1px solid var(--line); text-align: left; font-weight: 400; vertical-align: baseline; }
+.avant-apres thead th { color: var(--text-dim); font-size: var(--t-petit); }
+.avant-apres tbody th { color: var(--text-dim); }
+.avant-apres td:last-child { color: var(--white); font-weight: 600; }
+.forge-etape .gain { color: var(--magic); } .forge-etape .perte { color: var(--perte); }
+.obtention ul .btn { margin-top: 6px; }
 .lib-retour { max-width: 100%; margin-bottom: 6px; }
 
 /* accueil du wiki : la recherche, puis les rubriques ou les résultats */
@@ -365,6 +430,15 @@ textarea.notes { width: 100%; min-height: 60vh; resize: vertical; line-height: 1
   .wiki-recherche .icone { left: 14px; }
   .wiki-aide { margin-bottom: 14px; }
   .wiki-rubriques { gap: 8px; }
+  /* les treize émotions en deux rangées d'images ; le nom de celles qu'on choisit s'écrit dessous */
+  .palette-emotions { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .palette-emotion { justify-content: center; padding: 4px 0; }
+  .palette-emotion span { display: none; }
+  .palette-noms { display: block; flex: 1; }
+  .palette-choix .segments { flex-basis: 100%; }
+  .palette-choix .segments button { flex: 1; }
+  .palette-choix .btn { order: 1; }
+  .lib-filtre > .input, .lib-filtre .input[type='search'] { flex: 1 1 0; min-width: 0; }
   .wiki-rubrique { min-height: 84px; padding: 8px 14px; }
   .wiki-groupe .lib-grid { grid-template-columns: minmax(0, 1fr); }
   .lib-class .mine { display: none; }

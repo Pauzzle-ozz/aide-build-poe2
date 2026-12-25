@@ -4,6 +4,8 @@ import PassiveIcon from '../../components/PassiveIcon.jsx';
 import { NonOfficiel } from '../../components/NonOfficiel.jsx';
 import Obtention from '../../components/Obtention.jsx';
 import Compatibles from './Compatibles.jsx';
+import { FicheTalent } from './Delire.jsx';
+import { AmeliorerUnique, FicheFacon, FicheForge } from './Ameliorer.jsx';
 import { RecetteInstillation } from '../equipement/Instillation.jsx';
 import Icone from '../../components/Icone.jsx';
 import { isSandbox } from '../../sandbox.js';
@@ -13,13 +15,13 @@ import { img } from '../../api.js';
 import { gemClassLabel } from '../../gem-classes.js';
 import { SLOT_LABEL, ensembleDuSlot, nombreEnsembles, slotShown, unlockedSlots } from '@core/build-model.mjs';
 import { estSlotEcuyer } from '@core/ecuyer.mjs';
-import { itemLevel, defenceLabel } from '../../library-sections.js';
+import { itemLevel, defenceLabel, garantiesDe } from '../../library-sections.js';
 import { sousTypes } from '../../wiki.js';
 import { useLang } from '../../lang.jsx';
-import { lignesMod } from '@core/items-model.mjs';
 
-/** article : { it, sec } ; voir(rubrique, id) ouvre une autre fiche ; dist : distances depuis le départ de la classe choisie. */
-export default function Fiche({ rubrique, article, data, build, cls, dist, doOps, aller, essayerEnBac, montrer, voir }) {
+/** article : { it, sec } ; voir(rubrique, id) ouvre une autre fiche ; dist : distances depuis le départ de la classe choisie ;
+ * choisirEmotions(ids) : montrer les recettes de ces émotions. */
+export default function Fiche({ rubrique, article, data, build, cls, dist, doOps, aller, essayerEnBac, montrer, voir, choisirEmotions }) {
   const { graph } = data;
   const { L, lang } = useLang();
   const { it, sec } = article;
@@ -52,7 +54,7 @@ export default function Fiche({ rubrique, article, data, build, cls, dist, doOps
     const instillable = data.objets?.instillables.get(it.id);
     return (
       <>
-        <div className="lib-where">{it.ascendancy ? `Ascendance ${graph.ascById[it.ascendancy]?.name} (${graph.classById[graph.ascById[it.ascendancy]?.classId]?.name})` : it.isQuestReward ? `Récompense de quête${it.quest?.name ? ` : ${it.quest.name}` : ''}` : `Arbre commun${d != null ? `, à ${d} point${d > 1 ? 's' : ''} du départ` : ''}`}{it.copies > 1 ? `, présent ${it.copies} fois` : ''}</div>
+        <div className="lib-where">{instillable && !it.links?.length ? "Seulement par instillation : il n'est pas relié à l'arbre" : it.ascendancy ? `Ascendance ${graph.ascById[it.ascendancy]?.name} (${graph.classById[graph.ascById[it.ascendancy]?.classId]?.name})` : it.isQuestReward ? `Récompense de quête${it.quest?.name ? ` : ${it.quest.name}` : ''}` : `Arbre commun${d != null ? `, à ${d} point${d > 1 ? 's' : ''} du départ` : ''}`}{it.copies > 1 ? `, présent ${it.copies} fois` : ''}</div>
         <div className="lib-image"><PassiveIcon node={it} graph={graph} build={build} sprites={data.sprites} taille={112} cadre /></div>
         <PassiveTooltip node={it} graph={graph} build={build} floating={false} />
         <div className="row wrap" style={{ marginTop: 8, justifyContent: 'center' }}>
@@ -71,13 +73,12 @@ export default function Fiche({ rubrique, article, data, build, cls, dist, doOps
       </>
     );
   }
-  if (rubrique === 'artisanat') {
+  if (rubrique === 'ameliorations') return it.genre === 'forge' ? <FicheForge it={it} data={data} voir={voir} /> : <FicheFacon it={it} data={data} voir={voir} />;
+  if (it.genre === 'talent') return <FicheTalent it={it} data={data} build={build} voir={voir} montrer={montrer} essayerEnBac={essayerEnBac} />;
+  if (rubrique === 'artisanat' || rubrique === 'delire') {
     const o = data.objets;
-    const instille = [...o.instillables.values()].some((t) => t.emotions.some((e) => e.id === it.id));
-    const donne = (it.garantit || []).map((g) => ({
-      sur: `${g.sur?.[lang] || o.bases.get(g.base)?.nom[lang]}${g.mods.length > 1 ? " (l'un de ceux-ci, au hasard)" : ''}`,
-      effets: g.mods.map((id) => lignesMod(o, o.mods.get(id), null, lang).join(', ')),
-    }));
+    const instille = [...o.instillables.values()].filter((t) => t.emotions.some((e) => e.id === it.id)).length;
+    const donne = garantiesDe(o, it, lang).map((g) => ({ ...g, sur: `${g.sur}${g.hasard ? " (l'un de ceux-ci, au hasard)" : ''}` }));
     const conditions = [
       it.modMin && `Le modificateur ajouté est au moins de niveau ${it.modMin} : ses Paliers les plus faibles ne tombent pas.`,
       it.objetMax && `Seulement sur un objet de niveau ${it.objetMax} ou moins.`,
@@ -89,7 +90,13 @@ export default function Fiche({ rubrique, article, data, build, cls, dist, doOps
         {it.iconUrl && <div className="lib-image"><img className="artisanat" src={img(it.iconUrl)} alt="" /></div>}
         <ArtisanatTooltip objet={it} donne={donne} conditions={conditions} />
         {comment}
-        {instille && <p className="small muted" style={{ textAlign: 'center' }}>Trois Émotions liquides instillent aussi un Talent éminent sur une amulette : la fiche de chaque Talent éminent donne les trois à utiliser.</p>}
+        {instille > 0 && (
+          <section className="obtention">
+            <h3>Sur une amulette</h3>
+            <p>Avec deux autres Émotions liquides, elle instille un Talent éminent : {instille} recettes la contiennent.</p>
+            <button className="btn small" onClick={() => (choisirEmotions ? choisirEmotions([it.id]) : voir('delire', it.id))}>{choisirEmotions ? `Voir ces ${instille} recettes` : 'Voir les recettes de Délire'}</button>
+          </section>
+        )}
         <p className="small muted" style={{ textAlign: 'center' }}>Pour savoir quand l'utiliser : dans le bac à sable, page Équipement, choisissez un objet et ses affixes, puis « Comment le fabriquer ».</p>
       </>
     );
@@ -142,6 +149,7 @@ export default function Fiche({ rubrique, article, data, build, cls, dist, doOps
       </div>
       {it.iconUrl && <div className="lib-image"><img src={img(it.iconUrl)} alt="" /></div>}
       <ItemTooltip item={unique ? { ...it, rarity: 'UNIQUE', implicitsFr: it.implicits, explicitsFr: it.explicits } : { ...it, rarity: 'NORMAL' }} floating={false} showEn />
+      {unique && <AmeliorerUnique data={data} id={it.id} voir={voir} />}
       {comment}
       {unique && (
         <div className="row wrap" style={{ marginTop: 8, justifyContent: 'center' }}>
