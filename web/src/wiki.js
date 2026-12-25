@@ -1,5 +1,5 @@
 // Contenu du wiki, rubrique par rubrique : rien n'est préparé avant qu'on ouvre la rubrique ou qu'on cherche.
-import { chercher } from '@core/wiki-recherche.mjs';
+import { chercher, faireLexique } from '@core/wiki-recherche.mjs';
 import { RUBRIQUES, courtId } from './adresse.js';
 import { ameliorationSections, delireSections } from './wiki-recettes.js';
 import { passiveSections, gemSections, uniqueSections, baseSections, glossarySections, artisanatSections, augmentationSections } from './library-sections.js';
@@ -12,7 +12,7 @@ const SECTIONS = {
   artisanat: (d, lang) => artisanatSections(d, lang),
   augmentations: (d, lang) => augmentationSections(d, lang),
   delire: (d, lang, classe, choix) => delireSections(d, lang, choix),
-  ameliorations: (d, lang, classe, choix) => ameliorationSections(d, lang, choix),
+  ameliorations: (d, lang) => ameliorationSections(d, lang),
   glossaire: (d) => glossarySections(d),
 };
 
@@ -25,7 +25,7 @@ const garde = (data, cle, faire) => {
 };
 export const sousTypes = (data) => garde(data, 'sousTypes', () => new Map(data.items.bases.map((b) => [b.nameEn, b.pob?.subType])));
 
-/** Sections d'une rubrique, rangées pour une classe (ou 'all'). choix : les filtres propres à une rubrique ({ theme, dist } pour les passifs…). */
+/** Sections d'une rubrique, rangées pour une classe (ou 'all'). choix : ce qui change le rangement lui-même ({ dist } pour les passifs, { emotions, theme }…). */
 export const sectionsDe = (data, lang, rubrique, classe, choix = {}) => SECTIONS[rubrique]({ ...data, baseSubType: sousTypes(data) }, lang, classe, choix);
 
 /** Tous les articles d'une rubrique : identifiant court -> { it, sec }. Un petit passif répond aussi à l'identifiant de ses copies. */
@@ -53,5 +53,20 @@ export function trouverArticle(data, lang, rubrique, id) {
   return it?.name ? { it, sec: null } : null;
 }
 
+/** Ce que la recherche sait des mots du jeu et des joueurs, dans la langue affichée. */
+export const lexiqueDe = (data, lang) => garde(data, 'lexique', () => faireLexique({
+  glossaire: data.glossary,
+  lang,
+  ascendances: new Map(data.graph.classes.flatMap((c) => c.ascendancies.map((a) => [a.id, `${a.name} ${a.nameEn || ''}`]))),
+  articles: () => garde(data, 'tout', () => RUBRIQUES.flatMap((r) => listeDe(data, lang, r.mot))),
+}));
+
+/** Ce que les filtres lisent en plus des articles (wiki-filtres.mjs) : langue, noms des types d'objets, emplacements des Runes. */
+export const contexteDe = (data, lang) => garde(data, 'contexte', () => ({
+  lang,
+  classes: new Map(data.items.bases.map((b) => [b.itemClass, b.classPluralFr || b.classPluralEn || b.classFr])),
+  categories: data.objets?.categoriesAug,
+}));
+
 /** Cherche dans tout le wiki : [{ id: rubrique, resultats }], la rubrique du meilleur résultat d'abord. */
-export const chercherWiki = (data, lang, q) => (q.trim() ? chercher(RUBRIQUES.map((r) => ({ id: r.mot, articles: listeDe(data, lang, r.mot) })), q) : []);
+export const chercherWiki = (data, lang, q) => (q.trim() ? chercher(RUBRIQUES.map((r) => ({ id: r.mot, articles: listeDe(data, lang, r.mot) })), q, lexiqueDe(data, lang)) : []);

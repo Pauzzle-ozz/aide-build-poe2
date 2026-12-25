@@ -1,41 +1,28 @@
 // Une rubrique du wiki : son sommaire, sa liste rangée, et la fiche de l'article choisi (sur téléphone, par-dessus la liste).
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { correspond } from '@core/wiki-recherche.mjs';
+import { facettes, filtrerSections, nombreFiltres } from '@core/wiki-filtres.mjs';
+import { correspond, extrait, lire, rangerSections } from '@core/wiki-recherche.mjs';
 import { rubriqueParMot } from '../../adresse.js';
 import { pressable } from '../../a11y.js';
 import { isSandbox } from '../../sandbox.js';
 import { useLang } from '../../lang.jsx';
 import Icone from '../../components/Icone.jsx';
-import { THEMES } from '../../library-sections.js';
 import { useIsMobile } from '../../mobile.js';
-import { FAMILLES } from '../../wiki-recettes.js';
-import { chercherWiki, estArticle, sectionsDe, trouverArticle } from '../../wiki.js';
+import { chercherWiki, contexteDe, estArticle, lexiqueDe, sectionsDe, trouverArticle } from '../../wiki.js';
 import { AideAmeliorer } from './Ameliorer.jsx';
+import Compris from './Compris.jsx';
 import { AideDelire, Palette } from './Delire.jsx';
 import Entree from './Entree.jsx';
 import Fiche from './Fiche.jsx';
+import Filtres, { Effacer } from './Filtres.jsx';
 
 /** Rubriques sans choix de personnage : la même chose pour tous. */
 const COMMUNES = ['artisanat', 'augmentations', 'delire', 'ameliorations', 'glossaire'];
 /** À lire avant de choisir un article. */
 const AIDES = { delire: AideDelire, ameliorations: AideAmeliorer };
-/** Les filtres propres à une rubrique, quand rien n'est choisi. */
-const TOUT = { theme: 'all', emotions: [], seules: false, famille: 'all' };
-
-/** Sections qui contiennent ce qu'on cherche, sans les titres restés vides. */
-function filtrer(sections, q) {
-  const l = q.trim() ? sections.map((s) => ({ ...s, items: s.items.filter((it) => correspond(it, q)) })) : sections;
-  const out = [];
-  for (let i = 0; i < l.length; i++) {
-    const s = l[i];
-    if (s.depth === 1) {
-      const dedans = new Set(); // un article peut être dans plusieurs sections
-      for (let j = i + 1; j < l.length && l[j].depth !== 1; j++) for (const it of l[j].items) dedans.add(it.id);
-      if (dedans.size) out.push({ ...s, total: dedans.size });
-    } else if (s.items.length) out.push(s);
-  }
-  return out;
-}
+/** Aucun filtre. Un filtre qu'on ne pose pas n'a pas de valeur (wiki-filtres.mjs) ; les émotions sont la palette des recettes. */
+const TOUT = { emotions: [], seules: false };
+const uniques = (sections) => [...new Map(sections.flatMap((s) => s.items).map((it) => [it.id, it])).values()];
 
 function Classes({ data, build, cls, setCls }) {
   return (
@@ -97,13 +84,30 @@ export default function Rubrique({ rubrique, id, q, setQ, cls, setCls, retour, o
   const commune = COMMUNES.includes(rubrique);
   const dist = useMemo(() => (cls === 'all' ? null : data.graph.distances({ class: cls, ascendancy: null, tree: { nodes: [] } })), [cls, data.graph]);
 
-  const toutes = useMemo(() => sectionsDe(data, lang, rubrique, commune ? 'all' : cls, { ...choix, dist }), [data, lang, rubrique, commune, cls, choix, dist]);
   const cherche = useDeferredValue(q); // la saisie reste fluide : la liste suit
-  const sections = useMemo(() => filtrer(toutes, cherche), [toutes, cherche]);
+  const lexique = lexiqueDe(data, lang);
+  const ctxFiltres = contexteDe(data, lang);
+  // les recettes se rangent par thème : en choisir un ne garde que sa section
+  const ranger = (theme, classe = commune ? 'all' : cls) => sectionsDe(data, lang, rubrique, classe, { emotions: choix.emotions, seules: choix.seules, theme, dist });
+  const base = useMemo(() => ranger(null), [data, lang, rubrique, commune, cls, choix.emotions, choix.seules, dist]);
+  const toutes = useMemo(
+    () => filtrerSections(rubrique === 'delire' && choix.theme ? ranger(choix.theme) : base, rubrique, choix, ctxFiltres),
+    [base, rubrique, choix, ctxFiltres],
+  );
+  const sections = useMemo(() => rangerSections(toutes, cherche, lexique), [toutes, cherche, lexique]);
+  const filtres = useMemo(() => facettes(uniques(rangerSections(base, cherche, lexique)), rubrique, choix, ctxFiltres), [base, cherche, lexique, rubrique, choix, ctxFiltres]);
+  const demande = useMemo(() => lire(cherche, lexique), [cherche, lexique]);
+  const poses = nombreFiltres(rubrique, choix);
+  // le personnage choisi laisse de côté les gemmes et les ascendances des autres : dire que la recherche y a trouvé quelque chose
+  const chezTous = useMemo(
+    () => (commune || cls === 'all' || !(cherche.trim() || poses) ? 0 : uniques(rangerSections(filtrerSections(ranger(null, 'all'), rubrique, choix, ctxFiltres), cherche, lexique)).length),
+    [commune, cls, cherche, poses, rubrique, choix, ctxFiltres, lexique],
+  );
+  const effacer = () => setChoix((x) => ({ ...TOUT, emotions: x.emotions, seules: x.seules }));
   const article = useMemo(() => (id ? trouverArticle(data, lang, rubrique, id) : null), [data, lang, rubrique, id]);
   const ailleurs = useMemo(() => chercherWiki(data, lang, cherche).filter((r) => r.id !== rubrique), [data, lang, cherche, rubrique]);
 
-  const total = new Set(sections.flatMap((s) => s.items.map((it) => it.id))).size; // une gemme de deux familles est dans deux sections
+  const total = uniques(sections).length; // une gemme de deux familles est dans deux sections
   const premierCommun = commune ? null : sections.find((s) => s.common)?.id;
   const allerA = (sec) => {
     setPlies((c) => ({ ...c, [sec]: false }));
@@ -112,7 +116,7 @@ export default function Rubrique({ rubrique, id, q, setQ, cls, setCls, retour, o
 
   useEffect(() => {
     liste.current?.scrollTo(0, 0);
-  }, [cls, choix]);
+  }, [cls, choix, cherche]);
 
   // une fiche s'ouvre par son adresse : la liste montre son article, quitte à lever le filtre ou le choix du personnage
   const aMontrer = useRef(null);
@@ -123,9 +127,9 @@ export default function Rubrique({ rubrique, id, q, setQ, cls, setCls, retour, o
     if (contient(sections)) return;
     if (!contient(toutes)) {
       setChoix(TOUT);
-      if (!commune) setCls('all');
+      if (!commune && !contient(base)) setCls('all');
     }
-    if (!correspond(article.it, q)) setQ('');
+    if (!correspond(article.it, q, lexique)) setQ('');
   }, [rubrique, id]);
   useEffect(() => {
     if (!aMontrer.current) return;
@@ -145,19 +149,12 @@ export default function Rubrique({ rubrique, id, q, setQ, cls, setCls, retour, o
       {outils}
       {!commune && <Classes data={data} build={build} cls={cls} setCls={setCls} />}
       <div className="lib-filtre">
-        <input className="input" type="search" aria-label={`Filtrer : ${nom}`} placeholder="Filtrer : nom, effet, mot-clé…" value={q} onChange={(e) => setQ(e.target.value)} />
-        {(rubrique === 'passifs' || rubrique === 'delire') && (
-          <select className="input" value={choix.theme} onChange={(e) => changer({ theme: e.target.value })} aria-label="Thème des passifs">
-            {THEMES.map(([k]) => <option key={k} value={k}>{k === 'all' ? 'Tous les thèmes' : k}</option>)}
-          </select>
-        )}
-        {rubrique === 'ameliorations' && (
-          <select className="input" value={choix.famille} onChange={(e) => changer({ famille: e.target.value })} aria-label="Sorte d'objet">
-            {FAMILLES.map(([k, mot]) => <option key={k} value={k}>{mot}</option>)}
-          </select>
-        )}
+        <input className="input" type="search" aria-label={`Chercher dans : ${nom}`} placeholder="Chercher : nom, effet, mot-clé…" value={q} onChange={(e) => setQ(e.target.value)} />
         <span className="small muted" role="status">{total} élément{total > 1 ? 's' : ''}</span>
+        {!mobile && poses > 0 && <Effacer effacer={effacer} />}
       </div>
+      <Compris data={data} q={cherche} ouvrir={ouvrir} />
+      <Filtres filtres={filtres} poses={poses} total={total} changer={changer} effacer={effacer} />
       {rubrique === 'delire' && <Palette o={data.objets} choisies={choix.emotions} seules={choix.seules} changer={changer} />}
       {ailleurs.length > 0 && (
         <div className="lib-ailleurs">
@@ -171,7 +168,18 @@ export default function Rubrique({ rubrique, id, q, setQ, cls, setCls, retour, o
 
         <div className="lib-list" ref={liste}>
           {mobile && Aide && <details className="lib-aide"><summary>Comment faire</summary><Aide data={data} /></details>}
-          {!sections.length && <div className="empty">Rien ne correspond dans cette rubrique.</div>}
+          {!sections.length && (
+            <div className="empty">
+              Rien ne correspond dans cette rubrique{poses ? ' avec ces filtres' : ''}.
+              {poses > 0 && <p><Effacer effacer={effacer} /></p>}
+            </div>
+          )}
+          {chezTous > total && (
+            <p className="lib-autres">
+              {chezTous - total === 1 ? '1 autre réponse appartient à un autre personnage.' : `${chezTous - total} autres réponses appartiennent à d'autres personnages.`}{' '}
+              <button className="btn small" onClick={() => setCls('all')}>Voir pour toutes les classes</button>
+            </p>
+          )}
           {sections.map((s) =>
             s.depth === 1 ? (
               <div key={s.id} id={`lib-${s.id}`} className="lib-h1">
@@ -188,7 +196,7 @@ export default function Rubrique({ rubrique, id, q, setQ, cls, setCls, retour, o
                 </div>
                 {!plies[s.id] && (
                   <div className={`lib-grid ${rubrique}`}>
-                    {s.items.map((it) => <Entree key={it.id} rubrique={rubrique} it={it} data={data} build={build} points={rubrique === 'passifs' ? dist?.get(it.id) : undefined} on={!!id && estArticle(it, id)} ouvrir={ouvrir} />)}
+                    {s.items.map((it) => <Entree key={it.id} rubrique={rubrique} it={it} data={data} build={build} points={rubrique === 'passifs' ? dist?.get(it.id) : undefined} trouve={extrait(it, demande, lexique)} on={!!id && estArticle(it, id)} ouvrir={ouvrir} />)}
                   </div>
                 )}
               </div>

@@ -2,11 +2,9 @@
 // les passifs, gemmes, uniques et bases. Les éléments communs à toutes les classes sont en bas.
 import { classFamilies, obtainable } from './gem-classes.js';
 import { lignesMod } from '@core/items-model.mjs';
+import { TIER_LEVEL, itemLevel } from '@core/wiki-filtres.mjs';
 
 const isSupport = (g) => g.kind === 'support' || g.kind === 'lineage';
-
-// Palier de gemme -> niveau de personnage requis pour la graver (tableau officiel des paliers)
-export const TIER_LEVEL = { 0: 1, 1: 1, 2: 3, 3: 6, 4: 10, 5: 14, 6: 18, 7: 22, 8: 26, 9: 31, 10: 36, 11: 41, 12: 46, 13: 52, 14: 58, 15: 64, 16: 66, 17: 72, 18: 78, 19: 84, 20: 90 };
 
 // Armes associées à chaque classe (arme de départ / famille de gemmes du jeu).
 // Les clés sont les classes d'objets du jeu 1.0 (ItemClasses) : Warstaff = Bâton de combat, TowerShield = Pavois…
@@ -61,47 +59,14 @@ export function defenceLabel(subType) {
   return subType.split('/').map((d) => DEF_FR[d] || d).join(' / ');
 }
 
-export function itemLevel(it) {
-  const m = (it.requirements?.[0] || '').match(/Niveau (\d+)/);
-  return m ? Number(m[1]) : 1;
-}
-
-// ---------------------------------------------------------------- Thèmes des passifs
-export const THEMES = [
-  ['all', 'Tous les thèmes'],
-  ['Foudre', /foudre|électrocut|foudroi/i],
-  ['Feu', /\bfeu\b|embras|inflammab/i],
-  ['Froid', /froid|gel\b|gèle|frigorif/i],
-  ['Chaos', /chaos|poison|empoison/i],
-  ['Physique', /physique|saignement|hémorragie/i],
-  ['Critique', /critique/i],
-  ['Attaque', /attaque|mêlée|bâton|arme/i],
-  ['Sort', /\bsorts?\b|incantation/i],
-  ['Créatures et compagnons', /créature|compagnon|totem/i],
-  ['Vie', /\bvie\b/i],
-  ['Mana', /mana/i],
-  ['Bouclier d\'énergie', /bouclier d'énergie/i],
-  ['Évasion', /évasion|déviation/i],
-  ['Armure', /\barmure\b/i],
-  ['Résistances', /résistance/i],
-  ['Charges', /charges? de (pouvoir|frénésie|endurance)/i],
-  ['Attributs', /force|dextérité|intelligence|attribut/i],
-  ['Esprit', /esprit/i],
-];
-export function matchTheme(node, theme) {
-  if (!theme || theme === 'all') return true;
-  const re = THEMES.find(([k]) => k === theme)?.[1];
-  return re ? re.test(`${node.name} ${node.stats.join(' ')}`) : true;
-}
-
 // ---------------------------------------------------------------- Sections
 // Une section : { id, title, hint?, common?, depth (1 = titre, 2 = sous-titre), items: [] }
 
-export function passiveSections(data, classId, { theme, dist }) {
+export function passiveSections(data, classId, { dist }) {
   const { tree, graph } = data;
   const out = [];
   // les récompenses de quête n'ont aucune liaison (gratuites, au centre de l'arbre) : gardées quand même
-  const nodes = Object.values(tree.nodes).filter((n) => n.type !== 'image' && n.type !== 'classStart' && (n.links?.length || n.isQuestReward) && matchTheme(n, theme));
+  const nodes = Object.values(tree.nodes).filter((n) => n.type !== 'image' && n.type !== 'classStart' && (n.links?.length || n.isQuestReward));
   const classes = classId === 'all' ? graph.classes : [graph.classById[classId]];
   for (const c of classes) {
     for (const a of c.ascendancies) {
@@ -353,10 +318,11 @@ export const garantiesDe = (o, it, lang = 'fr') => (it.garantit || []).map((g) =
 export function artisanatSections(data, lang = 'fr') {
   const o = data.objets;
   const autre = lang === 'en' ? 'fr' : 'en';
-  const texteMod = (id) => (o.mods.has(id) ? lignesMod(o, o.mods.get(id), null, lang).join(', ') : '');
+  const texteMod = (id, l) => (o.mods.has(id) ? lignesMod(o, o.mods.get(id), null, l).join(', ') : '');
   const items = (o?.artisanatListe || []).map((a) => ({
     ...a, name: a.nom[lang], nameEn: a.nom[autre], iconUrl: a.icone, description: a.texte[lang],
-    stats: (a.garantit || []).flatMap((g) => g.mods.map(texteMod)),
+    stats: (a.garantit || []).flatMap((g) => g.mods.map((id) => texteMod(id, lang))), statsEn: (a.garantit || []).flatMap((g) => g.mods.map((id) => texteMod(id, autre))),
+    descriptionEn: a.texte[autre],
   }));
   return [
     { id: 'art', depth: 1, title: "Objets d'artisanat", hint: 'ce qui sert à fabriquer et à améliorer un objet, communs à toutes les classes', items: [] },
@@ -386,11 +352,12 @@ export function augmentationSections(data, lang = 'fr') {
   const o = data.objets;
   const autre = lang === 'en' ? 'fr' : 'en';
   const parFamille = new Map(AUGMENTATIONS.map(([id]) => [id, []]));
+  const effetsDe = (a, l) => a.effets.flatMap((e) => [...(e.texte?.[l] || []), ...(e.texteLie?.[l] || [])]);
   for (const a of o?.augmentationsListe || []) {
     const court = a.id.split('/').pop();
     parFamille.get(AUGMENTATIONS.find(([, , , re]) => re.test(court))[0]).push({
       ...a, name: a.nom[lang], nameEn: a.nom[autre], iconUrl: a.icone, description: '',
-      stats: a.effets.flatMap((e) => [...(e.texte?.[lang] || []), ...(e.texteLie?.[lang] || [])]),
+      stats: effetsDe(a, lang), statsEn: effetsDe(a, autre),
     });
   }
   return [

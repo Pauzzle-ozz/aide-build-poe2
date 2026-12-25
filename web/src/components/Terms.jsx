@@ -135,7 +135,7 @@ export function TermsProvider({ data, page, children, onWiki, onNode }) {
       clearTimeout(minuterie.current);
       const mot = e.currentTarget;
       const r = mot.getBoundingClientRect();
-      const p = { rect: { left: r.left, top: r.top, bottom: r.bottom }, target, stack: [], epinglee: epingler, dansBouton: !!mot.closest(DANS_UN_BOUTON) };
+      const p = { mot, rect: { left: r.left, top: r.top, bottom: r.bottom }, target, stack: [], epinglee: epingler, dansBouton: !!mot.closest(DANS_UN_BOUTON) };
       if (epingler) setPop(p);
       else minuterie.current = setTimeout(() => mot.isConnected && !epinglee.current && setPop(p), OUVRIR);
     };
@@ -162,6 +162,13 @@ export function TermsProvider({ data, page, children, onWiki, onNode }) {
     return { linkify: makeLinkify(index, { enter, leave, tap, menu }), index, data, onWiki, onNode };
   }, [index, data, onWiki, onNode]);
   useEffect(() => () => clearTimeout(minuterie.current), []);
+
+  // mot retiré de la page (fiche fermée, liste filtrée) : la souris ne le « quitte » jamais, on ferme sa définition nous-mêmes
+  useEffect(() => {
+    if (!pop || pop.epinglee) return;
+    const t = setInterval(() => { if (!pop.mot.isConnected) setPop(null); }, 150);
+    return () => clearInterval(t);
+  }, [pop]);
 
   // gardée ouverte : un clic ailleurs ou Échap la ferme
   useEffect(() => {

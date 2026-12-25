@@ -5,7 +5,8 @@ import { GemIcon } from '../SkillsPanel.jsx';
 import { img } from '../../api.js';
 import { adresseDe } from '../../adresse.js';
 import { useLang } from '../../lang.jsx';
-import { defenceLabel, itemLevel } from '../../library-sections.js';
+import { itemLevel } from '@core/wiki-filtres.mjs';
+import { defenceLabel } from '../../library-sections.js';
 import { sousAmelioration } from '../../wiki-recettes.js';
 
 const TYPE_FR = { notable: 'Notable', keystone: 'Clé de voûte', normal: 'Petit passif', jewel: 'Châsse de joyau' };
@@ -46,9 +47,13 @@ const SOUS = {
   glossaire: (it) => it.description,
 };
 
-/** points : distance depuis le départ de la classe (passifs). */
-export default memo(function Entree({ rubrique, it, data, build, points, on, ouvrir }) {
+/** Rubriques dont la ligne montre déjà des effets : pendant une recherche, celui qui répond prend leur place. */
+const EFFETS = ['passifs', 'artisanat', 'augmentations', 'glossaire'];
+
+/** points : distance depuis le départ de la classe (passifs) ; trouve : l'effet qui répond à la recherche. */
+export default memo(function Entree({ rubrique, it, data, build, points, trouve, on, ouvrir }) {
   const { lang } = useLang();
+  const sous = it.garanties ? null : (EFFETS.includes(rubrique) && trouve) || SOUS[rubrique](it, data.objets, lang);
   return (
     <LienWiki rubrique={rubrique} id={it.id} ouvrir={ouvrir} className={`lib-entry ${on ? 'on' : ''} ${rubrique === 'passifs' ? `t-${it.type}` : ''}`} aria-current={on || undefined}>
       <Image rubrique={rubrique} it={it} data={data} build={build} />
@@ -60,8 +65,9 @@ export default memo(function Entree({ rubrique, it, data, build, points, on, ouv
         {it.garanties ? (
           it.garanties.map((g) => <span key={g.sur} className="sub entier"><b>{g.sur}</b> {g.effets.join(' ou ')}</span>)
         ) : (
-          <span className={`sub ${it.genre === 'talent' ? 'entier' : ''}`}>{SOUS[rubrique](it, data.objets, lang)}</span>
+          <span className={`sub ${it.genre === 'talent' ? 'entier' : ''}`}>{sous}</span>
         )}
+        {trouve && sous != null && !sous.includes(trouve) && <span className="sub trouve">{trouve}</span>}
         {it.recette && (
           <span className="entree-recette" aria-label={`Recette : ${it.recette.map((e) => e.court).join(', ')}`}>
             {it.recette.map((e, i) => <span key={i}><img src={img(e.icone)} alt="" loading="lazy" />{e.court}</span>)}

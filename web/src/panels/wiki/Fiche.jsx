@@ -15,7 +15,8 @@ import { img } from '../../api.js';
 import { gemClassLabel } from '../../gem-classes.js';
 import { SLOT_LABEL, ensembleDuSlot, nombreEnsembles, slotShown, unlockedSlots } from '@core/build-model.mjs';
 import { estSlotEcuyer } from '@core/ecuyer.mjs';
-import { itemLevel, defenceLabel, garantiesDe } from '../../library-sections.js';
+import { itemLevel } from '@core/wiki-filtres.mjs';
+import { defenceLabel, garantiesDe } from '../../library-sections.js';
 import { sousTypes } from '../../wiki.js';
 import { useLang } from '../../lang.jsx';
 

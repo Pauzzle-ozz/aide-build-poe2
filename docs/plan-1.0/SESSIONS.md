@@ -1,8 +1,8 @@
 # Sessions de travail — passage à la 1.0
 
-> ▶ **Prochaine session : S24 — Recherche du wiki** (Acte 3)
+> ▶ **Prochaine session : S25 — Fiches du wiki, partie 1 : objets** (Acte 3)
 >
-> ⏳ **E6 faite le 25/12/2026, pas encore en ligne** : infobulle qui ne gêne plus, recettes de Délire, Uniques à améliorer.
+> ⏳ **E6 et S24 faites le 25/12/2026, pas encore en ligne** : infobulle qui ne gêne plus, recettes de Délire, Uniques à améliorer, recherche et filtres du wiki.
 >
 > ✅ **En ligne depuis le 24/12/2026** : l'Atelier, le bac à sable et le wiki (S18 à S23, E3, E4), puis E5 (`main` = ceadf4a : Écuyer, Gemmes Méta
 > et les autres manques trouvés). L'utilisateur a annoncé la suite : S24, S25, S26, S27 et S28, dans une autre conversation. Prochaine mise en ligne prévue : S28, avec son accord.
@@ -1035,9 +1035,24 @@ vérifiée contre PoB sur des builds de référence.
   - 11 Uniques ont une recette à l'Enclume mais pas de fiche (Path of Building ne les a pas encore).
   - Les 55 combinaisons d'émotions sans résultat dans les fichiers du jeu ne sont pas montrées.
 
-### S24 — Recherche (B2)
+### S24 — Recherche (B2) ✅
 - **À faire** : recherche FR / EN tolérante (accents, fautes, synonymes : « shock » → Électrocution), filtres (type,
   emplacement, niveau, attributs, classe, acte, étiquettes), résultats groupés.
+- **Fait** :
+  - **`src/core/wiki-recherche.mjs`** : `faireLexique` (glossaire du jeu + `wiki-synonymes.mjs`), `lire(q, lexique)` (groupes de formes et notes à
+    montrer), `noter`, `chercher`, `rangerSections` (« Dans le nom » d'abord, puis le rangement habituel), `extrait` (la ligne qui répond).
+    Une faute n'est corrigée que si aucun mot du wiki ne contient ce qui est tapé. Un mot de trois lettres ou moins se cherche en début de mot.
+  - **`src/core/wiki-filtres.mjs`** : `FILTRES` par rubrique, `facettes` (choix et nombres), `filtrerSections`. Les actes viennent des niveaux de
+    zone (table `WorldAreas` : 1-15, 16-32, 33-45, 46-53, 54-60, 61-64, puis Cartes 65 et plus).
+  - Interface : `Filtres.jsx`, `Compris.jsx`, `Rubrique.jsx`, `Accueil.jsx`, `Entree.jsx` ; sur téléphone, les filtres sont derrière un bouton.
+    Quand le personnage choisi cache des réponses, un bouton propose toutes les classes.
+  - Au passage : une définition ouverte au survol se ferme quand son mot quitte la page (`Terms.jsx`) ; les thèmes marchent aussi en anglais.
+- **À transmettre** :
+  - Le filtre « Acte » compare le niveau requis aux niveaux de zone : il ne dit pas où l'objet se trouve. S27 (objets par acte) peut
+    partir de `ACTES`, et y ajouter les vraies zones.
+  - Les outils de Claude (`rechercher_gemmes`, `rechercher_objets`…) gardent leur ancienne recherche (`matchScore`), sans fautes ni synonymes.
+  - Les filtres ne sont pas dans l'adresse : ils se perdent en changeant de rubrique.
+  - Pendant une passe complète, `test/objets-jeu.test.mjs` a échoué une fois sans message, puis plus jamais (seul, par moitiés, puis en entier).
 
 ### S25 — Fiches, partie 1 : objets (B3)
 - **À faire** : bases, uniques, affixes avec le tableau des paliers, runes et objets à enchâsser, liens entre fiches.

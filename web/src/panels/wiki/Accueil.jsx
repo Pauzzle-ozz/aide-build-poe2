@@ -1,12 +1,14 @@
 // Accueil du wiki : une grande recherche dans toutes les rubriques à la fois et, tant qu'on ne cherche rien, les rubriques.
 import { useDeferredValue, useEffect, useMemo, useRef } from 'react';
+import { extrait, lire } from '@core/wiki-recherche.mjs';
 import { RUBRIQUES, rubriqueParMot } from '../../adresse.js';
 import { useLang } from '../../lang.jsx';
 import { isTouchInput, useIsMobile } from '../../mobile.js';
 import Icone from '../../components/Icone.jsx';
 import PassiveIcon from '../../components/PassiveIcon.jsx';
 import { img } from '../../api.js';
-import { chercherWiki, nombreDe } from '../../wiki.js';
+import { chercherWiki, lexiqueDe, nombreDe } from '../../wiki.js';
+import Compris from './Compris.jsx';
 import Entree, { LienWiki } from './Entree.jsx';
 
 const PAR_RUBRIQUE = 6;
@@ -56,6 +58,8 @@ export default function Accueil({ data, build, q, setQ, ouvrir, chercherDans, ou
   const mobile = useIsMobile();
   const cherche = useDeferredValue(q);
   const resultats = useMemo(() => chercherWiki(data, lang, cherche), [data, lang, cherche]);
+  const lexique = lexiqueDe(data, lang);
+  const demande = useMemo(() => lire(cherche, lexique), [cherche, lexique]);
   const total = resultats.reduce((a, r) => a + r.resultats.length, 0);
   // prêt à écrire en arrivant ; au doigt, le clavier couvrirait les rubriques
   useEffect(() => {
@@ -80,8 +84,14 @@ export default function Accueil({ data, build, q, setQ, ouvrir, chercherDans, ou
           <input ref={champ} className="input" type="search" enterKeyHint="search" aria-label="Chercher dans tout le wiki" placeholder="Objet, gemme, passif, mot du jeu…" value={q} onChange={(e) => setQ(e.target.value)} />
         </form>
         <p className="wiki-aide muted" role="status">
-          {!cherche.trim() ? 'En français ou en anglais, par le nom ou par l\'effet.' : total ? `${total.toLocaleString('fr-FR')} résultat${total > 1 ? 's' : ''}` : `Rien ne correspond à « ${cherche.trim()} ». Essayez avec moins de mots.`}
+          {!cherche.trim() ? "En français ou en anglais, par le nom ou par l'effet. Les mots des joueurs et les fautes de frappe passent aussi." : total ? `${total.toLocaleString('fr-FR')} résultat${total > 1 ? 's' : ''}` : `Rien ne correspond à « ${cherche.trim()} ». Essayez avec moins de mots.`}
         </p>
+        <Compris data={data} q={cherche} ouvrir={ouvrir} />
+        {resultats.length > 1 && (
+          <div className="lib-ailleurs" role="group" aria-label="Voir tous les résultats d'une rubrique">
+            {resultats.map((r) => <button key={r.id} className="btn small" onClick={() => chercherDans(r.id, q)}>{rubriqueParMot.get(r.id).nom} <span className="muted">{r.resultats.length}</span></button>)}
+          </div>
+        )}
         {!cherche.trim() ? <Rubriques data={data} build={build} ouvrir={ouvrir} /> : (
           resultats.map(({ id, resultats: l }) => (
             <section key={id} className="wiki-groupe">
@@ -90,7 +100,7 @@ export default function Accueil({ data, build, q, setQ, ouvrir, chercherDans, ou
                 {l.length > PAR_RUBRIQUE && <button className="btn small ghost" onClick={() => chercherDans(id, q)}>Voir les {l.length}</button>}
               </div>
               <div className={`lib-grid ${id}`}>
-                {l.slice(0, PAR_RUBRIQUE).map((it) => <Entree key={it.id} rubrique={id} it={it} data={data} build={build} ouvrir={versFiche} />)}
+                {l.slice(0, PAR_RUBRIQUE).map((it) => <Entree key={it.id} rubrique={id} it={it} data={data} build={build} trouve={extrait(it, demande, lexique)} ouvrir={versFiche} />)}
               </div>
             </section>
           ))

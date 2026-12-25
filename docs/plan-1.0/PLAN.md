@@ -1,6 +1,6 @@
 # Plan « Aide Build PoE2 » — passage à la 1.0
 
-> **Prochaine étape : S24** (recherche du wiki). L'Atelier et l'espace Wiki sont en ligne depuis le 24/12/2026 (S22).
+> **Prochaine étape : S25** (fiches du wiki, partie 1 : les objets). L'Atelier et l'espace Wiki sont en ligne depuis le 24/12/2026 (S22).
 > **[plan de sessions](SESSIONS.md)**, qui dit quoi faire à chaque session. Acte 1 terminé le 21/12/2026
 > ([synthèse](recherche/09-synthese.md)) ; décisions D1, D2, D3 prises ; S1 à S7 (pipeline du jeu, arbre, gemmes,
 > objets, glossaire, outils MCP, Path of Building) faites le 21/12, S8 (skill expert en 1.0), S9 (migration des
@@ -154,7 +154,7 @@ Moteur et interface avancent ensemble. Choix d'interface : [refonte-interface.md
 
 ### B. Wiki
 - [x] **B1 Deux espaces** (trois depuis E4, avec le bac à sable) : « Atelier » (builds) et « Wiki », chacun avec sa navigation, dans le même style de base (D4).
-- [ ] **B2 Recherche** : plein texte FR/EN tolérante (accents, fautes, synonymes « shock » → Électrocution), filtres
+- [x] **B2 Recherche** (session S24) : plein texte FR/EN tolérante (accents, fautes, synonymes « shock » → Électrocution), filtres
       (type, emplacement, niveau, attributs, classe, acte, étiquettes), résultats groupés par catégorie.
 - [ ] **B3 Fiches** : bases, uniques, affixes (tableau des paliers), gemmes, passifs, ascendances, mécaniques, zones et
       actes, monnaies, runes… avec liens entre fiches.
@@ -220,3 +220,4 @@ Moteur et interface avancent ensemble. Choix d'interface : [refonte-interface.md
 | 24/12/2026 | S. S22 (mise en ligne) | `main` avancée à eca9b12 avec l'accord de l'utilisateur : Atelier (Personnage, Équipement, Gemmes, Dégâts), bac à sable et wiki en ligne. Avant l'envoi, 72 builds passés du site d'avant à la nouvelle version sans aucune différence ; ensuite, sur le vrai site, toutes les pages sans erreur (ordinateur et format téléphone), données identiques au dépôt, tous les outils de Claude. Suite annoncée par l'utilisateur : S24 à S28 |
 | 24/12/2026 | S. E5 | **Tout ce qu'on peut équiper et enchâsser**, signalé par l'utilisateur après la mise en ligne : équipement et dégâts de l'Écuyer, aptitudes à enchâsser dans les Gemmes Méta. Enquête sur les manques du même genre, comblés : Runes tatouées, Poings de pierre, monstres des Spectres et des Bêtes domptées, instillation des amulettes (963 recettes), combinaisons d'armes, Portaille, Solus Ipse ; lignes en fourchette qui se perdaient par Path of Building. 322 428 paires aptitude-soutien comparées à Path of Building. 547 tests. `main` avancée à ceadf4a avec l'accord de l'utilisateur ; avant l'envoi, 72 builds du site d'avant ouverts sans différence ; ensuite, sur le vrai site, 70 pages sans erreur, l'Écuyer, les Gemmes Méta et les outils de Claude essayés |
 | 25/12/2026 | S. E6 | **Infobulle, recettes de Délire, Uniques à améliorer**, demandés avant la suite du wiki : l'infobulle se pose derrière la souris et ne la bloque plus (clic droit pour l'épingler) ; deux nouvelles rubriques du wiki, l'une pour tout ce que donnent les Émotions liquides, l'autre pour les Uniques qui évoluent (échanges secrets et Enclume de Vérisium), étape par étape. Les échanges viennent de relevés de joueurs, signalés. |
+| 25/12/2026 | S. S24 | **Recherche du wiki** (B2) : fautes de frappe corrigées, mots des joueurs et anglais ramenés au terme officiel, qui s'affiche ; effets détaillés des gemmes cherchés ; la ligne qui répond se lit dans la liste. Filtres par rubrique (type et emplacement, acte ou niveau, attributs, étiquettes, thème, arme, origine), chaque choix disant combien il laisse. 574 tests |

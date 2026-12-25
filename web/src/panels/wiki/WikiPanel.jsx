@@ -58,6 +58,7 @@ export default function WikiPanel({ wiki, allerWiki, demande, ...ctx }) {
   };
   const chercherDans = (r, q) => {
     setFiltre({ rubrique: r, q });
+    setCls('all'); // le nombre annoncé compte tous les personnages
     ouvrir(r);
   };
   const outils = mobile && <Onglets rubrique={rubrique} ouvrir={ouvrir} />;

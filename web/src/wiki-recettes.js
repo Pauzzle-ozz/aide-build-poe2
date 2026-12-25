@@ -1,7 +1,8 @@
 // Contenu de deux rubriques du wiki : « Recettes de Délire » (ce qu'on fait des Émotions liquides) et « Uniques à améliorer ».
 import { apercuForge, familleDe, insigneDe, objetDe, titreFacon } from '@core/ameliorations.mjs';
 import { emotionSimple, emotionsDe, recetteVa } from '@core/instillation.mjs';
-import { THEMES, artisanatSections, garantiesDe, groupTitle, itemLevel, matchTheme } from './library-sections.js';
+import { THEMES, itemLevel, themesDe } from '@core/wiki-filtres.mjs';
+import { artisanatSections, garantiesDe, groupTitle } from './library-sections.js';
 
 const autreLangue = (lang) => (lang === 'en' ? 'fr' : 'en');
 
@@ -12,8 +13,8 @@ const FAMILLES_JOYAU = [
   ['antique', 'Sur un Joyau perdu dans le temps', "retire un modificateur au hasard, puis ajoute l'un de ceux-ci", (id) => id.includes('TimeLost')],
 ];
 
-/** choix : { theme, emotions: [ids choisis], seules } */
-export function delireSections(data, lang = 'fr', { theme = 'all', emotions = [], seules = false } = {}) {
+/** choix : { theme (null : tous), emotions: [ids choisis], seules } */
+export function delireSections(data, lang = 'fr', { theme = null, emotions = [], seules = false } = {}) {
   const o = data.objets;
   const autre = autreLangue(lang);
   const courts = new Map(emotionsDe(o, lang).map((e) => [e.id, e.court]));
@@ -25,17 +26,18 @@ export function delireSections(data, lang = 'fr', { theme = 'all', emotions = []
       return { ...n, genre: 'talent', talent: t, recette: t.emotions.map((e) => ({ id: e.id, icone: e.icone, court: courts.get(e.id) })), description: noms(t, lang), descriptionEn: noms(t, autre) };
     })
     .sort((a, b) => a.name.localeCompare(b.name, lang));
-  const themes = THEMES.slice(1).map(([k]) => [k, talents.filter((t) => matchTheme(t, k))]);
+  const siens = new Map(talents.map((t) => [t, themesDe(t, lang)]));
+  const themes = THEMES.map(([k]) => [k, talents.filter((t) => siens.get(t).includes(k))]);
   const ranges = new Set(themes.flatMap(([, l]) => l));
   const surAmulette = [
     { id: 'delire-amulette', depth: 1, title: 'Talents éminents, sur une amulette', hint: "trois Émotions liquides, dans l'ordre indiqué ; un Talent éminent est rangé dans chaque thème qui lui va", items: [] },
-    ...(theme === 'all' ? [{ id: 'delire-seulement', depth: 2, title: 'Seulement par instillation', hint: "absents de l'arbre : c'est la seule façon de les avoir", items: talents.filter((t) => !t.links?.length) }] : []),
-    ...[...themes, ['Autres', talents.filter((t) => !ranges.has(t))]].filter(([k]) => theme === 'all' || k === theme).map(([k, items]) => ({ id: `delire-${k}`, depth: 2, title: k, items })),
+    ...(!theme ? [{ id: 'delire-seulement', depth: 2, title: 'Seulement par instillation', hint: "absents de l'arbre : c'est la seule façon de les avoir", items: talents.filter((t) => !t.links?.length) }] : []),
+    ...[...themes, ['Autres', talents.filter((t) => !ranges.has(t))]].filter(([k]) => !theme || k === theme).map(([k, items]) => ({ id: `delire-${k}`, depth: 2, title: k, items })),
   ];
   const liquides = artisanatSections(data, lang).find((s) => s.id === 'art-emotion').items
     .filter((e) => !emotions.length || emotions.includes(emotionSimple(e.id)))
     .map((e) => ({ ...e, genreArtisanat: e.genre, genre: 'emotion', garanties: garantiesDe(o, e, lang) }));
-  const surJoyau = theme === 'all' ? [
+  const surJoyau = !theme ? [
     { id: 'delire-joyaux', depth: 1, title: 'Modificateurs, sur un joyau', hint: "une seule Émotion liquide, utilisée directement sur le joyau ; l'effet dépend de sa couleur", items: [] },
     ...FAMILLES_JOYAU.map(([id, title, hint, va]) => ({ id: `delire-${id}`, depth: 2, title, hint, items: liquides.filter((e) => va(e.id)) })),
   ] : [];
@@ -45,7 +47,6 @@ export function delireSections(data, lang = 'fr', { theme = 'all', emotions = []
 
 // ---------------------------------------------------------------- Uniques à améliorer
 
-export const FAMILLES = [['all', 'Tous les objets'], ['armures', "Pièces d'armure"], ['armes', 'Armes'], ['bijoux', 'Amulettes, bagues et ceintures']];
 const FACONS = [
   ['carte', 'Échanges trouvés', "l'endroit et les étapes sont connus", (f) => f.genre === 'echange' && f.etat === 'sur'],
   ['autre', 'Autres façons', 'sans échange secret', (f) => f.genre === 'autre'],
@@ -54,8 +55,7 @@ const FACONS = [
 ];
 const ORDRE_FAMILLES = ['armures', 'armes', 'bijoux'];
 
-/** choix : { famille } */
-export function ameliorationSections(data, lang = 'fr', { famille = 'all' } = {}) {
+export function ameliorationSections(data, lang = 'fr') {
   const o = data.objets;
   const d = o.ameliorations;
   if (!d) return [];
@@ -71,7 +71,7 @@ export function ameliorationSections(data, lang = 'fr', { famille = 'all' } = {}
       stats: entrees.map((e) => e.nom), description: [f.carte?.[lang], f.lieu, f.texte].filter(Boolean).join(' '), descriptionEn: f.entrees.map((e) => objetDe(o, e, autre).nom).join(' '),
       familles: familles.length ? familles : ORDRE_FAMILLES, // une façon ouverte à tous les Uniques
     };
-  }).filter((x) => famille === 'all' || x.familles.includes(famille));
+  });
 
   const forges = Object.entries(d.forges).filter(([id]) => fiches.has(id)).map(([id, etapes]) => {
     const u = fiches.get(id);
@@ -80,7 +80,7 @@ export function ameliorationSections(data, lang = 'fr', { famille = 'all' } = {}
       famille: familleDe(u.itemClass), savoir: etapes[0].savoir, insigne: insigneDe(o, etapes[0]), 
       stats: etapes.flatMap((e) => e.vers.map((v) => o.bases.get(v)?.nom[lang]).filter(Boolean)), description: '',
     };
-  }).filter((x) => famille === 'all' || x.famille === famille);
+  });
   const parNiveau = (a, b) => itemLevel(a.unique) - itemLevel(b.unique) || a.name.localeCompare(b.name, 'fr');
   const kalguuriens = forges.filter((x) => x.savoir !== 'acte3').sort((a, b) => ORDRE_FAMILLES.indexOf(a.famille) - ORDRE_FAMILLES.indexOf(b.famille) || parNiveau(a, b));
   const parClasse = new Map();
