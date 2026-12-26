@@ -1,7 +1,7 @@
 # Sessions de travail — passage à la 1.0
 
 > ✅ **Projet terminé et en ligne le 25/12/2026** : S1 à S28, U1, U2 et E1 à E9 sont faites et publiées (`main` et `passage-1.0` au même point).
-> Il n'y a plus de session marquée ▶. Une nouvelle idée devient une session S35, S36… (voir « Plus tard », B7).
+> Il n'y a plus de session marquée ▶. Une nouvelle idée devient une session S36, S37… (voir « Plus tard », B7).
 >
 > ⚠ Un envoi sur `main` publie le site aussitôt : toujours demander l'accord de l'utilisateur avant.
 
@@ -1277,8 +1277,25 @@ vérifiée contre PoB sur des builds de référence.
   `web/src/components/BuildOuvert.jsx` remplace `Versions.jsx`.
 - **Pas vérifié** : un vrai téléphone.
 
+### S35 — « Mettre à jour » un personnage importé ✅ (26/12/2026)
+- **Demande** : quand le personnage a avancé en jeu, un bouton qui met son build à jour, sans refaire l'import à chaque fois.
+- **Accès direct relu ce jour-là** : Path of Exile n'accepte toujours pas de nouvelles applications (« We are currently unable to process new
+  applications »), et interdit d'utiliser les adresses internes de son site. Le personnage passe donc encore par Path of Building.
+- **Fait** :
+  - Bouton « Mettre à jour » en haut d'un build importé, là où « Valider » apparaît ensuite. Il s'allume quand Path of Building a reçu ce personnage depuis
+    la dernière mise à jour ; reçu depuis moins de 10 minutes, un clic suffit.
+  - Sinon une fenêtre : Path of Building s'ouvre (sur le site, il faut un clic), les boutons à y cliquer, et le build se met à jour à l'arrivée du
+    personnage. Un autre personnage ne change rien. Une version reçue il y a longtemps est proposée avec son heure.
+  - Le résultat est un brouillon, avec ce qui a changé : « niveau 53 à 56, 6 passifs pris, 1 objet changé ». Modifications en cours : on demande avant.
+  - Navigateur qui ne lit pas de dossier (Firefox) : le code copié dans Path of Building met à jour le même build ; celui d'un autre personnage est refusé.
+  - Corrigé au passage : réimporter un build évolutif ne reprenait que l'étape ouverte ; comparer un build importé annonçait à tort un réglage d'équipement.
+- **Modèle** : `sourceDe`, `plusRecent`, `garderBuild` (`src/core/echanges.mjs`), `resumerChangements` (`src/core/essai.mjs`), `web/src/mise-a-jour.js`,
+  `components/MiseAJour.jsx` ; `components/RecevoirPob.jsx` est partagé avec la page d'import.
+- **Limites** : pas sur téléphone (Path of Building est un programme d'ordinateur). Ni dans un labo, ni sur une version 2 à 5 : ce ne sont pas le personnage du jeu.
+- **Pas vérifié** : avec le vrai Path of Building (faux programme et faux dossiers dans les essais).
+
 ### Plus tard — tes idées (B7)
-Les ajouter ici sous forme de sessions S35, S36… quand tu les donnes.
+Les ajouter ici sous forme de sessions S36, S37… quand tu les donnes.
 
 ---
 

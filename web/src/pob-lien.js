@@ -11,7 +11,7 @@ const enLigne = () => import('./web/pob-dossier.js');
 const cleDe = (b) => b.fichier || 'recu';
 
 /** { installe (null : on ne sait pas), acces, dossier, builds, jeu } */
-async function lireEtat(graph, encore) {
+export async function etatPob(graph, encore) {
   if (import.meta.env.MODE === 'web') return { installe: null, jeu: false, ...(await (await enLigne()).etatDossier(graph)) };
   const { recu, ...e } = await get(`/api/pob/etat${encore ? '?encore=1' : ''}`);
   return { acces: 'oui', ...e, builds: recu ? [{ ...recu, direct: true }, ...e.builds] : e.builds };
@@ -63,7 +63,7 @@ export function useSurveillance(graph, onArrive) {
     if (enCours.current) return;
     enCours.current = true;
     try {
-      const e = await lireEtat(graph, encore);
+      const e = await etatPob(graph, encore);
       if (!actif.current) return;
       setEtat((avant) => (JSON.stringify(avant) === JSON.stringify(e) ? avant : e));
       const direct = e.builds.find((b) => b.direct);

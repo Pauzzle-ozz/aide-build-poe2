@@ -11,6 +11,7 @@ import { nomDeFace, nomEnTete, versionsDe } from '../versions.js';
 import { cleFamille, familles } from '@core/versions.mjs';
 import { pressable } from '../a11y.js';
 import Icone from './Icone.jsx';
+import { ilYA } from './RecevoirPob.jsx';
 import Valeurs from './Valeurs.jsx';
 import ChoixEnsemble from './ChoixEnsemble.jsx';
 import ChampNombre from './ChampNombre.jsx';
@@ -58,7 +59,7 @@ function Chiffre({ label, titre, valeur, sur, trop }) {
   );
 }
 
-export default function Bandeau({ data, build, builds, doOps, showToast, refreshList, switchBuild, setBuild, aller, expliquer, enFace }) {
+export default function Bandeau({ data, build, builds, doOps, showToast, refreshList, switchBuild, setBuild, aller, expliquer, enFace, maj }) {
   const { graph } = data;
   const [menu, setMenu] = useState(false);
   const [modal, setModal] = useState(null);
@@ -165,17 +166,24 @@ export default function Bandeau({ data, build, builds, doOps, showToast, refresh
             <button className="btn principal" onClick={actions.valider}>Valider</button>
           </>
         ) : (
+          <>
           <span className="bandeau-info enregistre" title="Le build enregistré correspond à ce que vous voyez">
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
             <span className="bandeau-enregistre">Enregistré</span>
           </span>
+          {maj.possible && (
+            <button className={`btn ${maj.neuve ? 'principal' : ''}`} onClick={() => maj.lancer()} title={maj.neuve ? `Path of Building a reçu votre personnage ${ilYA(maj.neuve.modifieLe)} : un clic le reprend ici` : "Reprendre votre personnage tel qu'il est maintenant dans le jeu"}>
+              <Icone nom="actualiser" taille={18} /> Mettre à jour
+            </button>
+          )}
+          </>
         )}
       </div>
 
       {menu && (
         <div className="bandeau-menu" role="dialog" aria-label="Build">
           <div className="bandeau-menu-actions">
-            {menuDuBuild({ build, versions, actions, vide, aller, echanger: setModal }).map((x) => <button key={x.mot} className={`btn ${x.danger ? 'danger' : ''}`} title={x.titre} onClick={puis(x.faire)}>{x.mot}</button>)}
+            {menuDuBuild({ build, versions, actions, vide, aller, echanger: setModal, mettreAJour: () => maj.lancer() }).map((x) => <button key={x.mot} className={`btn ${x.danger ? 'danger' : ''}`} title={x.titre} onClick={puis(x.faire)}>{x.mot}</button>)}
           </div>
           {autres.length > 0 && <div className="bandeau-menu-titre">{sandbox ? "Partir d'une copie de" : 'Ouvrir un autre build'}</div>}
           {autres.map(({ cle, versions: siennes, tete: b }) => (

@@ -22,7 +22,7 @@ import { useRetour } from '../tel/retour.jsx';
 const sansAccent = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const dateCourte = (d) => (d ? new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : '');
 
-export default function BuildsPanel({ data, build, builds, aller, switchBuild, refreshList, setBuild, showToast, doOps, showReport, premiereVisite, depart, departPris, allerEspace, retour, compte }) {
+export default function BuildsPanel({ data, build, builds, aller, switchBuild, refreshList, setBuild, showToast, doOps, showReport, premiereVisite, depart, departPris, allerEspace, retour, compte, maj }) {
   const { graph } = data;
   const [creation, setCreation] = useState(!!premiereVisite && !builds.length); // ou le personnage de départ, { cls, ascendancy, level }
   const [jeu, setJeu] = useState(null); // build à envoyer dans le jeu
@@ -104,13 +104,13 @@ export default function BuildsPanel({ data, build, builds, aller, switchBuild, r
         />
       ) : (
         <>
-          {!bac && !mobile && <Reprendre data={data} build={build} vrai={lui || build} versions={versions} ouvrir={ouvrir} actions={actions} aller={aller} showReport={showReport} onJeu={setJeu} />}
+          {!bac && !mobile && <Reprendre data={data} build={build} vrai={lui || build} versions={versions} ouvrir={ouvrir} actions={actions} aller={aller} showReport={showReport} onJeu={setJeu} maj={maj} />}
           {familles(builds).length > 6 && (
             <input className="input builds-recherche" type="search" aria-label="Rechercher un build" placeholder="Rechercher : nom, classe, ascendance, aptitude…" value={q} onChange={(e) => setQ(e.target.value)} />
           )}
           <ul className="builds-cartes">
             {liste.filter((x) => q || mobile || x.cle !== ouverte).map((x) => (
-              <CarteBuild key={x.cle} {...x} ouvert={x.cle === ouverte} buildId={build.id} ouvrir={ouvrir} actions={actions} aller={aller} showReport={showReport} onJeu={setJeu} />
+              <CarteBuild key={x.cle} {...x} maj={maj} ouvert={x.cle === ouverte} buildId={build.id} ouvrir={ouvrir} actions={actions} aller={aller} showReport={showReport} onJeu={setJeu} />
             ))}
           </ul>
           {q && !liste.length && <p className="empty">Aucun build ne correspond à « {q} ».</p>}
@@ -128,7 +128,7 @@ export default function BuildsPanel({ data, build, builds, aller, switchBuild, r
 }
 
 /** Le build ouvert, en grand : ce qu'il est, et de quoi reprendre où on en était. vrai : lui-même, ou celui dont c'est le labo */
-function Reprendre({ data, build, vrai, versions, ouvrir, actions, aller, showReport, onJeu }) {
+function Reprendre({ data, build, vrai, versions, ouvrir, actions, aller, showReport, onJeu, maj }) {
   const { graph, gemsById } = data;
   const cls = graph.classById[build.class];
   const asc = build.ascendancy ? graph.ascById[build.ascendancy] : null;
@@ -164,7 +164,7 @@ function Reprendre({ data, build, vrai, versions, ouvrir, actions, aller, showRe
           <button className="btn principal" onClick={() => aller('tree')}>Continuer</button>
           {estEvolutif(build) && <button className="btn" onClick={() => aller('etapes')}>Voir ses étapes</button>}
           <button className="btn" onClick={() => onJeu(build)}>Envoyer dans le jeu</button>
-          <MenuBuild b={vrai} versions={versions} actions={actions} aller={aller} showReport={showReport} />
+          <MenuBuild b={vrai} versions={versions} actions={actions} aller={aller} showReport={showReport} maj={maj} />
         </div>
       </div>
     </section>
@@ -184,7 +184,7 @@ function ChoixVersion({ versions, buildId, ouvrir }) {
 }
 
 /** Les autres actions d'un build, derrière un bouton « … ». */
-function MenuBuild({ b, versions, actions, aller, showReport, onJeu }) {
+function MenuBuild({ b, versions, actions, aller, showReport, onJeu, maj }) {
   const [menu, setMenu] = useState(false);
   const ref = useRef(null);
   useEffect(() => {
@@ -209,7 +209,7 @@ function MenuBuild({ b, versions, actions, aller, showReport, onJeu }) {
       </button>
       {menu && (
         <div className="menu-build-liste" ref={(e) => e?.scrollIntoView({ block: 'nearest' })}>
-          {b.pob && <button className="btn ghost" onClick={puis(() => aller('import'))}>Mettre à jour mon personnage</button>}
+          {b.pob && <button className="btn ghost" onClick={puis(() => (maj.actif ? maj.lancer(b) : aller('import')))}>Mettre à jour mon personnage</button>}
           {onJeu && <button className="btn ghost" onClick={puis(() => onJeu(b))}>Envoyer dans le jeu</button>}
           <button className="btn ghost" onClick={puis(() => actions.dupliquer(b))}>Dupliquer</button>
           {!b.etapes && <button className="btn ghost" onClick={puis(async () => (await actions.enEvolutif(b)) && aller('etapes'))}>En faire un build évolutif</button>}
@@ -222,7 +222,7 @@ function MenuBuild({ b, versions, actions, aller, showReport, onJeu }) {
   );
 }
 
-function CarteBuild({ b, versions, cls, asc, gemme, ouvert, buildId, ouvrir, actions, aller, showReport, onJeu }) {
+function CarteBuild({ b, versions, cls, asc, gemme, ouvert, buildId, ouvrir, actions, aller, showReport, onJeu, maj }) {
   return (
     <li className={`carte-build ${ouvert ? 'on' : ''}`}>
       <div className="carte-build-corps" {...pressable(() => ouvrir(b.id), { 'aria-label': `Ouvrir ${b.name}` })}>
@@ -239,7 +239,7 @@ function CarteBuild({ b, versions, cls, asc, gemme, ouvert, buildId, ouvrir, act
         </div>
       </div>
       <ChoixVersion versions={versions} buildId={buildId} ouvrir={ouvrir} />
-      <MenuBuild b={b} versions={versions} actions={actions} aller={aller} showReport={showReport} onJeu={onJeu} />
+      <MenuBuild b={b} versions={versions} actions={actions} aller={aller} showReport={showReport} onJeu={onJeu} maj={maj} />
     </li>
   );
 }

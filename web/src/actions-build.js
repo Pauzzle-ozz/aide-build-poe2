@@ -179,10 +179,11 @@ export function useActionsBuild({ build, setBuild, refreshList, showToast, doOps
 
 /**
  * Ce qu'on peut faire du build ouvert, pour le menu de son nom (ordinateur) et sa feuille (téléphone).
- * @param versions les versions de ce build ; vide : bac à sable où rien n'est essayé ; echanger('jeu' | 'export') ouvre la fenêtre d'échange
+ * @param versions les versions de ce build ; vide : bac à sable où rien n'est essayé ; echanger('jeu' | 'export') ouvre la fenêtre d'échange ;
+ *   mettreAJour : reprend le personnage importé du jeu (absent sur téléphone : la page d'import explique)
  * @returns [{ mot, faire, danger?, titre? }]
  */
-export function menuDuBuild({ build, versions, actions, vide, aller, echanger }) {
+export function menuDuBuild({ build, versions, actions, vide, aller, echanger, mettreAJour }) {
   const jeu = { mot: 'Envoyer dans le jeu', faire: () => echanger('jeu') };
   const pob = { mot: 'Exporter vers PoB', faire: () => echanger('export') };
   const etape = estEvolutif(build) && { mot: 'Copier cette étape comme build unique', faire: () => actions.enUnique() };
@@ -201,7 +202,7 @@ export function menuDuBuild({ build, versions, actions, vide, aller, echanger })
     { mot: 'Dupliquer', faire: () => actions.dupliquer(), titre: 'Un autre build, à part' },
     etape || { mot: 'En faire un build évolutif', faire: async () => (await actions.enEvolutif()) && aller('etapes'), titre: 'Une copie, avec une étape par acte : ce build ne change pas' },
     jeu,
-    { mot: build.pob ? 'Mettre à jour mon personnage' : 'Importer mon personnage', faire: () => aller('import') },
+    { mot: build.pob ? 'Mettre à jour mon personnage' : 'Importer mon personnage', faire: () => (build.pob && mettreAJour ? mettreAJour() : aller('import')) },
     pob,
     { mot: versions.length > 1 ? 'Supprimer cette version' : 'Supprimer', faire: () => actions.supprimer(), danger: true },
   ];

@@ -53,6 +53,9 @@ export function comparerVersions(graph, vrai, essai) {
   const apres = evolutif ? vueEtape(essai, essai.etape) : essai;
   const avant = etatEnFace(base, essai);
   const p = passage(graph, essai, avant && { contenu: extraire(avant) }, { contenu: extraire(apres) });
+  // d'où vient l'équipement (importé du jeu ou non) n'est pas une différence : ni d'un côté, ni de l'autre
+  const nu = copierPourEssai(essai);
+  const sansOrigine = ({ equipement, ...x }) => x;
   const dits = new Set([
     ...(p.objets.length ? ['équipement'] : []),
     ...(p.gemmes.plus.length || p.gemmes.moins.length || p.gemmes.montent.length || p.gemmes.soutiens.plus.length || p.gemmes.soutiens.moins.length ? ['gemmes'] : []),
@@ -61,12 +64,29 @@ export function comparerVersions(graph, vrai, essai) {
   const autres = [
     nomPerso(base) !== nomPerso(essai) && `${nomPerso(essai)} au lieu de ${nomPerso(base)}`,
     avant && avant.level !== apres.level && `niveau ${avant.level} à ${apres.level}`,
-    ...(avant ? diffContenu(avant, apres).filter((x) => REGLAGES[x] && !dits.has(x)).map((x) => REGLAGES[x]) : []),
+    ...(avant ? diffContenu(sansOrigine(avant), sansOrigine(apres)).filter((x) => REGLAGES[x] && !dits.has(x)).map((x) => REGLAGES[x]) : []),
     (base.notes || '') !== (essai.notes || '') && 'notes',
   ].filter(Boolean);
   const ici = evolutif && `${trouverEtape(essai).nom} : `;
-  const etapes = evolutif ? diffEtapes(base, essai).filter((t) => !t.startsWith(ici)) : [];
+  const etapes = evolutif ? diffEtapes(base, nu).filter((t) => !t.startsWith(ici)) : [];
   return { avant, apres, passage: p, autres, etapes, rien: p.rien && !autres.length && !etapes.length };
+}
+
+/** Ce qui change, en peu de mots : « niveau 53 à 56 », « 3 passifs pris », « 2 objets changés »… c : résultat de comparerVersions. */
+export function resumerChangements({ passage: p, autres, etapes }) {
+  const n = (x, un, plusieurs) => x > 0 && `${x} ${x > 1 ? plusieurs : un}`;
+  const { plus, moins, montent, soutiens } = p.gemmes;
+  return [
+    ...autres.filter((x) => x !== 'notes' && !Object.values(REGLAGES).includes(x)),
+    n(p.prendre.length + p.ascendance.length + p.quete.length, 'passif pris', 'passifs pris'),
+    n(p.rendre.length, 'passif rendu', 'passifs rendus'),
+    n(plus.length + soutiens.plus.length, 'gemme ajoutée', 'gemmes ajoutées'),
+    n(moins.length + soutiens.moins.length, 'gemme retirée', 'gemmes retirées'),
+    n(montent.length, 'gemme à un autre niveau', 'gemmes à un autre niveau'),
+    n(p.objets.length, 'objet changé', 'objets changés'),
+    ...autres.filter((x) => Object.values(REGLAGES).includes(x)),
+    n(new Set(etapes.map((t) => t.split(' : ')[0])).size, 'autre étape changée', 'autres étapes changées'),
+  ].filter(Boolean);
 }
 
 const poser = (contenu, champs) => {

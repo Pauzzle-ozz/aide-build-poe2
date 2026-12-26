@@ -137,6 +137,7 @@ export default function HelpPanel({ connected, aller, allerWiki, retour }) {
         <h2>Avec le jeu</h2>
         <ul>
           <li><b>Importer mon personnage</b> (Mes builds) : votre personnage arrive avec son arbre, ses gemmes et son équipement, en passant par le programme gratuit Path of Building. <button className="lien" onClick={() => aller('import')}>Voir comment faire</button></li>
+          {!mobile && <li><b>Mettre à jour</b>, en haut d'un build importé : votre personnage a progressé, son build le suit, avec son nom et vos notes. Vous voyez ce qui a changé avant de valider.</li>}
           <li><b>Envoyer dans le jeu</b> : votre build s'affiche dans le Planificateur de Build du jeu, comme un guide. Il ne place aucun point à votre place. Un build évolutif part en un seul fichier avec toutes ses étapes, ou une seule à la fois.</li>
           {!mobile && <li>Un objet copié en jeu (Ctrl + C, souris dessus) se colle dans la page Équipement avec Ctrl + V. Vous pouvez ensuite changer ses affixes et ses runes.</li>}
         </ul>

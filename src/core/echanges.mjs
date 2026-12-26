@@ -11,7 +11,7 @@
 // Ascendancy.Id (internalId), emplacements = Inventories.Id.
 import { itemLines } from './build-model.mjs';
 import { reimporterEquipement } from './equipement.mjs';
-import { etapesDe, vueEtape } from './etapes.mjs';
+import { estEvolutif, etapesDe, ouvrirEtape, vueEtape } from './etapes.mjs';
 import { chassesJoyaux, estSlotJoyau, noeudDuSlot, slotJoyau } from './joyaux.mjs';
 
 /** Nom que PoB donne à un build qui n'en a pas (le second : PoB ouvert depuis le site par un lien « pob2: »). */
@@ -68,27 +68,74 @@ export function buildLie(builds, depuis) {
   return memes.find((b) => !b.pob.fichier) || (!depuis.fichier && memes[0]) || null;
 }
 
+/** Le personnage reçu directement est préféré au même, enregistré ensuite dans Path of Building : il n'a pas ses arrondis. */
+const MEME_IMPORT = 30 * 60 * 1000;
+
 /**
- * Personnage réimporté dans un build existant : l'arbre, les gemmes, l'équipement et le niveau viennent du nouvel
- * import ; l'identité (id, nom, date) et les notes restent. Les groupes de gemmes gardent leur identifiant et leur
- * libellé quand on les reconnaît : réimporter un personnage qui n'a pas changé ne modifie rien.
+ * Le personnage d'un build (pob : son lien) tel que Path of Building l'a en dernier, ou null.
+ * @param liste personnages de Path of Building : { fichier?, personnage?, modifieLe, complet }
+ * @param large accepter aussi ce personnage enregistré là-bas dans un autre build : le joueur vient de le faire pour celui-ci
  */
-export function garderBuild(actuel, importe) {
-  const libres = [...(actuel.skills || [])];
+export function sourceDe(liste, pob, { large = false } = {}) {
+  if (!pob) return null;
+  const memePerso = (b) => !!pob.personnage && b.personnage === pob.personnage && (large || !b.fichier || !pob.fichier);
+  const siens = liste.filter((b) => b.complet && ((!!pob.fichier && b.fichier === pob.fichier) || memePerso(b))).sort((a, b) => b.modifieLe.localeCompare(a.modifieLe));
+  const direct = siens.find((b) => !b.fichier);
+  return (direct && Date.parse(siens[0].modifieLe) - Date.parse(direct.modifieLe) <= MEME_IMPORT ? direct : siens[0]) || null;
+}
+
+/** Path of Building a-t-il reçu ce personnage depuis la dernière mise à jour du build ? */
+export const plusRecent = (source, pob) => !!source && !(pob?.modifieLe >= source.modifieLe);
+
+/** Les groupes de gemmes importés, avec l'identifiant et le libellé de ceux qu'on avait déjà. */
+function garderGemmes(actuelles, importees) {
+  const libres = [...(actuelles || [])];
   const prendre = (test) => {
     const i = libres.findIndex(test);
     return i < 0 ? null : libres.splice(i, 1)[0];
   };
   const gemmes = (s) => JSON.stringify(s.gems.map((g) => g.gemId));
   // d'abord les groupes identiques, puis ceux qui ont la même aptitude
-  const deja = importe.skills.map((s) => prendre((x) => gemmes(x) === gemmes(s)));
-  const skills = importe.skills.map((s, i) => {
+  const deja = importees.map((s) => prendre((x) => gemmes(x) === gemmes(s)));
+  return importees.map((s, i) => {
     const avant = deja[i] || prendre((x) => x.gems[0]?.gemId === s.gems[0]?.gemId);
     if (!avant) return s;
     // l'Ensemble d'armes réservé à une aptitude : celui de l'import, sinon celui choisi dans l'outil
     const ensembles = s.ensembles || avant.ensembles;
     return { ...s, id: avant.id, label: s.label || avant.label || '', ...(ensembles ? { ensembles } : {}) };
   });
+}
+
+/** Les étapes importées reprennent l'identifiant et le conseil de celles du même nom ; la même reste ouverte. */
+function garderEtapes(actuel, importe) {
+  const b = structuredClone(importe);
+  const siennes = etapesDe(actuel);
+  const pris = new Set();
+  for (const e of b.etapes) {
+    const avant = siennes.find((x) => x.nom === e.nom && !pris.has(x.id));
+    if (!avant) continue;
+    pris.add(avant.id);
+    if (b.etape === e.id) {
+      b.etape = avant.id;
+      b.skills = garderGemmes(avant.contenu.skills, b.skills);
+    }
+    e.id = avant.id;
+    if (!e.note && avant.note) e.note = avant.note;
+    if (e.contenu) e.contenu.skills = garderGemmes(avant.contenu.skills, e.contenu.skills || []);
+  }
+  if (pris.has(actuel.etape)) ouvrirEtape(b, actuel.etape);
+  return b;
+}
+
+/**
+ * Personnage réimporté dans un build existant : l'arbre, les gemmes, l'équipement et le niveau viennent du nouvel
+ * import ; l'identité (id, nom, date) et les notes restent. Les groupes de gemmes gardent leur identifiant et leur
+ * libellé quand on les reconnaît : réimporter un personnage qui n'a pas changé ne modifie rien.
+ * D'un build évolutif à l'autre, toutes les étapes sont reprises ; un personnage seul met à jour l'étape ouverte.
+ */
+export function garderBuild(actuel, recu) {
+  const evolutif = estEvolutif(actuel) && estEvolutif(recu);
+  const importe = evolutif ? garderEtapes(actuel, recu) : recu;
   const { pending, pendingChanges, armesPartagees, tatouages, equipement, ...garde } = actuel;
   return {
     ...garde,
@@ -96,7 +143,8 @@ export function garderBuild(actuel, importe) {
     ascendancy: importe.ascendancy,
     level: importe.level,
     tree: importe.tree,
-    skills,
+    skills: garderGemmes(actuel.skills, importe.skills),
+    ...(evolutif ? { etapes: importe.etapes, etape: importe.etape } : {}),
     ...reimporterEquipement(actuel, importe),
     notes: actuel.notes || importe.notes,
   };

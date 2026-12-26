@@ -1,7 +1,7 @@
 // Outil local : connexion directe au compte Path of Exile, pour importer un personnage sans passer par Path of Building.
 //
 // EN ATTENTE D'UN IDENTIFIANT. Path of Exile donne un identifiant à chaque application, sur demande, et n'accepte plus
-// de nouvelles demandes (« We are currently unable to process new applications », page relue le 22/12/2026 :
+// de nouvelles demandes (« We are currently unable to process new applications », page relue le 26/12/2026 :
 // https://www.pathofexile.com/developer/docs). Tant qu'APPLICATION est vide, rien n'est proposé dans l'interface et
 // aucune requête ne part. On n'emprunte pas l'identifiant d'un autre outil (celui de Path of Building est « pob ») :
 // l'outil se ferait passer pour lui, et c'est l'accès de tous ses joueurs qui serait menacé.

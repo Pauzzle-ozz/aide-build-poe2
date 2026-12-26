@@ -7,7 +7,7 @@ import { summarizeBuild, normalizeBuild } from './build-model.mjs';
 import { applyOp, resolveClass } from './ops.mjs';
 import { pobXmlToBuild, buildToPobXml, itemFromText } from './pob.mjs';
 import { resumerMigration } from './migration.mjs';
-import { garderBuild, nomImporte, planJeu } from './echanges.mjs';
+import { garderBuild, nomImporte, planJeu, resumePob } from './echanges.mjs';
 import { personnageVersBuild } from './personnage-poe.mjs';
 import { decrireEtapes, estEvolutif, nommerPassage, ouvrirEtape, resumeEtapes, trouverEtape, vueEtape } from './etapes.mjs';
 import { comparerVersions, estEssai, idEssai, idVrai } from './essai.mjs';
@@ -174,13 +174,20 @@ export function buildRoutes({ store, data, pob, extraState = () => ({}) }) {
 
     // ---------- PoB
     ['post', '/api/pob/import', async (req) => {
-      const { code: donne, url, name, fichier, personnage, modifieLe } = body(req);
+      const { code: donne, url, name, fichier, personnage, modifieLe, dans, mien } = body(req);
       const code = await pob.resolveInput(donne || url || '');
       const xml = code.trim().startsWith('<') ? code : await pob.decode(code);
       const { build, warnings } = pobXmlToBuild(xml, data, { name });
       if (!name && fichier) build.name = nomImporte(fichier, build, data.graph);
       // fichier enregistré par Path of Building : on le note, pour proposer « Mettre à jour » plus tard
-      const lien = fichier ? { fichier: String(fichier), ...(personnage ? { personnage: String(personnage) } : {}), modifieLe: modifieLe || null } : null;
+      let lien = fichier ? { fichier: String(fichier), ...(personnage ? { personnage: String(personnage) } : {}), modifieLe: modifieLe || null } : null;
+      if (mien && !fichier) {
+        // code que le joueur vient de copier pour son personnage (navigateur qui ne lit pas de dossier) : on le reconnaîtra aussi
+        const empreinte = resumePob(xml, data.graph)?.personnage;
+        const attendu = dans && store.get(idVrai(store.resolveId(dans))).pob?.personnage;
+        if (attendu && empreinte !== attendu) throw new Error("Ce code n'est pas celui du personnage de ce build. Dans Path of Building, importez d'abord le bon personnage.");
+        if (empreinte) lien = { personnage: empreinte, modifieLe: new Date().toISOString() };
+      }
       return ranger(req, { build, warnings, lien });
     }],
     // personnage tel que Path of Exile l'envoie (reçu par Path of Building, ou par la connexion directe)

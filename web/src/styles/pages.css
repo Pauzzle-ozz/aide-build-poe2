@@ -222,6 +222,12 @@ textarea.notes { width: 100%; min-height: 60vh; resize: vertical; line-height: 1
 .pob-clics > li { line-height: 1.9; }
 /* bouton de Path of Building, tel qu'on le voit là-bas */
 .pob-bouton { display: inline-block; padding: 1px 10px; background: #1a1a1a; border: 1px solid #8c8c8c; color: #fff; font: 15px/1.6 Arial, sans-serif; white-space: nowrap; }
+.maj .pob-clics { margin: 18px 0; }
+.maj .row + p:not(:empty) { margin-top: 10px; }
+.maj p:empty { display: none; }
+.maj-connu { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 16px; padding: 12px 14px; background: var(--creux); border-radius: var(--rayon); }
+.maj-connu p { flex: 1 1 260px; margin: 0; }
+.maj-autre { padding: 12px 14px; background: var(--or-voile); border-radius: var(--rayon); }
 .importer-attente { display: flex; align-items: center; gap: 10px; color: var(--white); font-size: var(--t-grand); }
 .importer-arrive { margin-bottom: 24px; padding: 16px 18px; background: var(--or-voile); border-radius: 6px; }
 .importer-compte { margin-bottom: 10px; }

@@ -43,6 +43,8 @@ import MenuTel from './tel/MenuTel.jsx';
 import RechercheArbre from './tel/RechercheArbre.jsx';
 import { pile } from './tel/pile.js';
 import MigrationReport from './components/MigrationReport.jsx';
+import MiseAJour from './components/MiseAJour.jsx';
+import { useMiseAJour } from './mise-a-jour.js';
 import { TermsProvider } from './components/Terms.jsx';
 import { LangCtx, readLang, saveLang, englishView, labelsFor } from './lang.jsx';
 import { useIsMobile } from './mobile.js';
@@ -382,6 +384,8 @@ export default function App() {
 
   // --- Trois espaces : votre build, le bac à sable, le wiki
   const actions = useActionsBuild({ build, setBuild, refreshList, showToast, doOps });
+  // reprendre le personnage du jeu ; ensuite on le voit, avec « Valider » en haut
+  const maj = useMiseAJour({ graph: data?.graph, build, setBuild, refreshList, showToast, prevenir, actif: !!data && !mobile, aFini: () => PAGE_DU_BUILD.has(pageRef.current) || aller('tree') });
   const derniere = useRef('tree'); // dernière page d'un build : on la retrouve en changeant d'espace
   if (PAGE_DU_BUILD.has(page)) derniere.current = page;
   const allerEspace = async (espace, id = derniere.current) => {
@@ -473,7 +477,7 @@ export default function App() {
   /** Où ramène la flèche d'une page sans build : d'où l'on vient, sinon la page qui la range. */
   const retourDe = (id, parent) => origineDe(id) || (parent && { nom: pageParId.get(parent).label, revenir: () => pile.revenirA(adresseDe(parent, build.id)) });
   const duBuild = PAGE_DU_BUILD.has(page);
-  const ctx = { data, build, doOps, showToast, aller, montrer, switchBuild, builds, refreshList, setBuild, showReport: setRapport, prevenir, expliquer, voirAptitude, voirObjet, voirFiche: allerWiki, essayer, enFace, nouveauBuild, allerEspace, compte };
+  const ctx = { maj, data, build, doOps, showToast, aller, montrer, switchBuild, builds, refreshList, setBuild, showReport: setRapport, prevenir, expliquer, voirAptitude, voirObjet, voirFiche: allerWiki, essayer, enFace, nouveauBuild, allerEspace, compte };
   const contenu = {
     etapes: () => estEvolutif(build) && <EtapesPanel key={build.id} {...ctx} />,
     builds: () => <BuildsPanel {...ctx} premiereVisite={premiereVisite} depart={depart} departPris={departPris} retour={retourDe('builds')} />,
@@ -566,6 +570,7 @@ export default function App() {
             </div>
           ))}
         </div>
+        {maj.fenetre && <MiseAJour key={maj.fenetre.cible.id} graph={data.graph} maj={maj} showToast={showToast} />}
         {rapport && (
           <MigrationReport
             build={rapport}

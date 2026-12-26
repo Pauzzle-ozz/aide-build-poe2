@@ -11,7 +11,9 @@ import { loadData } from '../src/server/data.mjs';
 import { buildToPobXml, encodePobCode } from '../src/server/pob.mjs';
 import { createApp } from '../src/server/app.mjs';
 import { creerEchanges, dossierDesBuilds, empreinteNom, exeDePiste } from '../src/server/echanges.mjs';
-import { AUTEUR_JEU, EMPLACEMENTS_JEU, buildLie, fichierJeu, nomDeFichier, planJeu, resumePob } from '../src/core/echanges.mjs';
+import { AUTEUR_JEU, EMPLACEMENTS_JEU, buildLie, fichierJeu, nomDeFichier, planJeu, plusRecent, resumePob, sourceDe } from '../src/core/echanges.mjs';
+import { comparerVersions, resumerChangements } from '../src/core/essai.mjs';
+import { etapesDe, trouverEtape } from '../src/core/etapes.mjs';
 import { applyOp } from '../src/core/ops.mjs';
 import { createBuild, normalizeBuild, SLOTS } from '../src/core/build-model.mjs';
 import { disqueMemoire } from './outils-mcp.mjs';
@@ -218,6 +220,86 @@ test('build déjà importé d\'un personnage : par son fichier d\'abord, puis pa
   assert.equal(id([...liste, b('direct', { personnage: 'x' })], { fichier: 'C.xml', personnage: 'x' }), 'direct');
   assert.equal(id(liste, { personnage: 'y' }), null);
   assert.equal(id(liste, { fichier: 'Z.xml' }), null);
+});
+
+test('« Mettre à jour » : ce que Path of Building a de plus récent pour ce personnage', () => {
+  const a = (min) => new Date(Date.UTC(2026, 11, 26, 12, min)).toISOString();
+  const p = (min, x) => ({ modifieLe: a(min), complet: true, ...x });
+  const [x, y] = [{ personnage: 'x' }, { personnage: 'y' }];
+  assert.equal(sourceDe([], x), null);
+  assert.equal(sourceDe([p(1, x)], undefined), null, 'un build créé ici');
+  assert.equal(sourceDe([p(9, y), { ...p(8, x), complet: false }], x), null, 'un autre personnage, un fichier à moitié écrit');
+  // le même personnage enregistré après avoir été reçu : celui qu'on a reçu, sans arrondis ; bien plus tard, c'est le fichier
+  const [direct, fichier] = [p(10, x), p(15, { ...x, fichier: 'A.xml' })];
+  assert.equal(sourceDe([fichier, direct], x), direct);
+  assert.equal(sourceDe([p(59, { ...x, fichier: 'A.xml' }), direct], x).fichier, 'A.xml');
+  // relié à un fichier : pas un autre build du même personnage, sauf si le joueur vient de l'enregistrer pour lui
+  const lie = { ...x, fichier: 'A.xml' };
+  const autre = p(20, { ...x, fichier: 'B.xml' });
+  assert.equal(sourceDe([autre], lie), null);
+  assert.equal(sourceDe([autre], lie, { large: true }), autre);
+  assert.equal(sourceDe([p(20, { fichier: 'A.xml' })], { fichier: 'A.xml' }).fichier, 'A.xml', 'fichier sans personnage du jeu');
+  assert.deepEqual([plusRecent(direct, { modifieLe: a(9) }), plusRecent(direct, { modifieLe: a(10) }), plusRecent(direct, { modifieLe: null }), plusRecent(null, {})], [true, false, true, false]);
+});
+
+test('ce qu\'une mise à jour a changé, en peu de mots', async () => {
+  const t = await outil(ordinateur('mots').echanges);
+  try {
+    const importer = async (b, dans) => (await t.appel('POST', '/api/personnage/import', { personnage: reponsePoe(b, data).character, empreinte: empreinteNom('Lame'), modifieLe: null, dans })).corps.build;
+    const avant = await importer(duelliste());
+    assert.equal(avant.equipement.actif, 'jeu');
+    assert.deepEqual(resumerChangements(comparerVersions(g, avant, await importer(duelliste(), avant.id))), [], "d'où vient l'équipement n'est pas une différence");
+    const b = duelliste({ level: 71 });
+    applyOp(data, b, { op: 'addSkill', gems: ['Arc électrique'] });
+    applyOp(data, b, { op: 'unequip', slot: 'Ceinture' });
+    const apres = await importer(b, avant.id);
+    assert.deepEqual(resumerChangements(comparerVersions(g, avant, apres)), ['niveau 60 à 71', '1 gemme ajoutée', '1 objet changé']);
+  } finally {
+    await t.fermer();
+  }
+});
+
+test('build évolutif réimporté : toutes ses étapes suivent, la même reste ouverte', async () => {
+  const t = await outil(ordinateur('evolutif').echanges);
+  try {
+    const { id: source } = t.store.create({ name: 'Du début à la fin', class: 'Warrior', evolutif: true });
+    const changer = (id, ...ops) => {
+      const b = t.store.working(id);
+      for (const o of ops) applyOp(data, b, o);
+      return t.store.commit(b);
+    };
+    const xml = () => buildToPobXml(t.store.working(source), data);
+    changer(source, { op: 'addSkill', gems: ['Rolling Slam'], level: 3 }, { op: 'openStage', etape: 'Acte 3' }, { op: 'addSkill', gems: ['Arc électrique'], level: 5 });
+    const { id } = (await t.appel('POST', '/api/pob/import', { code: xml(), fichier: 'Evo.xml' })).corps.build;
+    changer(id, { op: 'openStage', etape: 'Acte 4' });
+    const pareil = (await t.appel('POST', '/api/pob/import', { code: xml(), fichier: 'Evo.xml', dans: id })).corps.build;
+    assert.deepEqual([!!pareil.pending, trouverEtape(pareil).nom], [false, 'Acte 4']);
+
+    changer(source, { op: 'openStage', etape: 'Acte 1' }, { op: 'setLevel', level: 17 }, { op: 'addSkill', gems: ['Étincelle'], level: 1 }, { op: 'openStage', etape: 'Acte 3' });
+    const maj = (await t.appel('POST', '/api/pob/import', { code: xml(), fichier: 'Evo.xml', dans: id })).corps.build;
+    const acte1 = etapesDe(maj).find((e) => e.nom === 'Acte 1');
+    assert.deepEqual([acte1.niveau, acte1.contenu.skills.length, trouverEtape(maj).nom, etapesDe(maj).length], [17, 2, 'Acte 4', 8]);
+    assert.deepEqual(maj.pendingChanges, ['Acte 1 : niveau, gemmes']);
+    assert.deepEqual(etapesDe(maj).map((e) => e.id), etapesDe(t.store.get(id)).map((e) => e.id));
+  } finally {
+    await t.fermer();
+  }
+});
+
+test('code copié pour son propre personnage : on le reconnaît, et un autre est refusé', async () => {
+  const t = await outil(ordinateur('mien').echanges);
+  try {
+    const de = (nom, level) => encodePobCode(buildToPobXml(duelliste({ level }), data).replace('</PathOfBuilding2>', `<Import lastAccountHash="a" lastCharacterHash="${empreinteNom(nom)}" exportParty="false"/></PathOfBuilding2>`));
+    const importer = async (corps) => (await t.appel('POST', '/api/pob/import', corps)).corps;
+    assert.equal((await importer({ code: de('Lame', 60) })).build.pob, undefined, "un code trouvé ailleurs n'est pas mon personnage");
+    const { build } = await importer({ code: de('Lame', 60), mien: true });
+    assert.equal(build.pob.personnage, empreinteNom('Lame'));
+    assert.match((await importer({ code: de('Autre', 62), mien: true, dans: build.id })).error, /pas celui du personnage/);
+    assert.equal(t.store.working(build.id).level, 60);
+    assert.equal((await importer({ code: de('Lame', 62), mien: true, dans: build.id })).build.level, 62);
+  } finally {
+    await t.fermer();
+  }
 });
 
 test('un code collé s\'importe toujours comme avant, et peut mettre à jour un build', async () => {
