@@ -1221,9 +1221,11 @@ vérifiée contre PoB sur des builds de référence.
   (`/api/trade2`) : l'outil ne fait qu'ouvrir la page dans le navigateur du joueur. Ne pas changer cela.
 - **Modèle** : `src/core/marche.mjs` (calculs), `marche-routes.mjs` (routes), `src/server/marche.mjs` (en local) et `functions/marche.js` + Worker (en ligne) ;
   `data/marche.json` relie nos affixes aux identifiants du marché (`npm run donnees -- marche`).
-- **Limites** : 489 Uniques sur 499 ont un prix dans la ligue en cours ; Standard, Hardcore et trois anciennes ligues n'en ont aucun (le lien marche quand même).
+- **Limites** : 489 Uniques sur 499 ont un prix dans la ligue en cours ; Standard, Hardcore et trois anciennes ligues n'en ont aucun.
+  Le lien vers le marché officiel n'existe que pour les ligues en cours, Standard et Hardcore : il ne propose plus les ligues terminées.
 - **Corrigé au passage** : en ligne, l'IA n'aurait pas reçu les récompenses de quête des étapes d'un build évolutif (manque de S30).
-- **Pas vérifié** : la recherche bien remplie une fois connecté au marché officiel ; poe.ninja depuis les vrais serveurs de Cloudflare (à contrôler à la mise en ligne).
+- **En ligne le 26/12/2026** avec S30 (`main` = 5e5d9cc), contrôlé sur le vrai site : pages, prix, étapes, comptes, 38 outils d'IA. poe.ninja répond bien aux serveurs de Cloudflare.
+- **Pas vérifié** : la recherche bien remplie une fois connecté au marché officiel.
 
 ### Plus tard — tes idées (B7)
 Les ajouter ici sous forme de sessions S32, S33… quand tu les donnes.
