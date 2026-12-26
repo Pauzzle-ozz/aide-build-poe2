@@ -115,7 +115,7 @@ export default function Menu({ page, wiki, allerWiki, aller, allerEspace, data, 
       <div className="menu-pied">
         <LangueBouton />
         {WEB ? (
-          <BoutonIA showToast={showToast} />
+          <BoutonIA showToast={showToast} aller={aller} />
         ) : (
           <span className="menu-direct" title={connected ? "Synchronisé en temps réel : votre IA peut piloter l'interface" : 'Connexion au serveur perdue'}>
             <span className={`status-dot ${connected ? 'on' : ''}`} /> <span className="menu-mot">{connected ? 'En direct' : 'Hors ligne'}</span>

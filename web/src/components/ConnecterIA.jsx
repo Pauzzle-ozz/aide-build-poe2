@@ -1,5 +1,6 @@
 // Version en ligne : bouton « Votre IA » du menu et fenêtre pour brancher Claude, ChatGPT ou Gemini sur ses builds.
-// Le lien personnel est le même pour toutes ; seuls changent l'endroit où le coller et celui où ranger le skill. Voir web/src/web/ia.js.
+// Le lien personnel est le même pour toutes, et pour tous les appareils connectés au même compte ; seuls changent l'endroit où le coller et
+// celui où ranger le skill. Voir web/src/web/ia.js.
 import { useEffect, useState } from 'react';
 import { Modal } from './Window.jsx';
 import { useDialog } from './Dialog.jsx';
@@ -7,6 +8,9 @@ import { useDialog } from './Dialog.jsx';
 let moduleIA = null;
 // uniquement dans la version en ligne (rien de tout cela dans l'interface du serveur local)
 const chargerIA = () => (moduleIA ??= import.meta.env.MODE === 'web' ? import('../web/ia.js') : new Promise(() => {}));
+
+/** À l'ouverture du site : l'IA peut s'en servir sans que cette fenêtre ait été ouverte. */
+export const demarrerIA = () => chargerIA().then((m) => m.demarrer());
 
 function useIA() {
   const [st, setSt] = useState(null);
@@ -16,7 +20,6 @@ function useIA() {
     let fini = false;
     chargerIA().then((m) => {
       if (fini) return;
-      m.demarrer();
       setMod(m);
       off = m.suivre(setSt);
     });
@@ -32,17 +35,18 @@ const STATUT = {
   arrete: { texte: 'Aucune IA connectée', point: '' },
   connexion: { texte: 'Connexion en cours…', point: 'wait' },
   pret: { texte: 'Prêt : votre IA peut accéder à vos builds', point: 'on' },
-  autreOnglet: { texte: 'Votre IA est reliée à un autre onglet de ce site', point: 'wait' },
+  autrePage: { texte: 'Votre IA travaille sur une autre page ouverte du site', point: 'on' },
+  remplace: { texte: 'Votre lien a changé : remplacez-le dans votre IA', point: 'wait' },
 };
 
 const NOM = 'aide-build-poe2';
 const SKILL = '/expert-build-poe2.zip';
 const Lien = ({ href, children }) => <a href={href} target="_blank" rel="noreferrer">{children}</a>;
 
-export default function BoutonIA({ showToast }) {
+export default function BoutonIA({ showToast, aller }) {
   const [st, mod] = useIA();
   const [open, setOpen] = useState(false);
-  const statut = st?.actif ? st.statut : 'arrete';
+  const statut = !st?.actif ? 'arrete' : st.remplace ? 'remplace' : st.statut;
   return (
     <>
       <button
@@ -53,13 +57,15 @@ export default function BoutonIA({ showToast }) {
       >
         <span className={`status-dot ${STATUT[statut].point}`} aria-hidden="true" /> ✦<span className="tb-label"> Votre IA</span>
       </button>
-      {open && <FenetreIA st={st} mod={mod} statut={statut} onClose={() => setOpen(false)} showToast={showToast} />}
+      {open && <FenetreIA st={st} mod={mod} statut={statut} onClose={() => setOpen(false)} showToast={showToast} aller={aller} />}
     </>
   );
 }
 
-function FenetreIA({ st, mod, statut, onClose, showToast }) {
+function FenetreIA({ st, mod, statut, onClose, showToast, aller }) {
   const [ia, setIa] = useState(() => mod?.iaChoisie() || 'claude');
+  const [occupe, setOccupe] = useState(false);
+  const { compte, expire } = st || {};
   const lien = st?.jeton && mod ? mod.lienMcp(st.jeton) : '';
   const copier = (texte, quoi) =>
     navigator.clipboard.writeText(texte).then(
@@ -73,6 +79,22 @@ function FenetreIA({ st, mod, statut, onClose, showToast }) {
     </div>
   );
   const commande = (texte) => aCopier(texte, 'Commande à copier', 'Commande copiée');
+  /** Avec un compte, ces actions passent par le site : elles prennent un instant et peuvent échouer. */
+  const agir = async (action, dit) => {
+    setOccupe(true);
+    try {
+      await action();
+      if (dit) showToast(dit);
+    } catch (e) {
+      showToast(e.message, 'error');
+    } finally {
+      setOccupe(false);
+    }
+  };
+  const versCompte = () => {
+    onClose();
+    aller('compte');
+  };
   const dialog = useDialog();
   const changerLien = async () => {
     const ok = await dialog.confirm("Créer un nouveau lien ? L'ancien ne fonctionnera plus : il faudra le remplacer dans votre IA.", {
@@ -80,9 +102,7 @@ function FenetreIA({ st, mod, statut, onClose, showToast }) {
       okLabel: 'Créer un nouveau lien',
       danger: true,
     });
-    if (!ok) return;
-    mod.changerLien();
-    showToast('Nouveau lien créé : remplacez-le dans votre IA.');
+    if (ok) agir(mod.changerLien, 'Nouveau lien créé : remplacez-le dans votre IA.');
   };
   const { Brancher, Skill } = GUIDES[ia];
   return (
@@ -90,29 +110,47 @@ function FenetreIA({ st, mod, statut, onClose, showToast }) {
       <div className="ia-connect">
         <p>
           Claude, ChatGPT ou Gemini peut <b>créer et modifier vos builds avec vous</b> : votre IA cherche les passifs, les gemmes et l'équipement, écrit les
-          notes, et vous voyez tout changer en direct sur cette page. Vos builds restent dans ce navigateur.
+          notes, et vous voyez tout changer en direct sur cette page.
         </p>
+        {compte ? (
+          <p>
+            Votre lien est celui de votre compte <b>{compte}</b> : <b>un seul pour tous vos appareils</b>, où que vous soyez connecté.
+          </p>
+        ) : expire ? (
+          <p>
+            Vous n'êtes plus connecté à votre compte : votre IA ne peut plus rien faire sur cet appareil.{' '}
+            <button className="btn small" onClick={versCompte}>Se reconnecter</button>
+          </p>
+        ) : (
+          <p>
+            Sans compte, ce lien ne vaut que pour ce navigateur. Avec un compte, un seul lien sert sur tous vos appareils.{' '}
+            <button className="btn small" onClick={versCompte}>Se connecter ou créer un compte</button>
+          </p>
+        )}
 
-        {!st?.actif ? (
+        {expire ? null : !st?.actif ? (
           <div className="row" style={{ justifyContent: 'center', margin: '14px 0' }}>
-            <button className="btn validate" disabled={!mod} onClick={() => mod.activer()}>
-              Activer la connexion
+            <button className="btn validate" disabled={!mod || occupe} onClick={() => agir(mod.activer)}>
+              {occupe ? 'Un instant…' : 'Activer la connexion'}
             </button>
           </div>
         ) : (
           <>
             <div className="row" style={{ gap: 8, margin: '8px 0 12px' }}>
               <span className={`status-dot ${STATUT[statut].point}`} />
-              <span>{STATUT[statut].texte}</span>
-              {statut === 'autreOnglet' && (
-                <button className="btn small" onClick={() => mod.utiliserCetOnglet()}>Utiliser cet onglet</button>
-              )}
+              <span role="status">{STATUT[statut].texte}.</span>
             </div>
+            {st.remplace && (
+              <p className="compte-note">
+                Vous aviez donné à votre IA le lien de ce navigateur. Votre compte a déjà le sien : l'ancien ne sert plus, <b>remplacez-le par celui-ci</b> dans votre IA.{' '}
+                <button className="btn small" onClick={() => mod.signalerRemplace(false)}>C'est fait</button>
+              </p>
+            )}
 
             <div className="section-title">1. Copiez votre lien personnel</div>
             {aCopier(lien, 'Votre lien personnel', 'Lien copié')}
             <p className="small muted">
-              Le même pour toutes les IA. Gardez-le pour vous : tant que cette page est ouverte, il permet de lire et modifier vos builds.
+              Le même pour toutes les IA. Gardez-le pour vous : tant que le site est ouvert, il permet de lire et modifier vos builds.
             </p>
 
             <div className="section-title">2. Ajoutez-le dans votre IA</div>
@@ -127,7 +165,14 @@ function FenetreIA({ st, mod, statut, onClose, showToast }) {
             <p>
               Par exemple : « Crée-moi un build de Moine pour débuter, du niveau 1 à 30, et explique-moi les passifs dans les notes. »
               <br />
-              <b>Gardez cette page ouverte</b> pendant que votre IA travaille : c'est elle qui détient vos builds.
+              {compte ? (
+                <>
+                  <b>Gardez le site ouvert sur l'un de vos appareils</b> pendant que votre IA travaille. S'il est ouvert sur plusieurs, elle travaille sur la
+                  page que vous avez regardée en dernier.
+                </>
+              ) : (
+                <><b>Gardez cette page ouverte</b> pendant que votre IA travaille : c'est elle qui détient vos builds.</>
+              )}
             </p>
             {st.derniereAction && (
               <p className="small muted">Dernière action de votre IA : {new Date(st.derniereAction).toLocaleTimeString('fr-FR')}.</p>
@@ -142,8 +187,8 @@ function FenetreIA({ st, mod, statut, onClose, showToast }) {
             <Skill />
 
             <div className="row wrap" style={{ gap: 6, justifyContent: 'flex-end', marginTop: 10 }}>
-              <button className="btn small" onClick={changerLien} title="Si vous avez partagé votre lien par erreur">Changer de lien</button>
-              <button className="btn small danger" onClick={() => mod.desactiver()}>Désactiver</button>
+              <button className="btn small" disabled={occupe} onClick={changerLien} title="Si vous avez partagé votre lien par erreur">Changer de lien</button>
+              <button className="btn small danger" disabled={occupe} onClick={() => agir(mod.desactiver)}>{compte ? 'Désactiver sur tous mes appareils' : 'Désactiver'}</button>
             </div>
           </>
         )}

@@ -15,7 +15,7 @@ const MDP = 'une phrase de passe';
 /** Le Worker et ses espaces, un par pseudo, avec une horloge qu'on avance. */
 function serveur() {
   const espaces = new Map();
-  const s = { heure: Date.now(), panne: false, espaces, pendant: null };
+  const s = { heure: Date.now(), panne: false, espaces, pendant: null, coupes: [] };
   const espace = (pseudo) => {
     if (!espaces.has(pseudo)) {
       const db = new DatabaseSync(':memory:');
@@ -42,7 +42,7 @@ function serveur() {
     return espaces.get(pseudo);
   };
   s.demander = (action, corps, { temoin, method = 'POST', headers = {} } = {}) =>
-    repondreComptes(new Request(`${SITE}/comptes/${action}`, { method, headers: { 'Content-Type': 'application/json', ...(temoin ? { Cookie: temoin } : {}), ...headers }, body: method === 'POST' ? JSON.stringify(corps) : undefined }), espace);
+    repondreComptes(new Request(`${SITE}/comptes/${action}`, { method, headers: { 'Content-Type': 'application/json', ...(temoin ? { Cookie: temoin } : {}), ...headers }, body: method === 'POST' ? JSON.stringify(corps) : undefined }), espace, async (jeton) => void s.coupes.push(jeton));
   return s;
 }
 
@@ -388,4 +388,62 @@ test('build trop gros ou compte plein : dit une fois, sans insister, et le reste
   assert.equal(plein.nombre, LIMITES.builds);
   assert.equal(plein.refus.length, 3);
   assert.equal(plein.refus[0].raison, 'nombre');
+});
+
+// ------------------------------------------------------------ le lien de l'IA
+test('le lien de l\'IA est celui du compte : le même sur tous les appareils', async () => {
+  const { s, a, b } = await deuxAppareils();
+  assert.deepEqual(await a.compte.lienIA({}), { jeton: null, actif: false }); // rien tant qu'on ne l'a pas demandé
+  const { jeton, actif } = await a.compte.lienIA({ agir: 'activer' });
+  assert.match(jeton, /^[0-9a-f]{32}$/);
+  assert.equal(actif, true);
+  assert.deepEqual(await b.compte.lienIA({ agir: 'lire' }), { jeton, actif: true });
+  assert.deepEqual(await b.compte.lienIA({ agir: 'activer' }), { jeton, actif: true });
+  assert.deepEqual(s.coupes, []);
+
+  // coupé, puis remis : c'est le même, rien à recoller dans l'IA
+  assert.deepEqual(await b.compte.lienIA({ agir: 'desactiver' }), { jeton, actif: false });
+  assert.deepEqual(await a.compte.lienIA({ agir: 'lire' }), { jeton, actif: false });
+  assert.deepEqual(s.coupes, [jeton]);
+  assert.deepEqual(await a.compte.lienIA({ agir: 'activer' }), { jeton, actif: true });
+
+  // changé : l'ancien est coupé partout
+  const neuf = await a.compte.lienIA({ agir: 'changer' });
+  assert.notEqual(neuf.jeton, jeton);
+  assert.deepEqual(await b.compte.lienIA({}), neuf);
+  assert.deepEqual(s.coupes, [jeton, jeton]);
+  await assert.rejects(a.compte.lienIA({ agir: 'nimporte' }), /incomplète/);
+
+  // un autre compte a le sien
+  await b.compte.sortir();
+  await b.compte.creer({ pseudo: 'Voisin', motDePasse: MDP });
+  assert.notEqual((await b.compte.lienIA({ agir: 'activer' })).jeton, neuf.jeton);
+});
+
+test('le lien déjà donné par un navigateur est repris par le compte, sauf s\'il en a un', async () => {
+  const { a, b } = await deuxAppareils();
+  const [duPC, duTel] = ['a'.repeat(32), 'b'.repeat(32)];
+  assert.deepEqual(await a.compte.lienIA({ agir: 'lire', jeton: 'pas un lien' }), { jeton: null, actif: false });
+  assert.deepEqual(await a.compte.lienIA({ agir: 'lire', jeton: duPC }), { jeton: duPC, actif: true });
+  assert.deepEqual(await b.compte.lienIA({ agir: 'lire', jeton: duTel }), { jeton: duPC, actif: true });
+  assert.deepEqual(await b.compte.lienIA({ agir: 'activer', jeton: duTel }), { jeton: duPC, actif: true });
+});
+
+test('déconnecté, plus de lien ; mot de passe changé ou compte supprimé : les pages reliées sont coupées', async () => {
+  const { s, a, b } = await deuxAppareils();
+  const { jeton } = await a.compte.lienIA({ agir: 'activer' });
+  await a.compte.changerMotDePasse({ actuel: MDP, nouveau: 'un nouveau secret' });
+  assert.deepEqual(s.coupes, [jeton]);
+  assert.equal((await a.compte.lienIA({})).jeton, jeton); // toujours le même
+  await assert.rejects(b.compte.lienIA({}), /plus connecté/);
+  assert.equal(b.compte.etat().expire, true);
+  assert.equal(await b.compte.lienIA({}), null); // on ne redemande pas pour rien
+
+  await a.compte.supprimer({ motDePasse: 'un nouveau secret' });
+  assert.deepEqual(s.coupes, [jeton, jeton]);
+  assert.equal(await a.compte.lienIA({}), null);
+  await a.compte.creer({ pseudo: 'Kami', motDePasse: MDP });
+  assert.deepEqual(await a.compte.lienIA({}), { jeton: null, actif: false });
+  await a.compte.sortir();
+  assert.equal(await a.compte.lienIA({ agir: 'activer' }), null);
 });

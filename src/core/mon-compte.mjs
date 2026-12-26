@@ -130,15 +130,27 @@ export class MonCompte {
     const defaut = defautMotDePasse(nouveau, pseudo);
     if (defaut) throw new Error(defaut);
     const [cle, nouvelle] = [await cleDuMotDePasse(pseudo, actuel || ''), await cleDuMotDePasse(pseudo, nouveau)];
-    await this.#demander('mot-de-passe', { cle, nouvelle });
+    // seule à parler au compte : une autre demande partirait avec la connexion que celle-ci remplace
+    await this.verrou(() => this.#demander('mot-de-passe', { cle, nouvelle }));
     return this.etat();
   }
 
   /** Efface le compte et ses builds sur le site ; ceux de cet appareil restent. */
   async supprimer({ motDePasse }) {
-    await this.#demander('supprimer', { cle: await cleDuMotDePasse(this.#lire().pseudo, motDePasse || '') });
-    this.#ecrire({});
+    const cle = await cleDuMotDePasse(this.#lire().pseudo, motDePasse || '');
+    await this.verrou(async () => {
+      await this.#demander('supprimer', { cle });
+      this.#ecrire({});
+    });
     return this.etat();
+  }
+
+  /** Le lien de l'IA, gardé dans le compte (EspaceCompte.lien) : { jeton, actif }, ou null si on n'est pas connecté. */
+  lienIA(demande) {
+    return this.verrou(() => {
+      const m = this.#lire();
+      return m.pseudo && !m.expire ? this.#demander('lien', demande) : null;
+    });
   }
 
   async #demander(action, corps) {

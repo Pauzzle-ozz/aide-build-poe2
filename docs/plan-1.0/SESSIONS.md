@@ -1,7 +1,7 @@
 # Sessions de travail — passage à la 1.0
 
 > ✅ **Projet terminé et en ligne le 25/12/2026** : S1 à S28, U1, U2 et E1 à E9 sont faites et publiées (`main` et `passage-1.0` au même point).
-> Il n'y a plus de session marquée ▶. Une nouvelle idée devient une session S32, S33… (voir « Plus tard », B7).
+> Il n'y a plus de session marquée ▶. Une nouvelle idée devient une session S33, S34… (voir « Plus tard », B7).
 >
 > ⚠ Un envoi sur `main` publie le site aussitôt : toujours demander l'accord de l'utilisateur avant.
 
@@ -1227,8 +1227,21 @@ vérifiée contre PoB sur des builds de référence.
 - **En ligne le 26/12/2026** avec S30 (`main` = 5e5d9cc), contrôlé sur le vrai site : pages, prix, étapes, comptes, 38 outils d'IA. poe.ninja répond bien aux serveurs de Cloudflare.
 - **Pas vérifié** : la recherche bien remplie une fois connecté au marché officiel.
 
+### S32 — Le lien de l'IA est celui du compte (faite le 26/12/2026, pas encore en ligne)
+- **Demande** : que le MCP soit propre au compte du site, et non au navigateur.
+- **Fait** :
+  - Connecté à son compte, le joueur a un seul lien, le même sur tous ses appareils, sans rien activer sur les suivants. Sans compte, rien ne change.
+  - Le lien déjà collé dans une IA est repris par le compte à la première visite : rien à refaire. Si le compte en a déjà un, le site dit de remplacer l'ancien.
+  - Site ouvert sur plusieurs appareils : l'IA travaille sur la page regardée en dernier. Page en veille ou fermée : sur la suivante.
+  - « Changer de lien » et « Désactiver » valent pour tous les appareils. Se déconnecter, changer de mot de passe ou supprimer le compte coupe les appareils
+    qui n'y ont plus droit. Le lien, lui, survit à un changement de mot de passe (la page le dit).
+  - Au passage : sur téléphone, le site se relie dès l'ouverture ; avant, il fallait ouvrir le menu.
+- **Modèle** : table `lien` et action `/comptes/lien` (`EspaceCompte.lien`), `cloudflare/relais.mjs` (choix de la page, testé sans Cloudflare),
+  `web/src/web/ia.js` (le lien du compte n'est jamais rangé dans le navigateur). Une demande de l'IA n'est jamais envoyée à deux pages.
+- **Limite** : le site doit toujours être ouvert quelque part. Les modifications non validées restent sur l'appareil où l'IA les a faites.
+
 ### Plus tard — tes idées (B7)
-Les ajouter ici sous forme de sessions S32, S33… quand tu les donnes.
+Les ajouter ici sous forme de sessions S33, S34… quand tu les donnes.
 
 ---
 

@@ -27,7 +27,7 @@ export default function MenuTel({ builds, aller, showToast, compte }) {
       <h2>Réglages</h2>
       <div className="rangees">
         <div className="rangee"><Icone nom="mots" /><span className="rangee-texte">Langue des textes du jeu</span><LangueBouton /></div>
-        {WEB && <div className="rangee"><Icone nom="bulle" /><span className="rangee-texte">Connecter une IA<span className="muted">Claude, ChatGPT ou Gemini</span></span><BoutonIA showToast={showToast} /></div>}
+        {WEB && <div className="rangee"><Icone nom="bulle" /><span className="rangee-texte">Connecter une IA<span className="muted">Claude, ChatGPT ou Gemini</span></span><BoutonIA showToast={showToast} aller={aller} /></div>}
       </div>
     </Page>
   );

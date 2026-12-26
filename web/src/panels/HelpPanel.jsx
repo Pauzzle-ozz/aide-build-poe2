@@ -186,7 +186,8 @@ function IAEnLigne({ mobile }) {
         lien personnel et dit où le coller : dans Claude, ChatGPT ou Gemini.
       </p>
       <ul>
-        <li>Gardez cette page ouverte pendant qu'elle travaille : c'est elle qui détient vos builds.</li>
+        <li>Avec un compte, ce lien est le même sur tous vos appareils. Sans compte, il ne vaut que pour ce navigateur.</li>
+        <li>Gardez le site ouvert pendant qu'elle travaille. S'il est ouvert sur plusieurs appareils, elle travaille sur la page que vous avez regardée en dernier.</li>
         <li>Ce qu'elle change reste un brouillon jusqu'à ce que vous cliquiez sur « Valider ».</li>
         {mobile && <li>ChatGPT et Gemini se branchent depuis un ordinateur. Claude peut aussi l'être depuis votre téléphone.</li>}
         <li>

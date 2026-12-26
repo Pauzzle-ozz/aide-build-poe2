@@ -118,7 +118,7 @@ const essentiel = (enLigne) =>
 function instructions({ interfaceUrl, enLigne }) {
   const ouverte = `L'utilisateur voit une interface graphique de style jeu dans son navigateur (${interfaceUrl}) qui se met à jour en direct quand tu modifies un build. `;
   const onglet = enLigne
-    ? "Ses builds sont enregistrés dans son navigateur : l'onglet du site doit rester ouvert pendant que tu travailles (sinon les outils renvoient une erreur qui l'explique). "
+    ? "Tu travailles dans l'onglet du site qu'il a regardé en dernier (il peut l'avoir ouvert sur plusieurs appareils), avec les builds de cet appareil : il doit rester ouvert pendant que tu travailles (sinon les outils renvoient une erreur qui l'explique). "
     : '';
   return (
     essentiel(enLigne) +

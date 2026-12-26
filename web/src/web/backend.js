@@ -14,7 +14,7 @@ import { pobSourceUrl } from '@core/pob-source.mjs';
 import { estBuild05 } from '@core/migration.mjs';
 import { indexerMonde } from '@core/monde.mjs';
 import { INDISPONIBLE, marcheRoutes } from '@core/marche-routes.mjs';
-import { ErreurCompte, HORS_LIGNE, MEMOIRE, mesRoutes, MonCompte } from '@core/mon-compte.mjs';
+import { CHEMIN as MON_COMPTE, ErreurCompte, HORS_LIGNE, MEMOIRE, mesRoutes, MonCompte } from '@core/mon-compte.mjs';
 
 const PREFIX = 'aide-build-poe2:';
 
@@ -240,6 +240,7 @@ function init() {
       ...buildRoutes({ store, data, pob: browserPob, extraState: () => ({ web: true, firstVisit, persistent: disk.persistent, uiClients: 1 }) }),
       ...searchRoutes({ store, data, glossary }),
       ...mesRoutes(compte),
+      ['post', `${MON_COMPTE}/lien`, (req) => compte.lienIA(req.body)], // seulement en ligne : l'outil local a son propre serveur MCP
       ...marcheRoutes({ store, data, lire: lirePrix, lireIds: async () => (await fetchJson('/data/marche.json')).ids }),
       // commandes d'interface envoyées par Claude (centrer l'arbre, ouvrir une page, afficher un message)
       ['post', '/api/ui', (req) => {

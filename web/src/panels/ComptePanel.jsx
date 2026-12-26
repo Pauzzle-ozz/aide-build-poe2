@@ -140,6 +140,7 @@ function Connecte({ compte, recevoir, showToast }) {
         Vos builds enregistrés y sont. Les modifications que vous n'avez pas validées et le bac à sable restent sur l'appareil où vous les avez faits.
       </p>
       <p>Un build changé sur deux appareils à la fois est gardé en double : rien n'est écrasé.</p>
+      {WEB && <p>Le lien de votre IA (bouton « Votre IA » du menu) est celui de votre compte : le même sur tous les appareils où vous êtes connecté.</p>}
 
       <h2>Se déconnecter</h2>
       <div className="row wrap">
@@ -175,6 +176,7 @@ function Changer({ pseudo, showToast, recevoir }) {
         <input type="text" autoComplete="username" value={pseudo} readOnly hidden />
         <MotDePasse label="Mot de passe actuel" valeur={actuel} changer={setActuel} />
         <MotDePasse label="Nouveau mot de passe" valeur={nouveau} changer={setNouveau} nouveau aide="8 caractères au moins. Vos autres appareils devront se reconnecter." />
+        {WEB && <p className="muted">Le lien de votre IA reste le même. Si quelqu'un a pu le voir, changez-le aussi : bouton « Votre IA » du menu, puis « Changer de lien ».</p>}
       </Formulaire>
     </details>
   );
@@ -193,7 +195,7 @@ function Supprimer({ showToast, recevoir }) {
           showToast('Votre compte est supprimé. Les builds de cet appareil sont toujours là.');
         }}
       >
-        <p>Votre pseudo et les builds de votre compte sont effacés du site, sans retour possible. Les builds de cet appareil restent ici.</p>
+        <p>Votre pseudo, les builds de votre compte et le lien de votre IA sont effacés du site, sans retour possible. Les builds de cet appareil restent ici.</p>
         <MotDePasse label="Mot de passe" valeur={mdp} changer={setMdp} />
       </Formulaire>
     </details>

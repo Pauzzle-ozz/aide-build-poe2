@@ -1,11 +1,11 @@
-// Comptes du site : un pseudo, un mot de passe, et les builds enregistrés de ce compte. Pas d'adresse mail.
+// Comptes du site : un pseudo, un mot de passe, les builds enregistrés de ce compte et le lien de son IA. Pas d'adresse mail.
 //
 // Chaque pseudo a son propre espace (Durable Object « Compte », cloudflare/worker.mjs) avec sa petite base de données : les
 // comptes sont séparés les uns des autres, et deux demandes sur le même compte passent l'une après l'autre.
 // Ce fichier ne dépend pas de Cloudflare : il est testé avec la vraie base de Node (test/comptes.test.mjs).
 //
 // Gardé : le pseudo, une empreinte salée de la clé tirée du mot de passe (src/core/comptes-regles.mjs), une empreinte de chaque
-// connexion ouverte, les builds. Ni adresse IP, ni adresse mail, ni mot de passe.
+// connexion ouverte, les builds, le lien de l'IA. Ni adresse IP, ni adresse mail, ni mot de passe.
 import { clePseudo, defautPseudo, empreinte, hexa, LIMITES } from '../src/core/comptes-regles.mjs';
 
 const JOUR = 24 * 3600 * 1000;
@@ -26,6 +26,8 @@ function pareil(a, b) {
   return d === 0;
 }
 const estCle = (c) => typeof c === 'string' && /^[0-9a-f]{64}$/.test(c);
+const estJeton = (j) => typeof j === 'string' && /^[0-9a-f]{32}$/.test(j);
+const nouveauJeton = () => hexa(crypto.getRandomValues(new Uint8Array(16)));
 const estId = (id) => typeof id === 'string' && /^[A-Za-z0-9][\w-]{0,63}$/.test(id);
 
 export class EspaceCompte {
@@ -61,12 +63,14 @@ export class EspaceCompte {
       this.sql('UPDATE connexions SET vue = ? WHERE empreinte = ?', this.maintenant(), session);
       return { ...r, secret }; // le navigateur repousse la fin de la connexion
     }
+    if (action === 'lien') return this.lien(corps);
     if (action === 'mot-de-passe') return this.changer(corps);
     if (action === 'supprimer') {
       const refus = await this.verifier(corps.cle);
       if (refus) return refus;
+      const couper = this.lienGarde()?.jeton;
       await this.vider();
-      return bon({ ok: true }, { oublier: true });
+      return bon({ ok: true }, { oublier: true, couper });
     }
     return non(404, 'Demande inconnue.');
   }
@@ -134,7 +138,39 @@ export class EspaceCompte {
       this.sql('DELETE FROM connexions');
       this.sql('INSERT INTO connexions VALUES (?, ?)', session, this.maintenant());
     });
-    return bon({ ok: true }, { secret });
+    // les pages encore reliées à l'IA redemandent le lien : celles des appareils déconnectés n'y ont plus droit
+    return bon({ ok: true }, { secret, couper: this.lienGarde()?.jeton });
+  }
+
+  lienGarde() {
+    this.sql('CREATE TABLE IF NOT EXISTS lien (jeton TEXT, actif INTEGER)');
+    return this.sql('SELECT jeton, actif FROM lien')[0] || null;
+  }
+
+  /**
+   * Le lien de l'IA du joueur (/mcp/<jeton>). Un seul par compte : le même sur tous ses appareils.
+   *   agir    lire, activer, desactiver ou changer
+   *   jeton   lien déjà donné par ce navigateur, avant d'avoir un compte : le compte le reprend s'il n'en a pas encore, et il
+   *           n'y a rien à remplacer dans l'IA
+   */
+  lien({ agir = 'lire', jeton }) {
+    const avant = this.lienGarde();
+    const poser = (j, actif) => {
+      this.sql('DELETE FROM lien');
+      this.sql('INSERT INTO lien VALUES (?, ?)', j, actif);
+    };
+    let couper;
+    if (agir === 'changer') {
+      poser(nouveauJeton(), 1);
+      couper = avant?.jeton;
+    } else if (agir === 'desactiver') {
+      if (avant) poser(avant.jeton, 0);
+      couper = avant?.jeton;
+    } else if (agir === 'activer') poser(avant?.jeton || (estJeton(jeton) ? jeton : nouveauJeton()), 1);
+    else if (agir !== 'lire') return non(400, 'Demande incomplète.');
+    else if (!avant && estJeton(jeton)) poser(jeton, 1);
+    const l = this.lienGarde();
+    return bon({ jeton: l?.jeton || null, actif: !!l?.actif }, { couper });
   }
 
   /**
@@ -201,7 +237,7 @@ export class EspaceCompte {
 }
 
 // ------------------------------------------------------------ adresses /comptes/<action>
-const ACTIONS = new Set(['creer', 'entrer', 'sortir', 'synchro', 'mot-de-passe', 'supprimer']);
+const ACTIONS = new Set(['creer', 'entrer', 'sortir', 'synchro', 'lien', 'mot-de-passe', 'supprimer']);
 const TROP = 4_000_000;
 const TEMOIN = 'compte';
 
@@ -219,8 +255,11 @@ function lireTemoin(request) {
   }
 }
 
-/** @param espace (clé du pseudo) => { agir(action, demande) } */
-export async function repondreComptes(request, espace) {
+/**
+ * @param espace  (clé du pseudo) => { agir(action, demande) }
+ * @param couper  (jeton) => ferme les pages reliées à l'IA par ce lien
+ */
+export async function repondreComptes(request, espace, couper = () => {}) {
   const url = new URL(request.url);
   const json = ({ status, corps }, entetes = {}) => new Response(JSON.stringify(corps), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...entetes } });
   const action = url.pathname.split('/')[2];
@@ -243,6 +282,7 @@ export async function repondreComptes(request, espace) {
   const pseudo = clePseudo(ouvre ? corps.pseudo : connu.pseudo);
   if (defautPseudo(pseudo)) return json(ouvre ? non(400, defautPseudo(pseudo)) : EXPIREE());
   const r = await (await espace(pseudo)).agir(action, { secret: connu.secret, corps });
+  if (r.couper) await couper(r.couper);
   const pose = r.oublier || r.status === 401 ? temoin(url, '', 0) : r.secret ? temoin(url, `${encodeURIComponent(pseudo)}.${r.secret}`, DUREE / 1000) : null;
   return json(r, pose ? { 'Set-Cookie': pose } : {});
 }

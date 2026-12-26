@@ -219,17 +219,19 @@ Site : **https://aide-build-poe2.pages.dev**
 navigateur (mêmes routes que le serveur local) et **chaque visiteur garde ses builds dans son navigateur**
 (localStorage), avec sauvegarde/restauration dans un fichier depuis « Mes builds ».
 
-**Votre IA en ligne** : le bouton « Votre IA » donne à chaque navigateur un lien personnel secret
-`https://aide-build-poe2.pages.dev/mcp/<jeton>`, sans autre connexion, à ajouter dans Claude (connecteur personnalisé), ChatGPT
+**Votre IA en ligne** : le bouton « Votre IA » donne un lien personnel secret
+`https://aide-build-poe2.pages.dev/mcp/<jeton>`, sans autre connexion. Avec un compte, ce lien est celui du compte : le même sur tous les
+appareils connectés. Sans compte, il est propre au navigateur, et le compte le reprend à la connexion s'il n'en a pas encore. Il est à ajouter dans Claude (connecteur personnalisé), ChatGPT
 (application sur ordinateur, Codex, ou site selon l'abonnement) ou Antigravity pour Gemini. L'application Gemini, elle, n'accepte ces
 liens qu'aux États-Unis et en anglais (page d'aide de Google, décembre 2026). La fenêtre du bouton donne les étapes (`web/src/components/ConnecterIA.jsx`).
 Les outils sont ceux du serveur MCP local (`src/mcp/tools.mjs`) ; chaque appel est relayé par un Durable Object
-(`SessionClaude`, un par lien) vers l'onglet du site, par WebSocket (`/relais/<jeton>`), et exécuté sur les builds
-du navigateur. L'onglet doit donc rester ouvert pendant que l'IA travaille.
+(`SessionClaude`, un par lien, `cloudflare/relais.mjs`) vers une page du site, par WebSocket (`/relais/<jeton>`), et exécuté sur les builds
+de ce navigateur. Le site doit donc rester ouvert sur un appareil pendant que l'IA travaille ; s'il l'est sur plusieurs, elle travaille sur la
+page regardée en dernier, ou sur la suivante si celle-ci est en veille.
 `functions/.well-known/` répond « rien ici » aux IA qui cherchent une page de connexion avant de se brancher.
 
 **Comptes** : un pseudo et un mot de passe, sans adresse mail (`/comptes/<action>`, `cloudflare/comptes.mjs`). Chaque pseudo a son
-Durable Object (`Compte`), qui garde ses builds enregistrés et une empreinte salée d'une clé tirée du mot de passe ; le mot de passe
+Durable Object (`Compte`), qui garde ses builds enregistrés, le lien de son IA et une empreinte salée d'une clé tirée du mot de passe ; le mot de passe
 lui-même ne quitte pas l'appareil. L'échange avec les appareils est dans `src/core/mon-compte.mjs`, partagé avec l'outil local
 (`POE2_SITE` y change l'adresse du site, pour les essais). Un mot de passe oublié ne se retrouve pas.
 

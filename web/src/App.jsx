@@ -19,6 +19,7 @@ import { useCompte } from './compte.js';
 import TreeView from './components/TreeView.jsx';
 import Scene from './components/Scene.jsx';
 import Menu from './components/Menu.jsx';
+import { demarrerIA } from './components/ConnecterIA.jsx';
 import Bandeau from './components/Bandeau.jsx';
 import { BarreEtapes } from './components/Etapes.jsx';
 import Icone from './components/Icone.jsx';
@@ -282,6 +283,9 @@ export default function App() {
   }, [ouvrirCase]);
 
   const { compte, recevoirCompte } = useCompte(showToast);
+  useEffect(() => {
+    demarrerIA();
+  }, []);
 
   // --- Temps réel
   useEffect(() => {
