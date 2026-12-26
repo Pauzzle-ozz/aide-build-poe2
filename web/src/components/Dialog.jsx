@@ -104,7 +104,7 @@ function DialogBox({ dlg, onDone }) {
               className="input dialog-input"
               value={value}
               onChange={(e) => setValue(e.target.value)}
-              maxLength={120}
+              maxLength={dlg.max || 120}
               aria-labelledby={msgId}
               enterKeyHint="done"
               autoComplete="off"

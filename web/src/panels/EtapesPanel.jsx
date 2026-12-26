@@ -2,7 +2,6 @@
 // d'avant (passifs, gemmes, équipement), ce que les quêtes donnent d'ici là, et vos conseils. Règles : src/core/etapes.mjs.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ETAPES_MAX, etapesDe, passage, resumeEtapes, vueEtape, zonesEntre } from '@core/etapes.mjs';
-import { nomEmplacement } from '@core/build-model.mjs';
 import { nomDePage } from '../adresse.js';
 import { useActionsBuild } from '../actions-build.js';
 import ChampNombre from '../components/ChampNombre.jsx';
@@ -11,16 +10,8 @@ import { useHoverCard } from '../components/HoverCard.jsx';
 import Icone from '../components/Icone.jsx';
 import Markdown from '../components/Markdown.jsx';
 import Page from '../components/Page.jsx';
-import PassiveIcon from '../components/PassiveIcon.jsx';
-import { GemTooltip, ItemTooltip, PassiveTooltip } from '../components/Tooltips.jsx';
-import { nomObjet, useLang } from '../lang.jsx';
-import { useIsMobile } from '../mobile.js';
-import { TON } from './equipement/commun.js';
-import { GemIcon } from './SkillsPanel.jsx';
+import { Carte, Gemmes, Objets, Passifs, pluriel } from './Passage.jsx';
 import { Recompenses } from './wiki/Monde.jsx';
-
-const pluriel = (n, un, plusieurs = `${un}s`) => `${n} ${n > 1 ? plusieurs : un}`;
-const estMajeur = (n) => ['notable', 'keystone', 'jewel'].includes(n.type);
 
 /** « 12 passifs à prendre, 2 gemmes, 4 objets » */
 function resumer({ prendre, ascendance, rendre, gemmes: g, objets }) {
@@ -44,7 +35,7 @@ export default function EtapesPanel({ data, build, doOps, montrer, voirFiche, vo
     const r = resumeEtapes(build);
     return l.map((e, i) => {
       const vue = vueEtape(build, e.id);
-      return { ...e, commencee: r[i].commencee, avant: l[i - 1] || null, vue, p: passage(graph, build, l[i - 1] || null, e), pris: graph.pointsUsed(vue).passive, points: graph.pointsAvailable(vue).passive };
+      return { ...e, commencee: r[i].commencee, avant: l[i - 1] || null, vueAvant: l[i - 1] && { ...build, ...l[i - 1].contenu }, vue, p: passage(graph, build, l[i - 1] || null, e), pris: graph.pointsUsed(vue).passive, points: graph.pointsAvailable(vue).passive };
     });
   }, [build, graph]);
   // l'étape ouverte est dépliée ; en ouvrir une autre la déplie, et l'amène à l'écran
@@ -102,34 +93,6 @@ export default function EtapesPanel({ data, build, doOps, montrer, voirFiche, vo
   );
 }
 
-/** La carte de ce qu'on pointe : un Talent, une gemme ou un objet, tels qu'ils sont à cette étape. */
-function Carte({ hc, data }) {
-  if (!hc.card) return null;
-  const { node, gem, level, item, vue } = hc.card.payload;
-  const place = { key: hc.card.key, x: hc.card.x, y: hc.card.y, card: hc.cardProps };
-  const { key, ...reste } = place;
-  if (node) return <PassiveTooltip key={key} node={node} graph={data.graph} build={vue} objets={data.objets} allocated {...reste} />;
-  if (gem) return <GemTooltip key={key} gem={gem} level={level} {...reste} />;
-  return <ItemTooltip key={key} item={item} buildItem {...reste} />;
-}
-
-/** Une chose à prendre ou à changer : son image et son nom ; la pointer ouvre sa carte, un clic y mène. */
-function Chose({ cle, carte, hc, image, children, titre, aller }) {
-  const mobile = useIsMobile();
-  return (
-    <button
-      className="etape-chose"
-      title={mobile ? undefined : titre}
-      onMouseEnter={(ev) => hc.show(cle, carte, ev.clientX, ev.clientY, { el: ev.currentTarget })}
-      onMouseMove={(ev) => hc.follow(cle, ev.clientX, ev.clientY)}
-      onMouseLeave={hc.hide}
-      onClick={() => (mobile ? hc.open(cle, carte) : aller())}
-    >
-      {image}<span>{children}</span>
-    </button>
-  );
-}
-
 function Etape({ e, deplie, basculer, ouvrir, preparer, seule, dialog, doOps, actions, aller, ...p }) {
   const resume = e.commencee ? resumer(e.p) || 'Rien ne change' : e.avant ? `À commencer : reprend « ${e.avant.nom} »` : 'À commencer';
   const renommer = async () => {
@@ -178,91 +141,6 @@ function Etape({ e, deplie, basculer, ouvrir, preparer, seule, dialog, doOps, ac
         </div>
       )}
     </li>
-  );
-}
-
-function Passifs({ e, data, build, hc, voirArbre }) {
-  const { graph } = data;
-  const groupe = (titre, ids, vue, verbe) => {
-    if (!ids.length) return null;
-    const noeuds = ids.map((id) => graph.node(id));
-    const majeurs = noeuds.filter((n) => estMajeur(n) || n.isQuestReward || (graph.ascendancyOf(n, vue) && n.type !== 'normal'));
-    const reste = ids.length - majeurs.length;
-    return (
-      <section>
-        <h3>{titre} <button className="lien" onClick={() => voirArbre(e, ids)}>Voir sur l'arbre</button></h3>
-        <div className="etape-choses">
-          {majeurs.map((n) => (
-            <Chose key={n.id} cle={`${e.id} ${verbe} ${n.id}`} carte={{ node: n, vue }} hc={hc} titre="Voir sur l'arbre" aller={() => voirArbre(e, [n.id])} image={<PassiveIcon node={n} graph={graph} build={vue} sprites={data.sprites} taille={30} />}>
-              {graph.nodeLabel(n, vue)}
-            </Chose>
-          ))}
-          {majeurs.length > 0 && reste > 0 && <span className="muted">et {pluriel(reste, 'autre passif', 'autres passifs')}</span>}
-        </div>
-      </section>
-    );
-  };
-  return (
-    <>
-      {groupe(`Passifs à prendre : ${e.p.prendre.length}`, e.p.prendre, e.vue, 'prendre')}
-      {groupe('Ascendance', e.p.ascendance, e.vue, 'ascendance')}
-      {groupe('Récompenses de quête à prendre', e.p.quete, e.vue, 'quete')}
-      {groupe(`Passifs à rendre : ${e.p.rendre.length}`, e.p.rendre, { ...build, ...e.avant?.contenu }, 'rendre')}
-      {(e.pris > 0 || e.commencee) && <p className={`etape-points ${e.pris > e.points ? 'trop' : 'muted'}`}>{e.pris} passifs pris sur {e.points} au niveau {e.niveau}.</p>}
-    </>
-  );
-}
-
-function Gemmes({ e, data, hc, voirFiche }) {
-  const g = e.p.gemmes;
-  const ligne = (mot, liste) => {
-    const vues = liste.map((x) => ({ ...x, gem: data.gemsById.get(x.gemId) })).filter((x) => x.gem);
-    if (!vues.length) return null;
-    return (
-      <div className="etape-ligne">
-        <span className="etape-verbe">{mot}</span>
-        <div className="etape-choses">
-          {vues.map((x, i) => (
-            <Chose key={`${x.gemId} ${i}`} cle={`${e.id} ${mot} ${x.gemId}`} carte={{ gem: x.gem, level: x.a || x.level }} hc={hc} titre="Sa fiche dans le wiki" aller={() => voirFiche('gemmes', x.gemId)} image={<GemIcon gem={x.gem} support={x.soutien} />}>
-              {x.gem.name}{(x.a || x.level) && <span className="muted"> niveau {x.de ? `${x.de} à ${x.a}` : x.level}</span>}
-            </Chose>
-          ))}
-        </div>
-      </div>
-    );
-  };
-  const uniques = (ids) => [...new Set(ids)].map((gemId) => ({ gemId, soutien: true }));
-  if (!g.plus.length && !g.moins.length && !g.montent.length && !g.soutiens.plus.length && !g.soutiens.moins.length) return null;
-  return (
-    <section>
-      <h3>Gemmes</h3>
-      {ligne('Ajouter', g.plus)}
-      {ligne('Monter', g.montent)}
-      {ligne('Soutiens à mettre', uniques(g.soutiens.plus))}
-      {ligne('Soutiens à enlever', uniques(g.soutiens.moins))}
-      {ligne('Enlever', g.moins.map((gemId) => ({ gemId })))}
-    </section>
-  );
-}
-
-function Objets({ e, data, hc, voirObjet }) {
-  const { lang } = useLang();
-  if (!e.p.objets.length) return null;
-  return (
-    <section>
-      <h3>Équipement</h3>
-      <ul className="etape-objets">
-        {e.p.objets.map(({ slot, avant, apres }) => (
-          <li key={slot}>
-            <span className="etape-verbe">{nomEmplacement(slot, { graph: data.graph, build: e.vue, lang })}</span>
-            {apres ? (
-              <Chose cle={`${e.id} ${slot}`} carte={{ item: apres }} hc={hc} titre="Voir dans l'équipement" aller={() => voirObjet(e, slot)}><span className={`rarete-${TON[apres.rarity] || 'normal'}`}>{nomObjet(apres, lang)}</span></Chose>
-            ) : <span>à enlever</span>}
-            {avant && <span className="muted">{apres ? `remplace ${nomObjet(avant, lang)}` : nomObjet(avant, lang)}</span>}
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }
 

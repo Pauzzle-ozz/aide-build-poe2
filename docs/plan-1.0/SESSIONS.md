@@ -1242,8 +1242,25 @@ vérifiée contre PoB sur des builds de référence.
 - **En ligne le 26/12/2026** (`main` = 68e7113), contrôlé sur le vrai site avec un vrai client MCP, plusieurs navigateurs et un format téléphone simulé ; comptes d'essai supprimés.
 - **Pas vérifié** : un vrai téléphone en veille.
 
+### S33 — Un essai dans chaque build, et ses versions ✅ (26/12/2026)
+- **Demande** : dans un build importé du jeu ou suivi, un espace à côté qui « compte pour du beurre », où l'on teste et où l'IA cherche des
+  améliorations, sans que le vrai build change ; un essai qui plaît s'enregistre comme nouvelle version, cinq au plus.
+- **Fait** :
+  - « Essayer » copie le build dans un onglet à côté. On passe de l'un à l'autre d'un clic, sur la même page et à la même étape. Tout s'y modifie,
+    l'équipement importé du jeu aussi. L'essai est vert, et une ligne dit ce qu'il fait gagner ou perdre.
+  - Page « Comparer » : dégâts de chaque aptitude et valeurs du personnage des deux côtés, puis passifs, gemmes et objets qui changent.
+  - Un essai s'enregistre comme nouvelle version (avec un nom si l'on veut), remplace le build (en brouillon, à valider), repart du build ou se supprime.
+  - Versions : cinq au plus, rangées ensemble dans « Mes builds », chacune avec son propre essai ; on en compare deux au choix.
+  - IA : outil `essai_build` ; elle y travaille quand on lui demande d'améliorer un build. La page ouverte la suit.
+  - Téléphone : mêmes onglets. Couché, le haut passe sur deux lignes quand il y a des onglets ou des étapes (le nom d'un build évolutif y disparaissait).
+- **Modèle** : l'essai de `abc` est le build `essai-abc`, hors de la liste (`src/core/essai.mjs`) ; une version est un build ordinaire avec
+  `versionDe` (`src/core/versions.mjs`). Chiffres comparés : `src/core/calc/comparer-builds.mjs` pour l'IA, `ComparerPanel.jsx` pour la page.
+- **Limites** : un essai reste sur l'appareil où il est fait (les versions, elles, suivent le compte). Remplacer un personnage importé ne remplace pas
+  son équipement du jeu.
+- **Pas en ligne** : en attente de l'accord de l'utilisateur.
+
 ### Plus tard — tes idées (B7)
-Les ajouter ici sous forme de sessions S33, S34… quand tu les donnes.
+Les ajouter ici sous forme de sessions S34, S35… quand tu les donnes.
 
 ---
 

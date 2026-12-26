@@ -1,5 +1,6 @@
 // Les dégâts dans l'interface : l'aptitude dont on suit les dégâts (la même dans le bandeau, dans les cartes et sur la page
-// Dégâts), ce que le calcul suppose pour ce build, et l'état gardé comme repère. Tout est propre à chaque build.
+// Dégâts), ce que le calcul suppose pour ce build, et l'état gardé comme repère. Tout est propre à chaque build, et commun à ses versions et
+// à leurs essais : on les compare sur la même aptitude, dans la même situation.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { ecartDegats, parDefaut } from '@core/calc/fiche-degats.mjs';
 import { REGLAGES_DEPART } from '@core/calc/hypotheses.mjs';
@@ -51,11 +52,10 @@ export function useParTranches(taches, sujet) {
   return { mesures: bon ? etat.mesures : VIDE, fini: !!bon && etat.taches === taches };
 }
 
-/** À appeler une seule fois, dans App : sa réponse est la valeur de DegatsCtx. */
-export function useChoixDegats(build, calcul, ensemble, lang) {
+/** À appeler une seule fois, dans App : sa réponse est la valeur de DegatsCtx. id : ce que le build a en commun avec ses versions (versions.js). */
+export function useChoixDegats(build, calcul, ensemble, lang, id) {
   const [garde, setGarde] = useState(lire); // id du build → { cle: choisie, auto: { signature, cle }, reglages }
   const [repere, setRepere] = useState(null); // { build, fiche } : l'état auquel on se compare
-  const id = build?.id;
   const mien = garde[id];
   const changer = useCallback((champs) => {
     setGarde((g) => {
@@ -78,9 +78,9 @@ export function useChoixDegats(build, calcul, ensemble, lang) {
   const aChercher = !!liste && !choisie && auto?.signature !== signature;
   const taches = useMemo(
     () => (aChercher ? liste.filter((c) => !c.impossible).map((c) => ({ cle: c.cle, faire: () => calcul.degats(build, c.cle, { ensemble, reglages }) })) : null),
-    [aChercher, signature, calcul, id],
+    [aChercher, signature, calcul, build?.id],
   );
-  const recherche = useParTranches(taches, `${id} ${signature}`);
+  const recherche = useParTranches(taches, `${build?.id} ${signature}`);
   useEffect(() => {
     if (recherche.fini) changer({ auto: { signature, cle: parDefaut(liste, recherche.mesures) } });
   }, [recherche.fini]);

@@ -41,7 +41,7 @@ function useAlertes(data, build) {
   }, [data.objets, build, calcul, ensemble]);
 }
 
-export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelectedSlot, showToast, montrer, aller, voirFiche, voirAptitude, essayerEnBac }) {
+export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelectedSlot, showToast, montrer, aller, voirFiche, voirAptitude, essayer }) {
   const mobile = useIsMobile();
   const page = useRef(null);
   const { ensemble } = useEnsemble();
@@ -106,7 +106,7 @@ export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelect
       const texte = e.clipboardData?.getData('text/plain') || '';
       const lu = lireColle(data.objets, texte, unlockedSlots(build, data.graph));
       if (!lu) return;
-      if (verrouille) return showToast("L'équipement de votre personnage vient du jeu. Pour essayer cet objet, collez-le dans le bac à sable.");
+      if (verrouille) return showToast("L'équipement de votre personnage vient du jeu. Pour essayer cet objet, ouvrez l'essai de ce build, puis collez-le.");
       if (lu.erreur && !texte.includes('\n')) return showToast("Ce texte n'est pas un objet copié dans le jeu.");
       setColle(texte);
       setSerie((n) => n + 1);
@@ -151,7 +151,7 @@ export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelect
   };
 
   let contenu = null;
-  const commun = { data, build, slot, doOps, showToast, mobile, retour, chasses, choisir, montrer, voirFiche, essayerEnBac };
+  const commun = { data, build, slot, doOps, showToast, mobile, retour, chasses, choisir, montrer, voirFiche, essayer };
   if (mode === 'coller') contenu = <ColleObjet key={`colle${serie}`} {...commun} slot={case_} texte={colle} visible={visible} equiper={equiper} annuler={() => setMode(null)} />;
   else if (chasseCorps(slot)) contenu = <ChoixTatouage key={`${cle}|${slot}`} {...commun} verrouille={verrouille} />;
   else if (slot && verrouille) contenu = item ? <ObjetDuJeu {...commun} /> : <CaseVideDuJeu {...commun} />;
@@ -172,7 +172,7 @@ export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelect
   return (
     <Page titre={nomDePage('items', build.id)} className="equipement" actions={!verrouille && !mobile && <button className="btn small" onClick={coller}>Coller un objet du jeu</button>}>
       <div className={`equipement-colonnes ${large ? 'large' : ''} etape-${etape}`} ref={page}>
-        <Porte coller={verrouille ? null : coller} verrouille={verrouille} data={data} build={build} slot={slot} choisir={choisir} membres={membres} setMembres={setMembres} visible={visible} alertes={alertes} chasses={chasses} montrer={montrer} lui={lui} changerPorteur={ecuyer ? changerPorteur : null} tete={verrouille ? <TeteDuJeu build={build} essayerEnBac={essayerEnBac} /> : lui && equipementVerrouille(build) && !SLOTS_ECUYER.some((s) => build.items[s]) ? <p className="muted">L'import du jeu ne donne pas l'équipement de votre Écuyer : choisissez-le ici vous-même.</p> : build.copiedFrom && !lui ? <CompareAuBuild build={build} /> : null}>
+        <Porte coller={verrouille ? null : coller} verrouille={verrouille} data={data} build={build} slot={slot} choisir={choisir} membres={membres} setMembres={setMembres} visible={visible} alertes={alertes} chasses={chasses} montrer={montrer} lui={lui} changerPorteur={ecuyer ? changerPorteur : null} tete={verrouille ? <TeteDuJeu build={build} essayer={essayer} /> : lui && equipementVerrouille(build) && !SLOTS_ECUYER.some((s) => build.items[s]) ? <p className="muted">L'import du jeu ne donne pas l'équipement de votre Écuyer : choisissez-le ici vous-même.</p> : build.copiedFrom && !lui ? <CompareAuBuild build={build} /> : null}>
           {lui && <EtatEcuyer build={build} data={data} voirAptitude={voirAptitude} aller={aller} />}
           {!lui && tatoue && <Tatouages data={data} build={build} slot={slot} choisir={choisir} debloque={debloques.tatouages} />}
           <ApportDegats data={data} build={build} slot={slot} choisir={choisir} aller={aller} lui={lui} />

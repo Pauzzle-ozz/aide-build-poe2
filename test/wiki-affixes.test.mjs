@@ -2,12 +2,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadData } from '../src/server/data.mjs';
-import { courtId, adresseDe, lireAdresse } from '../web/src/adresse.js';
+import './alias-core.mjs';
 import { augmentationsPossibles, lignesMod, paliersBase } from '../src/core/items-model.mjs';
 import { affixesDeBase, defenseDe, etendue, exclusifs, famillesAffixesWiki, famillesDeGarantie, garantiesDeFamille, nomsDesObjets, osDeFamille } from '../src/core/wiki-affixes.mjs';
 import { augmentationsDeBase, forgesDeBase, parEmplacement, uniquesDeBase } from '../src/core/wiki-fiches.mjs';
 import { FILTRES } from '../src/core/wiki-filtres.mjs';
 
+const { courtId, adresseDe, lireAdresse } = await import('../web/src/adresse.js');
 const { objets: o } = loadData();
 const familles = famillesAffixesWiki(o);
 const base = (nom) => o.basesListe.find((b) => b.nom.fr === nom && !b.cachee);

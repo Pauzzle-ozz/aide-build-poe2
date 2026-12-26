@@ -28,7 +28,7 @@ export function LangueBouton() {
   );
 }
 
-export default function Menu({ page, wiki, allerWiki, aller, allerEspace, data, build, connected, showToast, compte }) {
+export default function Menu({ page, wiki, allerWiki, aller, allerEspace, data, build, comparable, connected, showToast, compte }) {
   // replié par choix, ou tout seul sur un écran étroit tant qu'on n'a rien choisi
   const [choix, setChoix] = useState(lire);
   const [etroit, setEtroit] = useState(() => window.matchMedia(ETROIT).matches);
@@ -64,7 +64,7 @@ export default function Menu({ page, wiki, allerWiki, aller, allerEspace, data, 
       <span className="menu-mot">{nom}</span>
     </button>
   );
-  const pageDe = (p, espaceId) => entree(p, nomDePage(p.id, espaceId === 'bac' ? SANDBOX_ID : null), () => allerEspace(espaceId, p.id));
+  const pageDe = (p, espaceId) => entree(p, nomDePage(p.id, espaceId === 'bac' ? SANDBOX_ID : build.id === SANDBOX_ID ? null : build.id), () => allerEspace(espaceId, p.id));
   const rubrique = (r) => (
     <button key={r.mot} className={`menu-entree ${wiki.rubrique === r.mot ? 'on' : ''}`} aria-current={wiki.rubrique === r.mot ? 'page' : undefined} aria-label={r.nom} title={replie ? r.nom : undefined} onClick={() => allerWiki(r.mot)}>
       <Icone nom={r.icone} />
@@ -72,7 +72,7 @@ export default function Menu({ page, wiki, allerWiki, aller, allerEspace, data, 
     </button>
   );
   const pages = {
-    build: () => [pageParId.get('builds'), ...pagesDuBuild(build)].map((p) => pageDe(p, 'build')),
+    build: () => [pageParId.get('builds'), ...pagesDuBuild(build, comparable)].map((p) => pageDe(p, 'build')),
     bac: () => pagesDuBuild(build).map((p) => pageDe(p, 'bac')),
     wiki: () => [MON_PERSONNAGE, ...RUBRIQUES].map(rubrique),
   };

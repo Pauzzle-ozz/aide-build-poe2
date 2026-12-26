@@ -12,6 +12,9 @@ import { SANDBOX_ID } from '../sandbox.js';
 import { useActionsBuild } from '../actions-build.js';
 import { resumeCompte } from '../compte.js';
 import { estEvolutif, ETAPES_TYPE, trouverEtape } from '@core/etapes.mjs';
+import { idEssai } from '@core/essai-id.mjs';
+import { cleFamille, familles, nomVersion } from '@core/versions.mjs';
+import { versionsDe } from '../versions.js';
 import { pressable } from '../a11y.js';
 import { useIsMobile } from '../mobile.js';
 import { useRetour } from '../tel/retour.jsx';
@@ -41,13 +44,13 @@ export default function BuildsPanel({ data, build, builds, aller, switchBuild, r
 
   const liste = useMemo(() => {
     const mots = sansAccent(q).split(/\s+/).filter(Boolean);
-    return builds
-      .map((b) => ({ b, cls: graph.classById[b.class], asc: b.ascendancy ? graph.ascById[b.ascendancy] : null, gemme: data.gemsById.get(b.aptitude) }))
-      .filter(({ b, cls, asc, gemme }) => {
-        const texte = sansAccent([b.name, cls?.name, asc?.name, gemme?.name].join(' '));
+    // une carte par build, quelles que soient ses versions ; les derniers modifiés d'abord
+    return familles(builds)
+      .map(({ cle, versions, tete: b }) => ({ cle, versions, b, cls: graph.classById[b.class], asc: b.ascendancy ? graph.ascById[b.ascendancy] : null, gemme: data.gemsById.get(b.aptitude) }))
+      .filter(({ versions, cls, asc, gemme }) => {
+        const texte = sansAccent([...versions.map((v) => v.name), cls?.name, asc?.name, gemme?.name].join(' '));
         return mots.every((m) => texte.includes(m));
-      })
-      .sort((x, y) => String(y.b.updatedAt).localeCompare(String(x.b.updatedAt)) || x.b.name.localeCompare(y.b.name, 'fr', { numeric: true }));
+      });
   }, [builds, q, data]);
 
   const ouvrir = async (id) => {
@@ -55,6 +58,8 @@ export default function BuildsPanel({ data, build, builds, aller, switchBuild, r
     aller('tree');
   };
   const bac = build.id === SANDBOX_ID;
+  const { versions, lui } = versionsDe(build, builds);
+  const ouverte = lui && cleFamille(lui);
   const mobile = useIsMobile();
   useRetour(creation && builds.length > 0, () => setCreation(false));
 
@@ -99,13 +104,13 @@ export default function BuildsPanel({ data, build, builds, aller, switchBuild, r
         />
       ) : (
         <>
-          {!bac && !mobile && <Reprendre data={data} build={build} actions={actions} aller={aller} showReport={showReport} onJeu={setJeu} />}
-          {builds.length > 6 && (
+          {!bac && !mobile && <Reprendre data={data} build={build} vrai={lui || build} versions={versions} ouvrir={ouvrir} actions={actions} aller={aller} showReport={showReport} onJeu={setJeu} />}
+          {familles(builds).length > 6 && (
             <input className="input builds-recherche" type="search" aria-label="Rechercher un build" placeholder="Rechercher : nom, classe, ascendance, aptitude…" value={q} onChange={(e) => setQ(e.target.value)} />
           )}
           <ul className="builds-cartes">
-            {liste.filter((x) => q || mobile || x.b.id !== build.id).map((x) => (
-              <CarteBuild key={x.b.id} {...x} ouvert={x.b.id === build.id} onOuvrir={() => ouvrir(x.b.id)} actions={actions} aller={aller} showReport={showReport} onJeu={setJeu} />
+            {liste.filter((x) => q || mobile || x.cle !== ouverte).map((x) => (
+              <CarteBuild key={x.cle} {...x} ouvert={x.cle === ouverte} buildId={build.id} ouvrir={ouvrir} actions={actions} aller={aller} showReport={showReport} onJeu={setJeu} />
             ))}
           </ul>
           {q && !liste.length && <p className="empty">Aucun build ne correspond à « {q} ».</p>}
@@ -122,8 +127,8 @@ export default function BuildsPanel({ data, build, builds, aller, switchBuild, r
   );
 }
 
-/** Le build ouvert, en grand : ce qu'il est, et de quoi reprendre où on en était. */
-function Reprendre({ data, build, actions, aller, showReport, onJeu }) {
+/** Le build ouvert, en grand : ce qu'il est, et de quoi reprendre où on en était. vrai : lui-même, ou celui dont c'est l'essai */
+function Reprendre({ data, build, vrai, versions, ouvrir, actions, aller, showReport, onJeu }) {
   const { graph, gemsById } = data;
   const cls = graph.classById[build.class];
   const asc = build.ascendancy ? graph.ascById[build.ascendancy] : null;
@@ -154,19 +159,38 @@ function Reprendre({ data, build, actions, aller, showReport, onJeu }) {
             ))}
           </div>
         )}
+        <ChoixVersion versions={versions} buildId={build.id} ouvrir={ouvrir} />
         <div className="reprendre-actions">
           <button className="btn principal" onClick={() => aller('tree')}>Continuer</button>
           {estEvolutif(build) && <button className="btn" onClick={() => aller('etapes')}>Voir ses étapes</button>}
           <button className="btn" onClick={() => onJeu(build)}>Envoyer dans le jeu</button>
-          <MenuBuild b={build} actions={actions} aller={aller} showReport={showReport} />
+          <MenuBuild b={vrai} versions={versions} actions={actions} aller={aller} showReport={showReport} />
         </div>
       </div>
     </section>
   );
 }
 
+/** Les versions d'un build et leurs essais, à ouvrir d'un clic ; rien s'il n'en a qu'une et pas d'essai. */
+function ChoixVersion({ versions, buildId, ouvrir }) {
+  const choix = versions.flatMap((v) => [
+    { id: v.id, nom: versions.length > 1 ? nomVersion(v) : 'Votre build', dit: v.name },
+    ...(v.essai ? [{ id: idEssai(v.id), nom: versions.length > 1 ? `Essai (${nomVersion(v)})` : 'Essai', essai: true, dit: `l'essai de ${v.name}` }] : []),
+  ]);
+  if (choix.length < 2) return null;
+  return (
+    <div className="choix-version">
+      {choix.map((c) => (
+        <button key={c.id} className={`btn small ${c.essai ? 'essai' : ''} ${c.id === buildId ? 'active' : ''}`} aria-current={c.id === buildId ? 'true' : undefined} aria-label={`Ouvrir ${c.dit}`} onClick={() => ouvrir(c.id)}>
+          {c.essai && <Icone nom="fiole" taille={16} />} {c.nom}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** Les autres actions d'un build, derrière un bouton « … ». */
-function MenuBuild({ b, actions, aller, showReport, onJeu }) {
+function MenuBuild({ b, versions, actions, aller, showReport, onJeu }) {
   const [menu, setMenu] = useState(false);
   const ref = useRef(null);
   useEffect(() => {
@@ -195,32 +219,33 @@ function MenuBuild({ b, actions, aller, showReport, onJeu }) {
           {onJeu && <button className="btn ghost" onClick={puis(() => onJeu(b))}>Envoyer dans le jeu</button>}
           <button className="btn ghost" onClick={puis(() => actions.dupliquer(b))}>Dupliquer</button>
           {!b.etapes && <button className="btn ghost" onClick={puis(async () => (await actions.enEvolutif(b)) && aller('etapes'))}>En faire un build évolutif</button>}
-          <button className="btn ghost" onClick={puis(async () => (await actions.copierEnBac(b)) && aller('tree'))}>Copier dans le bac à sable</button>
+          <button className="btn ghost" onClick={puis(async () => (await actions.ouvrirEssai(b)) && aller('tree'))}>Essayer des changements</button>
           {b.migration && <button className="btn ghost" onClick={puis(async () => showReport(await get(`/api/builds/${b.id}`)))}>Ce qui a changé en 1.0</button>}
-          <button className="btn ghost danger" onClick={puis(() => actions.supprimer(b))}>Supprimer</button>
+          <button className="btn ghost danger" onClick={puis(() => actions.supprimer(b, { tout: true }))}>{versions.length > 1 ? `Supprimer, avec ses ${versions.length} versions` : 'Supprimer'}</button>
         </div>
       )}
     </div>
   );
 }
 
-function CarteBuild({ b, cls, asc, gemme, ouvert, onOuvrir, actions, aller, showReport, onJeu }) {
+function CarteBuild({ b, versions, cls, asc, gemme, ouvert, buildId, ouvrir, actions, aller, showReport, onJeu }) {
   return (
     <li className={`carte-build ${ouvert ? 'on' : ''}`}>
-      <div className="carte-build-corps" {...pressable(onOuvrir, { 'aria-label': `Ouvrir ${b.name}` })}>
+      <div className="carte-build-corps" {...pressable(() => ouvrir(b.id), { 'aria-label': `Ouvrir ${b.name}` })}>
         <Portrait cls={cls} taille={60} />
         <div className="carte-build-texte">
           <div className="carte-build-nom">{b.name}</div>
           <div className="muted">{asc?.name || cls?.name}, {b.etapes ? `évolutif, ${b.etapes} étape${b.etapes > 1 ? 's' : ''}` : `niveau ${b.level}`}{gemme && <>, {gemme.name}</>}</div>
           <div className="carte-build-bas">
             {ouvert && <span className="tag ouvert">ouvert</span>}
-            {b.pending && <span className="tag pending">non validé</span>}
+            {versions.some((v) => v.pending) && <span className="tag pending">non validé</span>}
             {b.migration && !b.migration.vu && <span className="tag migre" title="Ouvrez-le pour voir ce qui a changé">mis à jour pour la 1.0</span>}
-            <span className="muted">{dateCourte(b.updatedAt)}</span>
+            <span className="muted">{dateCourte(versions.map((v) => v.updatedAt).sort().at(-1))}</span>
           </div>
         </div>
       </div>
-      <MenuBuild b={b} actions={actions} aller={aller} showReport={showReport} onJeu={onJeu} />
+      <ChoixVersion versions={versions} buildId={buildId} ouvrir={ouvrir} />
+      <MenuBuild b={b} versions={versions} actions={actions} aller={aller} showReport={showReport} onJeu={onJeu} />
     </li>
   );
 }

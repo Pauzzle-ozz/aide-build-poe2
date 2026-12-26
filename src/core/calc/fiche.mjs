@@ -372,6 +372,15 @@ export function ecarts(avant, apres) {
   return [...out.filter((x) => x.principale), ...out.filter((x) => !x.principale)];
 }
 
+/** Les deux valeurs qu'un écart (ecarts) compare : ['1 240', '1 252'] ; null : elles ne se disent pas. */
+export function textesEcart(e, avant, apres) {
+  const ligne = LIGNE_PAR_ID.get(e.id);
+  if (ligne) return [texteValeur(ligne, avant), texteValeur(ligne, apres)];
+  const base = LIGNE_PAR_ID.get(e.id.replace(/(Max|Total)$/, ''));
+  const champ = e.id.endsWith('Max') ? base?.max : base?.total;
+  return champ ? [avant, apres].map((s) => ecrire(base, s[champ])) : null;
+}
+
 // ---------------------------------------------------------------------------------------------------- D'où ça vient
 
 const EFFET_FR = {

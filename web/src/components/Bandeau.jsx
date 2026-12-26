@@ -1,18 +1,21 @@
 // Bandeau du personnage, en haut de toutes les pages d'un build : qui il est (nom, classe, niveau), ce qui lui reste
-// à dépenser, ses valeurs (Vie, Résistances…), et « Valider » / « Annuler ». Dans le bac à sable : vider, partir d'une copie,
-// enregistrer comme build. Le téléphone a le sien (tel/Coquille.jsx).
+// à dépenser, ses valeurs (Vie, Résistances…), et « Valider » / « Annuler ». Dans l'essai d'un build : le garder comme version. Dans le bac
+// à sable : vider, partir d'une copie, enregistrer comme build. Le téléphone a le sien (tel/Coquille.jsx).
 import { useEffect, useRef, useState } from 'react';
 import { questPointsForLevel } from '@core/tree-logic.mjs';
 import { estEvolutif } from '@core/etapes.mjs';
 import { bacVide, isSandbox } from '../sandbox.js';
 import { useEnsemble } from '../ensemble.js';
-import { useActionsBuild } from '../actions-build.js';
+import { menuDuBuild, useActionsBuild } from '../actions-build.js';
+import { nomEnTete, versionsDe } from '../versions.js';
+import { cleFamille, familles } from '@core/versions.mjs';
 import { pressable } from '../a11y.js';
 import Icone from './Icone.jsx';
 import Valeurs from './Valeurs.jsx';
 import ChoixEnsemble from './ChoixEnsemble.jsx';
 import ChampNombre from './ChampNombre.jsx';
 import { JeuModal, ExportModal } from './EchangePob.jsx';
+import { BoutonEssayer } from './Versions.jsx';
 
 export function Portrait({ cls, taille = 52 }) {
   return <span className="portrait" aria-hidden="true" style={{ width: taille, height: taille, backgroundImage: cls?.background ? `url(/assets/${cls.background.image})` : undefined }} />;
@@ -41,6 +44,12 @@ export function ChoixClasse({ graph, build, onChange, className = '' }) {
   );
 }
 
+/** Les autres builds à ouvrir ou à copier, une ligne par build quelles que soient ses versions, les derniers modifiés d'abord. */
+export function autresBuilds(build, builds, max) {
+  const { lui } = versionsDe(build, builds);
+  return familles(builds).filter((f) => !lui || f.cle !== cleFamille(lui)).slice(0, max);
+}
+
 function Chiffre({ label, titre, valeur, sur, trop }) {
   return (
     <span className={`chiffre ${trop ? 'trop' : ''}`} title={titre}>
@@ -50,7 +59,7 @@ function Chiffre({ label, titre, valeur, sur, trop }) {
   );
 }
 
-export default function Bandeau({ data, build, builds, doOps, showToast, refreshList, switchBuild, setBuild, aller, expliquer }) {
+export default function Bandeau({ data, build, builds, doOps, showToast, refreshList, switchBuild, setBuild, aller, expliquer, enFace }) {
   const { graph } = data;
   const [menu, setMenu] = useState(false);
   const [modal, setModal] = useState(null);
@@ -60,6 +69,7 @@ export default function Bandeau({ data, build, builds, doOps, showToast, refresh
   const sandbox = isSandbox(build);
   const vide = sandbox && bacVide(build);
   const evolutif = estEvolutif(build);
+  const { versions, lui, essai } = versionsDe(build, builds);
   const source = sandbox && builds.find((b) => b.id === build.copiedFrom);
   const { ensemble, plusieurs } = useEnsemble();
   // un build qui n'a qu'un ensemble n'a rien à choisir
@@ -89,7 +99,7 @@ export default function Bandeau({ data, build, builds, doOps, showToast, refresh
     setMenu(false);
     f();
   };
-  const autres = builds.filter((b) => b.id !== build.id).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt))).slice(0, 6);
+  const autres = autresBuilds(build, builds, 6);
   const niveau = (
     <label className="bandeau-niveau">
       <span>Niveau</span>
@@ -112,12 +122,12 @@ export default function Bandeau({ data, build, builds, doOps, showToast, refresh
   const changements = (build.pendingChanges || []).join(', ') || 'modifications';
 
   return (
-    <header className={`bandeau ${sandbox ? 'bac' : ''}`} ref={ref}>
+    <header className={`bandeau ${sandbox || essai ? 'bac' : ''}`} ref={ref}>
       <Portrait cls={cls} taille={52} />
       <div className="bandeau-qui">
         <div className="bandeau-ligne">
           <button ref={boutonRef} className="bandeau-nom" onClick={() => { if (!menu) refreshList(); setMenu((m) => !m); }} title={sandbox ? "Partir d'une copie d'un build, vider, exporter…" : 'Changer de build, renommer, importer, exporter…'} aria-haspopup="menu" aria-expanded={menu}>
-            <span className="bandeau-nom-texte">{sandbox ? 'Bac à sable' : build.name}</span>
+            <span className="bandeau-nom-texte">{sandbox ? 'Bac à sable' : nomEnTete(build, builds)}</span>
             <Icone nom="bas" taille={18} />
           </button>
           {choixClasse}
@@ -140,8 +150,14 @@ export default function Bandeau({ data, build, builds, doOps, showToast, refresh
               <button className="btn principal" disabled={vide} title="Garder ces essais comme un nouveau build" onClick={() => actions.enregistrerBac()}>Enregistrer<span className="bandeau-libre">&nbsp;comme build</span></button>
             )}
           </>
+        ) : essai ? (
+          <>
+            <span className="bandeau-info bandeau-libre">{lui ? `Essai : « ${lui.name} » ne change pas.` : 'Essai : votre build ne change pas.'}</span>
+            <button className="btn principal" disabled={!!enFace?.diff?.rien} title="Garder cet essai à côté du build, sans rien remplacer" onClick={() => actions.garderVersion()}>Enregistrer<span className="bandeau-libre">&nbsp;comme version</span></button>
+          </>
         ) : build.pending ? (
           <>
+            <BoutonEssayer build={build} builds={builds} actions={actions} />
             <span className="bandeau-info" title={`Modifications pas encore enregistrées : ${changements}`}>
               <i className="pending-dot" aria-hidden="true" />
               <span className="bandeau-modifs">Non validé : {changements}</span>
@@ -150,33 +166,27 @@ export default function Bandeau({ data, build, builds, doOps, showToast, refresh
             <button className="btn principal" onClick={actions.valider}>Valider</button>
           </>
         ) : (
+          <>
+          <BoutonEssayer build={build} builds={builds} actions={actions} />
           <span className="bandeau-info enregistre" title="Le build enregistré correspond à ce que vous voyez">
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
             <span className="bandeau-enregistre">Enregistré</span>
           </span>
+          </>
         )}
       </div>
 
       {menu && (
         <div className="bandeau-menu" role="dialog" aria-label="Build">
           <div className="bandeau-menu-actions">
-            {!sandbox && <button className="btn" onClick={puis(actions.renommer)}>Renommer</button>}
-            {!sandbox && <button className="btn" onClick={puis(() => actions.dupliquer())}>Dupliquer</button>}
-            {!sandbox && !evolutif && <button className="btn" title="Une copie, avec une étape par acte : ce build ne change pas" onClick={puis(async () => (await actions.enEvolutif()) && aller('etapes'))}>En faire un build évolutif</button>}
-            {evolutif && <button className="btn" onClick={puis(() => actions.enUnique())}>Copier cette étape comme build unique</button>}
-            {!sandbox && <button className="btn" onClick={puis(() => actions.copierEnBac())}>Copier {evolutif ? 'cette étape ' : ''}dans le bac à sable</button>}
-            {sandbox && !vide && <button className="btn" onClick={puis(actions.viderBac)}>Vider le bac à sable</button>}
-            <button className="btn" onClick={puis(() => setModal('jeu'))}>Envoyer dans le jeu</button>
-            {!sandbox && <button className="btn" onClick={puis(() => aller('import'))}>{build.pob ? 'Mettre à jour mon personnage' : 'Importer mon personnage'}</button>}
-            <button className="btn" onClick={puis(() => setModal('export'))}>Exporter vers PoB</button>
-            {!sandbox && <button className="btn danger" onClick={puis(() => actions.supprimer())}>Supprimer</button>}
+            {menuDuBuild({ build, versions, actions, vide, aller, echanger: setModal }).map((x) => <button key={x.mot} className={`btn ${x.danger ? 'danger' : ''}`} title={x.titre} onClick={puis(x.faire)}>{x.mot}</button>)}
           </div>
           {autres.length > 0 && <div className="bandeau-menu-titre">{sandbox ? "Partir d'une copie de" : 'Ouvrir un autre build'}</div>}
-          {autres.map((b) => (
-            <div key={b.id} className="bandeau-menu-build" {...pressable(puis(() => (sandbox ? actions.copierEnBac(b) : switchBuild(b.id))))}>
+          {autres.map(({ cle, versions: siennes, tete: b }) => (
+            <div key={cle} className="bandeau-menu-build" {...pressable(puis(() => (sandbox ? actions.copierEnBac(b) : switchBuild(b.id))))}>
               <Portrait cls={graph.classById[b.class]} taille={34} />
               <span className="bandeau-menu-nom">{b.name}</span>
-              <span className="muted">{(b.ascendancy && graph.ascById[b.ascendancy]?.name) || graph.classById[b.class]?.name}, niv. {b.level}</span>
+              <span className="muted">{(b.ascendancy && graph.ascById[b.ascendancy]?.name) || graph.classById[b.class]?.name}, niv. {b.level}{siennes.length > 1 && `, ${siennes.length} versions`}</span>
             </div>
           ))}
           {!sandbox && (

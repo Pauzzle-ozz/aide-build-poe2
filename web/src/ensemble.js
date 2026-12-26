@@ -10,12 +10,14 @@ import { nombreEnsembles, plusieursEnsembles } from '@core/build-model.mjs';
 export const EnsembleCtx = createContext({ ensemble: 1, nb: 2, plusieurs: false, choisir: () => {} });
 export const useEnsemble = () => useContext(EnsembleCtx);
 
-/** Le choix vaut pour le build ouvert : un autre build repart du n°1, comme un troisième ensemble qu'on n'a plus. */
-export function useChoixEnsemble(build, graph) {
-  const [choix, setChoix] = useState(null); // { build, n }
+/**
+ * Le choix vaut pour le build ouvert, ses versions et leurs essais : un autre build repart du n°1, comme un troisième ensemble qu'on n'a plus.
+ * @param souche ce qu'ils ont en commun (versions.js)
+ */
+export function useChoixEnsemble(build, graph, souche) {
+  const [choix, setChoix] = useState(null); // { souche, n }
   const nb = build && graph ? nombreEnsembles(build, graph) : 2;
   const plusieurs = !!build && plusieursEnsembles(build);
-  const ensemble = choix && choix.build === build?.id && choix.n <= nb ? choix.n : 1;
-  const id = build?.id;
-  return useMemo(() => ({ ensemble, nb, plusieurs, choisir: (n) => setChoix({ build: id, n }) }), [ensemble, nb, plusieurs, id]);
+  const ensemble = choix && choix.souche === souche && choix.n <= nb ? choix.n : 1;
+  return useMemo(() => ({ ensemble, nb, plusieurs, choisir: (n) => setChoix({ souche, n }) }), [ensemble, nb, plusieurs, souche]);
 }

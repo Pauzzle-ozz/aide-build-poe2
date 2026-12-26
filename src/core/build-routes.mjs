@@ -1,4 +1,4 @@
-// Routes de l'API des builds (liste, brouillons, bac à sable, opérations, PoB, sauvegarde),
+// Routes de l'API des builds (liste, brouillons, bac à sable, essais, opérations, PoB, sauvegarde),
 // partagées entre le serveur local (Express, src/server/app.mjs) et la version en ligne,
 // où elles tournent directement dans le navigateur (web/src/web/backend.js).
 // Chaque route : [méthode, chemin façon Express, (req: { params, query, body }) => réponse JSON].
@@ -9,7 +9,10 @@ import { pobXmlToBuild, buildToPobXml, itemFromText } from './pob.mjs';
 import { resumerMigration } from './migration.mjs';
 import { garderBuild, nomImporte, planJeu } from './echanges.mjs';
 import { personnageVersBuild } from './personnage-poe.mjs';
-import { decrireEtapes, estEvolutif, ouvrirEtape, resumeEtapes, trouverEtape, vueEtape } from './etapes.mjs';
+import { decrireEtapes, estEvolutif, nommerPassage, ouvrirEtape, resumeEtapes, trouverEtape, vueEtape } from './etapes.mjs';
+import { comparerVersions, estEssai, idEssai, idVrai } from './essai.mjs';
+import { nomVersion } from './versions.mjs';
+import { comparerValeurs } from './calc/comparer-builds.mjs';
 import { versEvolutif, versUnique } from './etapes-preparer.mjs';
 
 /**
@@ -33,7 +36,7 @@ export function buildRoutes({ store, data, pob, extraState = () => ({}) }) {
     const { dans, activate, source = 'ui' } = body(req);
     let id;
     if (dans) {
-      id = store.resolveId(dans);
+      id = idVrai(store.resolveId(dans)); // c'est le personnage qu'on met à jour, pas son essai
       store.commit(garderBuild(store.working(id), build), { source });
       if (lien) store.noterPob(id, { ...store.get(id).pob, ...lien });
     } else {
@@ -48,6 +51,7 @@ export function buildRoutes({ store, data, pob, extraState = () => ({}) }) {
       activeBuildId: store.state.activeBuildId,
       sandboxId: SANDBOX_ID,
       inSandbox: store.state.activeBuildId === SANDBOX_ID,
+      inEssai: estEssai(store.state.activeBuildId),
       lastBuildId: store.state.lastBuildId,
       treeVersion: data.tree.version,
       gameVersion: data.tree.jeu?.version || null,
@@ -69,6 +73,29 @@ export function buildRoutes({ store, data, pob, extraState = () => ({}) }) {
     }],
     ['post', '/api/sandbox/leave', () => ({ activeBuildId: store.leaveSandbox() })],
 
+    // ---------- Essai d'un build (essai.mjs) ; :id est le build ou son essai
+    ['post', '/api/builds/:id/essai', (req) => store.ouvrirEssai(store.resolveId(ref(req)), { recommencer: !!body(req).recommencer, source: body(req).source || 'ui' })],
+    ['delete', '/api/builds/:id/essai', (req) => store.jeterEssai(store.resolveId(ref(req)))],
+    // l'essai devient une nouvelle version du build (versions.mjs)
+    ['post', '/api/builds/:id/essai/version', (req) => store.garderVersion(store.resolveId(ref(req)), { nom: body(req).nom, source: body(req).source || 'ui' })],
+    ['post', '/api/builds/:id/essai/appliquer', (req) => store.appliquerEssai(store.resolveId(ref(req)), { source: body(req).source || 'ui' })],
+    // ce que l'essai change à son build, ou une version à une autre, en mots et en chiffres : pour l'IA (l'interface a ses pages)
+    ['get', '/api/builds/:id/comparer', async (req) => {
+      let id = store.resolveId(ref(req));
+      if (store.hasEssai(id) && !req.query?.avec) id = idEssai(id);
+      const face = req.query?.avec ? store.resolveId(req.query.avec) : store.enFace(id);
+      if (!face) throw new Error("Ce build n'a ni essai, ni autre version à laquelle le comparer.");
+      const lang = req.query?.lang === 'en' ? 'en' : 'fr';
+      const [vrai, essai] = [store.working(face), store.working(id)];
+      const { avant, apres, passage, autres, etapes, rien } = comparerVersions(data.graph, vrai, essai);
+      const table = avant && !rien && (await data.chargerCalcul?.());
+      return {
+        nom: essai.name, essai: estEssai(id), avec: vrai.name, etape: estEvolutif(essai) ? trouverEtape(essai).nom : null, etapeAjoutee: !avant, rien, vraiAChange: estEssai(id) && store.vraiAChange(id),
+        ...nommerPassage(data, apres, passage, lang), autres, autresEtapes: etapes,
+        ...(table ? comparerValeurs(data, table, avant, apres, { ensemble: [1, 2, 3].find((n) => n === Number(req.query?.ensemble)) }) : { valeurs: [], degats: [] }),
+      };
+    }],
+
     // ---------- Builds
     ['get', '/api/builds', () => store.list()],
     ['post', '/api/builds', (req) => {
@@ -88,8 +115,7 @@ export function buildRoutes({ store, data, pob, extraState = () => ({}) }) {
       return { ok: true, activeBuildId: store.state.activeBuildId };
     }],
     ['post', '/api/builds/:id/activate', (req) => {
-      const b = store.resolve(req.params.id);
-      store.setActive(b.id);
+      const b = store.ouvrir(store.resolveId(req.params.id));
       return { ok: true, activeBuildId: b.id };
     }],
     ['post', '/api/builds/:id/duplicate', (req) => {
@@ -115,7 +141,7 @@ export function buildRoutes({ store, data, pob, extraState = () => ({}) }) {
     }],
     ['get', '/api/builds/:id/summary', (req) => {
       const b = store.resolve(ref(req));
-      return { ...summary(aLEtape(b, req.query?.etape), req.query?.lang === 'en' ? 'en' : 'fr', [1, 2, 3].find((n) => n === Number(req.query?.ensemble))), ...(estEvolutif(b) ? { etapes: resumeEtapes(b), etape: trouverEtape(b, req.query?.etape).nom } : {}), sandbox: b.id === SANDBOX_ID, pending: !!b.pending, pendingChanges: b.pendingChanges || [], migration: resumerMigration(b.migration) };
+      return { ...summary(aLEtape(b, req.query?.etape), req.query?.lang === 'en' ? 'en' : 'fr', [1, 2, 3].find((n) => n === Number(req.query?.ensemble))), ...(estEvolutif(b) ? { etapes: resumeEtapes(b), etape: trouverEtape(b, req.query?.etape).nom } : {}), sandbox: b.id === SANDBOX_ID, essaiDe: estEssai(b) ? store.get(idVrai(b.id)).name : null, versions: store.versions(b.id).map((v) => ({ id: v.id, nom: nomVersion(v), ouverte: v.id === idVrai(b.id) })), pending: !!b.pending, pendingChanges: b.pendingChanges || [], migration: resumerMigration(b.migration) };
     }],
     // rapport de migration 0.5 → 1.0 lu (« J'ai compris ») ; le rapport reste consultable
     ['post', '/api/builds/:id/migration/vu', (req) => store.markMigrationSeen(store.resolveId(ref(req)))],

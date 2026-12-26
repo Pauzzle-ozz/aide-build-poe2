@@ -2,7 +2,7 @@
 // Partagé par la version en ligne (web/src/web/backend.js) et l'outil local (src/server/mon-compte.mjs) ; le serveur est
 // dans cloudflare/comptes.mjs, qui décrit l'échange.
 //
-// Seules les versions enregistrées voyagent : ni les modifications pas encore validées, ni le bac à sable.
+// Seules les versions enregistrées voyagent : ni les modifications pas encore validées, ni les essais, ni le bac à sable.
 // Règle : ne jamais perdre un build. Changé des deux côtés, il est gardé en double ; supprimé d'un côté et changé de
 // l'autre, il reste.
 //
@@ -286,6 +286,7 @@ export class MonCompte {
     const b = { ...structuredClone(build), id: newId(), name: `${build.name} (${mot})` };
     delete b.pending;
     delete b.pendingChanges;
+    delete b.versionDe; // un build à part : la version, c'est l'autre
     this.store.poser(b);
     return b.name;
   }

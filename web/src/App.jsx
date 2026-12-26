@@ -8,10 +8,12 @@ import { brancherJoyaux, slotJoyau } from '@core/joyaux.mjs';
 import { indexerMonstres } from '@core/monstres.mjs';
 import { indexerMonde } from '@core/monde.mjs';
 import { ensembleDuSlot } from '@core/build-model.mjs';
+import { estEssai } from '@core/essai-id.mjs';
 import { get, post, connectWs, WEB } from './api.js';
 import { ACCUEIL_WIKI, PAGES, PAGES_BUILD, pageParId, adresseDe, courtId, lireAdresse, nomDePage } from './adresse.js';
 import { useActionsBuild } from './actions-build.js';
-import { isSandbox, leaveSandbox, SANDBOX_ID } from './sandbox.js';
+import { isSandbox, leaveSandbox } from './sandbox.js';
+import { soucheDe, useEnFace } from './versions.js';
 import { CalculCtx, creerCalcul, LiesCtx } from './calcul.js';
 import { EnsembleCtx, useChoixEnsemble } from './ensemble.js';
 import { DegatsCtx, useChoixDegats } from './degats.js';
@@ -22,6 +24,7 @@ import Menu from './components/Menu.jsx';
 import { demarrerIA } from './components/ConnecterIA.jsx';
 import Bandeau from './components/Bandeau.jsx';
 import { BarreEtapes } from './components/Etapes.jsx';
+import Versions from './components/Versions.jsx';
 import Icone from './components/Icone.jsx';
 import Markdown from './components/Markdown.jsx';
 import EtapesPanel from './panels/EtapesPanel.jsx';
@@ -30,6 +33,7 @@ import SkillsPanel from './panels/SkillsPanel.jsx';
 import StatsPanel from './panels/StatsPanel.jsx';
 import DegatsPanel from './panels/DegatsPanel.jsx';
 import NotesPanel from './panels/NotesPanel.jsx';
+import ComparerPanel from './panels/ComparerPanel.jsx';
 import WikiPanel from './panels/wiki/WikiPanel.jsx';
 import HelpPanel from './panels/HelpPanel.jsx';
 import BuildsPanel from './panels/BuildsPanel.jsx';
@@ -54,11 +58,10 @@ function enSaisie() {
   return [...document.querySelectorAll('[data-saisie]')].some((e) => e.offsetParent !== null);
 }
 
-/** Ouvre un build : il devient le build actif de l'outil. */
+/** Ouvre un build : il devient le build actif de l'outil (d'une version à l'autre, à la même étape : on le lit après). */
 async function ouvrirBuild(id) {
-  const b = await get(`/api/builds/${encodeURIComponent(id)}`);
   await post(`/api/builds/${encodeURIComponent(id)}/activate`);
-  return b;
+  return get(`/api/builds/${encodeURIComponent(id)}`);
 }
 
 /** Version en ligne : message affiché à l'arrivée si la mémoire du navigateur est bloquée */
@@ -91,11 +94,13 @@ export default function App() {
   const [premiereVisite, setPremiereVisite] = useState(false);
   const [build, setBuild] = useState(null);
   const lies = useMemo(() => !!(raw && build) && profiteDesLies(build, raw.graph), [raw, build]);
-  const tenu = useChoixEnsemble(build, raw?.graph); // Ensemble d'armes tenu, valable sur toutes les pages
+  const [builds, setBuilds] = useState([]);
+  const souche = useMemo(() => build && soucheDe(build, builds), [build?.id, builds]);
+  const { enFace, recevoirFace } = useEnFace(build, builds, raw?.graph); // essai ou version : le build auquel on le compare
+  const tenu = useChoixEnsemble(build, raw?.graph, souche); // Ensemble d'armes tenu, valable sur toutes les pages
   const tenuRef = useRef(tenu);
   tenuRef.current = tenu;
-  const degats = useChoixDegats(build, calcul, tenu.ensemble, lang); // aptitude dont on suit les dégâts, et ce que le calcul suppose
-  const [builds, setBuilds] = useState([]);
+  const degats = useChoixDegats(build, calcul, tenu.ensemble, lang, souche); // aptitude dont on suit les dégâts, et ce que le calcul suppose
   const [connected, setConnected] = useState(false);
   const [pageVoulue, setPage] = useState(null); // page affichée (voir adresse.js) ; null pendant le chargement
   const [focusCmd, setFocusCmd] = useState(null);
@@ -115,9 +120,9 @@ export default function App() {
   buildRef.current = build;
   const mobile = useIsMobile();
   // une page qui n'existe que sur téléphone, ouverte sur un grand écran (fenêtre agrandie, adresse copiée) ; les étapes d'un
-  // build qui n'en a pas (on vient d'en ouvrir un autre)
+  // build qui n'en a pas, la comparaison d'un build qui n'a rien en face (on vient d'en ouvrir un autre)
   const voulue = pageParId.get(pageVoulue);
-  const page = !mobile && voulue?.tel ? 'builds' : voulue?.evolutif && build && !estEvolutif(build) ? 'tree' : pageVoulue;
+  const page = !mobile && voulue?.tel ? 'builds' : build && ((voulue?.evolutif && !estEvolutif(build)) || (voulue?.compare && !enFace)) ? 'tree' : pageVoulue;
   const pageRef = useRef(null);
   pageRef.current = page;
   const visitees = useRef(new Set()); // pages déjà ouvertes : elles gardent leur état (recherche, objet en cours…)
@@ -296,6 +301,7 @@ export default function App() {
         if (msg.activeBuildId && msg.activeBuildId !== buildRef.current?.id) setBuild(await get(`/api/builds/${msg.activeBuildId}`));
       } else if (msg.type === 'build') {
         if (buildRef.current && msg.build.id === buildRef.current.id) setBuild(msg.build);
+        recevoirFace(msg.build);
         if (msg.source === 'claude') setBuilds(await get('/api/builds'));
       } else if (msg.type === 'list') setBuilds(msg.list);
       else if (msg.type === 'active') {
@@ -393,13 +399,15 @@ export default function App() {
     aller(id);
   };
   /**
-   * Essayer quelque chose dans le bac à sable, puis y aller.
-   * copie : partir d'une copie du build ouvert (ou reprendre celle qui y est) ; sinon, du bac à sable tel qu'il est
+   * Essayer quelque chose sans toucher au build, puis aller le voir : dans son essai (dans le bac à sable, si c'est lui qui est ouvert).
+   * commence : reprendre plutôt, dans le bac à sable, l'équipement théorique commencé autrefois dans ce build
    */
-  const essayerEnBac = async ({ ops, slot, vers = 'items', copie = true, commence }) => {
-    const b = buildRef.current;
-    if (!isSandbox(b) && !(await (copie ? actions.copierEnBac(b, { garder: !commence, commence }) : actions.ouvrirBac()))) return;
-    const r = ops && (await doOps(ops, { pour: SANDBOX_ID }));
+  const essayer = async ({ ops, slot, vers = 'items', commence }) => {
+    let b = buildRef.current;
+    if (commence) b = await actions.copierEnBac(b, { commence });
+    else if (!isSandbox(b) && !estEssai(b)) b = await actions.ouvrirEssai();
+    if (!b) return;
+    const r = ops && (await doOps(ops, { pour: b.id }));
     if (ops && !r) return aller(vers);
     if (r) setBuild(r.build);
     const la = slot || r?.results?.find((x) => x?.slot)?.slot;
@@ -460,7 +468,7 @@ export default function App() {
   /** Où ramène la flèche d'une page sans build : d'où l'on vient, sinon la page qui la range. */
   const retourDe = (id, parent) => origineDe(id) || (parent && { nom: pageParId.get(parent).label, revenir: () => pile.revenirA(adresseDe(parent, build.id)) });
   const duBuild = PAGE_DU_BUILD.has(page);
-  const ctx = { data, build, doOps, showToast, aller, montrer, switchBuild, builds, refreshList, setBuild, showReport: setRapport, prevenir, expliquer, voirAptitude, voirObjet, voirFiche: allerWiki, essayerEnBac, nouveauBuild, allerEspace, compte };
+  const ctx = { data, build, doOps, showToast, aller, montrer, switchBuild, builds, refreshList, setBuild, showReport: setRapport, prevenir, expliquer, voirAptitude, voirObjet, voirFiche: allerWiki, essayer, enFace, nouveauBuild, allerEspace, compte };
   const contenu = {
     etapes: () => estEvolutif(build) && <EtapesPanel key={build.id} {...ctx} />,
     builds: () => <BuildsPanel {...ctx} premiereVisite={premiereVisite} depart={depart} departPris={departPris} retour={retourDe('builds')} />,
@@ -469,6 +477,7 @@ export default function App() {
     stats: () => <StatsPanel {...ctx} valeur={valeur} calculAbsent={tableCalcul === false} />,
     degats: () => <DegatsPanel {...ctx} calculAbsent={tableCalcul === false} />,
     notes: () => <NotesPanel key={build.id} {...ctx} />,
+    comparer: () => enFace && <ComparerPanel {...ctx} calculAbsent={tableCalcul === false} />,
     import: () => <ImportPanel {...ctx} retour={retourDe('import', 'builds')} />,
     library: () => <WikiPanel {...ctx} wiki={wiki} allerWiki={allerWiki} demande={rechercheWiki} origineDe={origineDe} />,
     help: () => <HelpPanel connected={connected} aller={aller} allerWiki={allerWiki} retour={retourDe('help', 'menu')} />,
@@ -502,9 +511,10 @@ export default function App() {
     <DegatsCtx.Provider value={degats}>
     <TermsProvider data={data} page={page} onWiki={allerWiki} onNode={termNode}>
     <div className="app">
-      {!mobile && <Menu page={page} wiki={wiki} allerWiki={allerWiki} aller={aller} allerEspace={allerEspace} data={data} build={build} connected={connected} showToast={showToast} compte={compte} />}
-      <div className={`contenu ${duBuild && isSandbox(build) ? 'bac' : ''}`}>
+      {!mobile && <Menu page={page} wiki={wiki} allerWiki={allerWiki} aller={aller} allerEspace={allerEspace} data={data} build={build} comparable={!!enFace} connected={connected} showToast={showToast} compte={compte} />}
+      <div className={`contenu ${duBuild && (isSandbox(build) || estEssai(build)) ? 'bac' : ''}`}>
       {duBuild && (mobile ? <HautBuild {...ctx} page={page} /> : <Bandeau {...ctx} />)}
+      {duBuild && !mobile && <Versions build={build} builds={builds} page={page} enFace={enFace} switchBuild={switchBuild} aller={aller} actions={actions} />}
       {duBuild && !mobile && estEvolutif(build) && <BarreEtapes build={build} doOps={doOps} />}
       <div className="main">
         <Scene actif={page === 'tree'}>

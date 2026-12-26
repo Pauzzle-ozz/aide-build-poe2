@@ -125,6 +125,58 @@ test('bac à sable, interface et messages', async () => {
   assert.ok(banc.commandes.length >= 2, 'commandes envoyées à l\'interface');
 });
 
+test('essai d\'un build par les outils : on améliore une copie, le vrai build ne bouge pas', async () => {
+  const cree = (await ok('creer_build', { nom: 'Essai Moine', classe: 'Moine', niveau: 40 })).json;
+  await ok('ajouter_competence', { gemmes: ['Étincelle'] });
+  await ok('valider_modifications');
+  const photo = JSON.stringify(banc.store.get(cree.id));
+  assert.ok((await banc.appeler('essai_build', { action: 'comparer' })).erreur, "pas encore d'essai");
+  const essai = (await ok('essai_build', { action: 'ouvrir' })).json;
+  assert.equal(essai.nom, 'Essai Moine (essai)');
+  assert.match((await ok('essai_build', { action: 'comparer' })).texte, /encore pareil/);
+
+  // les autres outils agissent sur l'essai
+  await ok('allouer_passifs', { passifs: ['Volonté indomptable'] });
+  await ok('equiper_objet', { emplacement: 'Ceinture', unique: 'La Grinceinture' });
+  await ok('modifier_build', { niveau: 45 });
+  assert.match((await ok('lire_build')).texte, /ESSAI du build « Essai Moine »/);
+  const c = (await ok('essai_build', { action: 'comparer' })).texte;
+  assert.match(c, /Personnage : .*Vie/);
+  assert.match(c, /Passifs à prendre : .*Volonté indomptable/);
+  assert.match(c, /Équipement : Ceinture : La Grinceinture/);
+  assert.match(c, /Aussi : niveau 40 à 45/);
+  assert.equal(JSON.stringify(banc.store.get(cree.id)), photo, 'le build enregistré n\'a pas bougé');
+  assert.equal(banc.store.hasDraft(cree.id), false, 'ni son brouillon');
+  assert.ok((await ok('lister_builds')).json.find((b) => b.id === cree.id).essaiActif);
+  assert.ok((await banc.appeler('valider_modifications')).erreur, 'un essai ne se valide pas');
+  assert.ok((await banc.appeler('modifier_build', { nom: 'Autre' })).erreur, 'il porte le nom de son build');
+  await ok('naviguer_interface', { panneau: 'comparer' });
+  assert.equal(banc.commandes.at(-1).panel, 'comparer');
+
+  assert.match((await ok('essai_build', { action: 'quitter' })).texte, /Retour au build « Essai Moine »/);
+  assert.doesNotMatch((await ok('lire_build')).texte, /Volonté indomptable/);
+  assert.match((await ok('essai_build', { action: 'ouvrir' })).texte, /Essai déjà commencé/);
+  assert.match((await ok('lire_build', { build: 'Essai Moine (essai)' })).texte, /Volonté indomptable/);
+  const copie = (await ok('essai_build', { action: 'enregistrer' })).json;
+  assert.equal(copie.nom, 'Essai Moine (Version 2)');
+  assert.match((await ok('lire_build')).texte, /VERSIONS de ce build : Version 1 \[id \w+\], Version 2 \[id \w+\] \(celle-ci\)/);
+  assert.match((await ok('essai_build', { action: 'comparer' })).texte, /« Essai Moine \(Version 2\) » comparé à « Essai Moine »[\s\S]*La Grinceinture/);
+  assert.match((await ok('essai_build', { action: 'comparer', build: 'version 1', avec: 'version 2' })).texte, /Équipement : Ceinture : rien/);
+
+  // un autre essai, appliqué cette fois au build lui-même
+  await ok('ouvrir_build', { build: 'Version 1' });
+  await ok('essai_build', { action: 'ouvrir' });
+  await ok('allouer_passifs', { passifs: ['Volonté indomptable'] });
+
+  assert.match((await ok('essai_build', { action: 'appliquer', build: 'Essai Moine' })).texte, /en brouillon : .*passif/);
+  assert.equal(JSON.stringify(banc.store.get(cree.id)), photo, 'tant que rien n\'est validé');
+  await ok('annuler_modifications');
+  await ok('essai_build', { action: 'recommencer' });
+  assert.match((await ok('essai_build', { action: 'comparer' })).texte, /encore pareil/);
+  assert.match((await ok('essai_build', { action: 'supprimer' })).texte, /n'a pas changé/);
+  assert.equal((await ok('etat_outil')).json.buildActif.id, cree.id);
+});
+
 test('un build évolutif par les outils : un seul build, de l\'Acte 1 à la fin de jeu', async () => {
   const cree = (await ok('creer_build', { nom: 'Essai évolutif', classe: 'Titan', type: 'evolutif' })).json;
   assert.equal(cree.type, 'evolutif');

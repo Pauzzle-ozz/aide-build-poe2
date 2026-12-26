@@ -200,9 +200,13 @@ leveling : `references/progression.md`.
   `node .claude/skills/expert-build-poe2/scripts/planifier_arbre.mjs --build <id> --chercher "<mots>" --max 15`
   Il donne le coût en points de chaque cible (chemin compris), les Talents éminents accessibles triés par coût, et le
   total des bonus du plan.
-- **Tester une variante sans rien enregistrer** : `bac_a_sable` (« copier » y met une copie d'un build du
-  joueur ; l'original reste intact). Idéal pour montrer une respec proposée dans l'arbre de l'interface.
-  C'est aussi là qu'on essaie d'autres objets pour un personnage importé du jeu : son équipement ne se modifie pas.
+- **Améliorer un build existant sans y toucher** (`essai_build`) : chaque build a son essai, une copie rangée avec lui.
+  « ouvrir » la crée, ou retrouve celle qui existe ; les autres outils y travaillent ensuite. Le joueur passe de son
+  build à l'essai d'un clic. C'est là qu'on montre une respec, et qu'on essaie d'autres objets pour un personnage importé
+  du jeu : son équipement ne se modifie nulle part ailleurs. Change une chose à la fois, puis « comparer » : le résultat
+  dit ce que chaque piste rapporte et ce qu'elle coûte. Une piste qui plaît au joueur se garde avec « enregistrer »
+  (nouvelle version du build, 5 au plus) ; « appliquer » remplace le contenu du build : seulement s'il le demande.
+- **Une idée qui ne part d'aucun build** : `bac_a_sable`, un personnage libre.
 - **Construire** : pour un nouveau build ou un exemple, `creer_build` (ou `dupliquer_build`) plutôt que
   modifier le build du joueur (sauf demande explicite). Deux types, à choisir à la création :
   - **évolutif** (`type: evolutif`) : un seul build de l'Acte 1 à la fin de jeu, avec une étape par acte ; chacune a
@@ -257,7 +261,7 @@ conversation, pas dans les notes.
 2. Ce que fait le build (classe, ascendance nommée, moteur) et ce qui est déjà bien.
 3. Diagnostic par axe — offense, défense, ressources, progression — problèmes classés par impact.
 4. Changements concrets : « retirer X (−n pts) → prendre Y (+m pts) parce que… », soutiens à échanger, objets.
-   Pour montrer une respec, utilise le bac à sable plutôt que de toucher au build.
+   Pour montrer une respec, travaille dans l'essai du build (`essai_build`) plutôt que d'y toucher.
 5. Ce qui reste à vérifier (PoB, en jeu).
 
 **Question de mécanique** : réponse directe, le pourquoi (formule ou règle), un exemple chiffré simple, et

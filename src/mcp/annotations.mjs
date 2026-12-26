@@ -15,7 +15,7 @@ const ECRITURE = [
   'retirer_objet', 'ecrire_notes', 'importer_pob',
 ];
 /** Efface ou remplace quelque chose sans retour possible. */
-const SANS_RETOUR = ['supprimer_build', 'valider_modifications', 'annuler_modifications', 'bac_a_sable'];
+const SANS_RETOUR = ['supprimer_build', 'valider_modifications', 'annuler_modifications', 'bac_a_sable', 'essai_build'];
 /** Va chercher quelque chose hors de l'outil (lien pobb.in ou poe.ninja, prix de poe.ninja). */
 const DEHORS = new Set(['importer_pob', 'prix_marche']);
 

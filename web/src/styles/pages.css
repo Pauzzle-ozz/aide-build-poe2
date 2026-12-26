@@ -171,6 +171,13 @@ textarea.notes { width: 100%; min-height: 60vh; resize: vertical; line-height: 1
 .carte-build-nom { color: var(--white); font-size: var(--t-grand); font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; }
 .carte-build-bas { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; font-size: var(--t-petit); }
 .tag.ouvert { background: var(--or-voile); color: var(--gold-2); }
+/* les versions d'un build et leurs essais, à ouvrir depuis « Mes builds » */
+.choix-version { display: flex; flex-wrap: wrap; gap: 4px; }
+.choix-version .essai .icone { color: var(--bac); }
+.choix-version .essai.active { background: #5fae8c24; border-color: #5fae8c; color: var(--bac); }
+.reprendre .choix-version { margin-top: 16px; }
+.carte-build:has(.choix-version) { flex-wrap: wrap; }
+.carte-build .choix-version { order: 3; width: 100%; padding: 0 10px 10px 84px; }
 .menu-build { position: relative; flex: none; }
 .menu-build-liste { position: absolute; z-index: 5; top: calc(100% + 2px); right: 0; display: flex; flex-direction: column; min-width: 230px; padding: 6px; background: var(--panel-3); border-radius: 6px; box-shadow: var(--ombre); }
 .menu-build-liste .btn { justify-content: flex-start; }

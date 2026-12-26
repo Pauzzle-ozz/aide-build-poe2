@@ -1,5 +1,5 @@
 // L'équipement d'un personnage importé du jeu : ce qu'il porte vraiment, au dernier import. Il se consulte, il ne se
-// modifie pas ; pour essayer d'autres objets, on copie le build dans le bac à sable.
+// modifie pas ; pour essayer d'autres objets, on ouvre l'essai du build (essai.mjs).
 //
 // Modèle : build.equipement = { actif: 'jeu', ecuyer?: true, theorique?: { items, armesPartagees? } }. Un build créé dans l'outil, ou importé
 // d'un code partagé, n'a pas ce champ : son équipement se modifie directement.
@@ -7,6 +7,7 @@
 // pour être ouvert dans le bac à sable (voir BuildStore.resetSandbox), puis il disparaît du build.
 // `ecuyer` : l'import contenait aussi l'équipement de l'Écuyer. Sinon le joueur le donne lui-même : ses emplacements restent libres.
 import { estSlotEcuyer } from './ecuyer.mjs';
+import { estEssai } from './essai-id.mjs';
 
 const ranger = (b) => ({ items: b.items || {}, ...(b.armesPartagees?.length ? { armesPartagees: b.armesPartagees } : {}), ...(Object.keys(b.tatouages || {}).length ? { tatouages: b.tatouages } : {}) });
 const lisible = (e) => (e?.items && typeof e.items === 'object' ? e : null);
@@ -42,7 +43,7 @@ export function poserEquipement(build, { items, armesPartagees, tatouages }) {
 export function normaliserEquipement(build) {
   const e = build.equipement;
   delete build.equipement;
-  if (build.sandbox) return build; // espace libre
+  if (build.sandbox || estEssai(build)) return build; // on y change ce qu'on veut
   if (e?.actif === 'theorique' && lisible(e.jeu)) {
     // le théorique était affiché : celui du jeu revient, l'autre est mis de côté
     const theorique = ranger(build);

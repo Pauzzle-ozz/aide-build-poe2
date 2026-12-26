@@ -5,7 +5,8 @@
 // de poe2db (/img), les liens de partage PoB (/api/pob-url), le relais vers l'IA du visiteur (web/src/web/ia.js) et,
 // si le visiteur s'est créé un compte, une copie de ses builds enregistrés (/comptes, src/core/mon-compte.mjs) ; et les prix du
 // marché (/marche, src/core/marche-routes.mjs).
-import { BuildStore, SANDBOX_ID } from '@core/build-store.mjs';
+import { BuildStore } from '@core/build-store.mjs';
+import { idVrai } from '@core/essai-id.mjs';
 import { buildRoutes, matchRoute } from '@core/build-routes.mjs';
 import { searchRoutes } from '@core/search-routes.mjs';
 import { makeGlossary } from '@core/glossary.mjs';
@@ -208,6 +209,11 @@ function init() {
     data.chargerMonde = async () => {
       data.monde ||= indexerMonde(await fetchJson('/data/monde.json').catch(() => null));
     };
+    // tables du moteur de calcul : l'interface les a d'ordinaire déjà chargées
+    data.chargerCalcul = async () => {
+      const [lignes, base, aptitudes] = await Promise.all(['lignes', 'base', 'aptitudes'].map((n) => fetchJson(`/data/calc/${n}.json`)));
+      return { lignes: lignes.lignes, base, aptitudes };
+    };
     const ancien = (n) => {
       try {
         return estBuild05(disk.read(n));
@@ -230,8 +236,9 @@ function init() {
       try {
         if (name === MEMOIRE) return dispatch({ type: 'compte', etat: compte.etat() });
         dispatch({ type: 'list', list: store.list() });
-        if (name === active || name === `_brouillon-${active}` || (active === SANDBOX_ID && name === '_bac-a-sable')) {
-          dispatch({ type: 'build', build: store.working(active), source: 'onglet' });
+        // le build ouvert, ou celui dont on regarde l'essai
+        for (const id of new Set([active, idVrai(active)])) {
+          if (store.exists(id) && [store.key(id), `_brouillon-${id}`].includes(name)) dispatch({ type: 'build', build: store.working(id), source: 'onglet' });
         }
       } catch {}
     });

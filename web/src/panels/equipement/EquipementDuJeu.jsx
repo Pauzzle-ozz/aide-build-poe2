@@ -1,5 +1,5 @@
 // Personnage importé du jeu : son équipement se consulte (il le porte déjà, rien à y changer ici). Pour chercher mieux, on
-// l'emporte dans le bac à sable, où tout se modifie et se compare au build d'origine.
+// ouvre l'essai du build, où tout se modifie et se compare.
 import { TeteSous } from '../../tel/retour.jsx';
 import { useEffect, useMemo, useState } from 'react';
 import { ItemTooltip } from '../../components/Tooltips.jsx';
@@ -17,15 +17,15 @@ import { enPoings, nomCase } from './commun.js';
 const TON_RARETE = { NORMAL: 'normal', MAGIC: 'magic', RARE: 'rare', UNIQUE: 'unique' };
 
 /** En haut de « Votre équipement » : pourquoi il ne se modifie pas, et où chercher mieux. */
-export function TeteDuJeu({ build, essayerEnBac }) {
+export function TeteDuJeu({ build, essayer }) {
   return (
     <div className="equipement-note">
-      <p className="muted"><Icone nom="cadenas" taille={16} /> Ce que votre personnage porte dans le jeu, au dernier import. Il ne se modifie pas ici.</p>
-      <button className="btn" onClick={() => essayerEnBac({})}><Icone nom="fiole" taille={18} /> Chercher mieux dans le bac à sable</button>
+      <p className="muted"><Icone nom="cadenas" taille={16} /> Ce que votre personnage porte dans le jeu, au dernier import. Pour chercher mieux, ouvrez son essai : une copie, où tout se modifie.</p>
+      <button className="btn" onClick={() => essayer({})}><Icone nom="fiole" taille={18} /> Essayer d'autres objets</button>
       {equipementCommence(build) && (
         <>
           <p>Vous aviez commencé un équipement théorique pour ce personnage.</p>
-          <button className="btn" onClick={() => essayerEnBac({ commence: true })}>L'ouvrir dans le bac à sable</button>
+          <button className="btn" onClick={() => essayer({ commence: true })}>L'ouvrir dans le bac à sable</button>
         </>
       )}
     </div>
@@ -64,7 +64,7 @@ export function CompareAuBuild({ build }) {
 }
 
 /** Un objet porté dans le jeu : son image, ce qu'il fait, ce qu'il apporte. */
-export function ObjetDuJeu({ data, build, slot, essayerEnBac, retour, mobile, montrer, voirFiche }) {
+export function ObjetDuJeu({ data, build, slot, essayer, retour, mobile, montrer, voirFiche }) {
   const { lang } = useLang();
   const item = build.items[slot];
   const noeud = noeudDuSlot(slot);
@@ -79,7 +79,7 @@ export function ObjetDuJeu({ data, build, slot, essayerEnBac, retour, mobile, mo
         </div>
       </header>
       <div className="objet-actions">
-        <button className="btn" onClick={() => essayerEnBac({ slot })}>Chercher mieux dans le bac à sable</button>
+        <button className="btn" onClick={() => essayer({ slot })}><Icone nom="fiole" taille={18} /> Essayer un autre objet</button>
         {noeud && <button className="btn ghost" onClick={() => montrer([noeud], { zoom: 0.16 })}>Voir dans l'arbre</button>}
         {(item.uniqueId || item.baseId) && <button className="btn ghost" onClick={() => (item.uniqueId ? voirFiche('uniques', item.uniqueId) : voirFiche('bases', item.baseId))}>Sa fiche dans le wiki</button>}
       </div>
@@ -91,13 +91,13 @@ export function ObjetDuJeu({ data, build, slot, essayerEnBac, retour, mobile, mo
 }
 
 /** Une case que le personnage laisse vide dans le jeu. */
-export function CaseVideDuJeu({ data, build, slot, essayerEnBac, retour, mobile }) {
+export function CaseVideDuJeu({ data, build, slot, essayer, retour, mobile }) {
   return (
     <div className="objet" data-bord="">
       {mobile && <TeteSous mot="Équipement" revenir={retour} />}
       <h2>{nomCase(data, build, slot)}</h2>
       <p>Votre personnage n'y porte rien dans le jeu.</p>
-      <button className="btn" onClick={() => essayerEnBac({ slot })}>Y essayer un objet dans le bac à sable</button>
+      <button className="btn" onClick={() => essayer({ slot })}><Icone nom="fiole" taille={18} /> Y essayer un objet</button>
     </div>
   );
 }

@@ -105,7 +105,7 @@ export function ChoixTatouage({ data, build, slot, doOps, mobile, retour, verrou
           </div>
         </>
       )}
-      {verrouille && <p className="muted">Cette Châsse vient de votre personnage du jeu. Pour essayer d'autres Runes, copiez ce build dans le bac à sable.</p>}
+      {verrouille && <p className="muted">Cette Châsse vient de votre personnage du jeu. Pour essayer d'autres Runes, ouvrez l'essai de ce build.</p>}
     </div>
   );
 }

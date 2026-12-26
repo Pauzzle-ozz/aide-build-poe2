@@ -321,22 +321,37 @@ export function zonesEntre(monde, de, a) {
 }
 export const recompensesEntre = ({ graph, monde }, de, a, lang = 'fr') => zonesEntre(monde, de, a).flatMap((z) => recompenses(monde, graph.nodes, z.id, lang));
 
-/** Les étapes en clair, avec ce qui change de l'une à l'autre : pour l'IA et les textes. */
-export function decrireEtapes(data, build, lang = 'fr') {
-  const { graph, gemsById } = data;
-  const l = etapesDe(build);
-  if (!l.length) return { evolutif: false, etapes: [] };
-  const resume = resumeEtapes(build);
-  const nomTalent = (id) => graph.nodeLabel(graph.node(id), build, lang);
+/** Un passage en mots : { aPrendre, aRendre, gemmes, equipement }. vue : le build où il mène. */
+export function nommerPassage({ graph, gemsById }, vue, p, lang = 'fr') {
+  const nomTalent = (id) => graph.nodeLabel(graph.node(id), vue, lang);
   const gemme = (id) => { const g = gemsById.get(id); return (lang === 'en' && g?.nameEn) || g?.name || id; };
   const objet = (it) => (it ? (lang === 'en' && it.nameEn) || it.name : null);
   const majeur = (id) => ['notable', 'keystone', 'jewel'].includes(graph.node(id).type);
+  const noms = (ids) => ids.filter(majeur).map(nomTalent);
+  const autres = (ids) => ids.filter((id) => !majeur(id)).length;
+  return {
+    aPrendre: { talents: noms(p.prendre), autresPassifs: autres(p.prendre), ascendance: p.ascendance.map(nomTalent), recompensesDeQuete: p.quete.map(nomTalent) },
+    aRendre: { talents: noms(p.rendre), autresPassifs: autres(p.rendre) },
+    gemmes: {
+      ajouter: p.gemmes.plus.map((g) => `${gemme(g.gemId)} (niveau ${g.level || 1})`),
+      retirer: p.gemmes.moins.map(gemme),
+      monter: p.gemmes.montent.map((g) => `${gemme(g.gemId)} : niveau ${g.de} à ${g.a}`),
+      soutiensAjoutes: p.gemmes.soutiens.plus.map(gemme),
+      soutiensRetires: p.gemmes.soutiens.moins.map(gemme),
+    },
+    equipement: p.objets.map((o) => ({ emplacement: nomEmplacement(o.slot, { graph, build: vue, lang }), avant: objet(o.avant), apres: objet(o.apres) })),
+  };
+}
+
+/** Les étapes en clair, avec ce qui change de l'une à l'autre : pour l'IA et les textes. */
+export function decrireEtapes(data, build, lang = 'fr') {
+  const { graph } = data;
+  const l = etapesDe(build);
+  if (!l.length) return { evolutif: false, etapes: [] };
+  const resume = resumeEtapes(build);
   const etapes = l.map((e, i) => {
     const vue = vueEtape(build, e.id);
     const [u, d] = [graph.pointsUsed(vue), graph.pointsAvailable(vue)];
-    const p = passage(graph, build, l[i - 1] || null, e);
-    const noms = (ids) => ids.filter(majeur).map(nomTalent);
-    const autres = (ids) => ids.filter((id) => !majeur(id)).length;
     return {
       id: e.id,
       nom: e.nom,
@@ -345,16 +360,7 @@ export function decrireEtapes(data, build, lang = 'fr') {
       commencee: resume[i].commencee,
       note: e.note,
       points: { passifs: u.passive, disponibles: d.passive, ascendance: u.ascendancy },
-      aPrendre: { talents: noms(p.prendre), autresPassifs: autres(p.prendre), ascendance: p.ascendance.map(nomTalent), recompensesDeQuete: p.quete.map(nomTalent) },
-      aRendre: { talents: noms(p.rendre), autresPassifs: autres(p.rendre) },
-      gemmes: {
-        ajouter: p.gemmes.plus.map((g) => `${gemme(g.gemId)} (niveau ${g.level || 1})`),
-        retirer: p.gemmes.moins.map(gemme),
-        monter: p.gemmes.montent.map((g) => `${gemme(g.gemId)} : niveau ${g.de} à ${g.a}`),
-        soutiensAjoutes: p.gemmes.soutiens.plus.map(gemme),
-        soutiensRetires: p.gemmes.soutiens.moins.map(gemme),
-      },
-      equipement: p.objets.map((o) => ({ emplacement: nomEmplacement(o.slot, { graph, build: vue, lang }), avant: objet(o.avant), apres: objet(o.apres) })),
+      ...nommerPassage(data, vue, passage(graph, build, l[i - 1] || null, e), lang),
       recompensesDeQuete: recompensesEntre(data, l[i - 1]?.niveau ?? 0, e.niveau, lang).map((r) => `${r.titre ? `${r.titre} : ` : ''}${r.effets.join(r.choix ? ' ou ' : ', ')}`),
     };
   });

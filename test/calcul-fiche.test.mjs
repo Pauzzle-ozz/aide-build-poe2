@@ -7,7 +7,7 @@ import { loadData } from '../src/server/data.mjs';
 import { applyOp } from '../src/core/ops.mjs';
 import { traduireLignes } from '../src/core/calc/lignes.mjs';
 import { createBuild } from '../src/core/build-model.mjs';
-import { calculerFiche, ecarts, ensembleDe, essaisPassif, ficheDe, LIGNES, LIGNE_PAR_ID, nombre, nonComptes, origines, palierZone, PALIERS_ZONE, texteValeur } from '../src/core/calc/fiche.mjs';
+import { calculerFiche, ecarts, ensembleDe, essaisPassif, ficheDe, LIGNES, LIGNE_PAR_ID, nombre, nonComptes, origines, palierZone, PALIERS_ZONE, textesEcart, texteValeur } from '../src/core/calc/fiche.mjs';
 import { chargerReference } from '../scripts/calc/comparer.mjs';
 
 const data = loadData();
@@ -97,6 +97,11 @@ test('écarts : ce qui dépasse le maximum n’est pas annoncé comme un gain', 
   const delai = ecarts({ ...s, EnergyShieldRecharge: 5, EnergyShieldRechargeDelay: 4 }, { ...s, EnergyShieldRecharge: 5, EnergyShieldRechargeDelay: 3.2 });
   assert.deepEqual(delai.map((e) => [e.texte, e.sens]), [[`−0,8${E}s`, 1]], 'un délai plus court est un gain');
   assert.deepEqual(ecarts(s, s), []);
+  // les deux valeurs comparées, telles que la page Comparer les écrit
+  const cotes = (apres) => ecarts(s, apres).map((e) => textesEcart(e, s, apres));
+  assert.deepEqual(cotes({ ...s, Life: s.Life + 100 }).slice(0, 1), [[nombre(s.Life), nombre(s.Life + 100)]]);
+  assert.deepEqual(cotes({ ...s, FireResistTotal: 92 }), [[`80${E}%`, `92${E}%`]]);
+  assert.deepEqual(cotes({ ...s, FireResist: 78, FireResistTotal: 80, FireResistMax: 78 })[1], [`75${E}%`, `78${E}%`]);
 });
 
 test('D’où ça vient : les parts redonnent le total, et le calcul écrit n’apparaît que s’il est juste', () => {

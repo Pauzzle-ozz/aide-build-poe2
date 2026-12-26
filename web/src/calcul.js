@@ -1,10 +1,9 @@
 // Le moteur de calcul dans l'interface : stats d'un build (gardées en mémoire), et aperçu en cours (ce que
 // donnerait le passif ou l'objet pointé), que le bandeau affiche à côté des chiffres.
 import { createContext, useContext, useEffect, useSyncExternalStore } from 'react';
-import { nombreEnsembles } from '@core/build-model.mjs';
 import { calculerFiche, valeursEcuyer } from '@core/calc/fiche.mjs';
 import { estSlotEcuyer } from '@core/ecuyer.mjs';
-import { calculerCle, candidats, chiffre, ficheDegats } from '@core/calc/fiche-degats.mjs';
+import { candidats, degatsAptitude, ficheDegats } from '@core/calc/fiche-degats.mjs';
 
 /** Moteur prêt à servir (creerCalcul), ou null pendant le chargement de ses données. */
 export const CalculCtx = createContext(null);
@@ -69,22 +68,8 @@ function creerDegats(raw, table) {
 
   /** Les aptitudes du build qui infligent des dégâts (voir candidats). */
   const aptitudes = (build, options = {}) => garder(build, cleDe('aptitudes', options), [], () => candidats(build, raw, table, options));
-  /**
-   * Dégâts d'une aptitude : { valeur, parSeconde, nombre, ensemble, impossible, inconnues }, ou null si le build ne l'a pas. Comme en
-   * jeu, une aptitude que l'Ensemble d'armes tenu ne permet pas est utilisée avec un autre.
-   */
-  const degats = (build, cle, options = {}) => garder(build, cleDe(cle, options), null, () => {
-    const { ensemble = 1 } = options;
-    let refus = null;
-    for (const n of [ensemble, ...[1, 2, 3].slice(0, nombreEnsembles(build, raw.graph)).filter((x) => x !== ensemble)]) {
-      const c = calculerCle(build, raw, table, cle, { ...options, ensemble: n });
-      if (!c) continue;
-      const r = { ...chiffre(c.r), ensemble: n, impossible: !!c.r.impossible, inconnues: (c.env.gemmesInconnues || []).map((x) => x.gemme) };
-      if (!r.impossible) return r;
-      refus ||= r;
-    }
-    return refus;
-  });
+  /** Dégâts d'une aptitude (voir degatsAptitude), ou null si le build ne l'a pas. */
+  const degats = (build, cle, options = {}) => garder(build, cleDe(cle, options), null, () => degatsAptitude(build, raw, table, cle, options));
   /** Tout ce que montre la page Dégâts pour une aptitude (voir ficheDegats). Pas gardé : une fiche est lourde. */
   const fiche = (build, cle, options) => essayer(null, () => ficheDegats(build, raw, table, cle, options));
   /** Une réponse gardée avec le build : un essai sur une copie de ce build n'est refait que si le build change. */

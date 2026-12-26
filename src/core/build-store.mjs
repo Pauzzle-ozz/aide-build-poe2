@@ -1,11 +1,11 @@
-// Stockage des builds + build actif + bac à sable + brouillons + notifications, indépendant du support :
+// Stockage des builds + build actif + bac à sable + essais + brouillons + notifications, indépendant du support :
 // fichiers builds/*.json pour le serveur local (src/server/store.mjs), mémoire du navigateur
 // pour la version en ligne (web/src/web/backend.js).
 //
 // Le support (« disk ») range des objets JSON sous un nom :
 //   read(nom) -> objet | null   write(nom, objet)   remove(nom)   has(nom)   names() -> [noms]
-// Un nom sans « _ » initial est un build enregistré ; « _etat », « _bac-a-sable » et
-// « _brouillon-<id> » sont internes. Chaque read() renvoie un objet neuf.
+// Un nom sans « _ » initial est un build enregistré ; « _etat », « _bac-a-sable »,
+// « _brouillon-<id> » et « _essai-<id> » sont internes. Chaque read() renvoie un objet neuf.
 //
 // Un build enregistré par l'outil 0.5 (et son brouillon) est migré vers la 1.0 à sa première lecture, puis
 // réenregistré avec son rapport (src/core/migration.mjs) ; data.migration05 doit alors être chargé.
@@ -14,6 +14,8 @@ import { estBuild05, migrerBuild, versionDonnees } from './migration.mjs';
 import { equipementCommence, normaliserEquipement, poserEquipement } from './equipement.mjs';
 import { creerEvolutif } from './etapes-preparer.mjs';
 import { estEvolutif, ouvrirEtape, pourChaqueEtape, trouverEtape, vueEtape } from './etapes.mjs';
+import { appliquerEssai, copierPourEssai, empreinteBuild, estEssai, idEssai, idVrai } from './essai.mjs';
+import { cleFamille, famille, nomVersion, numeroLibre, numeroVersion, VERSIONS_MAX } from './versions.mjs';
 
 // Le bac à sable est un espace libre : il n'apparaît pas dans la liste des builds
 // (nom préfixé par « _ ») et ne modifie jamais un build enregistré.
@@ -57,15 +59,15 @@ export class BuildStore extends Emitter {
     }
   }
 
-  /** Nom de stockage d'un build enregistré (ou du bac à sable) */
+  /** Nom de stockage d'un build enregistré (ou du bac à sable, ou d'un essai) */
   key(id) {
     if (id === SANDBOX_ID) return SANDBOX;
-    return checkId(id);
+    return estEssai(id) ? `_${checkId(id)}` : checkId(id);
   }
 
   exists(id) {
     try {
-      return this.disk.has(this.key(id));
+      return this.disk.has(this.key(id)) && (!estEssai(id) || this.disk.has(this.key(idVrai(id))));
     } catch {
       return false;
     }
@@ -73,6 +75,11 @@ export class BuildStore extends Emitter {
 
   isSandbox(id) {
     return id === SANDBOX_ID;
+  }
+
+  /** Le bac à sable et les essais se modifient directement, sans brouillon à valider. */
+  estLibre(id) {
+    return id === SANDBOX_ID || estEssai(id);
   }
 
   /** Retire des arbres (de toutes les étapes) les passifs inconnus ou qui ne tiennent plus. */
@@ -111,7 +118,8 @@ export class BuildStore extends Emitter {
         const migre = b.migration ? { migration: { depuis: b.migration.depuis, vu: !!b.migration.vu } } : {};
         // aptitude principale : la première gemme de la première compétence active
         const aptitude = b.skills?.find((s) => s.enabled !== false && s.gems?.[0])?.gems[0].gemId || null;
-        out.push({ id: b.id, name: b.name, class: b.class, ascendancy: b.ascendancy, level: b.level, aptitude, updatedAt: b.updatedAt, pending: this.hasDraft(b.id), ...(estEvolutif(b) ? { etapes: b.etapes.length } : {}), ...(b.pob ? { pob: b.pob } : {}), ...migre });
+        this.nommer(b);
+        out.push({ id: b.id, name: b.name, class: b.class, ascendancy: b.ascendancy, level: b.level, aptitude, updatedAt: b.updatedAt, pending: this.hasDraft(b.id), ...(this.hasEssai(b.id) ? { essai: true } : {}), ...(b.versionDe ? { versionDe: b.versionDe } : {}), ...(estEvolutif(b) ? { etapes: b.etapes.length } : {}), ...(b.pob ? { pob: b.pob } : {}), ...migre });
       } catch {}
     }
     return out.sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
@@ -121,7 +129,17 @@ export class BuildStore extends Emitter {
     if (id === SANDBOX_ID) this.ensureSandbox();
     const raw = this.read(this.key(id));
     if (!raw) throw new Error(`Build introuvable : ${id}`);
-    return normalizeBuild(raw);
+    return this.nommer(normalizeBuild(raw));
+  }
+
+  /** Une version porte le nom de la version 1 et le sien ; un essai, celui de son build. */
+  nommer(b) {
+    if (estEssai(b)) b.name = `${this.get(idVrai(b.id)).name} (essai)`;
+    else if (b.versionDe) {
+      const premiere = this.exists(b.versionDe.build) && this.read(this.key(b.versionDe.build));
+      if (premiere) b.name = `${premiere.name} (${nomVersion(b)})`; // sinon, elle garde son dernier nom
+    }
+    return b;
   }
 
   /** Build tel qu'on le travaille : le brouillon s'il existe, sinon la version enregistrée */
@@ -134,7 +152,23 @@ export class BuildStore extends Emitter {
     if (/^(bac[- ]?[àa][- ]?sable|sandbox)$/i.test(String(idOrName))) return SANDBOX_ID;
     if (this.exists(idOrName)) return idOrName;
     const n = String(idOrName).toLowerCase();
-    const hit = this.list().find((b) => b.name.toLowerCase() === n) || this.list().find((b) => b.name.toLowerCase().includes(n));
+    const liste = this.list();
+    const exact = liste.find((b) => b.name.toLowerCase() === n);
+    // « Version 2 » : du build ouvert
+    const n2 = !exact && Number(/^version (\d)$/.exec(n)?.[1]);
+    if (n2) {
+      const v = this.versions(this.state.activeBuildId).find((x) => numeroVersion(x) === n2);
+      if (!v) throw new Error(`Ce build n'a pas de version ${n2}.`);
+      return v.id;
+    }
+    // « Mon Titan (essai) », ou « essai » tout court : celui du build ouvert
+    const essai = !exact && /^(?:(.+) \(essai\)|essai)$/i.exec(String(idOrName).trim());
+    if (essai) {
+      const id = idEssai(this.resolveId(essai[1]));
+      if (!this.exists(id)) throw new Error("Ce build n'a pas encore d'essai.");
+      return id;
+    }
+    const hit = exact || liste.find((b) => b.name.toLowerCase().includes(n));
     if (!hit) throw new Error(`Build introuvable : ${idOrName}`);
     return hit.id;
   }
@@ -158,23 +192,24 @@ export class BuildStore extends Emitter {
   }
 
   hasDraft(id) {
-    return id !== SANDBOX_ID && this.disk.has(this.draftKey(id));
+    return !this.estLibre(id) && this.disk.has(this.draftKey(id));
   }
 
   working(id) {
     const saved = this.get(id);
     if (!this.hasDraft(id)) return saved;
-    const draft = normalizeBuild(this.read(this.draftKey(id)));
+    const draft = this.nommer(normalizeBuild(this.read(this.draftKey(id))));
     return { ...draft, pending: true, pendingChanges: diffBuilds(saved, draft) };
   }
 
-  /** Enregistre le résultat d'une modification : bac à sable direct, build enregistré -> brouillon */
+  /** Enregistre le résultat d'une modification : bac à sable et essai directs, build enregistré -> brouillon */
   commit(build, { source = 'ui' } = {}) {
-    if (build.id === SANDBOX_ID) return this.save(build, { source });
+    if (this.estLibre(build.id)) return this.save(build, { source });
     const saved = this.get(build.id);
     const draft = { ...build };
     delete draft.pending;
     delete draft.pendingChanges;
+    this.nommer(draft);
     if (!diffBuilds(saved, draft).length) {
       // revenu à l'identique : plus rien à valider
       if (this.hasDraft(build.id)) this.disk.remove(this.draftKey(build.id));
@@ -199,6 +234,7 @@ export class BuildStore extends Emitter {
   }
 
   validate(id) {
+    this.refuserEssai(id);
     if (!this.hasDraft(id)) return this.get(id);
     const draft = normalizeBuild(this.read(this.draftKey(id)));
     this.disk.remove(this.draftKey(id));
@@ -208,6 +244,7 @@ export class BuildStore extends Emitter {
   }
 
   discard(id) {
+    this.refuserEssai(id);
     if (this.hasDraft(id)) this.disk.remove(this.draftKey(id));
     const b = this.get(id);
     this.emit('build', { build: b, source: 'ui' });
@@ -228,6 +265,10 @@ export class BuildStore extends Emitter {
     const b = ancien ? migrerBuild(build, this.data) : normalizeBuild(build);
     // copie d'un build migré (dupliquer, bac à sable enregistré) : le rapport reste au build d'origine
     if (!ancien) delete b.migration;
+    // une copie d'un essai ou d'une version devient un build à part
+    delete b.essaiDepuis;
+    delete b.versionDe;
+    if (estEssai(b.id)) b.id = newId();
     if (b.id !== SANDBOX_ID) {
       // une copie du bac à sable devient un build normal
       delete b.sandbox;
@@ -245,12 +286,16 @@ export class BuildStore extends Emitter {
       return;
     }
     if (!this.exists(id)) throw new Error(`Build introuvable : ${id}`);
+    if (estEssai(id)) return void this.jeterEssai(id);
+    // son essai part avec lui ; s'il était ouvert, une autre de ses versions prend sa place
+    const essai = idEssai(id);
+    const autre = this.versions(id).find((v) => v.id !== id);
+    this.disk.remove(this.key(essai));
     this.disk.remove(this.key(id));
     if (this.hasDraft(id)) this.disk.remove(this.draftKey(id));
-    if (this.state.lastBuildId === id) this.state.lastBuildId = null;
-    if (this.state.activeBuildId === id) {
-      const first = this.list()[0];
-      this.state.activeBuildId = first ? first.id : SANDBOX_ID;
+    if ([id, essai].includes(this.state.lastBuildId)) this.state.lastBuildId = null;
+    if ([id, essai].includes(this.state.activeBuildId)) {
+      this.state.activeBuildId = (autre || this.list()[0])?.id || SANDBOX_ID;
       this.saveState();
       this.emit('active', this.state.activeBuildId);
     }
@@ -291,6 +336,14 @@ export class BuildStore extends Emitter {
     return this.noter(id, (b) => (b.pob = pob));
   }
 
+  /** Ouvre un build. D'une version à l'autre, ou de l'essai à son build, c'est la même étape qui reste ouverte. */
+  ouvrir(id, { source = 'ui' } = {}) {
+    const b = this.working(id);
+    if (this.exists(this.state.activeBuildId) && this.ouvrirPareil(b, this.working(this.state.activeBuildId))) this.commit(b, { source });
+    this.setActive(id);
+    return this.working(id);
+  }
+
   setActive(id) {
     this.get(id);
     if (id !== SANDBOX_ID) this.state.lastBuildId = id;
@@ -298,6 +351,99 @@ export class BuildStore extends Emitter {
     this.state.activeBuildId = id;
     this.saveState();
     this.emit('active', id);
+  }
+
+  // ------------------------------------------------------------ essai d'un build (essai.mjs)
+  hasEssai(id) {
+    return !this.estLibre(id) && this.disk.has(this.key(idEssai(id)));
+  }
+
+  refuserEssai(id) {
+    if (estEssai(id)) throw new Error("Un essai n'a rien à valider ni à annuler : il ne compte pas. On peut en faire une nouvelle version du build, l'appliquer au build, le recommencer ou le supprimer.");
+  }
+
+  /**
+   * Ouvre l'essai d'un build : une copie de ce build tel qu'on le travaille, ou l'essai déjà commencé.
+   * recommencer : repartir d'une copie neuve.
+   * @returns { build: l'essai, neuf, aChange: le build a changé depuis le début de cet essai }
+   */
+  ouvrirEssai(id, { recommencer = false, source = 'ui' } = {}) {
+    const vrai = idVrai(id);
+    if (vrai === SANDBOX_ID) throw new Error("Le bac à sable est déjà un espace libre : il n'a pas d'essai à part.");
+    const essai = idEssai(vrai);
+    const travail = this.working(vrai);
+    const neuf = recommencer || !this.exists(essai);
+    if (neuf) {
+      const b = this.nettoyer(normalizeBuild(copierPourEssai(travail)));
+      this.save({ ...b, essaiDepuis: empreinteBuild(travail) }, { source });
+      this.emit('list', this.list());
+    } else {
+      // la même étape des deux côtés
+      const b = this.get(essai);
+      if (this.ouvrirPareil(b, travail)) this.save(b, { source });
+    }
+    this.setActive(essai);
+    return { build: this.get(essai), neuf, aChange: this.vraiAChange(vrai) };
+  }
+
+  /** Les versions d'un build, dans l'ordre, telles que list() les donne ; :id peut être son essai. */
+  versions(id) {
+    const liste = this.list();
+    const b = liste.find((x) => x.id === idVrai(id));
+    return b ? famille(liste, b) : [];
+  }
+
+  /** À quoi se compare un build : un essai, à son build ; une autre version, à la version 1. null : à rien. */
+  enFace(id) {
+    if (estEssai(id)) return idVrai(id);
+    const de = this.get(id).versionDe?.build;
+    return de && this.exists(de) ? de : null;
+  }
+
+  /** L'essai devient une nouvelle version de son build, enregistrée et ouverte ; les autres ne changent pas. */
+  garderVersion(id, { nom = '', source = 'ui' } = {}) {
+    const vrai = idVrai(id);
+    const versions = this.versions(vrai);
+    const n = numeroLibre(versions);
+    if (!n) throw new Error(`Ce build a déjà ${VERSIONS_MAX} versions, le maximum. Supprimez-en une, ou appliquez l'essai à celle dont il vient.`);
+    const { essaiDepuis, ...contenu } = this.get(idEssai(vrai));
+    const sien = String(nom || '').trim();
+    const versionDe = { build: cleFamille(this.get(vrai)), n, ...(sien && sien !== `Version ${n}` ? { nom: sien } : {}) };
+    const b = this.nommer(normalizeBuild(this.nettoyer({ ...contenu, id: newId(), createdAt: new Date().toISOString(), versionDe })));
+    this.save(b, { source });
+    this.setActive(b.id);
+    this.jeterEssai(vrai);
+    return this.working(b.id);
+  }
+
+  /** Le build a-t-il changé depuis le début de son essai ? */
+  vraiAChange(id) {
+    const { essaiDepuis } = this.get(idEssai(id));
+    return !!essaiDepuis && empreinteBuild(this.working(idVrai(id))) !== essaiDepuis;
+  }
+
+  /** Met le contenu de l'essai dans son build, en brouillon à valider, et y retourne ; l'essai reste. @returns { build, equipementGarde } */
+  appliquerEssai(id, { source = 'ui' } = {}) {
+    const vrai = idVrai(id);
+    const { build, equipementGarde } = appliquerEssai(this.working(vrai), this.get(idEssai(vrai)));
+    const w = this.commit(normalizeBuild(this.nettoyer(build)), { source });
+    this.setActive(vrai);
+    return { build: w, equipementGarde };
+  }
+
+  /** Supprime l'essai et revient au build, qui ne change pas. */
+  jeterEssai(id) {
+    const vrai = idVrai(id);
+    const essai = idEssai(vrai);
+    if (!this.exists(essai)) throw new Error("Ce build n'a pas d'essai.");
+    this.disk.remove(this.key(essai));
+    if (this.state.lastBuildId === essai) {
+      this.state.lastBuildId = vrai;
+      this.saveState();
+    }
+    if (this.state.activeBuildId === essai) this.setActive(vrai);
+    this.emit('list', this.list());
+    return this.working(vrai);
   }
 
   // ------------------------------------------------------------ bac à sable
@@ -322,6 +468,8 @@ export class BuildStore extends Emitter {
       b = { ...structuredClone(src), name: `Bac à sable (copie de « ${src.name}${etape ? `, ${etape.nom}` : ''} »)`, copiedFrom: src.id };
       delete b.migration;
       delete b.pob;
+      delete b.essaiDepuis;
+      delete b.versionDe;
       const theorique = commence && equipementCommence(src);
       if (theorique) {
         poserEquipement(b, theorique);
@@ -396,7 +544,8 @@ export class BuildStore extends Emitter {
       const b = estBuild05(raw) && this.data?.migration05 ? migrerBuild(raw, this.data) : { ...raw };
       delete b.pending;
       delete b.pendingChanges;
-      if (b.id === SANDBOX_ID || b.sandbox) {
+      delete b.essaiDepuis;
+      if (b.id === SANDBOX_ID || b.sandbox || estEssai(b)) {
         delete b.sandbox;
         delete b.copiedFrom;
         b.id = newId();
@@ -413,6 +562,7 @@ export class BuildStore extends Emitter {
         }
         b.id = newId();
         b.name = `${b.name || 'Build'} (sauvegarde)`;
+        delete b.versionDe;
       }
       const nb = this.nettoyer(normalizeBuild(b));
       delete nb.sandbox;

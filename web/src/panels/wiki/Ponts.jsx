@@ -5,16 +5,17 @@ import { pourAptitude, pourAscendance, pourAugmentation, pourInstillation, pourO
 import { useDialog } from '../../components/Dialog.jsx';
 import Icone from '../../components/Icone.jsx';
 import { nomObjet, useLang } from '../../lang.jsx';
+import { estEssai } from '@core/essai-id.mjs';
 import { isSandbox } from '../../sandbox.js';
 import { nomCase } from '../equipement/commun.js';
 import { useOctroyees } from '../SkillsPanel.jsx';
 
-/** Ce que les ponts font sur le build : modifier, puis aller voir. ctx : { build, doOps, voirObjet, voirAptitude, essayerEnBac } */
-function useVers({ doOps, voirObjet, voirAptitude, essayerEnBac }) {
+/** Ce que les ponts font sur le build : modifier, puis aller voir. ctx : { build, doOps, voirObjet, voirAptitude, essayer } */
+function useVers({ doOps, voirObjet, voirAptitude, essayer }) {
   return {
     /** Équiper, enchâsser une Rune, instiller ; sur l'équipement du jeu, dans une copie. */
     objet: async (l) => {
-      if (l.verrouille) return essayerEnBac({ ops: [l.op], slot: l.slot });
+      if (l.verrouille) return essayer({ ops: [l.op], slot: l.slot });
       const r = await doOps(l.op);
       if (r) voirObjet(r.results.find((x) => x?.slot)?.slot || l.slot);
     },
@@ -34,15 +35,15 @@ const Ligne = ({ ou, dit, bouton, agir, essai }) => (
   </li>
 );
 
-/** essai : { ops, vers }, ce que fait « Essayer dans le bac à sable » ; verrou : l'équipement vient du jeu, chaque ligne s'essaie déjà. */
-function Section({ build, essayerEnBac, children, vide, verrou, essai }) {
-  const bac = isSandbox(build);
+/** essai : { ops, vers }, ce que fait « L'essayer d'abord » : dans l'essai du build, qui ne change pas ; verrou : l'équipement vient du jeu, chaque ligne s'essaie déjà. */
+function Section({ build, essayer, children, vide, verrou, essai }) {
+  const libre = isSandbox(build) || estEssai(build);
   return (
     <section className="obtention ponts">
-      <h3>{bac ? 'Dans le bac à sable' : 'Sur votre build'}</h3>
+      <h3>{!libre ? 'Sur votre build' : isSandbox(build) ? 'Dans le bac à sable' : 'Dans votre essai'}</h3>
       {vide ? <p>{vide}</p> : <ul>{children}</ul>}
-      {verrou && <p className="muted">Votre équipement vient du jeu et ne se modifie pas ici : « Essayer » en ouvre une copie dans le bac à sable.</p>}
-      {essai && !bac && !verrou && <button className="btn small ghost" onClick={() => essayerEnBac(essai)}><Icone nom="fiole" taille={16} /> L'essayer d'abord dans le bac à sable</button>}
+      {verrou && <p className="muted">Votre équipement vient du jeu et ne se modifie pas ici : « Essayer » ouvre une copie de votre build, où tout se modifie.</p>}
+      {essai && !libre && !verrou && <button className="btn small ghost" title="Dans une copie de votre build, qui ne change pas" onClick={() => essayer(essai)}><Icone nom="fiole" taille={16} /> L'essayer d'abord</button>}
     </section>
   );
 }

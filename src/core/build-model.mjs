@@ -9,6 +9,7 @@ import { donneTatouages, tatouagesDuBuild } from './tatouages.mjs';
 import { donnePoings, enPoingsDePierre } from './poings.mjs';
 import { combinaisonsPermises } from './combinaisons.mjs';
 import { diffEtapes, estEvolutif, normaliserEtapes } from './etapes.mjs';
+import { normaliserVersion } from './versions.mjs';
 
 // Emplacements d'équipement (identifiants de Path of Building). « debloque » : emplacement qui n'existe qu'avec un
 // passif (Bague 3, Ensemble d'armes n°3, Pièces de Prospéro, équipement de l'Écuyer) ou des emplacements de Charme en plus (Charmes 4 à 6) ;
@@ -212,7 +213,7 @@ export function normalizeBuild(b) {
   if (!out.id) out.id = d.id;
   if (!out.createdAt) out.createdAt = d.createdAt;
   out.level = Math.max(1, Math.min(100, Number(out.level) || 1));
-  return normaliserEtapes(normaliserContenu(out));
+  return normaliserVersion(normaliserEtapes(normaliserContenu(out)));
 }
 
 /** Lignes de mods d'un objet équipé, dans la langue voulue */

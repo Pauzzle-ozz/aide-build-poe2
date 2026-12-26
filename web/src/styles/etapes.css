@@ -100,6 +100,39 @@
   .creation-types { grid-template-columns: minmax(0, 1fr); }
   .creation-types .tuile-asc { min-height: 0; }
 }
-@media (pointer: coarse) and (orientation: landscape) and (max-height: 520px), (max-width: 820px) and (orientation: landscape) and (max-height: 520px) {
-  .etape-tel { flex: 0 1 300px; }
+
+/* ---------- Page « Comparer » : les chiffres, puis ce qui change (mêmes listes que les étapes) */
+.comparer-corps { max-width: 1240px; }
+.comparer-qui { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 18px; }
+.comparer-qui p { margin: 0; }
+.comparer-qui b { color: var(--white); }
+.comparer-colonnes { display: grid; grid-template-columns: minmax(420px, max-content) minmax(0, 1fr); align-items: start; gap: 10px 64px; }
+.comparer-colonnes > section > h2 { margin-top: 4px; }
+.comparer h2 { margin: 30px 0 4px; font-size: 21px; font-weight: 700; }
+.comparer h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin: 14px 0 6px; font-size: 17px; font-weight: 700; color: var(--white); }
+.comparer h3 .lien { font-size: var(--t); font-weight: 400; }
+.comparer-chiffres { border-collapse: collapse; font-variant-numeric: lining-nums tabular-nums; }
+.comparer-chiffres th, .comparer-chiffres td { padding: 5px 0 5px 28px; text-align: right; vertical-align: baseline; white-space: nowrap; }
+.comparer-chiffres :is(th, td):first-child { padding-left: 0; text-align: left; white-space: normal; }
+.comparer-chiffres thead th { color: var(--text-dim); font-weight: 400; }
+.comparer-chiffres tbody th { min-width: 210px; font-weight: 400; color: var(--white); }
+.comparer-chiffres tbody th .muted { display: block; font-size: 15px; line-height: 1.2; }
+.comparer-chiffres tbody tr { border-top: 1px solid var(--line); }
+.comparer-chiffres tbody .comparer-groupe { border-top: 0; }
+.comparer-chiffres tbody .comparer-groupe th { padding-top: 14px; font-size: 17px; font-weight: 700; }
+.comparer-chiffres tbody:first-of-type .comparer-groupe th { padding-top: 2px; }
+.comparer-chiffres td.gain { color: var(--gain); }
+.comparer-chiffres td.perte { color: var(--perte); }
+@media (max-width: 1180px) { .comparer-colonnes { grid-template-columns: minmax(0, 1fr); } }
+.comparer-chiffres td:last-child { font-weight: 700; }
+.comparer-autres { margin: 0; }
+.comparer-suite ul { margin: 10px 0 0; padding: 0; list-style: none; }
+.comparer-suite li { display: grid; grid-template-columns: 290px minmax(0, 1fr); align-items: center; gap: 4px 18px; padding: 6px 0; }
+.comparer-suite .btn { justify-content: center; }
+@media (max-width: 820px), (pointer: coarse) and (max-height: 520px) {
+  .comparer-colonnes { grid-template-columns: minmax(0, 1fr); }
+  .comparer-chiffres { width: 100%; }
+  .comparer-chiffres th, .comparer-chiffres td { padding-left: 12px; }
+  .comparer-chiffres tbody th { min-width: 0; }
+  .comparer-suite li { grid-template-columns: minmax(0, 1fr); padding: 10px 0; }
 }

@@ -18,7 +18,7 @@ function readJson(name, fallback) {
 export function loadData() {
   const tree = readJson('tree.json', null);
   if (!tree) throw new Error("Données absentes : téléchargez de nouveau l'outil, ou lancez « npm run jeu » puis « npm run donnees ».");
-  return indexData({
+  const data = indexData({
     tree,
     gems: readJson('gems.json', []),
     objets: {
@@ -37,4 +37,12 @@ export function loadData() {
     migration05: readJson('migration-0.5.json', null),
     monstres: readJson('monstres.json', []),
   });
+  // tables du moteur de calcul (data/calc), lues à la première demande
+  let table = null;
+  data.chargerCalcul = async () => {
+    const lire = (n) => readJson(path.join('calc', `${n}.json`), null);
+    table ||= { lignes: lire('lignes')?.lignes, base: lire('base'), aptitudes: lire('aptitudes') };
+    return table.lignes && table.base && table.aptitudes ? table : null;
+  };
+  return data;
 }

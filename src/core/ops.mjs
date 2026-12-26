@@ -13,6 +13,7 @@ import { talentDeLigne } from './instillation.mjs';
 import { creerObjet, instillablesMax, trouverBase, trouverUnique, emplacementsBase, emplacementDeBase } from './items-model.mjs';
 import { lireTexteObjet, modsDepuisLignes } from './items-copie.mjs';
 import { equipementVerrouille, slotVerrouille } from './equipement.mjs';
+import { estEssai } from './essai-id.mjs';
 import { ajouterEtape, changerEtape, estEvolutif, ouvrirEtape, pourChaqueEtape, reprendrePrecedente, supprimerEtape } from './etapes.mjs';
 import { gemmePourNiveau, preparerEtapes } from './etapes-preparer.mjs';
 import { CLASSE_JOYAU, chasseDuSlot, chassesJoyaux, estSlotJoyau, genreChasse, noeudDuSlot, refusJoyau, slotJoyau } from './joyaux.mjs';
@@ -216,11 +217,14 @@ function appliquer(data, build, op) {
   const { graph } = data;
   const result = {};
   if (SUR_LES_OBJETS.has(op.op) && equipementVerrouille(build) && (op.op === 'tattooRune' || slotVerrouille(build, slotDemande(op.slot)))) {
-    throw new Error("L'équipement de ce personnage vient du jeu : il ne se modifie pas. Pour essayer d'autres objets, copiez ce build dans le bac à sable.");
+    throw new Error("L'équipement de ce personnage vient du jeu : il ne se modifie pas. Pour essayer d'autres objets, ouvrez l'essai de ce build.");
   }
   switch (op.op) {
     case 'rename':
-      build.name = String(op.name || build.name).slice(0, 120);
+      if (estEssai(build)) throw new Error("Un essai porte le nom de son build : c'est lui qu'il faut renommer.");
+      // une autre version que la première : c'est son nom à elle qui change (« Version 2 »)
+      if (build.versionDe) build.versionDe = { ...build.versionDe, nom: String(op.name || '').trim() };
+      else build.name = String(op.name || build.name).slice(0, 120);
       break;
     case 'setLevel':
       if (estEvolutif(build)) changerEtape(build, null, { niveau: op.level });

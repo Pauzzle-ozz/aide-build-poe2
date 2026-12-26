@@ -104,6 +104,22 @@ export function unite({ parSeconde, nombre: x }) {
   if (!x.n) return `${temps} et par ${x.genre}`;
   return x.n > 1 ? `${temps}, avec ${nombre(x.n)} ${pluriel(x.genre, x.n)}` : temps;
 }
+/**
+ * Dégâts d'une aptitude (clé donnée par candidats()) : { valeur, parSeconde, nombre, ensemble, impossible, inconnues }, ou null si le build
+ * ne l'a pas. Comme en jeu, une aptitude que l'Ensemble d'armes tenu ne permet pas est utilisée avec un autre.
+ */
+export function degatsAptitude(build, data, calcul, cle, options = {}) {
+  const { ensemble = 1 } = options;
+  let refus = null;
+  for (const n of [ensemble, ...[1, 2, 3].slice(0, nombreEnsembles(build, data.graph)).filter((x) => x !== ensemble)]) {
+    const c = calculerCle(build, data, calcul, cle, { ...options, ensemble: n });
+    if (!c) continue;
+    const r = { ...chiffre(c.r), ensemble: n, impossible: !!c.r.impossible, inconnues: (c.env.gemmesInconnues || []).map((x) => x.gemme) };
+    if (!r.impossible) return r;
+    refus ||= r;
+  }
+  return refus;
+}
 /** Le chiffre seul, pour comparer deux états. */
 export const mesurer = (build, data, calcul, cle, options) => chiffre(calculerCle(build, data, calcul, cle, options)?.r).valeur;
 

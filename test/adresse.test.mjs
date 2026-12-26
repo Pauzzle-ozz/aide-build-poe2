@@ -1,12 +1,14 @@
 // Adresses des pages (web/src/adresse.js) : retour, avance et rechargement du navigateur reposent dessus.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ACCUEIL_WIKI, ESPACES, MON_PERSONNAGE, PAGES, PAGES_BUILD, RUBRIQUES, SANDBOX_ID, adresseDe, courtId, espaceDe, lireAdresse, nomDePage } from '../web/src/adresse.js';
+import './alias-core.mjs';
 import { SANDBOX_ID as ID_DU_COEUR } from '../src/core/build-store.mjs';
 import { loadData } from '../src/server/data.mjs';
 
+const { ACCUEIL_WIKI, ESPACES, MON_PERSONNAGE, PAGES, PAGES_BUILD, RUBRIQUES, SANDBOX_ID, adresseDe, courtId, espaceDe, lireAdresse, nomDePage, pagesDuBuild } = await import('../web/src/adresse.js');
+
 test('chaque page a une adresse qui se relit à l\'identique', () => {
-  for (const id of ['abc123', SANDBOX_ID]) {
+  for (const id of ['abc123', 'essai-abc123', SANDBOX_ID]) {
     for (const p of PAGES) {
       const a = adresseDe(p.id, id);
       assert.deepEqual(lireAdresse(a), { page: p.id, buildId: p.libre ? null : id, ...(p.id === 'library' ? { wiki: ACCUEIL_WIKI } : {}) }, a);
@@ -60,9 +62,13 @@ test('trois espaces : votre build, le bac à sable, le wiki', () => {
   assert.deepEqual([...vus].sort(), ESPACES.map((e) => e.id).sort());
   for (const p of PAGES_BUILD) {
     assert.deepEqual([espaceDe(p.id, 'abc'), espaceDe(p.id, SANDBOX_ID)], ['build', 'bac'], p.id);
-    assert.match(nomDePage(p.id, 'abc'), /^Vo(tre|s) /);
+    if (!p.compare) assert.match(nomDePage(p.id, 'abc'), /^Vo(tre|s) /);
+    assert.equal(nomDePage(p.id, 'essai-abc'), nomDePage(p.id, SANDBOX_ID), "un essai n'est pas « votre » build");
+    assert.equal(espaceDe(p.id, 'essai-abc'), 'build', 'il est rangé avec lui');
     assert.doesNotMatch(nomDePage(p.id, SANDBOX_ID), /^Vo(tre|s) /);
   }
   assert.equal(espaceDe('builds', SANDBOX_ID), 'build');
+  // la comparaison n'est au menu que d'un build qui a de quoi se comparer
+  assert.deepEqual([true, false].map((oui) => pagesDuBuild({}, oui).some((p) => p.id === 'comparer')), [true, false]);
   assert.equal(nomDePage('library', 'abc'), 'Wiki');
 });
