@@ -1275,6 +1275,8 @@ vérifiée contre PoB sur des builds de référence.
 - **Modèle** : rien ne change dans ce qui est rangé. Le code dit encore « essai » (`essai-<id>`, `src/core/essai.mjs`) : les labos commencés avec S33 se
   retrouvent. Adresse `#/labo/<id>/<page>`, l'ancienne marche encore ; sur un appareil qui n'a pas ce labo, elle ouvre le build principal.
   `web/src/components/BuildOuvert.jsx` remplace `Versions.jsx`.
+- **En ligne le 26/12/2026** avec S35 (`main` = fb0b202), contrôlé sur le vrai site : labo, versions, IA par un vrai client MCP, compte sur un ordinateur et un
+  téléphone simulés ; compte d'essai supprimé.
 - **Pas vérifié** : un vrai téléphone.
 
 ### S35 — « Mettre à jour » un personnage importé ✅ (26/12/2026)
@@ -1292,6 +1294,7 @@ vérifiée contre PoB sur des builds de référence.
 - **Modèle** : `sourceDe`, `plusRecent`, `garderBuild` (`src/core/echanges.mjs`), `resumerChangements` (`src/core/essai.mjs`), `web/src/mise-a-jour.js`,
   `components/MiseAJour.jsx` ; `components/RecevoirPob.jsx` est partagé avec la page d'import.
 - **Limites** : pas sur téléphone (Path of Building est un programme d'ordinateur). Ni dans un labo, ni sur une version 2 à 5 : ce ne sont pas le personnage du jeu.
+- **En ligne le 26/12/2026** (`main` = fb0b202), contrôlé sur le vrai site avec un dossier de Path of Building simulé dans le navigateur.
 - **Pas vérifié** : avec le vrai Path of Building (faux programme et faux dossiers dans les essais).
 
 ### Plus tard — tes idées (B7)
