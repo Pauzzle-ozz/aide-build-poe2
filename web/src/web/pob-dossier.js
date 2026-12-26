@@ -88,7 +88,10 @@ export async function etatDossier(graph) {
   if (!d) return { acces: 'choisir', builds: [] };
   if ((await d.queryPermission({ mode: 'read' })) !== 'granted') return { acces: 'demander', dossier: d.name, builds: [] };
   try {
-    return { acces: 'oui', dossier: d.name, builds: (await lister(d, graph)).map(({ h, ...b }) => b) };
+    const builds = (await lister(d, graph)).map(({ h, ...b }) => b);
+    // rien qui ressemble au dossier de Path of Building : on attendrait pour rien
+    const douteux = !builds.length && !/^builds$|path of building/i.test(d.name) && !(await d.getDirectoryHandle('Builds').then(() => true, () => false));
+    return { acces: 'oui', dossier: d.name, builds, ...(douteux ? { douteux } : {}) };
   } catch {
     return { acces: 'choisir', dossier: d.name, builds: [] }; // dossier déplacé ou supprimé
   }

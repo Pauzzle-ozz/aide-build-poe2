@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { plusRecent, sourceDe } from '@core/echanges.mjs';
 import { WEB } from '../api.js';
 import { ouvrirPob, useSurveillance } from '../pob-lien.js';
-import { ClicsPob, ilYA, OuvrirPob, Retour } from './RecevoirPob.jsx';
+import { ClicsPob, Dossier, ilYA, OuvrirPob, Retour } from './RecevoirPob.jsx';
 import { Modal } from './Window.jsx';
 
 export default function MiseAJour({ graph, maj, showToast }) {
@@ -45,6 +45,7 @@ export default function MiseAJour({ graph, maj, showToast }) {
 
   const neuf = plusRecent(source, cible.pob);
   const direct = !WEB && etat?.installe !== false;
+  const aRelier = etat?.acces === 'choisir' || etat?.acces === 'demander'; // site : sans ce dossier, rien ne peut arriver
   const qui = autre && [graph.ascById[autre.ascendance]?.name || graph.classById[autre.classe]?.name, `niveau ${autre.niveau}`].filter(Boolean).join(', ');
   return (
     <Modal title={`Mettre à jour « ${cible.name} »`} onClose={maj.fermer}>
@@ -56,9 +57,10 @@ export default function MiseAJour({ graph, maj, showToast }) {
           </div>
         )}
         <p>Path of Exile donne votre personnage à Path of Building, pas directement à cet outil. Pour l'avoir tel qu'il est maintenant :</p>
-        <OuvrirPob etat={etat} ouverture={ouverture} ouvrir={ouvrir} principal={!ouverture} />
+        {(aRelier || etat?.douteux) && <Dossier etat={etat} relire={relire} showToast={showToast} />}
+        <OuvrirPob etat={etat} ouverture={ouverture} ouvrir={ouvrir} principal={!ouverture && !aRelier} />
         <ClicsPob direct={direct} code={etat?.acces === 'impossible'} dejaVenu />
-        <Retour etat={etat} direct={direct} relire={relire} occupe={occupe} importerCode={faire((code) => maj.prendreCode(code, cible))} showToast={showToast} attente="On attend votre personnage. Ce build se mettra à jour tout seul." />
+        {!aRelier && <Retour etat={etat} direct={direct} relire={relire} occupe={occupe} importerCode={faire((code) => maj.prendreCode(code, cible))} showToast={showToast} attente="On attend votre personnage. Ce build se mettra à jour tout seul." />}
         {source && !neuf && !autre && !occupe && <p className="muted">Dernière version reçue : {ilYA(source.modifieLe)}. <button className="lien" onClick={() => prendre(source)}>La reprendre</button></p>}
         {autre && !occupe && <p role="alert" className="maj-autre">Path of Building vient de recevoir un autre personnage ({qui}) : ce build n'a pas changé. Choisissez le bon dans sa liste, ou importez l'autre depuis « Mes builds ».</p>}
       </div>

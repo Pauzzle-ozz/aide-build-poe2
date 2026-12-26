@@ -53,6 +53,7 @@ const TRAITS = {
     </>
   ),
   comparer: <path d="M7.5 4 3.5 8l4 4M3.5 8H17M16.5 12l4 4-4 4M20.5 16H7" />,
+  valide: <path d="m5 12.5 4.5 4.5L19 7.5" />,
   actualiser: <path d="M20 5v5h-5M4 19v-5h5M19.4 10A8 8 0 0 0 5.6 7.2L4 9M4.6 14a8 8 0 0 0 13.8 2.8L20 15" />,
   seau: <path d="M4 9h16l-2 11.2a1 1 0 0 1-1 .8H7a1 1 0 0 1-1-.8zM5 9a7 6.5 0 0 1 14 0M8.2 13h7.6" />,
   fiole: (

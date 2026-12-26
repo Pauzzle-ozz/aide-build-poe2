@@ -1,7 +1,7 @@
 # Sessions de travail — passage à la 1.0
 
 > ✅ **Projet terminé et en ligne le 25/12/2026** : S1 à S28, U1, U2 et E1 à E9 sont faites et publiées (`main` et `passage-1.0` au même point).
-> Il n'y a plus de session marquée ▶. Une nouvelle idée devient une session S36, S37… (voir « Plus tard », B7).
+> Il n'y a plus de session marquée ▶. Une nouvelle idée devient une session S37, S38… (voir « Plus tard », B7).
 >
 > ⚠ Un envoi sur `main` publie le site aussitôt : toujours demander l'accord de l'utilisateur avant.
 
@@ -1297,8 +1297,24 @@ vérifiée contre PoB sur des builds de référence.
 - **En ligne le 26/12/2026** (`main` = fb0b202), contrôlé sur le vrai site avec un dossier de Path of Building simulé dans le navigateur.
 - **Pas vérifié** : avec le vrai Path of Building (faux programme et faux dossiers dans les essais).
 
+### S36 — Import sur le site : le personnage n'arrivait pas ✅ (26/12/2026)
+- **Signalé par l'utilisateur** : sur le site en ligne, après « Passive Tree and Jewels » et « Items and Skills » dans Path of Building, rien n'arrive.
+- **Cause** : la lecture marchait, pas le parcours. Le site ne voit que ce qui est enregistré (« Save ») dans le dossier choisi ; l'outil du PC, lui, lit
+  la réponse du jeu sans « Save ». La page ne le disait pas assez, demandait le dossier en dernier, et surtout ignorait en silence un personnage
+  enregistré avant qu'elle soit ouverte ou rechargée : elle disait « on attend » alors qu'il était là. Reproduit avec un vrai fichier de Path of Building.
+- **Fait** :
+  - Relier le dossier est la première étape (page d'import et fenêtre « Mettre à jour ») ; un dossier qui ne ressemble pas au bon est signalé.
+  - « Save » : « c'est ce clic qui l'envoie ici ». De retour sur la page sans que rien soit arrivé, elle dit que ce clic manque.
+  - Page rechargée : l'attente continue. Personnage enregistré depuis moins de 24 heures et pas encore ici : proposé à la dernière étape, « L'importer ».
+  - « Il est déjà ouvert ? Passez plutôt sur sa fenêtre » : le bouton du site ouvre un second Path of Building, vide.
+  - « Download information not found », nom que Path of Building donne à tous quand le site l'ouvre, devient « Personnage sans nom ». Deux personnages
+    enregistrés sous ce même nom ne se mélangent plus : le second n'est pas pris pour une mise à jour du premier.
+  - Navigateur qui ne lit pas de dossier (Firefox) : « Generate » puis « Copy » à la place de « Save ».
+- **Modèle** : `Dossier`, `useRetourVide` (`components/RecevoirPob.jsx`), `douteux` (`web/pob-dossier.js`), `autrePerso` (`src/core/echanges.mjs`).
+- **Pas encore en ligne.**
+
 ### Plus tard — tes idées (B7)
-Les ajouter ici sous forme de sessions S36, S37… quand tu les donnes.
+Les ajouter ici sous forme de sessions S37, S38… quand tu les donnes.
 
 ---
 

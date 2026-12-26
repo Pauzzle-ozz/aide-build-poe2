@@ -227,6 +227,8 @@ textarea.notes { width: 100%; min-height: 60vh; resize: vertical; line-height: 1
 .maj p:empty { display: none; }
 .maj-connu { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 16px; padding: 12px 14px; background: var(--creux); border-radius: var(--rayon); }
 .maj-connu p { flex: 1 1 260px; margin: 0; }
+.importer-relie { display: flex; align-items: center; gap: 8px; }
+.importer-relie .icone { flex: none; color: var(--gain); }
 .maj-autre { padding: 12px 14px; background: var(--or-voile); border-radius: var(--rayon); }
 .importer-attente { display: flex; align-items: center; gap: 10px; color: var(--white); font-size: var(--t-grand); }
 .importer-arrive { margin-bottom: 24px; padding: 16px 18px; background: var(--or-voile); border-radius: 6px; }

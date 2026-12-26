@@ -41,8 +41,18 @@ export async function donnerAcces(acces) {
   return acces === 'demander' ? m.autoriserDossier() : m.choisirDossier();
 }
 
-// Un personnage enregistré après ce moment est celui qu'on attend. Gardé quand on change de page un instant.
+// Un personnage enregistré après ce moment est celui qu'on attend. Gardé quand on change de page un instant, ou qu'on la recharge.
+const CLE_DEPUIS = 'aide-build-poe2-pob:depuis';
 let depuis = 0;
+try {
+  depuis = Number(sessionStorage.getItem(CLE_DEPUIS)) || 0;
+} catch {}
+const attendreDepuis = (t) => {
+  depuis = t;
+  try {
+    sessionStorage.setItem(CLE_DEPUIS, String(t));
+  } catch {}
+};
 let dernierRecu = null;
 const OUBLI = 30 * 60 * 1000;
 
@@ -77,7 +87,7 @@ export function useSurveillance(graph, onArrive) {
       });
       vu.current = new Map(e.builds.map((b) => [cleDe(b), `${b.modifieLe}:${b.taille}`]));
       if (pret) {
-        depuis = Math.max(depuis, Date.parse(pret.modifieLe));
+        attendreDepuis(Math.max(depuis, Date.parse(pret.modifieLe)));
         await arrive.current(pret);
       }
     } catch (e) {
@@ -90,7 +100,7 @@ export function useSurveillance(graph, onArrive) {
   useEffect(() => {
     actif.current = true;
     ouverte.current = Date.now();
-    if (Date.now() - depuis > OUBLI) depuis = Date.now();
+    if (Date.now() - depuis > OUBLI) attendreDepuis(Date.now());
     relire({ encore: true });
     const t = setInterval(relire, 2000);
     const retour = () => document.visibilityState === 'visible' && relire({ encore: true });

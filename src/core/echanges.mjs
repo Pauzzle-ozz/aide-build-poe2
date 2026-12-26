@@ -48,6 +48,9 @@ export function resumePob(xml, graph) {
   };
 }
 
+/** Deux personnages différents : le même nom de fichier (celui que Path of Building propose à tous) ne les relie pas. */
+const autrePerso = (a, b) => !!a.personnage && !!b.personnage && a.personnage !== b.personnage;
+
 /** Nom d'un personnage importé : celui du fichier, sinon « Titan niveau 42 ». */
 export function nomImporte(fichier, build, graph) {
   const nom = nomDeFichier(fichier);
@@ -62,7 +65,7 @@ export function nomImporte(fichier, build, graph) {
  * fichier qu'à un build qui ne vient d'aucun autre.
  */
 export function buildLie(builds, depuis) {
-  const parFichier = depuis.fichier && builds.find((b) => b.pob?.fichier === depuis.fichier);
+  const parFichier = depuis.fichier && builds.find((b) => b.pob?.fichier === depuis.fichier && !autrePerso(b.pob, depuis));
   if (parFichier || !depuis.personnage) return parFichier || null;
   const memes = builds.filter((b) => b.pob?.personnage === depuis.personnage);
   return memes.find((b) => !b.pob.fichier) || (!depuis.fichier && memes[0]) || null;
@@ -79,7 +82,7 @@ const MEME_IMPORT = 30 * 60 * 1000;
 export function sourceDe(liste, pob, { large = false } = {}) {
   if (!pob) return null;
   const memePerso = (b) => !!pob.personnage && b.personnage === pob.personnage && (large || !b.fichier || !pob.fichier);
-  const siens = liste.filter((b) => b.complet && ((!!pob.fichier && b.fichier === pob.fichier) || memePerso(b))).sort((a, b) => b.modifieLe.localeCompare(a.modifieLe));
+  const siens = liste.filter((b) => b.complet && ((!!pob.fichier && b.fichier === pob.fichier && !autrePerso(pob, b)) || memePerso(b))).sort((a, b) => b.modifieLe.localeCompare(a.modifieLe));
   const direct = siens.find((b) => !b.fichier);
   return (direct && Date.parse(siens[0].modifieLe) - Date.parse(direct.modifieLe) <= MEME_IMPORT ? direct : siens[0]) || null;
 }

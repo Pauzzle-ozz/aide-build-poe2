@@ -220,6 +220,9 @@ test('build déjà importé d\'un personnage : par son fichier d\'abord, puis pa
   assert.equal(id([...liste, b('direct', { personnage: 'x' })], { fichier: 'C.xml', personnage: 'x' }), 'direct');
   assert.equal(id(liste, { personnage: 'y' }), null);
   assert.equal(id(liste, { fichier: 'Z.xml' }), null);
+  // Path of Building propose le même nom à tous les personnages : un autre personnage sous ce nom reste un autre build
+  assert.equal(id(liste, { fichier: 'A.xml', personnage: 'y' }), null);
+  assert.equal(id(liste, { fichier: 'A.xml' }), 'A', 'fichier sans personnage du jeu');
 });
 
 test('« Mettre à jour » : ce que Path of Building a de plus récent pour ce personnage', () => {
@@ -239,6 +242,7 @@ test('« Mettre à jour » : ce que Path of Building a de plus récent pour ce p
   assert.equal(sourceDe([autre], lie), null);
   assert.equal(sourceDe([autre], lie, { large: true }), autre);
   assert.equal(sourceDe([p(20, { fichier: 'A.xml' })], { fichier: 'A.xml' }).fichier, 'A.xml', 'fichier sans personnage du jeu');
+  assert.equal(sourceDe([p(20, { ...y, fichier: 'A.xml' })], lie), null, 'le fichier a été remplacé par un autre personnage');
   assert.deepEqual([plusRecent(direct, { modifieLe: a(9) }), plusRecent(direct, { modifieLe: a(10) }), plusRecent(direct, { modifieLe: null }), plusRecent(null, {})], [true, false, true, false]);
 });
 

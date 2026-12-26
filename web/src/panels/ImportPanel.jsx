@@ -5,11 +5,16 @@
 import { useEffect, useRef, useState } from 'react';
 import Page from '../components/Page.jsx';
 import { Portrait } from '../components/Bandeau.jsx';
-import { ClicsPob, ilYA, OuvrirPob, Retour } from '../components/RecevoirPob.jsx';
+import { ClicsPob, Dossier, ilYA, OuvrirPob, Retour } from '../components/RecevoirPob.jsx';
 import { get, post, WEB } from '../api.js';
 import { useIsMobile } from '../mobile.js';
-import { buildLie } from '@core/echanges.mjs';
+import { buildLie, nomDeFichier } from '@core/echanges.mjs';
 import { importerPersonnage, ouvrirPob, useSurveillance } from '../pob-lien.js';
+
+const RECENT = 24 * 60 * 60 * 1000;
+
+/** « Titan, niveau 42 » */
+const quiEst = (b, graph) => [graph.ascById[b.ascendance]?.name || graph.classById[b.classe]?.name, `niveau ${b.niveau}`].filter(Boolean).join(', ');
 
 export default function ImportPanel({ data, builds, aller, setBuild, refreshList, showToast, prevenir, retour }) {
   const { graph } = data;
@@ -79,6 +84,11 @@ export default function ImportPanel({ data, builds, aller, setBuild, refreshList
   const liste = etat?.builds || [];
   const absent = etat?.installe === false;
   const personnages = { graph, builds, occupe, importer, recu };
+  // le dossier d'abord : sans lui, rien ne peut arriver. Un navigateur qui ne sait pas en lire passe par un code
+  const dossier = WEB && etat?.acces !== 'impossible';
+  const aRelier = dossier && etat && etat.acces !== 'oui';
+  // enregistré là-bas il y a peu, et pas encore ici : à portée de main, plutôt qu'en bas de la page
+  const recent = liste.find((b) => b.complet && Date.now() - Date.parse(b.modifieLe) < RECENT && !(buildLie(builds, b)?.pob.modifieLe >= b.modifieLe));
 
   if (mobile) {
     return (
@@ -104,20 +114,32 @@ export default function ImportPanel({ data, builds, aller, setBuild, refreshList
       </p>
 
       <ol className="importer-etapes">
+        {dossier && (
+          <li>
+            <h2>Reliez le dossier de Path of Building</h2>
+            <Dossier etat={etat} relire={relire} showToast={showToast} />
+          </li>
+        )}
         <li>
           <h2>Ouvrez Path of Building</h2>
-          <OuvrirPob etat={etat} ouverture={ouverture} ouvrir={ouvrir} principal={!arrive} />
+          <OuvrirPob etat={etat} ouverture={ouverture} ouvrir={ouvrir} principal={!arrive && !aRelier && !recent} />
         </li>
         <li>
           <h2>Dans Path of Building, cliquez sur ces boutons</h2>
-          <ClicsPob direct={!WEB && !absent} />
+          <ClicsPob direct={!WEB && !absent} code={etat?.acces === 'impossible'} />
           <p className="muted">La connexion se fait sur le site officiel de Path of Exile. Votre mot de passe ne passe ni par Path of Building, ni par ici.</p>
         </li>
         <li>
           <h2>Revenez ici</h2>
-          <Retour etat={etat} direct={!WEB && !absent} relire={relire} occupe={occupe} importerCode={(code) => importerCode(code, true)} showToast={showToast} attente="On attend votre personnage. Il s'ouvrira tout seul, vous n'avez rien à cliquer.">
+          {recent && !occupe && (
+            <div className="maj-connu">
+              <p>Path of Building a enregistré <b>{quiEst(recent, graph)}</b>, {ilYA(recent.modifieLe)}.</p>
+              <button className="btn principal" onClick={() => recu(recent)}>L'importer</button>
+            </div>
+          )}
+          {aRelier ? <p className="muted">Reliez d'abord le dossier, à la première étape : votre personnage arrivera ensuite tout seul.</p> : <Retour etat={etat} direct={!WEB && !absent} relire={relire} occupe={occupe} importerCode={(code) => importerCode(code, true)} showToast={showToast} attente={recent ? 'Ce n\'est pas le bon, ou il a progressé depuis ? Refaites les clics ci-dessus : il s\'ouvrira ici tout seul.' : 'On attend votre personnage. Il s\'ouvrira tout seul, vous n\'avez rien à cliquer.'}>
             <p className="muted">Pour le reprendre plus tard, quand il aura progressé : ouvrez son build ici, et cliquez sur « Mettre à jour ».</p>
-          </Retour>
+          </Retour>}
         </li>
       </ol>
 
@@ -163,7 +185,7 @@ function Personnages({ liste, graph, builds, occupe, importer, recu }) {
           <li key={b.fichier || b.personnage}>
             <Portrait cls={cls} taille={48} />
             <div className="importer-qui">
-              <div className="carte-build-nom">{b.nom}</div>
+              <div className="carte-build-nom">{b.fichier && !nomDeFichier(b.fichier) ? 'Personnage sans nom' : b.nom}</div>
               <div className="muted">{quoi}.{b.modifieLe && ` ${b.direct ? 'Reçu' : 'Enregistré'} ${ilYA(b.modifieLe)}.`}</div>
             </div>
             {aJour ? (
