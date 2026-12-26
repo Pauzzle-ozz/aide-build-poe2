@@ -99,7 +99,7 @@ export function buildRoutes({ store, data, pob, extraState = () => ({}) }) {
       return copy;
     }],
     // ---------- Build évolutif (etapes.mjs) : ce que demande chaque étape, et les copies d'un type à l'autre
-    ['get', '/api/builds/:id/etapes', (req) => decrireEtapes(data, store.resolve(ref(req)), req.query?.lang === 'en' ? 'en' : 'fr')],
+    ['get', '/api/builds/:id/etapes', async (req) => (await data.chargerMonde?.(), decrireEtapes(data, store.resolve(ref(req)), req.query?.lang === 'en' ? 'en' : 'fr'))],
     ['post', '/api/builds/:id/evolutif', (req) => {
       const b = store.resolve(ref(req));
       if (estEvolutif(b)) throw new Error('Ce build est déjà un build évolutif.');

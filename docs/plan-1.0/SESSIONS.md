@@ -1,7 +1,7 @@
 # Sessions de travail — passage à la 1.0
 
 > ✅ **Projet terminé et en ligne le 25/12/2026** : S1 à S28, U1, U2 et E1 à E9 sont faites et publiées (`main` et `passage-1.0` au même point).
-> Il n'y a plus de session marquée ▶. Une nouvelle idée devient une session S29, S30… (voir « Plus tard », B7).
+> Il n'y a plus de session marquée ▶. Une nouvelle idée devient une session S32, S33… (voir « Plus tard », B7).
 >
 > ⚠ Un envoi sur `main` publie le site aussitôt : toujours demander l'accord de l'utilisateur avant.
 
@@ -1210,6 +1210,20 @@ vérifiée contre PoB sur des builds de référence.
   étapes. Une étape sans `contenu` suit celle d'avant. Ouvrir une étape n'est pas une modification.
 - **Pas vérifié** : `level_interval` (les niveaux dans le fichier envoyé au jeu) est dans la documentation officielle, mais n'a pas été essayé dans le jeu.
   En cas de souci : envoyer une seule étape à la fois.
+
+### S31 — Les prix du marché, par ligue ✅ (26/12/2026)
+- **Demande** : relier les armes et les équipements au marché officiel pour avoir une idée des prix, ligue par ligue (en cours, Standard, Hardcore, anciennes).
+- **Fait** :
+  - Uniques : prix estimé dans la page Équipement, l'éditeur d'objet, les listes d'Uniques et les fiches du wiki, avec le total de l'équipement.
+  - Objets Rares et Magiques : pas de prix fiable, donc un lien « marché officiel » qui ouvre la recherche déjà remplie (base, affixes, valeurs proches).
+  - Choix de la ligue, gardé d'une visite à l'autre : 16 ligues, en cours, permanentes et terminées. Outil d'IA `prix_marche`.
+- **D'où viennent les prix** : estimations de poe.ninja, gardées 1 heure. GGG interdit les appels programmés à la recherche du marché officiel
+  (`/api/trade2`) : l'outil ne fait qu'ouvrir la page dans le navigateur du joueur. Ne pas changer cela.
+- **Modèle** : `src/core/marche.mjs` (calculs), `marche-routes.mjs` (routes), `src/server/marche.mjs` (en local) et `functions/marche.js` + Worker (en ligne) ;
+  `data/marche.json` relie nos affixes aux identifiants du marché (`npm run donnees -- marche`).
+- **Limites** : 489 Uniques sur 499 ont un prix dans la ligue en cours ; Standard, Hardcore et trois anciennes ligues n'en ont aucun (le lien marche quand même).
+- **Corrigé au passage** : en ligne, l'IA n'aurait pas reçu les récompenses de quête des étapes d'un build évolutif (manque de S30).
+- **Pas vérifié** : la recherche bien remplie une fois connecté au marché officiel ; poe.ninja depuis les vrais serveurs de Cloudflare (à contrôler à la mise en ligne).
 
 ### Plus tard — tes idées (B7)
 Les ajouter ici sous forme de sessions S32, S33… quand tu les donnes.

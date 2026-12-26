@@ -1,6 +1,6 @@
 // Génère les données 1.0 de data/ à partir de l'export du jeu (`npm run jeu`) et de Path of Building.
 // Usage : npm run donnees [-- arbre] [-- gemmes] [-- objets] [-- glossaire] [-- monde] ;
-// npm run donnees -- calcul, npm run donnees -- migration (à part)
+// npm run donnees -- calcul, npm run donnees -- migration, npm run donnees -- marche (à part)
 //
 // Remplace pas à pas l'ancienne chaîne 0.5 (`npm run data`, scripts/build-data.mjs) pendant l'Acte 2 :
 // S2 = arbre (data/tree.json) ; S4 = gemmes (data/gems.json, data/gem-levels.json, et data/gem-valeurs.json depuis S26) ; S5 = objets (data/bases.json,
@@ -11,6 +11,7 @@
 // S12 = moteur de calcul (data/calc/ : texte → modificateurs, valeurs de départ, aptitudes ; docs/couverture-calcul.md et les résultats
 // de référence de Path of Building dans test/fixtures/calc/), seulement sur demande : il fait tourner PoB (Python 3, sous
 // Windows). À refaire après une mise à jour du jeu ou de PoB : le test calcul-donnees le rappelle.
+// S31 = identifiants des affixes sur le marché officiel (data/marche.json), seulement sur demande : lus dans Path of Building.
 // data/meta.json est réécrit à chaque fois. Quand tous les domaines sont faits, le rapport de couverture du français
 // (docs/couverture-fr.md : textes officiels, traduits par le projet, encore en anglais) l'est aussi (S10).
 import fs from 'node:fs';
@@ -27,12 +28,13 @@ import { buildAmeliorations } from './data/ameliorations.mjs';
 import { buildGlossary } from './data/glossary.mjs';
 import { buildMonde } from './data/monde.mjs';
 import { buildMigration05 } from './data/migration-05.mjs';
+import { buildMarche } from './data/marche.mjs';
 import { maison } from './data/maison.mjs';
 import { resumeCouverture, rapportCouverture } from './data/couverture-fr.mjs';
 
 const DOMAINES = ['arbre', 'gemmes', 'objets', 'glossaire', 'monde'];
 // domaines faits seulement quand on les demande
-const A_PART = ['calcul', 'migration'];
+const A_PART = ['calcul', 'migration', 'marche'];
 const demandes = process.argv.slice(2);
 for (const d of demandes) {
   if (!DOMAINES.includes(d) && !A_PART.includes(d)) {
@@ -178,6 +180,14 @@ async function main() {
     enregistrer('monde.json', monde);
     console.log(`  ${monde.zones.filter((z) => z.acte).length} zones de campagne, ${monde.zones.filter((z) => !z.acte).length} de fin de jeu, ${monde.quetes.length} quêtes, ${monde.recompenses.length} récompenses permanentes, ${monde.mecaniques.length} mécaniques, ${monde.monnaies.length} monnaies`);
     if (inconnus.length) console.warn(`  ! à vérifier (scripts/data/monde-sources.mjs) : ${inconnus.join(' ; ')}`);
+  }
+
+  if (veut('marche')) {
+    console.log('Identifiants du marché officiel...');
+    const { ids, _sans } = buildMarche();
+    enregistrer('marche.json', { ids });
+    console.log(`  ${Object.keys(ids).length} lignes d'affixes reconnues ; ${_sans.length} que le marché n'a pas`);
+    if (demandes.every((d) => d === 'marche')) return console.log('Terminé (data/meta.json inchangé).');
   }
 
   if (veut('calcul')) {

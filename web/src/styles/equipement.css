@@ -220,3 +220,18 @@ button.recette-puce:hover { border-color: var(--gold); color: var(--gold-2); }
 .poings ul { margin: 8px 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .poings p { margin: 0; }
 .affixe-devient { margin-top: 2px; color: var(--gold-2); }
+
+/* Prix du marché */
+.prix-objet { margin-top: 12px; padding: 10px 14px 12px; background: var(--panel); border-radius: var(--rayon); }
+.prix-tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; }
+.prix-valeur b { display: inline-block; color: var(--gold); font-size: 19px; font-weight: 700; font-variant-numeric: lining-nums tabular-nums; }
+.prix-valeur b::first-letter { text-transform: uppercase; }
+.prix-objet p { margin: 4px 0; }
+.prix-objet > .lien { display: inline-flex; align-items: center; margin-top: 4px; }
+.objet-du-jeu .prix-objet { max-width: 560px; } /* comme la carte de l'objet, juste dessous */
+.choix-ligue { width: auto; max-width: 100%; }
+.prix-court { flex: none; color: var(--gold); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+.prix-equipement .apport-total { font-variant-numeric: lining-nums tabular-nums; }
+.prix-equipement .apport-total b { display: inline-block; font-size: 21px; }
+.prix-equipement .apport-total b::first-letter { text-transform: uppercase; }
+.prix-equipement .choix-ligue { width: 100%; }

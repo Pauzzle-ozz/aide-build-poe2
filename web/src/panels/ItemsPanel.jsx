@@ -8,6 +8,7 @@ import ChoixObjet from './equipement/ChoixObjet.jsx';
 import ColleObjet, { lireColle } from './equipement/ColleObjet.jsx';
 import { CaseVideDuJeu, CompareAuBuild, ObjetDuJeu, TeteDuJeu } from './equipement/EquipementDuJeu.jsx';
 import ApportDegats from './equipement/ApportDegats.jsx';
+import { PrixEquipement } from '../components/Marche.jsx';
 import { oublierRecette, reprendreRecette } from './equipement/Recette.jsx';
 import { nomDePage } from '../adresse.js';
 import { useIsMobile } from '../mobile.js';
@@ -175,6 +176,7 @@ export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelect
           {lui && <EtatEcuyer build={build} data={data} voirAptitude={voirAptitude} aller={aller} />}
           {!lui && tatoue && <Tatouages data={data} build={build} slot={slot} choisir={choisir} debloque={debloques.tatouages} />}
           <ApportDegats data={data} build={build} slot={slot} choisir={choisir} aller={aller} lui={lui} />
+          {!lui && <PrixEquipement data={data} build={build} slot={slot} choisir={choisir} />}
         </Porte>
         {contenu}
       </div>

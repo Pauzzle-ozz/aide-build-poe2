@@ -11,6 +11,8 @@ import { BuildStore } from '../src/core/build-store.mjs';
 import { buildRoutes, matchRoute } from '../src/core/build-routes.mjs';
 import { searchRoutes } from '../src/core/search-routes.mjs';
 import { makeGlossary } from '../src/core/glossary.mjs';
+import { marcheRoutes } from '../src/core/marche-routes.mjs';
+import { lireIdsMarche } from '../src/server/marche.mjs';
 
 let donnees = null;
 
@@ -26,6 +28,18 @@ export function disqueMemoire() {
   };
 }
 
+/** Des réponses de la forme de celles de poe.ninja : aucun test ne va sur Internet. */
+export async function fauxPrix({ type, ligue }) {
+  if (type === 'ligues') return ['Conquerors of Wraeclast', 'HC Conquerors of Wraeclast', 'Standard', 'Hardcore', 'Early Access', 'HC Early Access'].map((id) => ({ id, name: id }));
+  if (ligue === 'Standard') return { core: { rates: {}, primary: undefined }, lines: [] };
+  const hc = ligue.startsWith('HC ');
+  const ligne = (name, baseType, primaryValue, listingCount) => ({ name, baseType, primaryValue: hc ? primaryValue * 100 : primaryValue, listingCount, corrupted: false });
+  return {
+    core: hc ? { primary: 'exalted', rates: { divine: 0.01, chaos: 0.1 } } : { primary: 'divine', rates: { exalted: 300, chaos: 25 } },
+    lines: { UniqueArmours: [ligne("Kaom's Heart", 'Conqueror Plate', 0.5, 280)], UniqueWeapons: [ligne('Mjölner', 'Runemastered Torment Club', 2.9, 161), ligne('Mjölner', 'Torment Club', 0.2, 1746)], UniqueAccessories: [ligne('Mageblood', 'Utility Belt', 440, 4)] }[type] || [],
+  };
+}
+
 /** lireGuide : (fichier du skill) => texte, pour brancher aussi guide_expert (absent par défaut). */
 /** disque : stockage déjà rempli (disqueMemoire() + write), par exemple avec un build 0.5 à migrer. */
 export async function ouvrirOutils({ pob = nodePob, lireGuide = null, disque = null, enLigne = false } = {}) {
@@ -37,6 +51,7 @@ export async function ouvrirOutils({ pob = nodePob, lireGuide = null, disque = n
   const routes = [
     ...buildRoutes({ store, data, pob, extraState: () => ({ uiClients: 1 }) }),
     ...searchRoutes({ store, data, glossary }),
+    ...marcheRoutes({ store, data, lire: fauxPrix, lireIds: lireIdsMarche }),
     ['post', '/api/ui', (req) => (commandes.push(req.body), { ok: true, uiClients: 1 })],
   ];
   const api = async (method, url, body) => {

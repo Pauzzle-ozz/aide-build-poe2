@@ -6,7 +6,7 @@
 const LECTURE = [
   'guide_expert', 'etat_outil', 'ouvrir_interface', 'lister_builds', 'lire_build', 'rechercher_passifs', 'details_passif', 'apercu_chemin',
   'rechercher_gemmes', 'details_gemme', 'soutiens_compatibles', 'rechercher_objets', 'glossaire', 'verifier_texte', 'exporter_pob',
-  'naviguer_interface', 'afficher_message',
+  'naviguer_interface', 'afficher_message', 'prix_marche',
 ];
 /** Change un brouillon, ajoute un build ou en ouvre un autre : rien n'est perdu. */
 const ECRITURE = [
@@ -16,8 +16,8 @@ const ECRITURE = [
 ];
 /** Efface ou remplace quelque chose sans retour possible. */
 const SANS_RETOUR = ['supprimer_build', 'valider_modifications', 'annuler_modifications', 'bac_a_sable'];
-/** Va chercher quelque chose hors de l'outil (lien pobb.in ou poe.ninja). */
-const DEHORS = new Set(['importer_pob']);
+/** Va chercher quelque chose hors de l'outil (lien pobb.in ou poe.ninja, prix de poe.ninja). */
+const DEHORS = new Set(['importer_pob', 'prix_marche']);
 
 export const ANNOTATIONS = new Map(
   [[LECTURE, true, false], [ECRITURE, false, false], [SANS_RETOUR, false, true]].flatMap(([noms, readOnlyHint, destructiveHint]) =>

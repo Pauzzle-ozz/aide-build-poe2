@@ -572,6 +572,17 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
     return api('GET', `/api/search/items${q({ q: recherche, kind: type, base, genre, level: niveau_objet, slot: emplacement, class: classe, limit: limite })}`);
   }));
 
+  server.registerTool('prix_marche', {
+    title: 'Prix du marché',
+    description: "Prix approximatif des objets, dans la ligue voulue : un Unique par son nom (« objet »), ou tout l'équipement d'un build avec le total de ses Uniques (sans « objet »). Les prix sont des estimations publiées par poe.ninja, pour les Uniques seulement : un objet Rare ou Magique n'a pas de prix automatique (il dépend de ses affixes), l'outil donne alors une recherche déjà remplie sur le marché officiel, que le joueur ouvre lui-même (compte Path of Exile demandé). Donne toujours la ligue et dis « environ » ; ne devine jamais un prix que l'outil ne donne pas. Ligues terminées : dernier prix connu. Standard, Hardcore et Early Access n'ont en général aucun prix publié.",
+    inputSchema: {
+      objet: z.string().optional().describe("Nom FR ou EN d'un Unique, ex « Sang de mage ». Sans lui : l'équipement du build"),
+      ligue: z.string().optional().describe('Ex « Conquerors of Wraeclast », « HC Conquerors of Wraeclast », « Standard », « Hardcore », « Fate of the Vaal ». Défaut : la ligue en cours'),
+      build: z.string().optional(),
+      etape: z.string().optional().describe("Build évolutif : l'étape à lire (défaut : celle qui est ouverte)"),
+    },
+  }, tool(async ({ objet, ligue, build, etape }) => api('GET', `/api/marche/lire${q({ unique: objet, ligue, build, etape })}`)));
+
   server.registerTool('equiper_objet', {
     title: 'Équiper un objet',
     description: "Équipe un objet 1.0 dans un emplacement : un unique (par nom), un objet de base avec ses affixes (rare / magique : identifiants donnés par rechercher_objets type affixe, ou lignes de texte FR / EN avec leurs valeurs), ou le texte d'un objet copié en jeu (Ctrl+C, français ou anglais) ou de Path of Building. L'objet est enregistré en structure (base, affixes du jeu, valeurs, Palier). Refuse un objet qui ne va pas dans l'emplacement. Personnage importé du jeu : son équipement ne se modifie pas, l'outil refuse ; copie d'abord le build dans le bac à sable (outil bac_a_sable, action « copier »). Emplacements en plus selon le build : Bague 3, Charmes 4 à 6, Ensemble d'armes n°3, Pièces de Prospéro. ÉCUYER (Chevalier, « Invocation d'écuyer ») : il a son équipement, qui n'agit que sur lui : « Squire Weapon 1 », « Squire Weapon 2 », « Squire Helmet », « Squire Body Armour », « Squire Gloves », « Squire Boots » ; sans arme, ses dégâts ne se calculent pas. AMULETTE : un Talent éminent instillé s'ajoute dans « mods » avec la ligne « Attribue <nom du talent> » (details_passif donne les trois Émotions liquides de la recette). ARMES : chaque Ensemble d'armes a les siennes ; « tous_les_ensembles » met le même objet dans tous (les passifs propres à chaque ensemble changent alors avec la même arme). JOYAUX : une Châsse de Joyau attribuée dans l'arbre (« Jewel » suivi de l'id du nœud), une Châsse d'un objet équipé (« Ring 1 Jewel Socket 1 »), ou « joyau » : la première Châsse libre. Bases : Rubis (Force), Émeraude (Dextérité), Saphir (Intelligence), Diamant, et les mêmes « perdus dans le temps », qui renforcent les passifs attribués de leur rayon. 2 préfixes et 2 suffixes au plus.",

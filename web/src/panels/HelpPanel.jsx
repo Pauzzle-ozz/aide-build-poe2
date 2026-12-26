@@ -80,6 +80,8 @@ export default function HelpPanel({ connected, aller, allerWiki, retour }) {
           <li>Le jeu ne dit pas quelles sont les chances de chaque affixe. L'outil dit donc combien d'affixes différents peuvent tomber, sans inventer de pourcentage.</li>
           <li><b>Personnage importé du jeu</b> : son équipement reste tel quel. Pour essayer d'autres objets, ouvrez-le dans le bac à sable : les vrais ne bougent pas.</li>
           <li>Sous les cases, l'outil montre ce que chaque objet apporte à vos dégâts.</li>
+          <li><b>Prix du marché</b> : chaque Unique affiche son prix approximatif, et la page donne le total de vos Uniques. Choisissez votre ligue à côté du prix : en cours, Standard, Hardcore ou terminée (dernier prix connu). Personne ne publie de prix pour Standard et Hardcore.</li>
+          <li><b>Objets Rares</b> : leur prix dépend de leurs affixes, et le jeu interdit de lire ses annonces automatiquement. L'outil ouvre donc pour vous, sur le marché officiel, une recherche déjà remplie d'objets semblables. Il faut y être connecté avec votre compte Path of Exile.</li>
           <li><b>Écuyer</b> (Chevalier) : il a son propre équipement. Dans Équipement, passez de « Votre personnage » à « Votre Écuyer ». Il lui faut au moins une arme pour que ses dégâts se calculent.</li>
           <li><b>Amulette</b> : « Instiller un Talent éminent » lui fait attribuer un talent de l'arbre sans dépenser de point, et donne les trois Émotions liquides à utiliser.</li>
           <li><b>Artiste martial</b> : les Runes tatouées et les Poings de pierre se règlent aussi dans Équipement, dès que le passif est attribué.</li>
@@ -165,10 +167,12 @@ export default function HelpPanel({ connected, aller, allerWiki, retour }) {
         <ul>
           <li>Passifs, gemmes, objets, définitions et textes français : les fichiers du jeu, version 1.0. Un texte que le jeu n'a pas encore traduit est signalé « Traduction non officielle ».</li>
           <li>Positions de l'arbre et liste des uniques : <Lien href="https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2">Path of Building Community (PoE2)</Lien>. Icônes : <Lien href="https://poe2db.tw/fr/">poe2db.tw</Lien>.</li>
+          <li>Prix des Uniques : estimations de <Lien href="https://poe.ninja/poe2/economy">poe.ninja</Lien>.</li>
           <li>Pour débuter dans le jeu : <Lien href="https://kami-labs.fr/path-of-exile-2/guide-debutant-path-of-exile-2/">le guide de Kami Labs</Lien>.</li>
           <li>Code de l'outil : <Lien href={REPO}>GitHub</Lien>.</li>
         </ul>
         <p className="muted">Outil de fan, non affilié à Grinding Gear Games. Images et textes du jeu © Grinding Gear Games.</p>
+        <p className="muted" lang="en">This product isn't affiliated with or endorsed by Grinding Gear Games in any way.</p>
       </div>
     </Page>
   );

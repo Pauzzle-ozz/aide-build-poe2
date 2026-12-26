@@ -1,6 +1,7 @@
-// Version en ligne : les deux seuls besoins qui passent par un serveur Cloudflare.
+// Version en ligne : les seuls besoins qui passent par un serveur Cloudflare, avec les comptes et le lien des IA.
 // Utilisé par le Worker (cloudflare/worker.mjs) et par les fonctions Pages (functions/).
 import { pobSourceUrl } from '../src/core/pob-source.mjs';
+import { adressePrix } from '../src/core/marche.mjs';
 
 const WEEK = 604800;
 const json = (obj, status) => new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
@@ -49,4 +50,23 @@ export async function handlePobUrl(request) {
   const text = await r.text();
   if (text.length > 2_000_000) return json({ error: 'Code trop long pour un build Path of Building.' }, 413);
   return new Response(text, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
+}
+
+/**
+ * /marche?type=ligues, ou /marche?type=UniqueWeapons&ligue=<nom> : relaie les prix publiés par poe.ninja, que le navigateur ne peut pas
+ * lire directement. Gardés dix minutes pour tout le monde ; la réponse passe telle quelle, sans être lue ici.
+ */
+export async function handleMarche(request, waitUntil) {
+  const p = new URL(request.url).searchParams;
+  const url = adressePrix({ type: p.get('type'), ligue: p.get('ligue') });
+  if (!url) return json({ error: 'Demande de prix inconnue.' }, 400);
+  const cache = caches.default;
+  const key = new Request(new URL(`/marche?de=${encodeURIComponent(url)}`, request.url), { method: 'GET' });
+  const hit = await cache.match(key);
+  if (hit) return hit;
+  const r = await fetch(url, { headers: { 'User-Agent': 'build-planner/1.0' } }).catch(() => null);
+  if (!r?.ok) return json({ error: 'Les prix ne répondent pas pour le moment.' }, 502);
+  const res = new Response(r.body, { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=600' } });
+  waitUntil(cache.put(key, res.clone()));
+  return res;
 }

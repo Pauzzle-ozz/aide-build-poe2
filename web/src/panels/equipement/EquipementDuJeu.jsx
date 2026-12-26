@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ItemTooltip } from '../../components/Tooltips.jsx';
 import { Ecart, EffetObjet, useComparer } from '../../components/Ecarts.jsx';
 import Icone from '../../components/Icone.jsx';
+import { PrixObjet } from '../../components/Marche.jsx';
 import { useEnsemble } from '../../ensemble.js';
 import { nomObjet, useLang } from '../../lang.jsx';
 import { get, img } from '../../api.js';
@@ -82,6 +83,7 @@ export function ObjetDuJeu({ data, build, slot, essayerEnBac, retour, mobile, mo
         {noeud && <button className="btn ghost" onClick={() => montrer([noeud], { zoom: 0.16 })}>Voir dans l'arbre</button>}
         {(item.uniqueId || item.baseId) && <button className="btn ghost" onClick={() => (item.uniqueId ? voirFiche('uniques', item.uniqueId) : voirFiche('bases', item.baseId))}>Sa fiche dans le wiki</button>}
       </div>
+      <PrixObjet item={item} />
       {enPoings(data, build, slot) && <Poings data={data} item={item} />}
       <ItemTooltip item={item} floating={false} showEn buildItem details effet={<EffetObjet build={build} slot={slot} />} />
     </div>

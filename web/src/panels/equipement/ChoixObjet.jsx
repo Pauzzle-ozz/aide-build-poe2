@@ -1,5 +1,6 @@
 // Que mettre dans une case : les bases qui conviennent au personnage, les objets uniques, et une recherche dans tout ce
 // qui va dans cette case. Choisir une base équipe l'objet tout de suite, on lui ajoute ses affixes ensuite.
+import { PrixCourt } from '../../components/Marche.jsx';
 import { useMemo, useState } from 'react';
 import { ItemTooltip } from '../../components/Tooltips.jsx';
 import { useHoverCard } from '../../components/HoverCard.jsx';
@@ -68,6 +69,7 @@ function Ligne({ it, choisir, hc, mobile }) {
         <div className={unique ? 'title rarete-unique' : 'title'}>{it.name}</div>
         <div className="sub">{detail.filter(Boolean).join(', ')}</div>
       </div>
+      {unique && <PrixCourt nameEn={it.nameEn} baseEn={it.baseEn} />}
       {mobile && (
         <button className="btn small info-btn" aria-label={`Voir la carte de ${it.name}`} onClick={(e) => { e.stopPropagation(); hc.open(it.id, carte); }}>Voir</button>
       )}

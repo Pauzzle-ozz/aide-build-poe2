@@ -10,7 +10,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { createMcpServer } from '../src/mcp/tools.mjs';
 import { EspaceCompte, repondreComptes } from './comptes.mjs';
-import { handleImg, handlePobUrl } from './handlers.mjs';
+import { handleImg, handleMarche, handlePobUrl } from './handlers.mjs';
 import { lireGuide } from './skill.mjs';
 
 const JETON = '([a-f0-9]{32})';
@@ -127,6 +127,7 @@ export default {
     const { pathname } = url;
     if (request.method === 'GET' && pathname === '/img') return handleImg(request, (p) => ctx.waitUntil(p));
     if (request.method === 'GET' && pathname === '/api/pob-url') return handlePobUrl(request);
+    if (request.method === 'GET' && pathname === '/marche') return handleMarche(request, (p) => ctx.waitUntil(p));
     let m;
     if ((m = pathname.match(RELAIS))) {
       // seul le site lui-même peut ouvrir le relais

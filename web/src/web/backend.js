@@ -3,7 +3,8 @@
 // src/core/search-routes.mjs), et les builds de chaque visiteur sont gardés dans la mémoire de SON
 // navigateur (localStorage). Ce qui passe par le Worker Cloudflare (cloudflare/worker.mjs) : les icônes
 // de poe2db (/img), les liens de partage PoB (/api/pob-url), le relais vers l'IA du visiteur (web/src/web/ia.js) et,
-// si le visiteur s'est créé un compte, une copie de ses builds enregistrés (/comptes, src/core/mon-compte.mjs).
+// si le visiteur s'est créé un compte, une copie de ses builds enregistrés (/comptes, src/core/mon-compte.mjs) ; et les prix du
+// marché (/marche, src/core/marche-routes.mjs).
 import { BuildStore, SANDBOX_ID } from '@core/build-store.mjs';
 import { buildRoutes, matchRoute } from '@core/build-routes.mjs';
 import { searchRoutes } from '@core/search-routes.mjs';
@@ -11,6 +12,8 @@ import { makeGlossary } from '@core/glossary.mjs';
 import { indexData } from '@core/data-index.mjs';
 import { pobSourceUrl } from '@core/pob-source.mjs';
 import { estBuild05 } from '@core/migration.mjs';
+import { indexerMonde } from '@core/monde.mjs';
+import { INDISPONIBLE, marcheRoutes } from '@core/marche-routes.mjs';
 import { ErreurCompte, HORS_LIGNE, MEMOIRE, mesRoutes, MonCompte } from '@core/mon-compte.mjs';
 
 const PREFIX = 'aide-build-poe2:';
@@ -174,6 +177,13 @@ async function envoyerAuCompte(action, corps) {
 /** Un seul onglet à la fois échange avec le compte. */
 const unSeulOnglet = (fn) => (navigator.locks ? navigator.locks.request(`${PREFIX}compte`, fn) : fn());
 
+// ------------------------------------------------------------ prix du marché (functions/marche.js)
+async function lirePrix({ type, ligue }) {
+  const r = await fetch(`/marche?${new URLSearchParams({ type, ...(ligue ? { ligue } : {}) })}`).catch(() => null);
+  if (!r?.ok) throw new Error(INDISPONIBLE);
+  return r.json();
+}
+
 // ------------------------------------------------------------ démarrage
 let ready = null;
 function init() {
@@ -193,6 +203,10 @@ function init() {
     data.chargerObtention = async () => {
       const lire = async (n) => { data.objets[n] ||= await fetchJson(`/data/${n}.json`); };
       await Promise.all([lire('obtention'), lire('ameliorations')]);
+    };
+    // zones du jeu : pour dire à Claude les récompenses de quête de chaque étape
+    data.chargerMonde = async () => {
+      data.monde ||= indexerMonde(await fetchJson('/data/monde.json').catch(() => null));
     };
     const ancien = (n) => {
       try {
@@ -226,6 +240,7 @@ function init() {
       ...buildRoutes({ store, data, pob: browserPob, extraState: () => ({ web: true, firstVisit, persistent: disk.persistent, uiClients: 1 }) }),
       ...searchRoutes({ store, data, glossary }),
       ...mesRoutes(compte),
+      ...marcheRoutes({ store, data, lire: lirePrix, lireIds: async () => (await fetchJson('/data/marche.json')).ids }),
       // commandes d'interface envoyées par Claude (centrer l'arbre, ouvrir une page, afficher un message)
       ['post', '/api/ui', (req) => {
         dispatch({ type: 'ui', ...(req.body || {}) });

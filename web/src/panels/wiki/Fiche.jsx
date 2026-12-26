@@ -1,8 +1,10 @@
 // Fiche d'un article du wiki : son image, ce qu'il fait, comment l'obtenir, et de quoi l'essayer.
+import { useMemo } from 'react';
 import { PassiveTooltip, ItemTooltip, GemTooltip, ArtisanatTooltip } from '../../components/Tooltips.jsx';
 import PassiveIcon from '../../components/PassiveIcon.jsx';
 import { NonOfficiel } from '../../components/NonOfficiel.jsx';
 import Obtention from '../../components/Obtention.jsx';
+import { PrixObjet } from '../../components/Marche.jsx';
 import { AffixesDeBase, FicheAffixe } from './Affixes.jsx';
 import Compatibles from './Compatibles.jsx';
 import GemmeNiveaux from './GemmeNiveaux.jsx';
@@ -169,6 +171,7 @@ export default function Fiche({ rubrique, article, cls, dist, voir, choisirEmoti
       </div>
       {it.iconUrl && <div className="lib-image"><img src={img(it.iconUrl)} alt="" /></div>}
       <ItemTooltip item={unique ? { ...it, rarity: 'UNIQUE', implicitsFr: it.implicits, explicitsFr: it.explicits } : { ...it, rarity: 'NORMAL' }} floating={false} showEn />
+      {unique && <PrixDeFiche key={it.id} it={it} />}
       {base && <PontObjet {...ctx} unique={unique ? it.id : undefined} base={unique ? undefined : it.id} />}
       {unique && <AmeliorerUnique data={data} id={it.id} voir={voir} />}
       {comment}
@@ -177,4 +180,10 @@ export default function Fiche({ rubrique, article, cls, dist, voir, choisirEmoti
       {base && <AffixesDeBase key={it.id} data={data} base={base} voir={voir} seulement={unique ? ['corruption'] : undefined} />}
     </>
   );
+}
+
+/** Le prix de l'Unique d'une fiche. */
+function PrixDeFiche({ it }) {
+  const item = useMemo(() => ({ rarity: 'UNIQUE', nameEn: it.nameEn, baseEn: it.baseEn }), [it]);
+  return <PrixObjet item={item} />;
 }

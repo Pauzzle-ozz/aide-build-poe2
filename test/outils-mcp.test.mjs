@@ -48,6 +48,7 @@ test('un build complet par les outils (arbre, gemmes, objets, notes, Path of Bui
 
   // Objets
   await ok('rechercher_objets', { recherche: 'Grinceinture', limite: 2 });
+  assert.match((await ok('prix_marche', { objet: 'Cœur de Kaom' })).json.prix, /^environ /);
   await ok('rechercher_objets', { recherche: 'Vie', type: 'affixe', base: 'Tiare kamasienne', limite: 3 });
   await ok('equiper_objet', { emplacement: 'Ceinture', unique: 'La Grinceinture' });
 

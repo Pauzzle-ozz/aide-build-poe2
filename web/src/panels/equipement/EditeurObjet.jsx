@@ -4,6 +4,7 @@ import { useContext, useMemo, useRef, useState } from 'react';
 import { ItemTooltip } from '../../components/Tooltips.jsx';
 import { MarqueNonOfficiel } from '../../components/NonOfficiel.jsx';
 import { EcartsDepuis, EffetObjet } from '../../components/Ecarts.jsx';
+import { PrixObjet } from '../../components/Marche.jsx';
 import ChampNombre from '../../components/ChampNombre.jsx';
 import { useDialog } from '../../components/Dialog.jsx';
 import Icone from '../../components/Icone.jsx';
@@ -142,6 +143,8 @@ export default function EditeurObjet({ data, build, slot, doOps, showToast, cote
           <button className="lien" onClick={() => changer(() => depart.current)}>{estJoyau ? 'Revenir à ce joyau' : 'Revenir à cet objet'}</button>
         </EcartsDepuis>
       )}
+
+      <PrixObjet item={apercu} />
 
       <Rayon data={data} build={build} slot={slot} />
       {enPoings(data, build, slot) && <Poings data={data} item={apercu} />}
