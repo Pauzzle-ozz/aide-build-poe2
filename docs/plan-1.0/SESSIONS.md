@@ -1257,7 +1257,9 @@ vérifiée contre PoB sur des builds de référence.
   `versionDe` (`src/core/versions.mjs`). Chiffres comparés : `src/core/calc/comparer-builds.mjs` pour l'IA, `ComparerPanel.jsx` pour la page.
 - **Limites** : un essai reste sur l'appareil où il est fait (les versions, elles, suivent le compte). Remplacer un personnage importé ne remplace pas
   son équipement du jeu.
-- **Pas en ligne** : en attente de l'accord de l'utilisateur.
+- **En ligne le 26/12/2026** (`main` = ba9074b), contrôlé sur le vrai site : essai, versions, page Comparer, IA par un vrai client MCP, compte sur un
+  ordinateur et un téléphone simulés ; compte d'essai supprimé.
+- **Pas vérifié** : un vrai téléphone.
 
 ### Plus tard — tes idées (B7)
 Les ajouter ici sous forme de sessions S34, S35… quand tu les donnes.
