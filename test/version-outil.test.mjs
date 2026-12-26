@@ -16,7 +16,11 @@ async function avecServeur(corps, f) {
     r.writeHead(corps ? 200 : 404, { 'content-type': 'application/json' });
     r.end(JSON.stringify(corps || {}));
   });
-  await new Promise((ok) => s.listen(0, '127.0.0.1', ok));
+  // fetch refuse quelques ports (le plus haut est 10080) : on en redemande un tant que le hasard tombe trop bas
+  do {
+    if (s.listening) await new Promise((ok) => s.close(ok));
+    await new Promise((ok) => s.listen(0, '127.0.0.1', ok));
+  } while (s.address().port <= 10080);
   try {
     return await f(s.address().port);
   } finally {
@@ -62,7 +66,7 @@ test("outil en cours : à jour, ancien, d'un autre dossier, ou un autre programm
 });
 
 test("l'ancien outil est arrêté et son port est libéré", { skip: process.platform !== 'win32' && 'Windows seulement' }, async () => {
-  const code = "const s=require('http').createServer((q,r)=>r.end(JSON.stringify({root:'x',treeVersion:'1_0'})));s.listen(0,'127.0.0.1',()=>console.log(s.address().port))";
+  const code = "const s=require('http').createServer((q,r)=>r.end(JSON.stringify({root:'x',treeVersion:'1_0'})));const f=()=>s.listen(0,'127.0.0.1',()=>s.address().port>10080?console.log(s.address().port):s.close(f));f()";
   const p = spawn(process.execPath, ['-e', code], { stdio: ['ignore', 'pipe', 'inherit'] });
   try {
     const port = Number(await new Promise((ok) => p.stdout.once('data', (d) => ok(String(d)))));
