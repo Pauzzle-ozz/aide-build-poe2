@@ -1227,7 +1227,7 @@ vérifiée contre PoB sur des builds de référence.
 - **En ligne le 26/12/2026** avec S30 (`main` = 5e5d9cc), contrôlé sur le vrai site : pages, prix, étapes, comptes, 38 outils d'IA. poe.ninja répond bien aux serveurs de Cloudflare.
 - **Pas vérifié** : la recherche bien remplie une fois connecté au marché officiel.
 
-### S32 — Le lien de l'IA est celui du compte (faite le 26/12/2026, pas encore en ligne)
+### S32 — Le lien de l'IA est celui du compte ✅ (26/12/2026)
 - **Demande** : que le MCP soit propre au compte du site, et non au navigateur.
 - **Fait** :
   - Connecté à son compte, le joueur a un seul lien, le même sur tous ses appareils, sans rien activer sur les suivants. Sans compte, rien ne change.
@@ -1239,6 +1239,8 @@ vérifiée contre PoB sur des builds de référence.
 - **Modèle** : table `lien` et action `/comptes/lien` (`EspaceCompte.lien`), `cloudflare/relais.mjs` (choix de la page, testé sans Cloudflare),
   `web/src/web/ia.js` (le lien du compte n'est jamais rangé dans le navigateur). Une demande de l'IA n'est jamais envoyée à deux pages.
 - **Limite** : le site doit toujours être ouvert quelque part. Les modifications non validées restent sur l'appareil où l'IA les a faites.
+- **En ligne le 26/12/2026** (`main` = 68e7113), contrôlé sur le vrai site avec un vrai client MCP, plusieurs navigateurs et un format téléphone simulé ; comptes d'essai supprimés.
+- **Pas vérifié** : un vrai téléphone en veille.
 
 ### Plus tard — tes idées (B7)
 Les ajouter ici sous forme de sessions S33, S34… quand tu les donnes.
