@@ -1311,7 +1311,8 @@ vérifiée contre PoB sur des builds de référence.
     enregistrés sous ce même nom ne se mélangent plus : le second n'est pas pris pour une mise à jour du premier.
   - Navigateur qui ne lit pas de dossier (Firefox) : « Generate » puis « Copy » à la place de « Save ».
 - **Modèle** : `Dossier`, `useRetourVide` (`components/RecevoirPob.jsx`), `douteux` (`web/pob-dossier.js`), `autrePerso` (`src/core/echanges.mjs`).
-- **Pas encore en ligne.**
+- **En ligne le 26/12/2026** (`main` = 2b80ddf), contrôlé sur le vrai site avec un dossier simulé et un personnage inventé.
+- **Pas vérifié** : le choix du dossier dans le vrai Chrome de l'utilisateur, avec son Path of Building.
 
 ### Plus tard — tes idées (B7)
 Les ajouter ici sous forme de sessions S37, S38… quand tu les donnes.
