@@ -1,4 +1,4 @@
-// Les versions d'un build et leurs essais, vus de l'interface : lesquels montrer ensemble, et à quoi comparer celui qu'on regarde.
+// Les versions d'un build et leurs labos (les « essais » de src/core/essai.mjs), vus de l'interface : lesquels montrer ensemble, et à quoi comparer celui qu'on regarde.
 // Règles : src/core/versions.mjs et src/core/essai.mjs.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { comparerVersions, estEssai, etatEnFace, idVrai } from '@core/essai.mjs';
@@ -23,15 +23,15 @@ export const soucheDe = (build, builds) => {
   return lui ? cleFamille(lui) : idVrai(build.id);
 };
 
-/** « Votre build » tant qu'il n'a qu'une version, sinon le nom de celle-ci. */
-export const nomOnglet = (v, versions) => (versions.length > 1 ? nomVersion(v) : 'Votre build');
+/** « Le build principal » tant qu'il n'a qu'une version, sinon le nom de celle-ci. */
+export const nomDeFace = (v, versions) => (versions.length > 1 ? `« ${nomVersion(v)} »` : 'le build principal');
 
-/** Le nom du build en haut de l'écran : sans celui de la version, que ses onglets disent déjà. */
+/** Le nom du build en haut de l'écran : sans celui de la version, que le menu dit déjà. */
 export function nomEnTete(build, builds) {
   const { versions, lui, essai } = versionsDe(build, builds);
   const premiere = versions[0];
   if (!premiere || premiere.versionDe || (premiere === lui && !essai)) return build.name;
-  return essai ? `${premiere.name} (essai)` : premiere.name;
+  return essai ? `${premiere.name} (labo)` : premiere.name;
 }
 
 /** Les versions auxquelles on peut comparer ce build ; d'abord celle qu'on propose : le build d'un essai, sinon la première version. */

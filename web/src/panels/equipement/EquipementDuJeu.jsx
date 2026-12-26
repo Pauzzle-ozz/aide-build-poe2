@@ -1,5 +1,5 @@
 // Personnage importé du jeu : son équipement se consulte (il le porte déjà, rien à y changer ici). Pour chercher mieux, on
-// ouvre l'essai du build, où tout se modifie et se compare.
+// ouvre le labo du build, où tout se modifie et se compare.
 import { TeteSous } from '../../tel/retour.jsx';
 import { useEffect, useMemo, useState } from 'react';
 import { ItemTooltip } from '../../components/Tooltips.jsx';
@@ -20,8 +20,8 @@ const TON_RARETE = { NORMAL: 'normal', MAGIC: 'magic', RARE: 'rare', UNIQUE: 'un
 export function TeteDuJeu({ build, essayer }) {
   return (
     <div className="equipement-note">
-      <p className="muted"><Icone nom="cadenas" taille={16} /> Ce que votre personnage porte dans le jeu, au dernier import. Pour chercher mieux, ouvrez son essai : une copie, où tout se modifie.</p>
-      <button className="btn" onClick={() => essayer({})}><Icone nom="fiole" taille={18} /> Essayer d'autres objets</button>
+      <p className="muted"><Icone nom="cadenas" taille={16} /> Ce que votre personnage porte dans le jeu, au dernier import. Pour chercher mieux, ouvrez son labo : une copie, où tout se modifie.</p>
+      <button className="btn" onClick={() => essayer({})}><Icone nom="fiole" taille={18} /> Changer d'objets dans le labo</button>
       {equipementCommence(build) && (
         <>
           <p>Vous aviez commencé un équipement théorique pour ce personnage.</p>
@@ -79,7 +79,7 @@ export function ObjetDuJeu({ data, build, slot, essayer, retour, mobile, montrer
         </div>
       </header>
       <div className="objet-actions">
-        <button className="btn" onClick={() => essayer({ slot })}><Icone nom="fiole" taille={18} /> Essayer un autre objet</button>
+        <button className="btn" onClick={() => essayer({ slot })}><Icone nom="fiole" taille={18} /> Le changer dans le labo</button>
         {noeud && <button className="btn ghost" onClick={() => montrer([noeud], { zoom: 0.16 })}>Voir dans l'arbre</button>}
         {(item.uniqueId || item.baseId) && <button className="btn ghost" onClick={() => (item.uniqueId ? voirFiche('uniques', item.uniqueId) : voirFiche('bases', item.baseId))}>Sa fiche dans le wiki</button>}
       </div>
@@ -97,7 +97,7 @@ export function CaseVideDuJeu({ data, build, slot, essayer, retour, mobile }) {
       {mobile && <TeteSous mot="Équipement" revenir={retour} />}
       <h2>{nomCase(data, build, slot)}</h2>
       <p>Votre personnage n'y porte rien dans le jeu.</p>
-      <button className="btn" onClick={() => essayer({ slot })}><Icone nom="fiole" taille={18} /> Y essayer un objet</button>
+      <button className="btn" onClick={() => essayer({ slot })}><Icone nom="fiole" taille={18} /> En choisir un dans le labo</button>
     </div>
   );
 }

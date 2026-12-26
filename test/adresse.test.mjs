@@ -19,6 +19,14 @@ test('chaque page a une adresse qui se relit à l\'identique', () => {
   assert.equal(new Set(touches).size, touches.length);
 });
 
+test('le labo d\'un build a la même adresse que lui, au mot près', () => {
+  assert.equal(adresseDe('items', 'abc'), '#/build/abc/equipement');
+  assert.equal(adresseDe('items', 'essai-abc'), '#/labo/abc/equipement');
+  assert.deepEqual(lireAdresse('#/labo/abc/equipement'), { page: 'items', buildId: 'essai-abc' });
+  assert.deepEqual(lireAdresse('#/labo/abc'), { page: 'tree', buildId: 'essai-abc' });
+  assert.deepEqual(lireAdresse('#/build/essai-abc/equipement'), { page: 'items', buildId: 'essai-abc' }, 'son ancienne adresse');
+});
+
 test('adresses incomplètes, anciennes ou inconnues', () => {
   assert.equal(lireAdresse(''), null);
   assert.equal(lireAdresse('#/'), null);
@@ -63,7 +71,7 @@ test('trois espaces : votre build, le bac à sable, le wiki', () => {
   for (const p of PAGES_BUILD) {
     assert.deepEqual([espaceDe(p.id, 'abc'), espaceDe(p.id, SANDBOX_ID)], ['build', 'bac'], p.id);
     if (!p.compare) assert.match(nomDePage(p.id, 'abc'), /^Vo(tre|s) /);
-    assert.equal(nomDePage(p.id, 'essai-abc'), nomDePage(p.id, SANDBOX_ID), "un essai n'est pas « votre » build");
+    assert.equal(nomDePage(p.id, 'essai-abc'), nomDePage(p.id, SANDBOX_ID), "un labo n'est pas « votre » build");
     assert.equal(espaceDe(p.id, 'essai-abc'), 'build', 'il est rangé avec lui');
     assert.doesNotMatch(nomDePage(p.id, SANDBOX_ID), /^Vo(tre|s) /);
   }

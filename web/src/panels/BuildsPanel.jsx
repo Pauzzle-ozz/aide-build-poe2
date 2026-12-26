@@ -12,7 +12,7 @@ import { SANDBOX_ID } from '../sandbox.js';
 import { useActionsBuild } from '../actions-build.js';
 import { resumeCompte } from '../compte.js';
 import { estEvolutif, ETAPES_TYPE, trouverEtape } from '@core/etapes.mjs';
-import { idEssai } from '@core/essai-id.mjs';
+import { idVrai } from '@core/essai-id.mjs';
 import { cleFamille, familles, nomVersion } from '@core/versions.mjs';
 import { versionsDe } from '../versions.js';
 import { pressable } from '../a11y.js';
@@ -117,7 +117,7 @@ export default function BuildsPanel({ data, build, builds, aller, switchBuild, r
           {!builds.length && <Vide titre="Aucun build enregistré" action={<button className="btn principal" onClick={() => setCreation(true)}>Créer un build</button>}>Choisissez une classe et une ascendance : il s'ouvre, prêt à remplir.</Vide>}
           {!mobile && <div className="builds-bac">
             <p><b>Bac à sable.</b> Un personnage libre pour tout essayer : arbre, gemmes, équipement à fabriquer. Vos builds ne changent pas.</p>
-            <button className="btn" onClick={() => allerEspace('bac')}><Icone nom="fiole" taille={18} /> Ouvrir le bac à sable</button>
+            <button className="btn" onClick={() => allerEspace('bac')}><Icone nom="seau" taille={18} /> Ouvrir le bac à sable</button>
           </div>}
           <Sauvegarde refreshList={refreshList} showToast={showToast} vide={!builds.length} compte={compte} aller={aller} />
         </>
@@ -127,7 +127,7 @@ export default function BuildsPanel({ data, build, builds, aller, switchBuild, r
   );
 }
 
-/** Le build ouvert, en grand : ce qu'il est, et de quoi reprendre où on en était. vrai : lui-même, ou celui dont c'est l'essai */
+/** Le build ouvert, en grand : ce qu'il est, et de quoi reprendre où on en était. vrai : lui-même, ou celui dont c'est le labo */
 function Reprendre({ data, build, vrai, versions, ouvrir, actions, aller, showReport, onJeu }) {
   const { graph, gemsById } = data;
   const cls = graph.classById[build.class];
@@ -171,19 +171,13 @@ function Reprendre({ data, build, vrai, versions, ouvrir, actions, aller, showRe
   );
 }
 
-/** Les versions d'un build et leurs essais, à ouvrir d'un clic ; rien s'il n'en a qu'une et pas d'essai. */
+/** Les versions d'un build, à ouvrir d'un clic ; rien s'il n'en a qu'une. Son labo, lui, s'ouvre depuis le menu. */
 function ChoixVersion({ versions, buildId, ouvrir }) {
-  const choix = versions.flatMap((v) => [
-    { id: v.id, nom: versions.length > 1 ? nomVersion(v) : 'Votre build', dit: v.name },
-    ...(v.essai ? [{ id: idEssai(v.id), nom: versions.length > 1 ? `Essai (${nomVersion(v)})` : 'Essai', essai: true, dit: `l'essai de ${v.name}` }] : []),
-  ]);
-  if (choix.length < 2) return null;
+  if (versions.length < 2) return null;
   return (
     <div className="choix-version">
-      {choix.map((c) => (
-        <button key={c.id} className={`btn small ${c.essai ? 'essai' : ''} ${c.id === buildId ? 'active' : ''}`} aria-current={c.id === buildId ? 'true' : undefined} aria-label={`Ouvrir ${c.dit}`} onClick={() => ouvrir(c.id)}>
-          {c.essai && <Icone nom="fiole" taille={16} />} {c.nom}
-        </button>
+      {versions.map((v) => (
+        <button key={v.id} className={`btn small ${v.id === idVrai(buildId) ? 'active' : ''}`} aria-current={v.id === idVrai(buildId) ? 'true' : undefined} aria-label={`Ouvrir ${v.name}`} onClick={() => ouvrir(v.id)}>{nomVersion(v)}</button>
       ))}
     </div>
   );
@@ -219,7 +213,7 @@ function MenuBuild({ b, versions, actions, aller, showReport, onJeu }) {
           {onJeu && <button className="btn ghost" onClick={puis(() => onJeu(b))}>Envoyer dans le jeu</button>}
           <button className="btn ghost" onClick={puis(() => actions.dupliquer(b))}>Dupliquer</button>
           {!b.etapes && <button className="btn ghost" onClick={puis(async () => (await actions.enEvolutif(b)) && aller('etapes'))}>En faire un build évolutif</button>}
-          <button className="btn ghost" onClick={puis(async () => (await actions.ouvrirEssai(b)) && aller('tree'))}>Essayer des changements</button>
+          <button className="btn ghost" onClick={puis(async () => (await actions.ouvrirEssai(b)) && aller('tree'))}>Ouvrir son labo</button>
           {b.migration && <button className="btn ghost" onClick={puis(async () => showReport(await get(`/api/builds/${b.id}`)))}>Ce qui a changé en 1.0</button>}
           <button className="btn ghost danger" onClick={puis(() => actions.supprimer(b, { tout: true }))}>{versions.length > 1 ? `Supprimer, avec ses ${versions.length} versions` : 'Supprimer'}</button>
         </div>

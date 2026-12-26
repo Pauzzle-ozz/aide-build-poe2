@@ -14,7 +14,7 @@ export default function Scene({ actif, children }) {
     const fin = actif ? 'pleine' : 'rangee';
     const el = ref.current;
     const cible = document.querySelector('[data-range-arbre]');
-    if (!cible || !el.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return setPhase(fin);
+    if (!cible?.offsetWidth || !el.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return setPhase(fin);
     setPhase('bouge');
     const a = el.getBoundingClientRect();
     const b = cible.getBoundingClientRect();

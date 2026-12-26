@@ -1,4 +1,4 @@
-// L'identifiant de l'essai d'un build (essai.mjs) : « essai-<identifiant du build> ».
+// L'identifiant de l'essai d'un build (essai.mjs) : « essai-<identifiant du build> ». Le joueur, lui, le voit sous le nom de « labo ».
 const PREFIXE = 'essai-';
 
 /** @param b un build, ou son identifiant */

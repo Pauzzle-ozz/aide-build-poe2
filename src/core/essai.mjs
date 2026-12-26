@@ -1,4 +1,4 @@
-// L'essai d'un build : une copie rangée avec lui, où l'on change tout ce qu'on veut sans qu'il bouge. On passe de l'un à l'autre, on les
+// L'essai d'un build, que l'interface et l'IA appellent son « labo » : une copie rangée avec lui, où l'on change tout ce qu'on veut sans qu'il bouge. On passe de l'un à l'autre, on les
 // compare ; un essai réussi devient une nouvelle version du build (versions.mjs), ou remplace celle dont il vient.
 //
 // Modèle : l'essai du build « abc » est le build « essai-abc » (BuildStore le range à part, hors de la liste des builds). C'est un build

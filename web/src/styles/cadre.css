@@ -27,6 +27,22 @@
 .menu-espace.ici .menu-pages { border-left-color: var(--ton); }
 .menu-espace.bac .menu-entree.on { background: #5fae8c24; color: var(--bac); }
 .menu-espace.bac .menu-entree.on .icone { color: var(--bac); }
+/* le build ouvert, au-dessus de ses pages (BuildOuvert.jsx) ; vert : on est dans son labo, où rien ne compte */
+.menu-espace.labo { --ton: #5fae8c; --ton-clair: var(--bac); }
+.menu-espace.labo .menu-entree.on { background: #5fae8c24; color: var(--bac); }
+.menu-espace.labo .menu-entree.on .icone { color: var(--bac); }
+.build-ouvert { display: flex; flex-direction: column; gap: 7px; margin: 2px 0 6px; padding: 8px; background: var(--panel-2); border-radius: var(--rayon); }
+.build-ouvert > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 2px; color: var(--gold-2); font-size: var(--t-grand); line-height: 1.25; }
+.build-ouvert.labo > b { color: var(--bac); }
+.choix-de-version { width: 100%; min-height: 34px; padding-block: 2px; }
+.bascule-labo { display: grid; grid-template-columns: 1fr 1fr; width: 100%; min-height: 36px; padding: 3px; border: 0; border-radius: var(--rayon); background: var(--creux); color: var(--text-dim); font: inherit; font-size: 15px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.bascule-labo > span { display: flex; align-items: center; justify-content: center; gap: 5px; border-radius: 4px; transition: background .12s, color .12s; }
+.bascule-labo > .on { background: var(--or-voile); color: var(--gold-2); font-weight: 700; }
+.bascule-labo.labo > .on { background: #5fae8c33; color: var(--bac); }
+.bascule-labo:hover > span:not(.on) { color: var(--white); background: var(--panel-3); }
+.icone-labo { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 44px; min-height: 42px; border: 0; border-radius: var(--rayon); background: var(--panel-2); color: var(--bac); font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.icone-labo:hover { background: var(--panel-3); }
+.icone-labo.labo { background: #5fae8c33; box-shadow: inset 0 0 0 1px #5fae8c; }
 .menu-espace.wiki .menu-pages { gap: 0; }
 .menu:not(.replie) .menu-espace.wiki .menu-entree { gap: 9px; min-height: 34px; padding: 0 6px 0 8px; }
 .menu-groupe { margin-top: 6px; }
@@ -63,6 +79,19 @@
   .menu:not(.replie) .mini-arbre { padding: 3px; }
   .menu:not(.replie) .mini-arbre-dessin { width: 84px !important; height: 84px !important; }
   .menu-entree, .menu-espace-tete { min-height: 36px; }
+}
+/* le nom du build ouvert et son labo prennent de la place : la miniature et les lignes en rendent */
+@media (max-height: 1000px) {
+  .menu:not(.replie):has(.build-ouvert) .mini-arbre { padding: 3px; margin: 2px 0 4px; }
+  .menu:not(.replie):has(.build-ouvert) .mini-arbre-dessin { width: 72px !important; height: 72px !important; }
+  .menu:not(.replie):has(.build-ouvert) :is(.menu-entree, .menu-espace-tete) { min-height: 36px; }
+}
+@media (max-height: 800px) {
+  .menu:has(.build-ouvert, .icone-labo) .mini-arbre { display: none; }
+  .menu:not(.replie):has(.build-ouvert) :is(.menu-entree, .menu-espace-tete) { min-height: 32px; }
+  .menu .menu-espace + .menu-espace { margin-top: 4px; padding-top: 4px; }
+  .build-ouvert { gap: 5px; margin-bottom: 3px; padding: 6px; }
+  .bascule-labo, .choix-de-version { min-height: 32px; }
 }
 /* le wiki a plus de rubriques qu'un build n'a de pages */
 @media (max-height: 1000px) {
@@ -202,24 +231,6 @@
 .dialog-detail { margin: 0; line-height: 1.45; }
 .dialog-input { width: 100%; }
 .dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-
-/* ---------- Les versions d'un build et son essai : des onglets au-dessus de ses pages (Versions.jsx). Vert : rien n'y compte. */
-.versions { flex: none; display: flex; align-items: stretch; gap: 18px; min-height: 40px; padding: 0 14px 0 12px; background: var(--panel); border-bottom: 1px solid var(--line); }
-.versions-onglets { flex: none; max-width: 62%; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
-.versions-onglets button { flex: none; display: inline-flex; align-items: center; gap: 7px; padding: 0 14px; border: 0; background: none; color: var(--text); font: inherit; white-space: nowrap; cursor: pointer; }
-.versions-onglets button:hover { background: var(--panel-3); color: var(--white); }
-.versions-onglets button[aria-current] { background: var(--or-voile); color: var(--gold-2); font-weight: 700; box-shadow: inset 0 -3px 0 var(--gold); cursor: default; }
-.versions-onglets .essai { color: var(--bac); }
-.versions-onglets .essai[aria-current] { background: #5fae8c24; color: var(--bac); box-shadow: inset 0 -3px 0 #5fae8c; }
-.versions-onglets button > .icone { color: var(--bac); }
-.versions-resume { flex: 1; min-width: 0; max-height: 40px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; margin: 0; overflow: hidden; line-height: 40px; }
-.versions-resume > span { white-space: nowrap; }
-.versions-ecart b { font-variant-numeric: lining-nums tabular-nums; }
-.versions-comparer { flex: none; align-self: center; margin-left: auto; display: inline-flex; align-items: center; gap: 7px; }
-.bouton-essayer { display: inline-flex; align-items: center; gap: 7px; }
-.bouton-essayer .icone { color: var(--bac); }
-@media (max-width: 1620px) { .bouton-essayer ~ .enregistre .bandeau-enregistre { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
-@media (min-width: 821px) and (max-width: 1240px) { .bandeau .bouton-essayer { padding-inline: 9px; } .bandeau .bouton-essayer > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 
 /* Rapport de migration d'un build 0.5 (MigrationReport.jsx) */
 .modal.mig { width: min(820px, 94vw); }

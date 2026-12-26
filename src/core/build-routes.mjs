@@ -84,7 +84,7 @@ export function buildRoutes({ store, data, pob, extraState = () => ({}) }) {
       let id = store.resolveId(ref(req));
       if (store.hasEssai(id) && !req.query?.avec) id = idEssai(id);
       const face = req.query?.avec ? store.resolveId(req.query.avec) : store.enFace(id);
-      if (!face) throw new Error("Ce build n'a ni essai, ni autre version à laquelle le comparer.");
+      if (!face) throw new Error("Ce build n'a ni labo ouvert, ni autre version à laquelle le comparer.");
       const lang = req.query?.lang === 'en' ? 'en' : 'fr';
       const [vrai, essai] = [store.working(face), store.working(id)];
       const { avant, apres, passage, autres, etapes, rien } = comparerVersions(data.graph, vrai, essai);

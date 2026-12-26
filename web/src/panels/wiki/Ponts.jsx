@@ -35,15 +35,15 @@ const Ligne = ({ ou, dit, bouton, agir, essai }) => (
   </li>
 );
 
-/** essai : { ops, vers }, ce que fait « L'essayer d'abord » : dans l'essai du build, qui ne change pas ; verrou : l'équipement vient du jeu, chaque ligne s'essaie déjà. */
+/** essai : { ops, vers }, ce que fait « D'abord dans le labo » : le build, lui, ne change pas ; verrou : l'équipement vient du jeu, chaque ligne va déjà au labo. */
 function Section({ build, essayer, children, vide, verrou, essai }) {
   const libre = isSandbox(build) || estEssai(build);
   return (
     <section className="obtention ponts">
-      <h3>{!libre ? 'Sur votre build' : isSandbox(build) ? 'Dans le bac à sable' : 'Dans votre essai'}</h3>
+      <h3>{!libre ? 'Sur votre build' : isSandbox(build) ? 'Dans le bac à sable' : 'Dans votre labo'}</h3>
       {vide ? <p>{vide}</p> : <ul>{children}</ul>}
-      {verrou && <p className="muted">Votre équipement vient du jeu et ne se modifie pas ici : « Essayer » ouvre une copie de votre build, où tout se modifie.</p>}
-      {essai && !libre && !verrou && <button className="btn small ghost" title="Dans une copie de votre build, qui ne change pas" onClick={() => essayer(essai)}><Icone nom="fiole" taille={16} /> L'essayer d'abord</button>}
+      {verrou && <p className="muted">Votre équipement vient du jeu et ne se modifie pas ici : « Au labo » ouvre une copie de votre build, où tout se modifie.</p>}
+      {essai && !libre && !verrou && <button className="btn small ghost" title="Dans une copie de votre build, qui ne change pas" onClick={() => essayer(essai)}><Icone nom="fiole" taille={16} /> D'abord dans le labo</button>}
     </section>
   );
 }
@@ -68,7 +68,7 @@ export function PontObjet({ unique, base, ...ctx }) {
         <Ligne
           key={l.slot} ou={nomCase(data, build, l.slot)} essai={!l.porte && l.verrouille}
           dit={l.porte ? 'Vous le portez déjà' : l.remplace ? `À la place de « ${nomObjet(l.remplace, lang)} »` : 'Rien pour le moment'}
-          bouton={l.porte ? 'Voir' : l.verrouille ? 'Essayer' : faire} agir={() => (l.porte ? voirObjet(l.slot) : vers.objet(l))}
+          bouton={l.porte ? 'Voir' : l.verrouille ? 'Au labo' : faire} agir={() => (l.porte ? voirObjet(l.slot) : vers.objet(l))}
         />
       ))}
     </Section>
@@ -89,7 +89,7 @@ export function PontAugmentation({ aug, ...ctx }) {
         <Ligne
           key={l.slot} ou={nomObjet(l.item, lang)} essai={!!l.op && l.verrouille}
           dit={[nomCase(data, build, l.slot), l.nombre > 0 && fois(l.nombre), l.limite && !l.nombre ? 'sa limite est atteinte' : !l.op && !l.limite && 'ses Châsses sont pleines', l.op && !l.vides && 'avec une Châsse de plus'].filter(Boolean).join(', ')}
-          bouton={!l.op ? 'Voir' : l.verrouille ? 'Essayer' : 'Enchâsser'} agir={() => (l.op ? vers.objet(l) : voirObjet(l.slot))}
+          bouton={!l.op ? 'Voir' : l.verrouille ? 'Au labo' : 'Enchâsser'} agir={() => (l.op ? vers.objet(l) : voirObjet(l.slot))}
         />
       ))}
     </Section>
@@ -111,7 +111,7 @@ export function PontInstillation({ talent, ...ctx }) {
         <Ligne
           key={l.slot} ou={nomObjet(l.item, lang)} essai={!!l.op && l.verrouille}
           dit={l.porte ? "Elle l'attribue déjà" : [pris && 'Votre arbre l\'attribue déjà : il ne compterait pas deux fois', l.remplace && `À la place de « ${nom(l.remplace)} »`].filter(Boolean).join('. ') || nomCase(data, build, l.slot)}
-          bouton={l.porte ? 'Voir' : l.verrouille ? 'Essayer' : 'Instiller'} agir={() => (l.porte ? voirObjet(l.slot) : vers.objet(l))}
+          bouton={l.porte ? 'Voir' : l.verrouille ? 'Au labo' : 'Instiller'} agir={() => (l.porte ? voirObjet(l.slot) : vers.objet(l))}
         />
       ))}
     </Section>

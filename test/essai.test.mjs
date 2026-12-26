@@ -1,4 +1,4 @@
-// L'essai d'un build (src/core/essai.mjs, build-store.mjs) : une copie rangée avec lui, où rien ne compte tant qu'on ne l'applique pas.
+// Le labo d'un build, « essai » dans le code (src/core/essai.mjs, build-store.mjs) : une copie rangée avec lui, où rien ne compte tant qu'on ne l'applique pas.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadData } from '../src/server/data.mjs';
@@ -53,7 +53,7 @@ test('l\'essai est une copie : on y change tout, le build ne bouge pas', () => {
   const { store, changer, disque, id, essai } = depart();
   const photo = JSON.stringify(disque.read(id));
   const { build, neuf } = store.ouvrirEssai(id);
-  assert.deepEqual([build.id, build.name, neuf, store.state.activeBuildId], [essai, 'Mon Titan (essai)', true, essai]);
+  assert.deepEqual([build.id, build.name, neuf, store.state.activeBuildId], [essai, 'Mon Titan (labo)', true, essai]);
   assert.ok(comparerVersions(graph, store.working(id), build).rien);
 
   const w = changer(essai, { op: 'allocate', nodes: [proche(build, 3)] }, { op: 'unequip', slot: 'Weapon 1' }, { op: 'setLevel', level: 70 });
@@ -74,6 +74,18 @@ test('l\'essai est une copie : on y change tout, le build ne bouge pas', () => {
   const apres = new BuildStore(data, disque);
   assert.equal(apres.state.activeBuildId, essai);
   assert.equal(apres.get(essai).level, 70);
+});
+
+test('le labo se nomme comme il s\'affiche ; son premier nom, « essai », marche encore', () => {
+  const { store, id, essai } = depart();
+  assert.throws(() => store.resolveId('labo'), /pas encore ouvert/);
+  assert.throws(() => store.resolveId('Mon Titan (labo)'), /pas encore ouvert/);
+  store.ouvrirEssai(id);
+  for (const nom of ['labo', 'Labo', 'essai', 'Mon Titan (labo)', 'mon titan (LABO)', 'Mon Titan (essai)', essai]) assert.equal(store.resolveId(nom), essai, nom);
+  assert.equal(store.resolveId('Mon Titan'), id);
+  // un build qui porte ce nom reste trouvé en premier
+  const b = store.create({ name: 'Labo', class: 'Monk' });
+  assert.equal(store.resolveId('labo'), b.id);
 });
 
 test('ce que l\'essai change, dit précisément', () => {
@@ -133,7 +145,7 @@ test('appliquer : en brouillon, à valider ou annuler ; le nom et les liens du b
 test('personnage importé du jeu : son équipement se modifie dans l\'essai, et nulle part ailleurs', () => {
   const { store, changer, id, essai } = depart();
   store.save(marquerEquipementDuJeu({ ...store.get(id), pob: { personnage: 'abc' } }));
-  assert.throws(() => changer(id, { op: 'equip', slot: 'Weapon 1', base: HACHE }), /l'essai de ce build/);
+  assert.throws(() => changer(id, { op: 'equip', slot: 'Weapon 1', base: HACHE }), /le labo de ce build/);
   store.ouvrirEssai(id);
   assert.equal(store.get(essai).equipement, undefined);
   assert.ok(comparerVersions(graph, store.working(id), store.get(essai)).rien, 'le verrou n\'est pas une différence');
@@ -204,7 +216,7 @@ test('jeter l\'essai, ou supprimer son build', () => {
   store.ouvrirEssai(id);
   assert.equal(store.jeterEssai(id).id, id);
   assert.deepEqual([store.state.activeBuildId, store.exists(essai), store.list()[0].essai], [id, false, undefined]);
-  assert.throws(() => store.jeterEssai(id), /pas d'essai/);
+  assert.throws(() => store.jeterEssai(id), /rien dans son labo/);
   store.ouvrirEssai(id);
   store.remove(id);
   assert.equal(store.state.activeBuildId, SANDBOX_ID);
@@ -266,7 +278,7 @@ test('les routes : par l\'identifiant du build ou de l\'essai', async () => {
   assert.equal((await api('POST', `/api/builds/${id}/activate`)).activeBuildId, id);
   assert.equal((await api('POST', `/api/builds/${id}/essai/appliquer`)).build.level, 75);
   assert.equal((await api('DELETE', `/api/builds/${id}/essai`)).id, id);
-  await assert.rejects(api('GET', `/api/builds/${id}/comparer`), /ni essai, ni autre version/);
+  await assert.rejects(api('GET', `/api/builds/${id}/comparer`), /ni labo ouvert, ni autre version/);
 });
 
 /** Garde un essai qui change le niveau, comme nouvelle version. */
@@ -306,7 +318,7 @@ test('versions : chacune se modifie, se valide et s\'essaie de son côté', () =
   assert.deepEqual(changer(v2.id, { op: 'setLevel', level: 71 }).pendingChanges, ['niveau']);
   assert.equal(store.validate(v2.id).level, 71);
   assert.equal(store.working(id).level, 60);
-  assert.equal(store.ouvrirEssai(v2.id).build.name, 'Mon Titan (Version 2) (essai)');
+  assert.equal(store.ouvrirEssai(v2.id).build.name, 'Mon Titan (Version 2) (labo)');
   assert.equal(store.get(idEssai(v2.id)).versionDe, undefined);
   changer(idEssai(v2.id), { op: 'setLevel', level: 75 });
   const { build } = store.appliquerEssai(v2.id);

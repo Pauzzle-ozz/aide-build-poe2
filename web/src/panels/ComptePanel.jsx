@@ -137,7 +137,7 @@ function Connecte({ compte, recevoir, showToast }) {
       )}
       <p>
         {WEB ? 'Sur un autre appareil, ouvrez ce site et connectez-vous avec le même pseudo.' : <>Sur votre téléphone ou un autre ordinateur, ouvrez <b>{SITE}</b> et connectez-vous avec le même pseudo.</>}{' '}
-        Vos builds enregistrés y sont. Les modifications que vous n'avez pas validées, les essais et le bac à sable restent sur l'appareil où vous les avez faits.
+        Vos builds enregistrés y sont. Les modifications que vous n'avez pas validées, les labos et le bac à sable restent sur l'appareil où vous les avez faits.
       </p>
       <p>Un build changé sur deux appareils à la fois est gardé en double : rien n'est écrasé.</p>
       {WEB && <p>Le lien de votre IA (bouton « Votre IA » du menu) est celui de votre compte : le même sur tous les appareils où vous êtes connecté.</p>}

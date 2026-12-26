@@ -42,18 +42,19 @@ export default function HelpPanel({ connected, aller, allerWiki, retour }) {
           <li>Pour passer d'un type à l'autre, {mobile ? 'touchez' : 'cliquez sur'} le nom du build : l'outil fait une copie, l'original ne change jamais.</li>
         </ul>
 
-        <h2>Essayer sans rien risquer, et garder plusieurs versions</h2>
+        <h2>Le labo, et les versions d'un build</h2>
         <ul>
-          <li><b>Essayer</b>, en haut d'un build, en ouvre une copie rangée avec lui. Changez-y tout ce que vous voulez, même l'équipement d'un personnage importé du jeu : votre build ne bouge pas. Les onglets, sous son nom, passent de l'un à l'autre.</li>
-          <li><b>Comparer</b> dit ce que votre essai change : les dégâts de chaque aptitude, les valeurs du personnage, et les passifs, gemmes et objets à changer pour y arriver.</li>
-          <li><b>Nouvelle version</b> : un essai vous plaît ? « Enregistrer » l'ajoute à votre build, sans rien remplacer. Un build peut avoir cinq versions, chacune avec son nom et son propre essai.</li>
-          <li>Vous pouvez aussi demander à votre IA de chercher des améliorations dans l'essai de votre build.</li>
+          <li>Chaque build a son <b>labo</b> : une copie où vous changez tout ce que vous voulez, même l'équipement d'un personnage importé du jeu. Le <b>build principal</b>, lui, ne bouge pas.</li>
+          <li>{mobile ? 'La fiole, en haut de l\'écran, fait passer' : 'Dans le menu de gauche, sous le nom du build ouvert, le bouton « Principal / Labo » fait passer'} de l'un à l'autre. Dans le labo, l'écran est vert, et l'écart avec le build principal s'affiche {mobile ? 'à côté de la Vie' : 'sous chaque chiffre du haut'}.</li>
+          <li><b>{mobile ? 'Écarts' : 'Comparer'}</b> dit ce que le labo change : les dégâts de chaque aptitude, les valeurs du personnage, et les passifs, gemmes et objets à changer pour y arriver.</li>
+          <li><b>Nouvelle version</b> : le résultat vous plaît ? « Enregistrer » l'ajoute à votre build, sans rien remplacer. Un build peut avoir cinq versions, chacune avec son nom et son propre labo. {mobile ? 'Touchez le nom du build pour en changer.' : 'La liste, sous le nom du build, passe de l\'une à l\'autre.'}</li>
+          <li>Vous pouvez aussi demander à votre IA de chercher des améliorations dans le labo de votre build.</li>
         </ul>
 
         <h2>Les trois espaces</h2>
         <ul>
           <li><b>Votre build</b> : votre personnage, importé du jeu ou créé ici. Son arbre, son équipement, ses gemmes, ses valeurs et ses dégâts.</li>
-          <li><b>Bac à sable</b> : les mêmes pages, avec un personnage libre, à part de vos builds. Pour essayer des changements sur un build que vous avez, prenez plutôt « Essayer ».</li>
+          <li><b>Bac à sable</b> : les mêmes pages, avec un personnage libre, à part de vos builds. Pour tester des changements sur un build que vous avez, prenez plutôt son labo.</li>
           <li><b>Wiki</b> : tous les passifs, les gemmes, les objets, l'artisanat, les zones et les mécaniques du jeu. Pour un objet ou une gemme, il dit comment l'obtenir et où il irait dans votre build.</li>
         </ul>
 
@@ -61,7 +62,7 @@ export default function HelpPanel({ connected, aller, allerWiki, retour }) {
         <ul>
           <li>La grande recherche de <button className="lien" onClick={() => allerWiki()}>son accueil</button> cherche partout à la fois : passifs, gemmes, objets, artisanat et mots du jeu, en français ou en anglais, par le nom ou par l'effet. Une faute de frappe est corrigée, et un mot de joueur est traduit : « shock » donne Électrocution.</li>
           <li><button className="lien" onClick={() => allerWiki('mon-personnage')}>Mon personnage</button> : choisissez une classe, une ascendance, une arme et un niveau. La page montre ce qui lui va à ce moment du jeu : les récompenses de l'acte à ne pas rater, les gemmes, l'équipement, les Uniques et les Talents. Elle part de votre build, sans jamais le modifier.</li>
-          <li>« Sur votre build », sur la fiche d'un objet, d'une gemme, d'une Rune ou d'un Talent à instiller, dit où il irait et ce qu'il remplacerait. Un bouton le met en place et vous montre le résultat ; un autre l'essaie d'abord dans une copie de votre build. À l'inverse, « Sa fiche dans le wiki » vous y mène depuis votre équipement, vos gemmes et l'arbre.</li>
+          <li>« Sur votre build », sur la fiche d'un objet, d'une gemme, d'une Rune ou d'un Talent à instiller, dit où il irait et ce qu'il remplacerait. Un bouton le met en place et vous montre le résultat ; un autre le met d'abord dans le labo. À l'inverse, « Sa fiche dans le wiki » vous y mène depuis votre équipement, vos gemmes et l'arbre.</li>
           <li>Dans une rubrique, les filtres gardent un type d'objet, un acte, un niveau, un attribut ou une étiquette. Le nombre entre parenthèses dit combien il en restera.</li>
           <li>Dans une rubrique, la recherche ne regarde que là, et vous dit combien il y en a dans les autres.</li>
           <li><button className="lien" onClick={() => allerWiki('zones')}>Zones et Cartes</button> : les zones de chaque acte avec leur niveau et leur Boss, et les récompenses permanentes à ne pas rater. Puis les Cartes et les autres lieux de fin de jeu.</li>
@@ -86,7 +87,7 @@ export default function HelpPanel({ connected, aller, allerWiki, retour }) {
         <ul>
           <li><b>Fabriquer un objet</b> : dans <button className="lien" onClick={() => aller('items')}>Équipement</button>, choisissez les affixes que vous cherchez, puis « Comment le fabriquer ». L'outil donne les objets qu'il vous faut et l'ordre pour les utiliser. Touchez un orbe ou une Essence pour ouvrir sa fiche.</li>
           <li>Le jeu ne dit pas quelles sont les chances de chaque affixe. L'outil dit donc combien d'affixes différents peuvent tomber, sans inventer de pourcentage.</li>
-          <li><b>Personnage importé du jeu</b> : son équipement reste tel quel. Pour essayer d'autres objets, ouvrez l'essai du build : les vrais ne bougent pas.</li>
+          <li><b>Personnage importé du jeu</b> : son équipement reste tel quel. Pour essayer d'autres objets, ouvrez le labo du build : les vrais ne bougent pas.</li>
           <li>Sous les cases, l'outil montre ce que chaque objet apporte à vos dégâts.</li>
           <li><b>Prix du marché</b> : chaque Unique affiche son prix approximatif, et la page donne le total de vos Uniques. Choisissez votre ligue à côté du prix : en cours, Standard, Hardcore ou terminée (dernier prix connu). Personne ne publie de prix pour Standard et Hardcore.</li>
           <li><b>Objets Rares</b> : leur prix dépend de leurs affixes, et le jeu interdit de lire ses annonces automatiquement. L'outil ouvre donc pour vous, sur le marché officiel, une recherche déjà remplie d'objets semblables. Il faut y être connecté avec votre compte Path of Exile.</li>
@@ -127,10 +128,10 @@ export default function HelpPanel({ connected, aller, allerWiki, retour }) {
           <li>Le bouton FR / EN{mobile ? ' de la page Menu' : ''} affiche les textes du jeu en anglais, pratique pour suivre un guide étranger.</li>
         </ul>
 
-        <h2>Valider, annuler, essayer</h2>
+        <h2>Valider, annuler</h2>
         <ul>
           <li>Tout changement reste un brouillon jusqu'à « Valider ». Vous pouvez changer de build ou fermer la page : le brouillon vous attend. « Annuler » revient à la dernière version validée.</li>
-          <li>Dans un <b>essai</b> et dans le <b>bac à sable</b>, il n'y a rien à valider : ils ne comptent pas. Dans le bac à sable, « Enregistrer » fait de votre idée un nouveau build.</li>
+          <li>Dans un <b>labo</b> et dans le <b>bac à sable</b>, il n'y a rien à valider : ils ne comptent pas. Dans le bac à sable, « Enregistrer » fait de votre idée un nouveau build.</li>
         </ul>
 
         <h2>Avec le jeu</h2>

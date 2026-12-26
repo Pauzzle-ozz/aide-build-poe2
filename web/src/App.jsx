@@ -8,7 +8,7 @@ import { brancherJoyaux, slotJoyau } from '@core/joyaux.mjs';
 import { indexerMonstres } from '@core/monstres.mjs';
 import { indexerMonde } from '@core/monde.mjs';
 import { ensembleDuSlot } from '@core/build-model.mjs';
-import { estEssai } from '@core/essai-id.mjs';
+import { estEssai, idVrai } from '@core/essai-id.mjs';
 import { get, post, connectWs, WEB } from './api.js';
 import { ACCUEIL_WIKI, PAGES, PAGES_BUILD, pageParId, adresseDe, courtId, lireAdresse, nomDePage } from './adresse.js';
 import { useActionsBuild } from './actions-build.js';
@@ -24,7 +24,6 @@ import Menu from './components/Menu.jsx';
 import { demarrerIA } from './components/ConnecterIA.jsx';
 import Bandeau from './components/Bandeau.jsx';
 import { BarreEtapes } from './components/Etapes.jsx';
-import Versions from './components/Versions.jsx';
 import Icone from './components/Icone.jsx';
 import Markdown from './components/Markdown.jsx';
 import EtapesPanel from './panels/EtapesPanel.jsx';
@@ -60,7 +59,13 @@ function enSaisie() {
 
 /** Ouvre un build : il devient le build actif de l'outil (d'une version à l'autre, à la même étape : on le lit après). */
 async function ouvrirBuild(id) {
-  await post(`/api/builds/${encodeURIComponent(id)}/activate`);
+  try {
+    await post(`/api/builds/${encodeURIComponent(id)}/activate`);
+  } catch (e) {
+    // un labo reste sur l'appareil où il a été ouvert : ailleurs, son adresse mène au build principal
+    if (estEssai(id)) return ouvrirBuild(idVrai(id));
+    throw e;
+  }
   return get(`/api/builds/${encodeURIComponent(id)}`);
 }
 
@@ -399,7 +404,7 @@ export default function App() {
     aller(id);
   };
   /**
-   * Essayer quelque chose sans toucher au build, puis aller le voir : dans son essai (dans le bac à sable, si c'est lui qui est ouvert).
+   * Essayer quelque chose sans toucher au build, puis aller le voir : dans son labo (dans le bac à sable, si c'est lui qui est ouvert).
    * commence : reprendre plutôt, dans le bac à sable, l'équipement théorique commencé autrefois dans ce build
    */
   const essayer = async ({ ops, slot, vers = 'items', commence }) => {
@@ -511,10 +516,9 @@ export default function App() {
     <DegatsCtx.Provider value={degats}>
     <TermsProvider data={data} page={page} onWiki={allerWiki} onNode={termNode}>
     <div className="app">
-      {!mobile && <Menu page={page} wiki={wiki} allerWiki={allerWiki} aller={aller} allerEspace={allerEspace} data={data} build={build} comparable={!!enFace} connected={connected} showToast={showToast} compte={compte} />}
+      {!mobile && <Menu page={page} wiki={wiki} allerWiki={allerWiki} aller={aller} allerEspace={allerEspace} data={data} build={build} builds={builds} actions={actions} switchBuild={switchBuild} comparable={!!enFace} connected={connected} showToast={showToast} compte={compte} />}
       <div className={`contenu ${duBuild && (isSandbox(build) || estEssai(build)) ? 'bac' : ''}`}>
       {duBuild && (mobile ? <HautBuild {...ctx} page={page} /> : <Bandeau {...ctx} />)}
-      {duBuild && !mobile && <Versions build={build} builds={builds} page={page} enFace={enFace} switchBuild={switchBuild} aller={aller} actions={actions} />}
       {duBuild && !mobile && estEvolutif(build) && <BarreEtapes build={build} doOps={doOps} />}
       <div className="main">
         <Scene actif={page === 'tree'}>

@@ -1,7 +1,7 @@
 // Pages de l'application et leur adresse (partie « # » de l'URL) :
 //   #/build/<id>/<page>     pages d'un build (arbre, équipement, gemmes, personnage, dégâts, notes)
 //   #/bac-a-sable/<page>    les mêmes pages, dans le bac à sable
-//                           l'essai d'un build a l'adresse d'un build : #/build/essai-<id>/<page>
+//   #/labo/<id>/<page>      les mêmes encore, dans le labo de ce build (son « essai » : src/core/essai-id.mjs)
 //   #/wiki/<rubrique>/<id>  wiki : son accueil, une rubrique, une fiche
 //   #/<page>                les autres pages sans build (mes builds, aide, compte)
 // Les builds sont enregistrés dans ce navigateur (ou ce serveur local) : une adresse ne partage pas un build.
@@ -9,9 +9,9 @@
 // `court` : son nom sur les onglets du téléphone ; `tel` : page qui n'existe que là.
 // `sous` : page ouverte depuis une autre, absente des menus (c'est l'autre qui y reste allumée).
 // `evolutif` : page qui n'existe que pour un build évolutif (celui qui a des étapes).
-// `compare` : page qui n'existe que pour un build qui a de quoi se comparer (un essai, un build à plusieurs versions).
+// `compare` : page qui n'existe que pour un build qui a de quoi se comparer (un labo, un build à plusieurs versions).
 // Les identifiants (`id`) sont ceux qu'utilisent aussi les outils de Claude (messages « ui »).
-import { estEssai } from '@core/essai-id.mjs';
+import { estEssai, idEssai, idVrai } from '@core/essai-id.mjs';
 
 export const SANDBOX_ID = 'bac-a-sable';
 
@@ -24,7 +24,7 @@ export const PAGES = [
   { id: 'stats', mot: 'personnage', label: 'Personnage', votre: 'Votre personnage', court: 'Perso', icone: 'char', touche: 'C' },
   { id: 'degats', mot: 'degats', label: 'Dégâts', votre: 'Vos dégâts', icone: 'degats', touche: 'D' },
   { id: 'notes', mot: 'notes', label: 'Notes', votre: 'Vos notes', icone: 'notes', touche: 'N' },
-  { id: 'comparer', mot: 'comparer', label: 'Comparer', icone: 'comparer', compare: true },
+  { id: 'comparer', mot: 'comparer', label: 'Comparer', court: 'Écarts', icone: 'comparer', compare: true },
   { id: 'library', mot: 'wiki', label: 'Wiki', icone: 'book', touche: 'W', libre: true },
   { id: 'help', mot: 'aide', label: 'Aide', icone: 'help', touche: 'H', libre: true },
   { id: 'compte', mot: 'compte', label: 'Votre compte', icone: 'compte', libre: true },
@@ -32,7 +32,7 @@ export const PAGES = [
   { id: 'menu', mot: 'menu', label: 'Menu', icone: 'menu', libre: true, tel: true },
 ];
 export const pageParId = new Map(PAGES.map((p) => [p.id, p]));
-/** Les pages d'un build : les mêmes pour le vôtre, dans son essai et dans le bac à sable. */
+/** Les pages d'un build : les mêmes pour le vôtre, dans son labo et dans le bac à sable. */
 export const PAGES_BUILD = PAGES.filter((p) => !p.libre);
 /** Celles de ce build : un build unique et le bac à sable n'ont pas d'étapes. comparable : il a de quoi se comparer (versions.js). */
 export const pagesDuBuild = (build, comparable) => PAGES_BUILD.filter((p) => (!p.evolutif || build.etapes) && (!p.compare || comparable));
@@ -61,10 +61,10 @@ export const rubriqueParMot = new Map([MON_PERSONNAGE, ...RUBRIQUES].map((r) => 
 export const courtId = (id) => String(id).split('/').pop();
 export const ACCUEIL_WIKI = { rubrique: null, id: null };
 
-/** Les trois espaces de l'outil : votre build, le bac à sable (essais sans conséquence) et le wiki du jeu. */
+/** Les trois espaces de l'outil : votre build, le bac à sable (un personnage libre) et le wiki du jeu. */
 export const ESPACES = [
   { id: 'build', nom: 'Votre build', icone: 'votre' },
-  { id: 'bac', nom: 'Bac à sable', icone: 'fiole' },
+  { id: 'bac', nom: 'Bac à sable', icone: 'seau' },
   { id: 'wiki', nom: 'Wiki', icone: 'book' },
 ];
 
@@ -79,7 +79,7 @@ export function espaceDe(page, buildId) {
   return buildId === SANDBOX_ID ? 'bac' : 'build';
 }
 
-/** Nom d'une page : « Votre équipement » pour votre build, « Équipement » dans son essai et dans le bac à sable. */
+/** Nom d'une page : « Votre équipement » pour votre build, « Équipement » dans son labo et dans le bac à sable. */
 export const nomDePage = (id, buildId) => {
   const p = pageParId.get(id);
   return (buildId !== SANDBOX_ID && !estEssai(buildId) && p.votre) || p.label;
@@ -91,7 +91,8 @@ export function adresseDe(page, buildId, wiki) {
   if (!p) return '#/mes-builds';
   if (page === 'library' && wiki?.rubrique) return `#/${p.mot}/${wiki.rubrique}${wiki.id != null ? `/${encodeURIComponent(courtId(wiki.id))}` : ''}`;
   if (p.libre || !buildId) return `#/${p.mot}`;
-  return buildId === SANDBOX_ID ? `#/${SANDBOX_ID}/${p.mot}` : `#/build/${encodeURIComponent(buildId)}/${p.mot}`;
+  if (buildId === SANDBOX_ID) return `#/${SANDBOX_ID}/${p.mot}`;
+  return `#/${estEssai(buildId) ? 'labo' : 'build'}/${encodeURIComponent(idVrai(buildId))}/${p.mot}`;
 }
 
 const decoder = (s) => {
@@ -106,9 +107,10 @@ export function lireAdresse(hash) {
   const parts = String(hash || '').replace(/^#\/?/, '').split('/').filter(Boolean);
   if (parts[0] === SANDBOX_ID) parts.unshift('build');
   if (!parts.length) return null;
-  if (parts[0] === 'build' && parts[1]) {
-    const buildId = decoder(parts[1]);
-    if (buildId === null) return null;
+  if ((parts[0] === 'build' || parts[0] === 'labo') && parts[1]) {
+    const id = decoder(parts[1]);
+    if (id === null) return null;
+    const buildId = parts[0] === 'labo' ? idEssai(id) : id;
     const p = parMot.get(parts[2] || 'arbre');
     return p && !p.libre ? { page: p.id, buildId } : null;
   }

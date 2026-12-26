@@ -1,5 +1,5 @@
 // Ce qu'il faut changer pour passer d'un état du build à un autre : les passifs, les gemmes, les objets. Sert aux pages « Vos étapes » (d'une
-// étape à la suivante) et « Comparer » (d'un build à son essai, d'une version à une autre).
+// étape à la suivante) et « Comparer » (d'un build à son labo, d'une version à une autre).
 //   e = { id, p: le passage (etapes.mjs), vue: le build une fois changé, vueAvant: celui de départ, niveau, commencee,
 //         pris, points: passifs pris et points disponibles }
 import { nomEmplacement } from '@core/build-model.mjs';

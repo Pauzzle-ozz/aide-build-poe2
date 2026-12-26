@@ -134,7 +134,7 @@ export class BuildStore extends Emitter {
 
   /** Une version porte le nom de la version 1 et le sien ; un essai, celui de son build. */
   nommer(b) {
-    if (estEssai(b)) b.name = `${this.get(idVrai(b.id)).name} (essai)`;
+    if (estEssai(b)) b.name = `${this.get(idVrai(b.id)).name} (labo)`;
     else if (b.versionDe) {
       const premiere = this.exists(b.versionDe.build) && this.read(this.key(b.versionDe.build));
       if (premiere) b.name = `${premiere.name} (${nomVersion(b)})`; // sinon, elle garde son dernier nom
@@ -161,11 +161,11 @@ export class BuildStore extends Emitter {
       if (!v) throw new Error(`Ce build n'a pas de version ${n2}.`);
       return v.id;
     }
-    // « Mon Titan (essai) », ou « essai » tout court : celui du build ouvert
-    const essai = !exact && /^(?:(.+) \(essai\)|essai)$/i.exec(String(idOrName).trim());
+    // « Mon Titan (labo) », ou « labo » tout court : celui du build ouvert (« essai » : son premier nom)
+    const essai = !exact && /^(?:(.+) \((?:labo|essai)\)|labo|essai)$/i.exec(String(idOrName).trim());
     if (essai) {
       const id = idEssai(this.resolveId(essai[1]));
-      if (!this.exists(id)) throw new Error("Ce build n'a pas encore d'essai.");
+      if (!this.exists(id)) throw new Error("Le labo de ce build n'est pas encore ouvert.");
       return id;
     }
     const hit = exact || liste.find((b) => b.name.toLowerCase().includes(n));
@@ -359,7 +359,7 @@ export class BuildStore extends Emitter {
   }
 
   refuserEssai(id) {
-    if (estEssai(id)) throw new Error("Un essai n'a rien à valider ni à annuler : il ne compte pas. On peut en faire une nouvelle version du build, l'appliquer au build, le recommencer ou le supprimer.");
+    if (estEssai(id)) throw new Error("Le labo n'a rien à valider ni à annuler : il ne compte pas. On peut en faire une nouvelle version du build, l'appliquer au build, ou repartir du build.");
   }
 
   /**
@@ -369,7 +369,7 @@ export class BuildStore extends Emitter {
    */
   ouvrirEssai(id, { recommencer = false, source = 'ui' } = {}) {
     const vrai = idVrai(id);
-    if (vrai === SANDBOX_ID) throw new Error("Le bac à sable est déjà un espace libre : il n'a pas d'essai à part.");
+    if (vrai === SANDBOX_ID) throw new Error("Le bac à sable est déjà un espace libre : il n'a pas de labo.");
     const essai = idEssai(vrai);
     const travail = this.working(vrai);
     const neuf = recommencer || !this.exists(essai);
@@ -405,7 +405,7 @@ export class BuildStore extends Emitter {
     const vrai = idVrai(id);
     const versions = this.versions(vrai);
     const n = numeroLibre(versions);
-    if (!n) throw new Error(`Ce build a déjà ${VERSIONS_MAX} versions, le maximum. Supprimez-en une, ou appliquez l'essai à celle dont il vient.`);
+    if (!n) throw new Error(`Ce build a déjà ${VERSIONS_MAX} versions, le maximum. Supprimez-en une, ou appliquez le labo à celle dont il vient.`);
     const { essaiDepuis, ...contenu } = this.get(idEssai(vrai));
     const sien = String(nom || '').trim();
     const versionDe = { build: cleFamille(this.get(vrai)), n, ...(sien && sien !== `Version ${n}` ? { nom: sien } : {}) };
@@ -435,7 +435,7 @@ export class BuildStore extends Emitter {
   jeterEssai(id) {
     const vrai = idVrai(id);
     const essai = idEssai(vrai);
-    if (!this.exists(essai)) throw new Error("Ce build n'a pas d'essai.");
+    if (!this.exists(essai)) throw new Error("Ce build n'a rien dans son labo.");
     this.disk.remove(this.key(essai));
     if (this.state.lastBuildId === essai) {
       this.state.lastBuildId = vrai;

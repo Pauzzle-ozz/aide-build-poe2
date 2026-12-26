@@ -1,5 +1,5 @@
-// Page « Comparer » : ce qu'un essai change à son build, ou une version à une autre. D'abord les chiffres (dégâts de chaque aptitude, valeurs du
-// personnage), puis ce qu'il faut changer pour y arriver. Pour un essai, ce qu'on peut en faire. Règles : src/core/essai.mjs et versions.mjs.
+// Page « Comparer » : ce que le labo d'un build y change, ou une version à une autre. D'abord les chiffres (dégâts de chaque aptitude, valeurs du
+// personnage), puis ce qu'il faut changer pour y arriver. Dans un labo, ce qu'on peut en faire. Règles : src/core/essai.mjs et versions.mjs.
 import { useCallback, useMemo, useState } from 'react';
 import { empreinteBuild, idVrai } from '@core/essai.mjs';
 import { cleBuild, estEvolutif, trouverEtape } from '@core/etapes.mjs';
@@ -12,7 +12,7 @@ import { useHoverCard } from '../components/HoverCard.jsx';
 import Page, { Vide } from '../components/Page.jsx';
 import { useDegats, useParTranches } from '../degats.js';
 import { useEnsemble } from '../ensemble.js';
-import { versionsDe } from '../versions.js';
+import { nomDeFace, versionsDe } from '../versions.js';
 import { Carte, Gemmes, Objets, Passifs } from './Passage.jsx';
 
 const APTITUDES_MAX = 8;
@@ -24,8 +24,8 @@ export default function ComparerPanel({ data, build, builds, enFace, montrer, vo
   const { graph } = data;
   const { versions, lui, essai } = versionsDe(build, builds);
   const { faces, face, avant, diff } = enFace;
-  const nomme = (v) => (versions.length > 1 ? nomVersion(v) : 'Votre build');
-  const [ici, la] = [essai ? 'Essai' : lui ? nomVersion(lui) : build.name, nomme(faces.find((v) => v.id === enFace.id) || faces[0])];
+  const nomme = (v) => (versions.length > 1 ? nomVersion(v) : 'Build principal');
+  const [ici, la] = [essai ? 'Labo' : lui ? nomVersion(lui) : build.name, nomme(faces.find((v) => v.id === enFace.id) || faces[0])];
   const aChange = useMemo(() => essai && face?.id === idVrai(build.id) && !!build.essaiDepuis && empreinteBuild(face) !== build.essaiDepuis, [essai, face, build.essaiDepuis]);
   const e = useMemo(() => diff && {
     id: 'comparer', p: diff.passage, vue: build, vueAvant: avant || build, niveau: build.level, commencee: true,
@@ -46,10 +46,10 @@ export default function ComparerPanel({ data, build, builds, enFace, montrer, vo
           )}
           {estEvolutif(build) && <p className="muted">À l'étape « {trouverEtape(build).nom} ».</p>}
         </div>
-        {aChange && <p className="etapes-conseil">Votre build a changé depuis le début de cet essai. « Repartir du build », plus bas, en refait une copie.</p>}
+        {aChange && <p className="etapes-conseil">Le build principal a changé depuis ce labo. « Repartir du build principal », plus bas, en refait une copie.</p>}
         {!diff ? <p className="muted" role="status">Comparaison…</p> : diff.rien ? (
-          <Vide titre={`Pareil à « ${la} »`}>
-            {essai ? "Changez l'arbre, les gemmes ou l'équipement de cet essai : ce que vous y gagnez s'affiche ici. Vous pouvez aussi le demander à votre IA : « cherche comment améliorer mon build, dans son essai »." : 'Ces deux versions contiennent la même chose.'}
+          <Vide titre={la === 'Build principal' ? 'Pareil au build principal' : `Pareil à « ${la} »`}>
+            {essai ? "Changez l'arbre, les gemmes ou l'équipement dans le labo : ce que vous y gagnez s'affiche ici. Vous pouvez aussi le demander à votre IA : « cherche comment améliorer mon build, dans son labo »." : 'Ces deux versions contiennent la même chose.'}
           </Vide>
         ) : (
           <div className="comparer-colonnes">
@@ -131,19 +131,19 @@ function Chiffres({ avant, build, ici, la, calculAbsent }) {
   );
 }
 
-/** Ce qu'on peut faire d'un essai, avec ce que chaque choix change. */
+/** Ce qu'on peut faire de ce que contient le labo, avec ce que chaque choix change. */
 function Suite({ lui, versions, rien, actions }) {
   const plein = !numeroLibre(versions);
-  const nom = versions.length > 1 ? `« ${nomVersion(lui)} »` : 'votre build';
+  const nom = nomDeFace(lui, versions);
+  const deNom = versions.length > 1 ? `de ${nom}` : 'du build principal';
   const choix = [
-    ['Enregistrer comme nouvelle version', plein ? `Ce build a déjà ${VERSIONS_MAX} versions, le maximum : supprimez-en une d'abord.` : `Elle s'ajoute à côté ${versions.length > 1 ? `des ${versions.length} autres` : 'de votre build'}, sans rien remplacer. ${VERSIONS_MAX} versions au plus.`, actions.garderVersion, 'principal', rien || plein],
-    [`Remplacer ${nom}`, "Il prend ce que contient l'essai. Vous pourrez encore annuler avant de valider.", actions.appliquerEssai, '', rien],
-    ['Repartir du build', `L'essai redevient une copie de ${nom}, et perd ses changements.`, actions.recommencerEssai, ''],
-    ["Supprimer l'essai", `Retour à ${nom}, qui ne change pas.`, actions.jeterEssai, 'danger'],
+    ['Enregistrer comme nouvelle version', plein ? `Ce build a déjà ${VERSIONS_MAX} versions, le maximum : supprimez-en une d'abord.` : `Elle s'ajoute à côté ${versions.length > 1 ? `des ${versions.length} autres` : 'du build principal'}, sans rien remplacer. ${VERSIONS_MAX} versions au plus.`, actions.garderVersion, 'principal', rien || plein],
+    [`Remplacer ${nom}`, 'Il prend ce que contient le labo. Vous pourrez encore annuler avant de valider.', actions.appliquerEssai, '', rien],
+    [`Repartir ${deNom}`, `Le labo redevient une copie ${deNom}, et perd ses changements.`, actions.recommencerEssai, ''],
   ];
   return (
     <section className="comparer-suite">
-      <h2>Que faire de cet essai ?</h2>
+      <h2>Que faire de ces changements ?</h2>
       <ul>
         {choix.map(([mot, dit, faire, ton, inutile]) => (
           <li key={mot}><button className={`btn ${ton}`} disabled={!!inutile} onClick={() => faire()}>{mot}</button><span className="muted">{dit}</span></li>

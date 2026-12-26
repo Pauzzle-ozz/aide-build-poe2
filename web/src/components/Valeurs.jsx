@@ -1,5 +1,5 @@
 // Les valeurs du personnage dans le bandeau : dégâts, réserves et Résistances, avec l'écart de ce qu'on pointe (ou de ce qu'on
-// vient de changer) sous chaque chiffre. La place de l'écart est réservée : rien ne bouge quand il apparaît.
+// vient de changer) sous chaque chiffre. Dans un labo, l'écart avec son build y reste. La place de l'écart est réservée : rien ne bouge.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ecarts as comparer, LIGNE_PAR_ID, nombre, RESISTANCES_FICHE, texteValeur } from '@core/calc/fiche.mjs';
 import { ecartDegats, unite } from '@core/calc/fiche-degats.mjs';
@@ -7,6 +7,7 @@ import { useApercu, useCalcul } from '../calcul.js';
 import { useDegats } from '../degats.js';
 import { useEnsemble } from '../ensemble.js';
 import { cleBuild } from '@core/etapes.mjs';
+import { useComparer } from './Ecarts.jsx';
 
 const DUREE = 5000; // un changement qu'on vient de faire reste annoncé quelques secondes
 const RESERVES = ['Life', 'EnergyShield', 'Mana'].map((id) => LIGNE_PAR_ID.get(id));
@@ -44,7 +45,8 @@ function useEcarts(build, stats, degats) {
   return { liste: recents?.liste || apercu?.ecarts || [], recents: recents?.liste };
 }
 
-export default function Valeurs({ build, expliquer, resume = false }) {
+/** avant : dans un labo, le build auquel il se compare ; null ailleurs */
+export default function Valeurs({ build, expliquer, avant = null, resume = false }) {
   const calcul = useCalcul();
   const { ensemble } = useEnsemble();
   const stats = calcul?.stats(build, ensemble) || null;
@@ -53,7 +55,10 @@ export default function Valeurs({ build, expliquer, resume = false }) {
   const [valeurDegats, parSeconde] = [d?.valeur || 0, d?.parSeconde !== false];
   const sujet = suivi && `${suivi.cle}|${parSeconde}|${JSON.stringify(suivi.reglages)}`;
   const degats = useMemo(() => (d ? { valeur: valeurDegats, sujet } : null), [!d, valeurDegats, sujet]);
-  const { liste, recents } = useEcarts(build, stats, degats);
+  const { liste: passagers, recents } = useEcarts(build, stats, degats);
+  const comparerA = useComparer();
+  const duLabo = useMemo(() => (avant && comparerA && comparerA(avant, build, ensemble)) || null, [comparerA, avant, build, ensemble]);
+  const liste = duLabo && (recents || !passagers.length) ? duLabo : passagers;
   if (!stats) return null;
   const ecartDe = (id) => liste.find((e) => e.id === id);
   if (resume) {

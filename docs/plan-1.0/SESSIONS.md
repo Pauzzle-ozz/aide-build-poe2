@@ -1,7 +1,7 @@
 # Sessions de travail — passage à la 1.0
 
 > ✅ **Projet terminé et en ligne le 25/12/2026** : S1 à S28, U1, U2 et E1 à E9 sont faites et publiées (`main` et `passage-1.0` au même point).
-> Il n'y a plus de session marquée ▶. Une nouvelle idée devient une session S33, S34… (voir « Plus tard », B7).
+> Il n'y a plus de session marquée ▶. Une nouvelle idée devient une session S35, S36… (voir « Plus tard », B7).
 >
 > ⚠ Un envoi sur `main` publie le site aussitôt : toujours demander l'accord de l'utilisateur avant.
 
@@ -1261,8 +1261,24 @@ vérifiée contre PoB sur des builds de référence.
   ordinateur et un téléphone simulés ; compte d'essai supprimé.
 - **Pas vérifié** : un vrai téléphone.
 
+### S34 — Le labo : un bouton, et le build ouvert dans le menu ✅ (26/12/2026)
+- **Demande** : après essai de S33 en ligne, la présentation ne plaît pas. Un autre nom qu'« Essayer », un espace indépendant du build de base, un seul
+  bouton pour passer de l'un à l'autre, et le nom du build ouvert dans le menu de gauche, sous « Mes builds », pour être sûr d'y être.
+- **Fait** :
+  - La copie s'appelle le **labo**, l'original le **build principal**. Plus d'onglets ni de bouton « Essayer ».
+  - Menu : sous « Mes builds », le nom du build ouvert, la liste de ses versions s'il en a plusieurs, et le bouton « Principal | Labo ». Menu replié : une
+    fiole. Sur un écran peu haut, la miniature de l'arbre et les lignes se tassent pour que tout tienne.
+  - Dans le labo, tout passe au vert, et l'écart avec le build principal s'affiche sous chaque valeur du haut.
+  - Téléphone : la fiole en haut, le bouton et les versions dans la feuille du build, « Écarts » quand il y a de quoi comparer.
+  - Le bac à sable prend un seau pour icône : la fiole est celle du labo.
+  - IA : l'outil s'appelle `labo_build` (avant : `essai_build`).
+- **Modèle** : rien ne change dans ce qui est rangé. Le code dit encore « essai » (`essai-<id>`, `src/core/essai.mjs`) : les labos commencés avec S33 se
+  retrouvent. Adresse `#/labo/<id>/<page>`, l'ancienne marche encore ; sur un appareil qui n'a pas ce labo, elle ouvre le build principal.
+  `web/src/components/BuildOuvert.jsx` remplace `Versions.jsx`.
+- **Pas vérifié** : un vrai téléphone.
+
 ### Plus tard — tes idées (B7)
-Les ajouter ici sous forme de sessions S34, S35… quand tu les donnes.
+Les ajouter ici sous forme de sessions S35, S36… quand tu les donnes.
 
 ---
 

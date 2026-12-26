@@ -16,11 +16,11 @@ import { EtapeTel } from '../components/Etapes.jsx';
 import { JeuModal, ExportModal } from '../components/EchangePob.jsx';
 import Icone from '../components/Icone.jsx';
 import Valeurs from '../components/Valeurs.jsx';
-import Versions, { BoutonEssayer } from '../components/Versions.jsx';
+import { BasculeLabo, ChoixVersion, IconeLabo } from '../components/BuildOuvert.jsx';
 import { Feuille } from './retour.jsx';
 
-/** Les étapes et la comparaison ont leur propre ligne, au-dessus. */
-const ONGLETS = PAGES_BUILD.filter((p) => !p.evolutif && !p.compare);
+/** Les étapes ont leur propre ligne, au-dessus. */
+const ONGLETS = PAGES_BUILD.filter((p) => !p.evolutif);
 const DESTINATIONS = [...ESPACES.map((e) => ({ ...e, court: e.id === 'build' ? 'Mon build' : e.nom })), { id: 'menu', nom: 'Menu', court: 'Menu', icone: 'menu' }];
 
 /** Barre du bas. Toucher l'endroit où l'on est déjà ramène à son début. */
@@ -51,6 +51,7 @@ export function HautBuild({ page, ...ctx }) {
   const { versions, essai } = versionsDe(build, builds);
   const cls = graph.classById[build.class];
   const asc = build.ascendancy ? graph.ascById[build.ascendancy] : null;
+  const labo = { build, builds, actions, switchBuild };
   const ouvrir = () => {
     refreshList();
     setFeuille(true);
@@ -64,7 +65,7 @@ export function HautBuild({ page, ...ctx }) {
             <span className="tel-build-nom"><span>{sandbox ? 'Bac à sable' : nomEnTete(build, builds)}</span><Icone nom="bas" taille={18} /></span>
             <span className="tel-build-sous">
               {ensemble > 1 && <><NumeroEnsemble n={ensemble} />, </>}
-              <Valeurs build={build} resume />
+              <Valeurs build={build} avant={essai ? enFace?.avant : null} resume />
               {asc?.name || cls?.name}, niv. {build.level}
             </span>
           </span>
@@ -73,20 +74,23 @@ export function HautBuild({ page, ...ctx }) {
           vide && builds.length > 0 ? <button className="btn principal" onClick={ouvrir}>Copier un build</button>
             : <button className="btn principal" disabled={vide} onClick={() => actions.enregistrerBac()}>Enregistrer</button>
         ) : essai ? (
+          <>
+          <IconeLabo {...labo} />
           <button className="btn principal" disabled={!!enFace?.diff?.rien} aria-label="Enregistrer comme nouvelle version" onClick={() => actions.garderVersion()}>Enregistrer</button>
+          </>
         ) : !build.pending ? (
-          <BoutonEssayer build={build} builds={builds} actions={actions} className="btn ghost" />
+          <IconeLabo {...labo} mot />
         ) : (
           <>
+            <IconeLabo {...labo} />
             <button className="btn ghost carre" aria-label="Annuler les modifications" onClick={actions.annuler}><Icone nom="annuler" /></button>
             <button className="btn principal" onClick={actions.valider}>Valider</button>
           </>
         )}
       </header>
-      <Versions build={build} builds={builds} page={page} enFace={enFace} switchBuild={switchBuild} aller={aller} actions={actions} mobile />
       {estEvolutif(build) && <EtapeTel build={build} doOps={doOps} page={page} aller={aller} />}
-      <nav className="tel-pages" aria-label={sandbox ? 'Pages du bac à sable' : essai ? "Pages de l'essai" : 'Pages du build'}>
-        {ONGLETS.map((p) => (
+      <nav className="tel-pages" aria-label={sandbox ? 'Pages du bac à sable' : essai ? 'Pages du labo' : 'Pages du build'}>
+        {ONGLETS.filter((p) => !p.compare || enFace).map((p) => (
           <button key={p.id} className={page === p.id ? 'on' : ''} aria-current={page === p.id ? 'page' : undefined} aria-label={nomDePage(p.id, build.id)} data-range-arbre={p.id === 'tree' ? '' : undefined} onClick={() => aller(p.id)}>
             <Icone nom={p.icone} taille={20} />
             <span>{p.court || p.label}</span>
@@ -113,7 +117,7 @@ function Niveau({ build, doOps }) {
   );
 }
 
-function FeuilleBuild({ data, build, builds, versions, doOps, switchBuild, aller, expliquer, actions, vide, setModal, fermer }) {
+function FeuilleBuild({ data, build, builds, versions, doOps, switchBuild, aller, expliquer, actions, vide, setModal, fermer, enFace }) {
   const { graph } = data;
   const sandbox = build.id === SANDBOX_ID;
   const { ensemble, plusieurs } = useEnsemble();
@@ -139,15 +143,21 @@ function FeuilleBuild({ data, build, builds, versions, doOps, switchBuild, aller
   return (
     <Feuille titre={sandbox ? 'Bac à sable' : build.name} fermer={fermer} className="feuille-build">
       {sandbox && vide && listeBuilds}
+      {!sandbox && (
+        <section className="feuille-ouvert">
+          <ChoixVersion build={build} builds={builds} switchBuild={switchBuild} />
+          <BasculeLabo build={build} builds={builds} actions={actions} switchBuild={switchBuild} />
+        </section>
+      )}
       <section className="feuille-perso">
         <ChoixClasse graph={graph} build={build} onChange={actions.changerClasse} />
         <Niveau build={build} doOps={doOps} />
         {(plusieurs || ensemble > 1) && <ChoixEnsemble build={build} />}
-        <Valeurs build={build} expliquer={(id) => { fermer(); expliquer(id); }} />
+        <Valeurs build={build} avant={estEssai(build) ? enFace?.avant : null} expliquer={(id) => { fermer(); expliquer(id); }} />
       </section>
       {!(sandbox && vide) && listeBuilds}
       <section>
-        <h3>{sandbox ? 'Le bac à sable' : estEssai(build) ? 'Cet essai' : versions.length > 1 ? 'Cette version' : 'Ce build'}</h3>
+        <h3>{sandbox ? 'Le bac à sable' : estEssai(build) ? 'Ce labo' : versions.length > 1 ? 'Cette version' : 'Ce build'}</h3>
         <div className="rangees">
           {menuDuBuild({ build, versions, actions, vide, aller, echanger: setModal }).map((x) => <button key={x.mot} className={`rangee ${x.danger ? 'danger' : ''}`} onClick={puis(x.faire)}>{x.mot}</button>)}
           {!sandbox && <button className="rangee" onClick={puis(() => aller('builds'))}>Tous mes builds</button>}

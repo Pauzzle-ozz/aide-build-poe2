@@ -1,10 +1,12 @@
-// Menu de gauche (ordinateur) : les trois espaces (votre build, le bac à sable, le wiki), les pages ou rubriques de celui qu'on regarde, la
-// miniature de l'arbre, puis l'aide, la langue et la connexion à son IA.
+// Menu de gauche (ordinateur) : les trois espaces (votre build, le bac à sable, le wiki), les pages ou rubriques de celui qu'on regarde, avec le
+// nom du build ouvert et le bouton de son labo, la miniature de l'arbre, puis l'aide, la langue et la connexion à son IA.
 import { useEffect, useState } from 'react';
 import { ESPACES, espaceDe, MON_PERSONNAGE, nomDePage, pageParId, pagesDuBuild, RUBRIQUES, SANDBOX_ID } from '../adresse.js';
+import { estEssai } from '@core/essai-id.mjs';
 import { WEB } from '../api.js';
 import { useLang } from '../lang.jsx';
 import Icone from './Icone.jsx';
+import BuildOuvert from './BuildOuvert.jsx';
 import MiniArbre from './MiniArbre.jsx';
 import BoutonIA from './ConnecterIA.jsx';
 
@@ -28,7 +30,7 @@ export function LangueBouton() {
   );
 }
 
-export default function Menu({ page, wiki, allerWiki, aller, allerEspace, data, build, comparable, connected, showToast, compte }) {
+export default function Menu({ page, wiki, allerWiki, aller, allerEspace, data, build, builds, actions, switchBuild, comparable, connected, showToast, compte }) {
   // replié par choix, ou tout seul sur un écran étroit tant qu'on n'a rien choisi
   const [choix, setChoix] = useState(lire);
   const [etroit, setEtroit] = useState(() => window.matchMedia(ETROIT).matches);
@@ -72,7 +74,13 @@ export default function Menu({ page, wiki, allerWiki, aller, allerEspace, data, 
     </button>
   );
   const pages = {
-    build: () => [pageParId.get('builds'), ...pagesDuBuild(build, comparable)].map((p) => pageDe(p, 'build')),
+    build: () => (
+      <>
+        {pageDe(pageParId.get('builds'), 'build')}
+        <BuildOuvert build={build} builds={builds} actions={actions} switchBuild={switchBuild} replie={replie} />
+        {pagesDuBuild(build, comparable).map((p) => pageDe(p, 'build'))}
+      </>
+    ),
     bac: () => pagesDuBuild(build).map((p) => pageDe(p, 'bac')),
     wiki: () => [MON_PERSONNAGE, ...RUBRIQUES].map(rubrique),
   };
@@ -89,7 +97,7 @@ export default function Menu({ page, wiki, allerWiki, aller, allerEspace, data, 
         const ouvert = deplie === e.id;
         const accueil = e.id === 'wiki' && espace === 'wiki' && !wiki.rubrique;
         return (
-          <div key={e.id} className={`menu-espace ${e.id} ${espace === e.id ? 'ici' : ''} ${accueil ? 'accueil' : ''}`}>
+          <div key={e.id} className={`menu-espace ${e.id} ${espace === e.id ? 'ici' : ''} ${accueil ? 'accueil' : ''} ${e.id === 'build' && estEssai(build) ? 'labo' : ''}`}>
             <button className="menu-espace-tete" aria-expanded={ouvert} aria-current={accueil ? 'page' : undefined} aria-label={e.nom} title={replie ? e.nom : undefined} onClick={() => allerEspace(e.id)}>
               <Icone nom={e.icone} />
               <span className="menu-mot">{e.nom}</span>

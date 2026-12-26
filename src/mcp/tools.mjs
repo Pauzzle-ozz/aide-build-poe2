@@ -34,8 +34,8 @@ const tool = (fn) => async (args) => {
 function formatSummary(s) {
   const L = [];
   L.push(`# ${s.name}  (id: ${s.id})${s.id === 'bac-a-sable' ? ' — BAC À SABLE (mode libre, pas un build enregistré)' : ''}`);
-  if (s.versions?.length > 1) L.push(`VERSIONS de ce build : ${s.versions.map((v) => `${v.nom} [id ${v.id}]${v.ouverte ? (s.essaiDe ? ' (celle de cet essai)' : ' (celle-ci)') : ''}`).join(', ')}. En ouvrir une : ouvrir_build. Les comparer : essai_build, « comparer ».`);
-  if (s.essaiDe) L.push(`ESSAI du build « ${s.essaiDe} » : une copie où tout se modifie, sans changer ce build. Ce qui les sépare : essai_build, action « comparer ».`);
+  if (s.versions?.length > 1) L.push(`VERSIONS de ce build : ${s.versions.map((v) => `${v.nom} [id ${v.id}]${v.ouverte ? (s.essaiDe ? ' (celle de ce labo)' : ' (celle-ci)') : ''}`).join(', ')}. En ouvrir une : ouvrir_build. Les comparer : labo_build, « comparer ».`);
+  if (s.essaiDe) L.push(`LABO du build « ${s.essaiDe} » : une copie où tout se modifie, sans changer ce build. Ce qui les sépare : labo_build, action « comparer ».`);
   if (s.etapes) L.push(`BUILD ÉVOLUTIF, étape « ${s.etape} ». Étapes : ${s.etapes.map((e) => `${e.nom} (niveau ${e.niveau}${e.ouverte ? ', ouverte' : ''}${e.commencee ? '' : ', à commencer'})`).join(', ')}. Pour en ouvrir une autre : etapes_build.`);
   if (s.pending) L.push(`⚠ MODIFICATIONS NON VALIDÉES (brouillon) : ${s.pendingChanges.join(', ')}. L'utilisateur doit cliquer sur « Valider » pour les enregistrer.`);
   if (s.migration) {
@@ -72,7 +72,7 @@ function formatSummary(s) {
   for (const it of s.items) L.push(`- ${it.slotLabel} : ${it.name}${it.base && it.base !== it.name ? ` (${it.base})` : ''} [${it.rarity}]${it.inactif ? ` — NE COMPTE PAS : ${it.inactif}` : ''}${it.mods.length ? `\n    ${it.mods.join('\n    ')}` : ''}`);
   if (s.tatouages) L.push(`Runes tatouées sur le corps (Artiste martial, modifier_build avec l'opération tattooRune) : ${s.tatouages.map((t) => `${t.nom} : ${t.rune} (${t.mods.join(' / ')})`).join(' ; ') || 'aucune'}`);
   if (s.poings) L.push(`Voie du Poing-de-pierre : une fois équipés, les Gants deviennent des Poings de pierre, avec : ${s.poings.join(' / ')}`);
-  if (s.equipement) L.push("Équipement du jeu, tel qu'importé : il ne se modifie pas. Pour essayer d'autres objets, ouvre l'essai de ce build (outil essai_build) : tout s'y modifie.");
+  if (s.equipement) L.push("Équipement du jeu, tel qu'importé : il ne se modifie pas. Pour essayer d'autres objets, ouvre le labo de ce build (outil labo_build) : tout s'y modifie.");
   if (s.armesPartagees?.length) L.push(`Verrouillé à tous les Ensembles d'armes (le même objet dans chacun) : ${s.armesPartagees.map((x) => (x === 'Weapon 1' ? 'arme principale' : 'main secondaire')).join(', ')}.`);
   if (s.chassesVides?.length) L.push(`Châsses de Joyau attribuées et vides (equiper_objet, emplacement = l'identifiant entre crochets) :\n${s.chassesVides.map((c) => `- [${c.slot}] ${c.label}`).join('\n')}`);
   L.push(`\n## Statistiques cumulées de l'arbre passif\n${s.passiveStats.join('\n') || '(aucune)'}`);
@@ -113,9 +113,9 @@ function formatEtapes({ etapes }) {
   return L.join('\n');
 }
 
-/** Ce qu'un essai change à son build, ou une version à une autre. */
+/** Ce que le labo change à son build, ou une version à une autre. */
 function formatEssai(c) {
-  if (c.rien) return c.essai ? `L'essai est encore pareil au build « ${c.avec} ». Change ce que tu veux : le build ne bouge pas.` : `« ${c.nom} » et « ${c.avec} » sont pareils.`;
+  if (c.rien) return c.essai ? `Le labo est encore pareil au build « ${c.avec} ». Change ce que tu veux : le build ne bouge pas.` : `« ${c.nom} » et « ${c.avec} » sont pareils.`;
   return [
     `# « ${c.nom} » comparé à « ${c.avec} »${c.etape ? `, étape « ${c.etape} »` : ''}`,
     c.etapeAjoutee && `« ${c.avec} » n'a pas cette étape : tout y est nouveau.`,
@@ -124,7 +124,7 @@ function formatEssai(c) {
     ...formatPassage(c),
     ...dire('Aussi', c.autres.join(' ; ')),
     ...dire('Aux autres étapes', c.autresEtapes.join(' ; ')),
-    c.vraiAChange && "\n⚠ Le build a changé depuis le début de cet essai : l'appliquer remplacerait aussi ces changements-là.",
+    c.vraiAChange && "\n⚠ Le build a changé depuis que ce labo a été copié : l'appliquer remplacerait aussi ces changements-là.",
   ].filter(Boolean).join('\n');
 }
 
@@ -151,7 +151,7 @@ function instructions({ interfaceUrl, enLigne }) {
     "Les données (arbre passif, gemmes, objets, glossaire) viennent des fichiers du jeu, en anglais et en français officiels (les textes que le jeu n'a pas encore traduits sont traduits par le projet et signalés « traductionNonOfficielle » : le joueur les voit encore en anglais dans son jeu, donne alors aussi le nom anglais), complétés par Path of Building PoE2 (positions de l'arbre, liste des uniques). " +
     ouverte +
     onglet +
-    "Réponds toujours en français et utilise les noms FR du jeu. Avant de recommander un passif, une gemme ou un objet, vérifie qu'il existe avec les outils de recherche. Utilise naviguer_interface pour montrer à l'utilisateur ce dont tu parles (centrer l'arbre sur un passif, ouvrir une page, surligner des nœuds) et afficher_message pour laisser une explication visible dans l'interface. Pour un exemple de build, crée un nouveau build (creer_build) plutôt que d'écraser celui de l'utilisateur, sauf demande explicite. DEUX TYPES DE BUILDS : un « build évolutif » est un seul build avec ses étapes, de l'Acte 1 à la fin de jeu ; un « build unique » est un seul état, il n'évolue pas. Dès que l'utilisateur veut jouer un personnage du début à la fin, ou un build pour plusieurs moments du jeu, crée UN build évolutif (creer_build, type « evolutif ») et remplis ses étapes avec etapes_build : jamais plusieurs builds pour le même personnage. VOCABULAIRE : dans tout texte destiné à l'utilisateur (notes, messages), utilise UNIQUEMENT les termes officiels du client français : ceux du glossaire du jeu (outil glossaire) et les noms FR des gemmes, passifs et objets (outils de recherche). Pas de jargon ni d'anglais (crit, shock, AoE, leech, buff, DPS, minion, skill…). Les termes officiels sont soulignés dans l'interface avec leur définition officielle au survol ; ecrire_notes et verifier_texte te signalent les termes à corriger : corrige-les avant de terminer. Les modifications d'un build enregistré restent en BROUILLON tant que l'utilisateur n'a pas cliqué sur « Valider » dans l'interface : ne valide pas à sa place, sauf s'il te le demande (outil valider_modifications) ou si tu viens de créer ce build à sa demande et que tu as fini de le remplir. L'interface a trois espaces : « Votre build » (le build ouvert), le « Bac à sable » et le « Wiki ». AMÉLIORER UN BUILD QU'IL JOUE OU QU'IL SUIT : chaque build a son « essai », une copie rangée avec lui où tout se modifie sans le changer (outil essai_build). Dès que l'utilisateur cherche des pistes d'amélioration, ou veut tester quelque chose sur un build existant, ouvre l'essai, travaille dedans, puis compare : il passe de son vrai build à l'essai d'un clic. Une piste qui lui plaît devient une nouvelle version du build (action « enregistrer », 5 versions au plus), à côté de celles qui existent ; n'applique l'essai au build, ce qui remplace son contenu, que s'il le demande. L'équipement d'un personnage importé du jeu ne se modifie que dans l'essai. Le bac à sable (outil bac_a_sable, id « bac-a-sable ») est un personnage libre, sans lien avec un build : pour une idée qui ne part d'aucun build."
+    "Réponds toujours en français et utilise les noms FR du jeu. Avant de recommander un passif, une gemme ou un objet, vérifie qu'il existe avec les outils de recherche. Utilise naviguer_interface pour montrer à l'utilisateur ce dont tu parles (centrer l'arbre sur un passif, ouvrir une page, surligner des nœuds) et afficher_message pour laisser une explication visible dans l'interface. Pour un exemple de build, crée un nouveau build (creer_build) plutôt que d'écraser celui de l'utilisateur, sauf demande explicite. DEUX TYPES DE BUILDS : un « build évolutif » est un seul build avec ses étapes, de l'Acte 1 à la fin de jeu ; un « build unique » est un seul état, il n'évolue pas. Dès que l'utilisateur veut jouer un personnage du début à la fin, ou un build pour plusieurs moments du jeu, crée UN build évolutif (creer_build, type « evolutif ») et remplis ses étapes avec etapes_build : jamais plusieurs builds pour le même personnage. VOCABULAIRE : dans tout texte destiné à l'utilisateur (notes, messages), utilise UNIQUEMENT les termes officiels du client français : ceux du glossaire du jeu (outil glossaire) et les noms FR des gemmes, passifs et objets (outils de recherche). Pas de jargon ni d'anglais (crit, shock, AoE, leech, buff, DPS, minion, skill…). Les termes officiels sont soulignés dans l'interface avec leur définition officielle au survol ; ecrire_notes et verifier_texte te signalent les termes à corriger : corrige-les avant de terminer. Les modifications d'un build enregistré restent en BROUILLON tant que l'utilisateur n'a pas cliqué sur « Valider » dans l'interface : ne valide pas à sa place, sauf s'il te le demande (outil valider_modifications) ou si tu viens de créer ce build à sa demande et que tu as fini de le remplir. L'interface a trois espaces : « Votre build » (le build ouvert), le « Bac à sable » et le « Wiki ». AMÉLIORER UN BUILD QU'IL JOUE OU QU'IL SUIT : chaque build a son « labo », une copie rangée avec lui où tout se modifie sans le changer (outil labo_build) ; l'original s'appelle le « build principal ». Dès que l'utilisateur cherche des pistes d'amélioration, ou veut tester quelque chose sur un build existant, ouvre le labo, travaille dedans, puis compare : il passe du build principal au labo d'un clic. Une piste qui lui plaît devient une nouvelle version du build (action « enregistrer », 5 versions au plus), à côté de celles qui existent ; n'applique le labo au build principal, ce qui remplace son contenu, que s'il le demande. L'équipement d'un personnage importé du jeu ne se modifie que dans le labo. Le bac à sable (outil bac_a_sable, id « bac-a-sable ») est un personnage libre, sans lien avec un build : pour une idée qui ne part d'aucun build."
   );
 }
 
@@ -194,7 +194,7 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
   }, tool(async () => {
     const st = await api('GET', '/api/state');
     const b = await api('GET', '/api/builds/active');
-    return { url: interfaceUrl, interfaceOuverte: st.uiClients > 0, bacASableActif: !!st.inSandbox, essaiActif: !!st.inEssai, versionDuJeu: st.gameVersion, versionArbre: st.treeVersion, buildActif: { id: b.id, nom: b.name, classe: b.class, ascendance: b.ascendancy, niveau: b.level, modificationsNonValidees: b.pending ? b.pendingChanges : [] } };
+    return { url: interfaceUrl, interfaceOuverte: st.uiClients > 0, bacASableActif: !!st.inSandbox, laboActif: !!st.inEssai, versionDuJeu: st.gameVersion, versionArbre: st.treeVersion, buildActif: { id: b.id, nom: b.name, classe: b.class, ascendance: b.ascendancy, niveau: b.level, modificationsNonValidees: b.pending ? b.pendingChanges : [] } };
   }));
 
   if (openInterface) {
@@ -207,11 +207,11 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
 
   server.registerTool('lister_builds', {
     title: 'Lister les builds',
-    description: "Liste les builds enregistrés (id, nom, classe, ascendance, niveau ; etapes : nombre d'étapes d'un build évolutif ; essai : il a un essai en cours ; versionDe : c'est une autre version du build indiqué ; voir essai_build).",
+    description: "Liste les builds enregistrés (id, nom, classe, ascendance, niveau ; etapes : nombre d'étapes d'un build évolutif ; labo : son labo est commencé ; versionDe : c'est une autre version du build indiqué ; voir labo_build).",
     inputSchema: {},
   }, tool(async () => {
     const [list, st] = await Promise.all([api('GET', '/api/builds'), api('GET', '/api/state')]);
-    return list.map(({ aptitude, ...b }) => ({ ...b, actif: b.id === st.activeBuildId, ...(idEssai(b.id) === st.activeBuildId ? { essaiActif: true } : {}) }));
+    return list.map(({ aptitude, essai, ...b }) => ({ ...b, ...(essai ? { labo: true } : {}), actif: b.id === st.activeBuildId, ...(idEssai(b.id) === st.activeBuildId ? { laboActif: true } : {}) }));
   }));
 
   server.registerTool('creer_build', {
@@ -321,7 +321,7 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
 
   server.registerTool('bac_a_sable', {
     title: 'Bac à sable',
-    description: "Mode libre, hors des builds enregistrés : ouvrir, copier un build dedans (l'original reste intact), vider, enregistrer comme nouveau build, ou quitter (retour au dernier build). Pour améliorer un build existant, préfère son essai (essai_build). Une fois ouvert, les autres outils (allouer_passifs, ajouter_competence…) agissent sur le bac à sable, qui est le build actif.",
+    description: "Mode libre, hors des builds enregistrés : ouvrir, copier un build dedans (l'original reste intact), vider, enregistrer comme nouveau build, ou quitter (retour au dernier build). Pour améliorer un build existant, préfère son labo (labo_build). Une fois ouvert, les autres outils (allouer_passifs, ajouter_competence…) agissent sur le bac à sable, qui est le build actif.",
     inputSchema: {
       action: z.enum(['ouvrir', 'copier', 'vider', 'enregistrer', 'quitter']),
       build: z.string().optional().describe("Pour « copier » : id ou nom du build à copier (défaut : build actif)"),
@@ -350,9 +350,9 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
     return `Bac à sable quitté : build actif ${r.activeBuildId}.`;
   }));
 
-  server.registerTool('essai_build', {
-    title: "Essai d'un build",
-    description: "L'essai d'un build : une copie rangée avec lui, où tu modifies tout ce que tu veux (équipement importé du jeu compris) sans que le build change. À utiliser pour chercher des pistes d'amélioration d'un build existant. Actions : ouvrir (crée la copie, ou reprend l'essai déjà commencé ; il devient le build actif, les autres outils agissent sur lui) ; comparer (ce que l'essai change : dégâts, valeurs, passifs, gemmes, équipement ; à faire après tes modifications pour vérifier qu'elles améliorent vraiment ; sans essai, ou avec « avec » : compare deux versions du build) ; quitter (retour au vrai build, l'essai est gardé) ; enregistrer (l'essai devient une nouvelle version du build, 5 au plus, sans rien remplacer ; quand il plaît à l'utilisateur). Seulement si l'utilisateur le demande : recommencer (repart d'une copie neuve, l'essai en cours est perdu) ; appliquer (met l'essai dans le vrai build, en brouillon à valider) ; supprimer.",
+  server.registerTool('labo_build', {
+    title: "Labo d'un build",
+    description: "Le labo d'un build : une copie rangée avec lui, où tu modifies tout ce que tu veux (équipement importé du jeu compris) sans que le build principal change. À utiliser pour chercher des pistes d'amélioration d'un build existant. Actions : ouvrir (crée la copie, ou reprend le labo déjà commencé ; il devient le build actif, les autres outils agissent sur lui) ; comparer (ce que le labo change : dégâts, valeurs, passifs, gemmes, équipement ; à faire après tes modifications pour vérifier qu'elles améliorent vraiment ; sans labo, ou avec « avec » : compare deux versions du build) ; quitter (retour au build principal, le labo est gardé) ; enregistrer (le labo devient une nouvelle version du build, 5 au plus, sans rien remplacer ; quand il plaît à l'utilisateur). Seulement si l'utilisateur le demande : recommencer (repart d'une copie neuve, ce que contient le labo est perdu) ; appliquer (met le contenu du labo dans le build principal, en brouillon à valider) ; supprimer.",
     inputSchema: {
       action: z.enum(['ouvrir', 'comparer', 'quitter', 'enregistrer', 'recommencer', 'appliquer', 'supprimer']),
       build: z.string().optional().describe('Id ou nom du build (défaut : build actif)'),
@@ -366,21 +366,21 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
     if (action === 'comparer') return formatEssai(await api('GET', `${lui}/comparer${q({ avec, ensemble })}`));
     if (action === 'ouvrir' || action === 'recommencer') {
       const { build: b, neuf } = await api('POST', chemin, { recommencer: action === 'recommencer', source: 'claude' });
-      return { id: b.id, nom: b.name, message: `${neuf ? 'Copie neuve du build, ouverte' : "Essai déjà commencé, repris tel qu'il était (« comparer » dit ce qu'il change déjà)"}. Les autres outils agissent maintenant sur l'essai ; le vrai build ne change pas. Après tes modifications : action « comparer ».` };
+      return { id: b.id, nom: b.name, message: `${neuf ? 'Copie neuve du build, ouverte' : "Labo déjà commencé, repris tel qu'il était (« comparer » dit ce qu'il change déjà)"}. Les autres outils agissent maintenant sur le labo ; le build principal ne change pas. Après tes modifications : action « comparer ».` };
     }
     if (action === 'enregistrer') {
       const b = await api('POST', `${chemin}/version`, { nom, source: 'claude' });
-      return { id: b.id, nom: b.name, message: "L'essai est enregistré comme nouvelle version du build, maintenant ouverte. Les autres versions n'ont pas changé." };
+      return { id: b.id, nom: b.name, message: "Le contenu du labo est enregistré comme nouvelle version du build, maintenant ouverte. Les autres versions n'ont pas changé." };
     }
     if (action === 'quitter') {
       const { id } = await api('GET', lui);
       await api('POST', `/api/builds/${idVrai(id)}/activate`);
-      return `Retour au build « ${(await api('GET', `/api/builds/${idVrai(id)}`)).name} ». L'essai est gardé.`;
+      return `Retour au build « ${(await api('GET', `/api/builds/${idVrai(id)}`)).name} ». Le labo est gardé.`;
     }
-    if (action === 'supprimer') return `Essai supprimé. Le build « ${(await api('DELETE', chemin)).name} » n'a pas changé.`;
+    if (action === 'supprimer') return `Labo vidé. Le build « ${(await api('DELETE', chemin)).name} » n'a pas changé.`;
     const { build: b, equipementGarde } = await api('POST', `${chemin}/appliquer`, { source: 'claude' });
     return [
-      b.pending ? `L'essai est appliqué au build « ${b.name} », en brouillon : ${b.pendingChanges.join(', ')}. L'utilisateur doit valider.` : `Rien à appliquer : « ${b.name} » est déjà comme l'essai.`,
+      b.pending ? `Le contenu du labo est appliqué au build « ${b.name} », en brouillon : ${b.pendingChanges.join(', ')}. L'utilisateur doit valider.` : `Rien à appliquer : « ${b.name} » est déjà comme le labo.`,
       equipementGarde && "L'équipement importé du jeu n'a pas été remplacé : l'utilisateur doit d'abord équiper ces objets en jeu, puis réimporter son personnage.",
     ].filter(Boolean).join(' ');
   }));
@@ -644,7 +644,7 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
 
   server.registerTool('equiper_objet', {
     title: 'Équiper un objet',
-    description: "Équipe un objet 1.0 dans un emplacement : un unique (par nom), un objet de base avec ses affixes (rare / magique : identifiants donnés par rechercher_objets type affixe, ou lignes de texte FR / EN avec leurs valeurs), ou le texte d'un objet copié en jeu (Ctrl+C, français ou anglais) ou de Path of Building. L'objet est enregistré en structure (base, affixes du jeu, valeurs, Palier). Refuse un objet qui ne va pas dans l'emplacement. Personnage importé du jeu : son équipement ne se modifie pas, l'outil refuse ; ouvre d'abord son essai (outil essai_build), où tout se modifie. Emplacements en plus selon le build : Bague 3, Charmes 4 à 6, Ensemble d'armes n°3, Pièces de Prospéro. ÉCUYER (Chevalier, « Invocation d'écuyer ») : il a son équipement, qui n'agit que sur lui : « Squire Weapon 1 », « Squire Weapon 2 », « Squire Helmet », « Squire Body Armour », « Squire Gloves », « Squire Boots » ; sans arme, ses dégâts ne se calculent pas. AMULETTE : un Talent éminent instillé s'ajoute dans « mods » avec la ligne « Attribue <nom du talent> » (details_passif donne les trois Émotions liquides de la recette). ARMES : chaque Ensemble d'armes a les siennes ; « tous_les_ensembles » met le même objet dans tous (les passifs propres à chaque ensemble changent alors avec la même arme). JOYAUX : une Châsse de Joyau attribuée dans l'arbre (« Jewel » suivi de l'id du nœud), une Châsse d'un objet équipé (« Ring 1 Jewel Socket 1 »), ou « joyau » : la première Châsse libre. Bases : Rubis (Force), Émeraude (Dextérité), Saphir (Intelligence), Diamant, et les mêmes « perdus dans le temps », qui renforcent les passifs attribués de leur rayon. 2 préfixes et 2 suffixes au plus.",
+    description: "Équipe un objet 1.0 dans un emplacement : un unique (par nom), un objet de base avec ses affixes (rare / magique : identifiants donnés par rechercher_objets type affixe, ou lignes de texte FR / EN avec leurs valeurs), ou le texte d'un objet copié en jeu (Ctrl+C, français ou anglais) ou de Path of Building. L'objet est enregistré en structure (base, affixes du jeu, valeurs, Palier). Refuse un objet qui ne va pas dans l'emplacement. Personnage importé du jeu : son équipement ne se modifie pas, l'outil refuse ; ouvre d'abord son labo (outil labo_build), où tout se modifie. Emplacements en plus selon le build : Bague 3, Charmes 4 à 6, Ensemble d'armes n°3, Pièces de Prospéro. ÉCUYER (Chevalier, « Invocation d'écuyer ») : il a son équipement, qui n'agit que sur lui : « Squire Weapon 1 », « Squire Weapon 2 », « Squire Helmet », « Squire Body Armour », « Squire Gloves », « Squire Boots » ; sans arme, ses dégâts ne se calculent pas. AMULETTE : un Talent éminent instillé s'ajoute dans « mods » avec la ligne « Attribue <nom du talent> » (details_passif donne les trois Émotions liquides de la recette). ARMES : chaque Ensemble d'armes a les siennes ; « tous_les_ensembles » met le même objet dans tous (les passifs propres à chaque ensemble changent alors avec la même arme). JOYAUX : une Châsse de Joyau attribuée dans l'arbre (« Jewel » suivi de l'id du nœud), une Châsse d'un objet équipé (« Ring 1 Jewel Socket 1 »), ou « joyau » : la première Châsse libre. Bases : Rubis (Force), Émeraude (Dextérité), Saphir (Intelligence), Diamant, et les mêmes « perdus dans le temps », qui renforcent les passifs attribués de leur rayon. 2 préfixes et 2 suffixes au plus.",
     inputSchema: {
       emplacement: z.string().describe("Ex : « Casque », « Helmet », « Bague 2 », « Weapon 1 », « Arme principale (Ensemble d'armes n°2) », « joyau », « Jewel 11753 »"),
       unique: z.string().optional().describe("Nom d'un objet unique"),
@@ -678,7 +678,7 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
 
   server.registerTool('retirer_objet', {
     title: 'Retirer un objet',
-    description: "Vide un emplacement d'équipement ou une Châsse de Joyau. Impossible sur l'équipement importé du jeu : ouvre d'abord l'essai du build (essai_build).",
+    description: "Vide un emplacement d'équipement ou une Châsse de Joyau. Impossible sur l'équipement importé du jeu : ouvre d'abord le labo du build (labo_build).",
     inputSchema: { emplacement: z.string().describe('Ex : « Casque », « Bague 2 », « Jewel 11753 »'), build: z.string().optional() },
   }, tool(async ({ emplacement, build }) => {
     await ops(build, [{ op: 'unequip', slot: emplacement }]);
@@ -747,7 +747,7 @@ export function createMcpServer({ api, interfaceUrl, openInterface = null, enLig
     title: "Naviguer dans l'interface",
     description: "Pilote l'interface graphique : ouvrir une page, centrer l'arbre sur un passif, surligner des nœuds, ouvrir une fiche de gemme/objet.",
     inputSchema: {
-      panneau: z.enum(['etapes', 'comparer', 'arbre', 'equipement', 'gemmes', 'stats', 'degats', 'notes', 'wiki', 'mes_builds']).optional().describe("Page à ouvrir (« etapes » = les étapes d'un build évolutif et ce qui change de l'une à l'autre, « comparer » = ce que l'essai ouvert change à son build, ou une version à la version 1, « stats » = page Personnage, « degats » = dégâts théoriques des aptitudes, « wiki » = tous les passifs, gemmes, uniques, bases et objets d'artisanat). Celles du build ouvert, de l'essai ou du bac à sable s'il est actif. Si l'utilisateur est en train d'écrire, il reçoit un message avec un bouton « Voir » à la place"),
+      panneau: z.enum(['etapes', 'comparer', 'arbre', 'equipement', 'gemmes', 'stats', 'degats', 'notes', 'wiki', 'mes_builds']).optional().describe("Page à ouvrir (« etapes » = les étapes d'un build évolutif et ce qui change de l'une à l'autre, « comparer » = ce que le labo ouvert change à son build, ou une version à la version 1, « stats » = page Personnage, « degats » = dégâts théoriques des aptitudes, « wiki » = tous les passifs, gemmes, uniques, bases et objets d'artisanat). Celles du build ouvert, de l'essai ou du bac à sable s'il est actif. Si l'utilisateur est en train d'écrire, il reçoit un message avec un bouton « Voir » à la place"),
       centrer_sur: z.union([z.string(), z.number()]).optional().describe('Id ou nom de passif à centrer'),
       surligner: z.array(z.union([z.string(), z.number()])).optional().describe('Passifs à surligner (ids ou noms)'),
       zoom: z.number().min(0.05).max(2).optional(),

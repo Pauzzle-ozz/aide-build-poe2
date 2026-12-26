@@ -41,7 +41,7 @@ function avecTheorique() {
 test("l'équipement du jeu ne se modifie pas, et le refus dit où essayer", () => {
   const b = importe();
   assert.equal(equipementVerrouille(b), true);
-  for (const o of [{ op: 'equip', slot: 'Weapon 1', base: HACHE }, { op: 'unequip', slot: 'Helmet' }, { op: 'lockWeapon', slot: 'Weapon 1' }]) assert.throws(() => op(b, o), /vient du jeu.*l'essai de ce build/);
+  for (const o of [{ op: 'equip', slot: 'Weapon 1', base: HACHE }, { op: 'unequip', slot: 'Helmet' }, { op: 'lockWeapon', slot: 'Weapon 1' }]) assert.throws(() => op(b, o), /vient du jeu.*le labo de ce build/);
   assert.equal(base(b, 'Weapon 1'), EPEE);
   assert.equal(summarizeBuild(b, data).equipement, 'jeu');
 });

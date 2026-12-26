@@ -217,11 +217,11 @@ function appliquer(data, build, op) {
   const { graph } = data;
   const result = {};
   if (SUR_LES_OBJETS.has(op.op) && equipementVerrouille(build) && (op.op === 'tattooRune' || slotVerrouille(build, slotDemande(op.slot)))) {
-    throw new Error("L'équipement de ce personnage vient du jeu : il ne se modifie pas. Pour essayer d'autres objets, ouvrez l'essai de ce build.");
+    throw new Error("L'équipement de ce personnage vient du jeu : il ne se modifie pas. Pour essayer d'autres objets, ouvrez le labo de ce build.");
   }
   switch (op.op) {
     case 'rename':
-      if (estEssai(build)) throw new Error("Un essai porte le nom de son build : c'est lui qu'il faut renommer.");
+      if (estEssai(build)) throw new Error("Le labo porte le nom de son build : c'est lui qu'il faut renommer.");
       // une autre version que la première : c'est son nom à elle qui change (« Version 2 »)
       if (build.versionDe) build.versionDe = { ...build.versionDe, nom: String(op.name || '').trim() };
       else build.name = String(op.name || build.name).slice(0, 120);

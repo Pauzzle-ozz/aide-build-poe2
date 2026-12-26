@@ -34,12 +34,14 @@
   .tel-build-sous { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: var(--text-dim); }
   .tel-build-sous .set-dot { width: 8px; height: 8px; }
   .tel-tete .btn { flex: none; padding: 4px 12px; }
-  .versions.tel { gap: 6px; min-height: 44px; padding: 0 6px; border-bottom: 0; }
-  .versions.tel .versions-onglets { flex: 1; min-width: 0; max-width: none; }
-  .versions.tel .versions-onglets button { -webkit-tap-highlight-color: transparent; }
-  .versions.tel .versions-onglets button:active { background: var(--panel-3); }
-  .versions.tel .versions-comparer { padding: 0 12px; }
-  .tel-pages { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 0 4px; }
+  .tel-tete .icone-labo { flex: none; min-height: 44px; }
+  .tel-tete .icone-labo:has(span) { padding: 0 14px 0 11px; color: var(--text); }
+  .tel-tete .icone-labo:has(span) .icone { color: var(--bac); }
+  .feuille-ouvert { display: grid; gap: 10px; }
+  .feuille-ouvert .bascule-labo { min-height: 48px; font-size: 16px; }
+  .feuille-ouvert .choix-de-version { min-height: 46px; }
+  .tel-pages { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 0 4px; }
+  .tel-pages:has(button:nth-child(7)) button { font-size: 13px; }
   .tel-pages button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-height: 48px; padding: 0; border: 0; background: none; color: var(--text-dim); font-size: 14px; line-height: 1.2; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .tel-pages button.on { color: var(--gold-2); font-weight: 500; }
   .tel-pages button.on::after { content: ''; position: absolute; left: 14%; right: 14%; bottom: -1px; height: 2px; background: var(--gold); }
@@ -296,10 +298,9 @@
   .tel-haut { display: flex; align-items: center; }
   .tel-tete { flex: 1; min-width: 0; padding: 2px 10px; }
   .tel-pages { flex: none; width: 360px; }
-  /* un build qui a des onglets (versions, essai) ou des étapes : une deuxième ligne pour eux */
-  .tel-haut:has(> :is(.versions, .etape-tel)) { flex-wrap: wrap; }
-  .tel-haut:has(> :is(.versions, .etape-tel)) > .tel-tete { flex: 1 1 calc(100% - 360px); }
-  .tel-haut > .versions.tel { order: 1; flex: 1 1 280px; min-width: 0; min-height: 40px; }
+  /* un build qui a des étapes : une deuxième ligne pour elles */
+  .tel-haut:has(> .etape-tel) { flex-wrap: wrap; }
+  .tel-haut:has(> .etape-tel) > .tel-tete { flex: 1 1 calc(100% - 360px); }
   .tel-haut > .etape-tel { order: 1; flex: 1 1 260px; }
   .tree-search { order: 0; flex: 1 1 200px; }
   .tree-zoom { flex-direction: row; }

@@ -106,7 +106,7 @@ export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelect
       const texte = e.clipboardData?.getData('text/plain') || '';
       const lu = lireColle(data.objets, texte, unlockedSlots(build, data.graph));
       if (!lu) return;
-      if (verrouille) return showToast("L'équipement de votre personnage vient du jeu. Pour essayer cet objet, ouvrez l'essai de ce build, puis collez-le.");
+      if (verrouille) return showToast("L'équipement de votre personnage vient du jeu. Pour essayer cet objet, ouvrez le labo de ce build, puis collez-le.");
       if (lu.erreur && !texte.includes('\n')) return showToast("Ce texte n'est pas un objet copié dans le jeu.");
       setColle(texte);
       setSerie((n) => n + 1);
