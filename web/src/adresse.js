@@ -7,11 +7,13 @@
 // `votre` : nom de la page quand elle montre votre build ; `label` : son nom ailleurs (bac à sable, bouton…).
 // `court` : son nom sur les onglets du téléphone ; `tel` : page qui n'existe que là.
 // `sous` : page ouverte depuis une autre, absente des menus (c'est l'autre qui y reste allumée).
+// `evolutif` : page qui n'existe que pour un build évolutif (celui qui a des étapes).
 // Les identifiants (`id`) sont ceux qu'utilisent aussi les outils de Claude (messages « ui »).
 export const SANDBOX_ID = 'bac-a-sable';
 
 export const PAGES = [
   { id: 'builds', mot: 'mes-builds', label: 'Mes builds', icone: 'builds', touche: 'M', libre: true },
+  { id: 'etapes', mot: 'etapes', label: 'Étapes', votre: 'Vos étapes', icone: 'paliers', touche: 'E', evolutif: true },
   { id: 'tree', mot: 'arbre', label: 'Arbre passif', votre: 'Votre arbre passif', court: 'Arbre', icone: 'tree', touche: 'P' },
   { id: 'items', mot: 'equipement', label: 'Équipement', votre: 'Votre équipement', court: 'Objets', icone: 'armour', touche: 'I' },
   { id: 'skills', mot: 'gemmes', label: 'Gemmes', votre: 'Vos gemmes', icone: 'gem', touche: 'G' },
@@ -27,6 +29,8 @@ export const PAGES = [
 export const pageParId = new Map(PAGES.map((p) => [p.id, p]));
 /** Les pages d'un build : les mêmes pour le vôtre et dans le bac à sable. */
 export const PAGES_BUILD = PAGES.filter((p) => !p.libre);
+/** Celles de ce build : un build unique et le bac à sable n'ont pas d'étapes. */
+export const pagesDuBuild = (build) => PAGES_BUILD.filter((p) => !p.evolutif || build.etapes);
 const parMot = new Map([...PAGES.map((p) => [p.mot, p]), ['bibliotheque', pageParId.get('library')]]);
 
 /** Rubriques du wiki. `court` : son nom dans le menu de gauche. `mot` sert partout d'identifiant : adresse, genre d'objet (src/core/obtention.mjs), listes. */

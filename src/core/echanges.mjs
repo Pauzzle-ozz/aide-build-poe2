@@ -11,6 +11,7 @@
 // Ascendancy.Id (internalId), emplacements = Inventories.Id.
 import { itemLines } from './build-model.mjs';
 import { reimporterEquipement } from './equipement.mjs';
+import { etapesDe, vueEtape } from './etapes.mjs';
 import { chassesJoyaux, estSlotJoyau, noeudDuSlot, slotJoyau } from './joyaux.mjs';
 
 /** Nom que PoB donne à un build qui n'en a pas (le second : PoB ouvert depuis le site par un lien « pob2: »). */
@@ -141,11 +142,54 @@ function texteObjet(it) {
 /**
  * Le build au format du Planificateur de Build du jeu : { fichier, contenu, avertissements }.
  * avertissements : ce que le format du jeu ne sait pas montrer (méta-gemmes, 3e Ensemble d'armes…).
+ * Un build évolutif part avec toutes ses étapes, chaque chose avec les niveaux où elle sert (« level_interval ») ; avec `etape`
+ * (identifiant), cette étape seule.
  */
-export function planJeu(build, data) {
-  const { graph, gemsById } = data;
+export function planJeu(build, data, { etape = null } = {}) {
+  const { graph } = data;
+  const etapes = etapesDe(build);
+  const seule = etapes.find((e) => e.id === etape);
+  const nom = seule ? `${build.name}, ${seule.nom}` : build.name;
+  const vues = !etapes.length ? [build] : seule ? [vueEtape(build, seule.id)] : etapes.map((e) => vueEtape(build, e.id));
+  const parties = vues.map((v) => partiesJeu(v, data));
   const cls = graph.classById[build.class];
   const asc = build.ascendancy ? graph.ascById[build.ascendancy] : null;
+  const debut = parties.length > 1 ? `${asc?.name || cls?.name}, du niveau 1 au niveau ${vues.at(-1).level}.` : `${asc?.name || cls?.name}, niveau ${vues[0].level}.`;
+  const metas = parties.flatMap((p, i) => (p.notes.length ? [parties.length > 1 ? `Méta-gemmes, ${etapes[i].nom} :` : 'Méta-gemmes :', ...p.notes] : []));
+  const bornes = vues.map((v, i) => [i ? vues[i - 1].level + 1 : 0, i === vues.length - 1 ? 100 : v.level]);
+  const reunir = (cle) => (parties.length > 1 ? parNiveaux(parties.map((p) => p[cle]), bornes) : parties[0][cle]);
+  const plan = {
+    name: texte(nom) || 'Build',
+    author: AUTEUR_JEU,
+    description: texte([debut, ...metas].join('\n')),
+    ...(asc?.internalId ? { ascendancy: asc.internalId } : {}),
+    passives: reunir('passives'),
+    skills: reunir('skills'),
+    inventory_slots: reunir('inventory_slots'),
+  };
+  return { fichier: fichierJeu(nom), contenu: `${JSON.stringify(plan, null, 2)}\n`, avertissements: [...new Set(parties.flatMap((p) => p.avertissements))] };
+}
+
+/** Les mêmes choses à plusieurs étapes de suite ne sont écrites qu'une fois, avec les niveaux où elles servent ([de, à], bornes comprises). */
+function parNiveaux(listes, bornes) {
+  const lignes = new Map(); // contenu -> [{ entree, de, a (numéros d'étapes) }]
+  listes.forEach((liste, i) => {
+    if (bornes[i][0] > bornes[i][1]) return; // deux étapes du même niveau : la dernière compte
+    const vus = new Map();
+    for (const entree of liste) {
+      const brut = JSON.stringify(entree);
+      vus.set(brut, (vus.get(brut) || 0) + 1);
+      const cle = `${vus.get(brut)} ${brut}`;
+      const suite = lignes.get(cle)?.at(-1);
+      if (suite && suite.a + 1 === i) suite.a = i;
+      else lignes.set(cle, [...(lignes.get(cle) || []), { entree, de: i, a: i }]);
+    }
+  });
+  return [...lignes.values()].flat().map(({ entree, de, a }) => (de === 0 && a === listes.length - 1 ? entree : { id: entree.id, level_interval: [bornes[de][0], bornes[a][1]], ...entree }));
+}
+
+function partiesJeu(build, data) {
+  const { graph, gemsById } = data;
   const avertissements = [];
   const notes = [];
 
@@ -214,14 +258,5 @@ export function planJeu(build, data) {
   }
   if (sansPlace.length) avertissements.push(`Sans emplacement dans le Planificateur : ${sansPlace.join(', ')}.`);
 
-  const plan = {
-    name: texte(build.name) || 'Build',
-    author: AUTEUR_JEU,
-    description: texte([`${asc?.name || cls?.name}, niveau ${build.level}.`, ...(notes.length ? ['Méta-gemmes :', ...notes] : [])].join('\n')),
-    ...(asc?.internalId ? { ascendancy: asc.internalId } : {}),
-    passives,
-    skills,
-    inventory_slots,
-  };
-  return { fichier: fichierJeu(build.name), contenu: `${JSON.stringify(plan, null, 2)}\n`, avertissements };
+  return { passives, skills, inventory_slots, notes, avertissements };
 }

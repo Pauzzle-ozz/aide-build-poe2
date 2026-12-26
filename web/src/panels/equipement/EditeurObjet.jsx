@@ -42,7 +42,7 @@ export default function EditeurObjet({ data, build, slot, doOps, showToast, cote
   const { ensemble } = useEnsemble();
   const item = build.items[slot];
   // le changement part vers ce build-ci, même si on en a ouvert un autre pendant la pause d'un curseur
-  const [d, changer] = useObjet(item, async (spec) => !!(await doOps({ op: 'equip', slot, item: spec }, { pour: build.id })));
+  const [d, changer] = useObjet(item, async (spec) => !!(await doOps({ op: 'equip', slot, item: spec }, { pour: build.id, etape: build.etape })));
   const depart = useRef(d);
   const base = o.bases.get(d.baseId);
   const unique = d.rarity === 'UNIQUE' ? o.uniques.get(d.uniqueId) || {} : null;
@@ -108,7 +108,7 @@ export default function EditeurObjet({ data, build, slot, doOps, showToast, cote
       const noms = perdues.map((s) => `« ${nomObjet(build.items[s], lang)} » (n°${ensembleDuSlot(s)})`).join(' et ');
       if (!(await dialog.confirm(`« ${nomObjet(item, lang)} » va remplacer ${noms}.`, { okLabel: 'Remplacer' }))) return;
     }
-    doOps({ op: 'lockWeapon', slot, lock }, { pour: build.id });
+    doOps({ op: 'lockWeapon', slot, lock }, { pour: build.id, etape: build.etape });
   };
 
   const prendreBase = (b) => {

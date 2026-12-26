@@ -124,6 +124,41 @@ test('bac à sable, interface et messages', async () => {
   assert.ok(banc.commandes.length >= 2, 'commandes envoyées à l\'interface');
 });
 
+test('un build évolutif par les outils : un seul build, de l\'Acte 1 à la fin de jeu', async () => {
+  const cree = (await ok('creer_build', { nom: 'Essai évolutif', classe: 'Titan', type: 'evolutif' })).json;
+  assert.equal(cree.type, 'evolutif');
+  assert.equal(cree.etapes.length, 8);
+  await ok('ajouter_competence', { gemmes: ['Rolling Slam'] });
+  await ok('naviguer_interface', { panneau: 'etapes' });
+  assert.match(JSON.stringify(banc.commandes.at(-1)), /etapes/);
+  await ok('etapes_build', { action: 'ouvrir', etape: 'Acte 2' });
+  const lu = (await ok('lire_build')).texte;
+  assert.match(lu, /BUILD ÉVOLUTIF, étape « Acte 2 »/);
+  assert.match(lu, /Niveau 32/);
+  assert.match(lu, /\(niv 5\)/, "l'aptitude de l'Acte 1, au niveau qu'elle y avait");
+  await ok('allouer_passifs', { passifs: ['Volonté indomptable'] });
+  await ok('etapes_build', { action: 'modifier', conseils: 'Cherchez une masse à deux mains.' });
+  const liste = (await ok('etapes_build', { action: 'lister' })).texte;
+  assert.match(liste, /## Acte 2, jusqu'au niveau 32 .*OUVERTE/);
+  assert.match(liste, /Passifs à prendre : .*Volonté indomptable/);
+  assert.match(liste, /Conseils écrits : Cherchez une masse/);
+  assert.match(liste, /Récompenses de quête à ne pas rater : .*Esprit/);
+  // lire une étape sans l'ouvrir
+  assert.match((await ok('lire_build', { etape: 'Acte 1' })).texte, /étape « Acte 1 »[\s\S]*Niveau 15/);
+  await ok('etapes_build', { action: 'ajouter', nom: 'Boss', niveau: 85 });
+  await ok('etapes_build', { action: 'reprendre', etape: 'Boss' });
+  await ok('etapes_build', { action: 'supprimer', etape: 'Boss' });
+  await ok('etapes_build', { action: 'ouvrir', etape: 'Fin de jeu' });
+  assert.match((await ok('etapes_build', { action: 'preparer', refaire: true })).texte, /Étapes préparées : Acte 1, .*point de départ/);
+  const seule = (await ok('etapes_build', { action: 'extraire', etape: 'Acte 3' })).json;
+  assert.equal(seule.nom, 'Essai évolutif, Acte 3');
+  assert.match((await banc.appeler('etapes_build', { action: 'lister' })).texte, /build unique/);
+  const copie = (await ok('etapes_build', { action: 'convertir', nom: 'Copie évolutive' })).json;
+  assert.equal(copie.etapeDeDepart, 'Acte 3');
+  assert.deepEqual(copie.preparees, ['Acte 1', 'Acte 2']);
+  assert.equal((await ok('lister_builds')).json.find((b) => b.nom === 'Copie évolutive' || b.name === 'Copie évolutive').etapes, 8);
+});
+
 test('chaque outil MCP a été essayé', async () => {
   const outils = (await banc.client.listTools()).tools.map((t) => t.name);
   const oublies = outils.filter((n) => !appeles.has(n) && n !== 'guide_expert');

@@ -1196,8 +1196,23 @@ vérifiée contre PoB sur des builds de référence.
   avec Codex). Pas essayé : une vraie conversation, qui demande un compte ChatGPT ou Google.
 - Les noms internes `SessionClaude` (Cloudflare y attache les relais), `aide-build-poe2-claude` (Worker, liens déjà donnés) et `source: 'claude'` sont gardés.
 
+### S30 — Un build qui évolue, de l'Acte 1 à la fin de jeu ✅ (26/12/2026)
+- **Demande** : ne plus faire un build par acte ; deux types de builds, « évolutif » et « unique », pour que les builds existants ne risquent rien.
+- **Fait** :
+  - Le type se choisit à la création. Un build évolutif a 8 étapes (6 actes, Premières Cartes, Fin de jeu), 16 au plus, chacune avec son niveau, son arbre,
+    ses gemmes et son équipement. Passer d'un type à l'autre fait toujours une copie.
+  - Barre des étapes sous le nom du build (ordinateur) ou en haut de l'écran (téléphone) ; page « Vos étapes » (touche E) : ce qui change d'une étape à
+    l'autre, récompenses de quête d'ici là, conseils.
+  - « Préparer les étapes d'avant » : d'une étape avancée, l'outil déduit ce qu'on peut avoir à chaque niveau, sans jamais prendre un passif à rendre plus tard.
+  - Outil d'IA `etapes_build` ; le skill ne fait plus qu'un seul build évolutif pour toute la progression.
+  - Path of Building : une configuration par étape, à l'aller et au retour. Planificateur de Build du jeu : un seul fichier, chaque chose avec ses niveaux.
+- **Modèle** (`src/core/etapes.mjs`, `etapes-preparer.mjs`) : les champs du haut du build sont ceux de l'étape ouverte, le reste de l'outil ne sait rien des
+  étapes. Une étape sans `contenu` suit celle d'avant. Ouvrir une étape n'est pas une modification.
+- **Pas vérifié** : `level_interval` (les niveaux dans le fichier envoyé au jeu) est dans la documentation officielle, mais n'a pas été essayé dans le jeu.
+  En cas de souci : envoyer une seule étape à la fois.
+
 ### Plus tard — tes idées (B7)
-Les ajouter ici sous forme de sessions S30, S31… quand tu les donnes.
+Les ajouter ici sous forme de sessions S32, S33… quand tu les donnes.
 
 ---
 

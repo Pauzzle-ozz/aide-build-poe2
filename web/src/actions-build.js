@@ -21,16 +21,28 @@ export function useActionsBuild({ build, setBuild, refreshList, showToast, doOps
   };
 
   return {
-    creer: essayer(async ({ name, cls, ascendancy, level }) => {
-      const b = await post('/api/builds', { name, class: cls });
+    // evolutif : une étape par acte ; sinon un build unique, à ce niveau
+    creer: essayer(async ({ name, cls, ascendancy, level, evolutif }) => {
+      const b = await post('/api/builds', { name, class: cls, ...(evolutif ? { evolutif: true } : {}) });
       const ops = [];
       if (ascendancy) ops.push({ op: 'setAscendancy', ascendancy });
-      if (level && level !== b.level) ops.push({ op: 'setLevel', level });
+      if (!evolutif && level && level !== b.level) ops.push({ op: 'setLevel', level });
       if (!ops.length) return ouvert(b);
       await post(`/api/builds/${b.id}/ops`, { ops, source: 'ui' });
       return ouvert(await post(`/api/builds/${b.id}/validate`));
     }),
     dupliquer: essayer(async (b = build) => ouvert(await post(`/api/builds/${b.id}/duplicate`, {}))),
+    // d'un type à l'autre : toujours une copie, le build de départ ne change pas
+    enEvolutif: essayer(async (b = build) => {
+      const r = await post(`/api/builds/${b.id}/evolutif`, {});
+      showToast(`« ${r.build.name} » est créé : « ${b.name} » y devient l'étape « ${r.etape} »${r.preparees.length ? ", et celles d'avant sont préparées" : ''}. L'original ne change pas.`);
+      return ouvert(r.build);
+    }),
+    enUnique: essayer(async (etape = null) => {
+      const b = await post(`/api/builds/${build.id}/unique`, { etape: etape?.id });
+      showToast(`« ${b.name} » est créé comme build unique. Votre build évolutif ne change pas.`);
+      return ouvert(b);
+    }),
     renommer: essayer(async () => {
       const name = await dialog.prompt('Nouveau nom du build :', build.name, { title: 'Renommer le build', okLabel: 'Renommer' });
       if (!name || name === build.name) return null;

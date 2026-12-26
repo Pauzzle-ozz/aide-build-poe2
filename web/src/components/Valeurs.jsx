@@ -6,6 +6,7 @@ import { ecartDegats, unite } from '@core/calc/fiche-degats.mjs';
 import { useApercu, useCalcul } from '../calcul.js';
 import { useDegats } from '../degats.js';
 import { useEnsemble } from '../ensemble.js';
+import { cleBuild } from '@core/etapes.mjs';
 
 const DUREE = 5000; // un changement qu'on vient de faire reste annoncé quelques secondes
 const RESERVES = ['Life', 'EnergyShield', 'Mana'].map((id) => LIGNE_PAR_ID.get(id));
@@ -15,19 +16,20 @@ const TON = { 1: 'gain', 0: '', '-1': 'perte' };
 /** Écarts à montrer : le changement qui vient d'être fait, puis ce qu'on pointe. */
 function useEcarts(build, stats, degats) {
   const apercu = useApercu();
-  const avant = useRef({ id: build.id, stats, degats });
+  const cle = cleBuild(build); // une autre étape n'est pas un changement qu'on vient de faire
+  const avant = useRef({ id: cle, stats, degats });
   const dernierPointe = useRef(null);
   const [recents, setRecents] = useState(null);
   useEffect(() => {
     const p = avant.current;
-    avant.current = { id: build.id, stats, degats };
-    if (p.id !== build.id) return setRecents(null);
+    avant.current = { id: cle, stats, degats };
+    if (p.id !== cle) return setRecents(null);
     // le même build revient parfois deux fois (réponse, puis temps réel) : sans écart, on garde l'annonce en cours
     const liste = p.stats && stats && p.stats !== stats ? comparer(p.stats, stats) : [];
     // une autre aptitude ou d'autres conditions : le chiffre change sans que le build y soit pour rien
     if (p.degats && degats && p.degats.sujet === degats.sujet) liste.unshift(...[ecartDegats(p.degats.valeur, degats.valeur)].filter(Boolean));
     if (liste.length) setRecents({ liste });
-  }, [build.id, stats, degats]);
+  }, [cle, stats, degats]);
   useEffect(() => {
     if (!recents) return;
     const t = setTimeout(() => setRecents(null), DUREE);

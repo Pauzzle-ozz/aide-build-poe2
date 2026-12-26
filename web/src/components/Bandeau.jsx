@@ -3,6 +3,7 @@
 // enregistrer comme build. Le téléphone a le sien (tel/Coquille.jsx).
 import { useEffect, useRef, useState } from 'react';
 import { questPointsForLevel } from '@core/tree-logic.mjs';
+import { estEvolutif } from '@core/etapes.mjs';
 import { bacVide, isSandbox } from '../sandbox.js';
 import { useEnsemble } from '../ensemble.js';
 import { useActionsBuild } from '../actions-build.js';
@@ -58,6 +59,7 @@ export default function Bandeau({ data, build, builds, doOps, showToast, refresh
   const actions = useActionsBuild({ build, setBuild, refreshList, showToast, doOps });
   const sandbox = isSandbox(build);
   const vide = sandbox && bacVide(build);
+  const evolutif = estEvolutif(build);
   const source = sandbox && builds.find((b) => b.id === build.copiedFrom);
   const { ensemble, plusieurs } = useEnsemble();
   // un build qui n'a qu'un ensemble n'a rien à choisir
@@ -91,7 +93,7 @@ export default function Bandeau({ data, build, builds, doOps, showToast, refresh
   const niveau = (
     <label className="bandeau-niveau">
       <span>Niveau</span>
-      <ChampNombre value={build.level} min={1} max={100} aria-label="Niveau du personnage" onChange={(level) => doOps({ op: 'setLevel', level }, { quiet: true })} />
+      <ChampNombre value={build.level} min={1} max={100} aria-label={evolutif ? "Niveau de l'étape" : 'Niveau du personnage'} pause={evolutif} onChange={(level) => doOps({ op: 'setLevel', level }, { quiet: true })} />
     </label>
   );
   const choixClasse = <ChoixClasse graph={graph} build={build} onChange={actions.changerClasse} className="bandeau-classe" />;
@@ -160,7 +162,9 @@ export default function Bandeau({ data, build, builds, doOps, showToast, refresh
           <div className="bandeau-menu-actions">
             {!sandbox && <button className="btn" onClick={puis(actions.renommer)}>Renommer</button>}
             {!sandbox && <button className="btn" onClick={puis(() => actions.dupliquer())}>Dupliquer</button>}
-            {!sandbox && <button className="btn" onClick={puis(() => actions.copierEnBac())}>Copier dans le bac à sable</button>}
+            {!sandbox && !evolutif && <button className="btn" title="Une copie, avec une étape par acte : ce build ne change pas" onClick={puis(async () => (await actions.enEvolutif()) && aller('etapes'))}>En faire un build évolutif</button>}
+            {evolutif && <button className="btn" onClick={puis(() => actions.enUnique())}>Copier cette étape comme build unique</button>}
+            {!sandbox && <button className="btn" onClick={puis(() => actions.copierEnBac())}>Copier {evolutif ? 'cette étape ' : ''}dans le bac à sable</button>}
             {sandbox && !vide && <button className="btn" onClick={puis(actions.viderBac)}>Vider le bac à sable</button>}
             <button className="btn" onClick={puis(() => setModal('jeu'))}>Envoyer dans le jeu</button>
             {!sandbox && <button className="btn" onClick={puis(() => aller('import'))}>{build.pob ? 'Mettre à jour mon personnage' : 'Importer mon personnage'}</button>}

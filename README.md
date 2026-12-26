@@ -75,7 +75,8 @@ bibliothèques Steam ; sinon, indiquez le dossier avec la variable `POE2_DIR` (P
 L'outil a trois espaces, séparés dans le menu :
 
 - **Votre build** : le personnage importé du jeu, ou le build qu'on crée. Votre arbre passif, votre équipement, vos gemmes, votre
-  personnage, vos dégâts, vos notes.
+  personnage, vos dégâts, vos notes. À la création, on choisit un **build évolutif** (un seul build avec ses étapes, de l'Acte 1 à la
+  fin de jeu) ou un **build unique** (un seul état). Passer de l'un à l'autre fait toujours une copie.
 - **Bac à sable** : les mêmes pages, libres : n'importe quelle classe, n'importe quel équipement, à fabriquer comme on veut. Rien n'y
   touche à un build.
 - **Wiki** : tous les passifs, gemmes, uniques, bases, affixes (avec leurs Paliers), objets d'artisanat et Augmentations, avec la façon de les obtenir.
@@ -87,7 +88,8 @@ un écran à la fois, et le bouton « retour » qui ferme ce qui est ouvert.
 
 | Raccourci | Page |
 |---|---|
-| `M` | Mes builds, l'accueil : reprendre le build ouvert, en ouvrir un autre, en créer un en trois choix (classe, ascendance, niveau), importer, sauvegarder |
+| `M` | Mes builds, l'accueil : reprendre le build ouvert, en ouvrir un autre, en créer un en trois choix (classe, ascendance, évolutif ou unique), importer, sauvegarder |
+| `E` | Vos étapes, pour un build évolutif : le chemin de l'Acte 1 à la fin de jeu, et pour chaque étape les passifs, gemmes et objets qui changent, les récompenses de quête d'ici là et vos conseils. L'outil sait préparer les étapes d'avant à partir d'une étape remplie |
 | `P` / `Échap` | Arbre passif : glisser pour se déplacer, molette pour zoomer, survol = aperçu du chemin et du coût, clic = allouer / retirer, clic droit sur un nœud d'attribut attribué = Force / Dextérité / Intelligence, sur un autre = garder sa carte ouverte, passif caché = les étapes exactes pour le débloquer, barre de recherche (anneaux jaunes comme en jeu) |
 | `I` | Équipement, disposé comme l'inventaire du jeu : une case vide propose quoi y mettre ; éditeur d'objets avec seulement les affixes, les Paliers, les runes et les effets de corruption possibles ; « Comment le fabriquer » : les objets d'artisanat qu'il faut pour obtenir l'objet voulu, et dans quel ordre ; ce que chaque objet apporte aux dégâts ; objet copié dans le jeu (Ctrl+C) à coller avec Ctrl+V ; joyaux de l'arbre et des objets. Après l'import d'un personnage, son équipement du jeu ne se modifie pas : les essais se font dans le bac à sable, comparés au vrai |
 | `G` | Gemmes : les aptitudes du build, celle qu'on a choisie avec ses soutiens (5 au plus), ses dégâts comme sur la page Dégâts, et les soutiens possibles avec les dégâts que chacun ajoute, côte à côte. Aptitudes filtrées par classe (familles officielles du jeu), soutiens selon leur compatibilité réelle. L'aptitude que donne un objet ou un passif (baguettes, bâtons, sceptres, certains uniques…) y apparaît toute seule, et peut recevoir des soutiens |

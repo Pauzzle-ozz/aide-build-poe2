@@ -208,13 +208,13 @@ export function creerEchanges({ graph, chercher, lancer } = {}) {
     },
 
     /** Dépose le build dans le dossier du Planificateur du jeu ; un fichier qui n'est pas à nous n'est jamais remplacé. */
-    async envoyerAuJeu(build, data) {
+    async envoyerAuJeu(build, data, { etape = null } = {}) {
       const { documents } = await lieux();
       const jeu = jeuDe(documents);
       if (!existe(jeu || '')) throw new Error("Le dossier de Path of Exile 2 n'a pas été trouvé sur cet ordinateur. Lancez le jeu une première fois, ou téléchargez le fichier du build.");
       const dossier = path.join(jeu, 'BuildPlanner');
       fs.mkdirSync(dossier, { recursive: true });
-      const { fichier, contenu, avertissements } = planJeu(build, data);
+      const { fichier, contenu, avertissements } = planJeu(build, data, { etape });
       const aNous = (f) => {
         try {
           return JSON.parse(fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, '')).author === AUTEUR_JEU;
@@ -264,5 +264,5 @@ export function routesEchanges(app, { echanges, store, data, wrap }) {
   app.get('/api/pob/fichier', localSeulement, wrap((req) => echanges.lire(String(req.query.f || ''))));
   app.get('/api/pob/personnage', localSeulement, wrap(() => echanges.personnage()));
   app.post('/api/pob/ouvrir', localSeulement, wrap(() => echanges.ouvrir()));
-  app.post('/api/builds/:id/jeu', localSeulement, wrap((req) => echanges.envoyerAuJeu(store.resolve(req.params.id === 'active' ? null : req.params.id), data)));
+  app.post('/api/builds/:id/jeu', localSeulement, wrap((req) => echanges.envoyerAuJeu(store.resolve(req.params.id === 'active' ? null : req.params.id), data, { etape: req.query.etape || null })));
 }

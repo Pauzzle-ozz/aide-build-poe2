@@ -2,6 +2,7 @@
 // bac à sable, son nom et ses six pages : tout est à un toucher. Toucher le nom ouvre la feuille du build.
 import { useState } from 'react';
 import { ESPACES, espaceDe, nomDePage, PAGES_BUILD, SANDBOX_ID } from '../adresse.js';
+import { estEvolutif } from '@core/etapes.mjs';
 import { bacVide, isSandbox } from '../sandbox.js';
 import { useActionsBuild } from '../actions-build.js';
 import { useEnsemble } from '../ensemble.js';
@@ -9,11 +10,14 @@ import { pressable } from '../a11y.js';
 import { ChoixClasse, Portrait } from '../components/Bandeau.jsx';
 import ChampNombre from '../components/ChampNombre.jsx';
 import ChoixEnsemble, { NumeroEnsemble } from '../components/ChoixEnsemble.jsx';
+import { EtapeTel } from '../components/Etapes.jsx';
 import { JeuModal, ExportModal } from '../components/EchangePob.jsx';
 import Icone from '../components/Icone.jsx';
 import Valeurs from '../components/Valeurs.jsx';
 import { Feuille } from './retour.jsx';
 
+/** Les étapes ont leur propre ligne, au-dessus. */
+const ONGLETS = PAGES_BUILD.filter((p) => !p.evolutif);
 const DESTINATIONS = [...ESPACES.map((e) => ({ ...e, court: e.id === 'build' ? 'Mon build' : e.nom })), { id: 'menu', nom: 'Menu', court: 'Menu', icone: 'menu' }];
 
 /** Barre du bas. Toucher l'endroit où l'on est déjà ramène à son début. */
@@ -71,8 +75,9 @@ export function HautBuild({ page, ...ctx }) {
           </>
         )}
       </header>
+      {estEvolutif(build) && <EtapeTel build={build} doOps={doOps} page={page} aller={aller} />}
       <nav className="tel-pages" aria-label={sandbox ? 'Pages du bac à sable' : 'Pages du build'}>
-        {PAGES_BUILD.map((p) => (
+        {ONGLETS.map((p) => (
           <button key={p.id} className={page === p.id ? 'on' : ''} aria-current={page === p.id ? 'page' : undefined} aria-label={nomDePage(p.id, build.id)} data-range-arbre={p.id === 'tree' ? '' : undefined} onClick={() => aller(p.id)}>
             <Icone nom={p.icone} taille={20} />
             <span>{p.court || p.label}</span>
@@ -91,9 +96,9 @@ function Niveau({ build, doOps }) {
   const poser = (level) => doOps({ op: 'setLevel', level }, { quiet: true });
   return (
     <div className="tel-niveau" role="group" aria-label="Niveau du personnage">
-      <span>Niveau</span>
+      <span>{estEvolutif(build) ? "Niveau de l'étape" : 'Niveau'}</span>
       <button className="btn carre" aria-label="Un niveau de moins" disabled={build.level <= 1} onClick={() => poser(build.level - 1)}>−</button>
-      <ChampNombre value={build.level} min={1} max={100} aria-label="Niveau" onChange={poser} />
+      <ChampNombre value={build.level} min={1} max={100} aria-label="Niveau" onChange={poser} pause={estEvolutif(build)} />
       <button className="btn carre" aria-label="Un niveau de plus" disabled={build.level >= 100} onClick={() => poser(build.level + 1)}>+</button>
     </div>
   );
@@ -111,7 +116,8 @@ function FeuilleBuild({ data, build, builds, doOps, switchBuild, aller, explique
   const lignes = [
     !sandbox && ['Renommer', actions.renommer],
     !sandbox && ['Dupliquer', () => actions.dupliquer()],
-    !sandbox && ['Copier dans le bac à sable', () => actions.copierEnBac()],
+    !sandbox && (estEvolutif(build) ? ['Copier cette étape comme build unique', () => actions.enUnique()] : ['En faire un build évolutif', async () => (await actions.enEvolutif()) && aller('etapes')]),
+    !sandbox && [estEvolutif(build) ? 'Copier cette étape dans le bac à sable' : 'Copier dans le bac à sable', () => actions.copierEnBac()],
     sandbox && !vide && ['Vider le bac à sable', actions.viderBac],
     ['Envoyer dans le jeu', () => setModal('jeu')],
     ['Exporter vers PoB', () => setModal('export')],

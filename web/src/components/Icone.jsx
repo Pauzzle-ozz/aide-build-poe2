@@ -94,6 +94,7 @@ const TRAITS = {
   bas: <path d="m6 9 6 6 6-6" />,
   haut: <path d="m6 15 6-6 6 6" />,
   droite: <path d="m9 6 6 6-6 6" />,
+  gauche: <path d="m15 6-6 6 6 6" />,
   retour: <path d="M20 12H5M11 6l-6 6 6 6" />,
   annuler: <path d="M8 5 3.5 9.5 8 14M4 9.5h10a5.5 5.5 0 0 1 0 11h-4" />,
   sommaire: <path d="M9 6h11M9 12h11M9 18h11M4.5 6h.1M4.5 12h.1M4.5 18h.1" />,

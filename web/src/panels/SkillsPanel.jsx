@@ -14,6 +14,7 @@ import { img } from '../api.js';
 import { armesParEnsemble, checkSkills, enchassables, ensemblesAptitude, isSupportGem as estSoutien, peutSoutenirGroupe, supportRequirements } from '@core/gems-logic.mjs';
 import { GEMME_ECUYER, SLOTS_ECUYER } from '@core/ecuyer.mjs';
 import { SLOT_LABEL, unlockedSlots } from '@core/build-model.mjs';
+import { cleBuild } from '@core/etapes.mjs';
 import { classFilters, gemMatchesClass, classRank, obtainable, allFamilies } from '../gem-classes.js';
 import { isTouchInput, useIsMobile } from '../mobile.js';
 import { TeteSous, useRetour } from '../tel/retour.jsx';
@@ -117,7 +118,7 @@ function useGains(build, index, gemmes, place, porteur = index) {
       },
     }));
   }, [calcul, build, index, cible?.cle, options, utile, gemmes, place]);
-  const sujet = `${build.id} ${groupe?.id} ${cible?.cle}`;
+  const sujet = `${cleBuild(build)} ${groupe?.id} ${cible?.cle}`;
   return { cible, actuel, sienne, fiche, apport, places: useParTranches(places, sujet).mesures, possibles: useParTranches(possibles, `${sujet} ${place}`), utile };
 }
 
@@ -318,7 +319,7 @@ export default function SkillsPanel({ data, build: enregistre, doOps, showToast,
       return c && degats.de(build, c.cle);
     },
   })) : null), [build, degats]);
-  const { mesures: chiffres } = useParTranches(chiffrer, build.id);
+  const { mesures: chiffres } = useParTranches(chiffrer, cleBuild(build));
 
   const { plusieurs } = useEnsemble();
   const armes = armesParEnsemble(build, data.basesByName);

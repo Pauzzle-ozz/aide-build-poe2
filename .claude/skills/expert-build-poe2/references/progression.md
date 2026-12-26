@@ -186,5 +186,6 @@ Pour chaque palier, donne :
 - **Signal de passage** au palier suivant (niveau, gemme débloquée, objet obtenu, palier de cartes).
 
 Paliers suggérés : niv. 1-15 (Acte 1) / 16-32 (Acte 2) / 33-53 (Actes 3-4) / 54-65 (Actes 5-6) / premières cartes /
-cartes avancées / fin de jeu. Dans l'outil, un build par palier (« Nom 1/4 — Niv. 1 à 15 »…) avec des notes
-complètes.
+cartes avancées / fin de jeu. Dans l'outil, un seul **build évolutif** (`creer_build`, `type: evolutif`) : ses étapes
+vont de l'Acte 1 à la fin de jeu, chacune avec ses conseils (`etapes_build`) ; les notes du build disent ce qui vaut
+pour toutes.

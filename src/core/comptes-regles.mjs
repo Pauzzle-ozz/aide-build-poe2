@@ -10,8 +10,8 @@ export const MDP_MIN = 8;
 export const MDP_MAX = 200;
 const TOURS = 600_000;
 
-/** Limites d'un compte : de quoi garder plusieurs centaines de builds (≈ 18 Ko chacun). */
-export const LIMITES = { builds: 200, octetsParBuild: 300_000, octets: 6_000_000 };
+/** Limites d'un compte : un build pèse ≈ 20 Ko, un build évolutif bien rempli ≈ 200 Ko (chaque étape a son arbre et son équipement). */
+export const LIMITES = { builds: 200, octetsParBuild: 900_000, octets: 12_000_000 };
 /** Taille des builds envoyés en une fois. */
 export const OCTETS_PAR_ENVOI = 1_500_000;
 

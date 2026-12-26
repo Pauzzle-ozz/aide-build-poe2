@@ -3,10 +3,9 @@ import Icone from '../../components/Icone.jsx';
 import { img } from '../../api.js';
 import { SLOT_LABEL } from '@core/build-model.mjs';
 import { genreChasse, nomChasse } from '@core/joyaux.mjs';
-import { bord } from './commun.js';
+import { bord, TON } from './commun.js';
 import { nomObjet, useLang } from '../../lang.jsx';
 
-const TON = { UNIQUE: 'unique', RARE: 'rare', MAGIC: 'magic', NORMAL: 'normal' };
 const majuscule = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** @param hc carte au survol (facultative) */

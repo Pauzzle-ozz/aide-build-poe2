@@ -34,7 +34,7 @@ export default function ImportPanel({ data, builds, aller, setBuild, refreshList
     refreshList();
     aller('tree');
     const nom = r.build.name;
-    if (!dejaLa) showToast(`« ${nom} » est importé.`);
+    if (!dejaLa) showToast(`« ${nom} » est importé${r.build.etapes ? ` : un build évolutif, avec ses ${r.build.etapes.length} étapes` : ''}.`);
     else if (r.build.pending) showToast(`« ${nom} » est mis à jour. Cliquez sur Valider pour garder le changement.`);
     else showToast(`« ${nom} » était déjà à jour.`);
     if (r.warnings.length) prevenir(`Import de « ${nom} »`, `Quelques éléments n'ont pas pu être repris :\n\n${r.warnings.map((w) => `- ${w}`).join('\n')}`);

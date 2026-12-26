@@ -9,6 +9,7 @@ import { nombre } from '@core/calc/fiche.mjs';
 import { parDefaut, unite } from '@core/calc/fiche-degats.mjs';
 import { avecMonstre, CATEGORIES, espritMonstre, gemmeAMonstre, monstreDe, monstresPour } from '@core/monstres.mjs';
 import { norm } from '@core/text.mjs';
+import { cleBuild } from '@core/etapes.mjs';
 
 const texteEsprit = (m, gemId) => {
   const { valeur, pourcent } = espritMonstre(m, gemId);
@@ -74,7 +75,7 @@ export function ChoixMonstre({ data, build, rang, choisir }) {
   // par dégâts, il faut tous les mesurer ; sinon, seulement ceux qu'on voit
   const rangerPar = (liste) => (tri === 'esprit' ? [...liste].sort((a, b) => a.esprit - b.esprit) : liste);
   const aMesurer = useMemo(() => (calcul && options ? (tri === 'degats' ? possibles : rangerPar(possibles).slice(0, nb)).map((m) => ({ cle: m.id, faire: () => mesurer(m) })) : null), [calcul, options, possibles, tri, nb, build, rang]);
-  const { mesures, fini } = useParTranches(aMesurer, `${build.id} ${groupe.id}`);
+  const { mesures, fini } = useParTranches(aMesurer, `${cleBuild(build)} ${groupe.id}`);
   const vus = tri === 'degats' && mesures.size ? [...possibles].sort((a, b) => (mesures.get(b.id)?.valeur || 0) - (mesures.get(a.id)?.valeur || 0)) : rangerPar(possibles);
 
   return (

@@ -8,6 +8,7 @@ import { insecables } from '../components/Markdown.jsx';
 import { GemIcon } from './SkillsPanel.jsx';
 import { nombre } from '@core/calc/fiche.mjs';
 import { comparerFiches, unite } from '@core/calc/fiche-degats.mjs';
+import { cleBuild } from '@core/etapes.mjs';
 import { useCalcul } from '../calcul.js';
 import { useDegats, useParTranches } from '../degats.js';
 import { useLang } from '../lang.jsx';
@@ -19,7 +20,7 @@ function ListeAptitudes({ build, gemsById }) {
   const calcul = useCalcul();
   const d = useDegats();
   const taches = useMemo(() => d.liste.map((c) => ({ cle: c.cle, faire: () => calcul.degats(build, c.cle, d.options) })), [d.liste, calcul, build, d.options]);
-  const { mesures } = useParTranches(taches, build.id);
+  const { mesures } = useParTranches(taches, cleBuild(build));
   const chiffre = (c) => {
     const m = mesures.get(c.cle);
     if (c.impossible) return c.inconnue ? 'pas calculé' : 'inutilisable';

@@ -20,6 +20,7 @@ import { parseItemText, itemToPobText, translateLines } from './items-text.mjs';
 import { gemmeAMonstre, monstreDe, nomAvecMonstre, normaliserMonstre } from './monstres.mjs';
 import { lireTexteObjet } from './items-copie.mjs';
 import { finaliserObjet } from './items-model.mjs';
+import { allegerEtapes, ETAPES_MAX, ETAPES_TYPE, etapesDe, extraire, vueEtape } from './etapes.mjs';
 import { effetTatouage, tatouagesDuBuild } from './tatouages.mjs';
 import { norm } from './text.mjs';
 
@@ -69,7 +70,7 @@ function asText(v) {
   return v['#text'] ?? '';
 }
 
-export function pobXmlToBuild(xml, data, { name } = {}) {
+export function pobXmlToBuild(xml, data, { name, evolutif } = {}) {
   const doc = parser.parse(xml);
   const root = doc.PathOfBuilding2 || doc.PathOfBuilding;
   if (!root) throw new Error('Code PoB invalide (élément racine absent).');
@@ -80,10 +81,15 @@ export function pobXmlToBuild(xml, data, { name } = {}) {
   const B = root.Build || {};
   b.level = Number(B.level) || 1;
 
-  // --- Arbre
   const treeEl = root.Tree || {};
   const specs = treeEl.Spec || [];
   const spec = specs[(Number(treeEl.activeSpec) || 1) - 1] || specs[0] || {};
+  const skillsEl = root.Skills || {};
+  const sets = skillsEl.SkillSet || [];
+  const set = sets.find((s) => String(s.id) === String(skillsEl.activeSkillSet)) || sets[0] || skillsEl;
+  const itemsEl = root.Items || {};
+  const itemSets = itemsEl.ItemSet || [];
+  const iset = itemSets.find((s) => String(s.id) === String(itemsEl.activeItemSet)) || itemSets[0];
   let cls = graph.classes.find((c) => c.integerId === Number(spec.classInternalId)) || graph.classes.find((c) => c.id === B.className);
   if (!cls) {
     warnings.push(`Classe inconnue (${B.className}), Guerrier utilisée par défaut.`);
@@ -92,7 +98,71 @@ export function pobXmlToBuild(xml, data, { name } = {}) {
   b.class = cls.id;
   const asc = cls.ascendancies.find((a) => a.internalId === spec.ascendancyInternalId) || cls.ascendancies.find((a) => a.id === B.ascendClassName);
   b.ascendancy = asc ? asc.id : null;
-  if (spec.title) b.name = name || spec.title;
+  // plusieurs configurations (« Loadouts ») : le nom de l'arbre est celui de l'une d'elles, pas celui du build
+  const jeux = evolutif === false ? [] : configurations(specs, sets, itemSets);
+  if (spec.title && jeux.length < 2) b.name = name || spec.title;
+  if (spec.treeVersion && spec.treeVersion !== graph.tree.version) warnings.push(`Arbre exporté en version ${spec.treeVersion}, outil en version ${graph.tree.version}.`);
+
+  const lire = (cible, parties, dire) => lireConfiguration(root, data, cible, parties, dire);
+  lire(b, { spec, set, iset }, warnings);
+  // codes de couleur de PoB (^7, ^xRRGGBB) retirés des notes
+  b.notes = asText(root.Notes).replace(/\^x[0-9a-f]{6}|\^\d/gi, '').trim();
+
+  // une configuration par étape de la progression : un build évolutif, ouvert sur celle qui l'était dans Path of Building
+  if (jeux.length > 1) {
+    const vus = new Set(warnings);
+    b.etapes = jeux.slice(0, ETAPES_MAX).map((j) => {
+      const { nom, niveau } = titreEtape(j.spec.title);
+      const e = { id: newId(), nom };
+      if (j.spec === spec && j.set === set && j.iset === iset) b.etape = e.id;
+      const vue = { class: b.class, ascendancy: b.ascendancy, level: b.level, tree: createBuild().tree, skills: [], items: {} };
+      const dire = [];
+      lire(vue, j, dire);
+      for (const w of dire) if (!vus.has(w)) vus.add(w) && warnings.push(`${nom} : ${w}`);
+      return { ...e, niveau: niveau || niveauPourPoints(graph, vue), contenu: extraire(vue) };
+    });
+    // celle qui est ouverte garde le niveau écrit par Path of Building, sauf si son nom en dit un autre
+    const ouverte = b.etapes.find((e) => e.id === b.etape);
+    if (ouverte) b.level = titreEtape(spec.title).niveau || b.level;
+    else b.etape = b.etapes.at(-1).id;
+    if (jeux.length > ETAPES_MAX) warnings.push(`Seules les ${ETAPES_MAX} premières configurations sur ${jeux.length} ont été reprises.`);
+  }
+  const build = allegerEtapes(normalizeBuild(b));
+  // Path of Building note l'empreinte du personnage qu'il a reçu du jeu : c'est alors son vrai équipement
+  if (/^[0-9a-f]{40}$/i.test(String(root.Import?.lastCharacterHash ?? ''))) marquerEquipementDuJeu(build);
+  return { build, warnings };
+}
+
+/** Les configurations (« Loadouts ») d'un build de PoB : même titre pour l'arbre, les gemmes et l'équipement, comme dans PoB (Build.lua). */
+function configurations(specs, sets, itemSets) {
+  if (specs.length < 2) return [];
+  const de = (liste, titre) => (liste.length === 1 ? liste[0] : liste.find((x) => (x.title || 'Default') === titre));
+  return specs.map((spec) => ({ spec, set: de(sets, spec.title || 'Default'), iset: de(itemSets, spec.title || 'Default') })).filter((j) => j.set && j.iset);
+}
+
+const ROMAINS = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6 };
+/** « Acte 3 - niveau 45 » → { nom: 'Acte 3', niveau: 45 } ; « Act 2 » → niveau de la fin de cet acte ; niveau null si le titre n'en dit rien. */
+export function titreEtape(titre) {
+  const t = String(titre || '').replace(/\{[\w,]+\}/g, '').replace(/\^x[0-9a-f]{6}|\^\d/gi, '').trim();
+  const dit = /[\s,(-]*\b(?:niveau|niv\.?|level|lvl|lv)\s*\.?\s*(\d{1,3})\)?/i.exec(t);
+  const acte = /\bacte?\s*([1-6]|vi|iv|v|i{1,3})\b/i.exec(t)?.[1];
+  const numero = acte && (Number(acte) || ROMAINS[acte.toLowerCase()]);
+  const nom = (dit ? t.replace(dit[0], '').trim() : t) || (dit ? `Niveau ${dit[1]}` : 'Étape');
+  return { nom, niveau: dit ? Math.min(100, Math.max(1, Number(dit[1]))) : numero ? ETAPES_TYPE[numero - 1].niveau : null };
+}
+
+/** Le plus bas niveau qui paie les passifs de cet arbre. */
+function niveauPourPoints(graph, vue) {
+  const { passive } = graph.pointsUsed(vue);
+  for (let n = 1; n < 100; n++) if (graph.pointsAvailable(vue, n).passive >= passive) return n;
+  return 100;
+}
+
+/** Lit un arbre, un jeu de gemmes et un jeu d'objets de Path of Building dans `b` (classe et ascendance déjà connues). */
+function lireConfiguration(root, data, b, { spec, set, iset }, warnings) {
+  const { graph } = data;
+  const B = root.Build || {};
+  // --- Arbre
   const ids = String(spec.nodes || '').split(',').map(Number).filter(Boolean);
   const modes = new Map();
   for (const m of [1, 2, 3]) {
@@ -112,13 +182,9 @@ export function pobXmlToBuild(xml, data, { name } = {}) {
     const id = Number(v.nodeId);
     if (id && v.effectId != null && v.effectId !== '') b.tree.variants[id] = Number(v.effectId);
   }
-  if (spec.treeVersion && spec.treeVersion !== graph.tree.version) warnings.push(`Arbre exporté en version ${spec.treeVersion}, outil en version ${graph.tree.version}.`);
 
   // --- Gemmes
-  const skillsEl = root.Skills || {};
-  const sets = skillsEl.SkillSet || [];
-  const set = sets.find((s) => String(s.id) === String(skillsEl.activeSkillSet)) || sets[0];
-  const skillList = set ? set.Skill || [] : skillsEl.Skill || [];
+  const skillList = set?.Skill || [];
   const reserves = [];
   for (const s of skillList) {
     const gems = [];
@@ -144,11 +210,8 @@ export function pobXmlToBuild(xml, data, { name } = {}) {
   }
 
   // --- Objets
-  const itemsEl = root.Items || {};
   const itemById = {};
-  for (const it of itemsEl.Item || []) itemById[it.id] = it;
-  const itemSets = itemsEl.ItemSet || [];
-  const iset = itemSets.find((s) => String(s.id) === String(itemsEl.activeItemSet)) || itemSets[0];
+  for (const it of root.Items?.Item || []) itemById[it.id] = it;
   const horsOutil = [];
   // joyaux de l'arbre, puis équipement
   const joyaux = (spec.Sockets?.Socket || []).map((x) => ({ name: slotJoyau(x.nodeId), itemId: x.itemId }));
@@ -183,12 +246,6 @@ export function pobXmlToBuild(xml, data, { name } = {}) {
     else refusees.push(`${slotName} : ${runeName}`);
   }
   if (refusees.length) warnings.push(`Rune(s) tatouée(s) ignorée(s), inconnue(s) de l'outil : ${refusees.join(', ')}.`);
-  // codes de couleur de PoB (^7, ^xRRGGBB) retirés des notes
-  b.notes = asText(root.Notes).replace(/\^x[0-9a-f]{6}|\^\d/gi, '').trim();
-  const build = normalizeBuild(b);
-  // Path of Building note l'empreinte du personnage qu'il a reçu du jeu : c'est alors son vrai équipement
-  if (/^[0-9a-f]{40}$/i.test(String(root.Import?.lastCharacterHash ?? ''))) marquerEquipementDuJeu(build);
-  return { build, warnings };
 }
 
 /**
@@ -255,12 +312,13 @@ export function buildToPobXml(build, data, { ensemble = 1 } = {}) {
   const asc = build.ascendancy ? graph.ascById[build.ascendancy] : null;
   // PoB 0.27 range les classes par integerId et les ascendances dans son ordre (index de tree.json)
   const ascIndex = asc ? asc.index ?? cls.ascendancies.findIndex((a) => a.id === asc.id) + 1 : 0;
-  const nodes = [...graph.startNodes(build), ...build.tree.nodes];
-  const attrs = { Strength: [], Dexterity: [], Intelligence: [] };
-  for (const [id, a] of Object.entries(build.tree.attributes || {})) if (attrs[a] && build.tree.nodes.includes(Number(id))) attrs[a].push(id);
+  // build évolutif : une configuration (« Loadout ») par étape, que PoB reconnaît à leur titre commun
+  const etapes = etapesDe(build).map((e) => ({ titre: `${e.nom} - niveau ${e.niveau}`, ouverte: e.ouverte, vue: vueEtape(build, e.id) }));
+  if (!etapes.length) etapes.push({ titre: null, ouverte: true, vue: build });
+  const active = etapes.findIndex((e) => e.ouverte) + 1;
 
   // monstres des Spectres et des Compagnons : Path of Building en tient aussi la liste
-  const captures = [...new Map(build.skills.flatMap((s) => s.gems).filter((g) => monstreDe(data, g))
+  const captures = [...new Map(etapes.flatMap((e) => e.vue.skills).flatMap((s) => s.gems).filter((g) => monstreDe(data, g))
     .map((g) => [gemmeAMonstre(g.gemId).genre === 'spectre' ? 'Spectre' : 'BeastCompanion', g.monstre]).map((x) => [x.join(), x])).values()];
 
   const out = [];
@@ -271,13 +329,42 @@ export function buildToPobXml(build, data, { ensemble = 1 } = {}) {
     for (const [el, id] of captures) out.push(`    <${el} id="${esc(id)}"/>`);
     out.push('  </Build>');
   }
-  out.push(`  <Tree activeSpec="1">`);
-  out.push(`    <Spec title="${esc(build.name)}" treeVersion="${graph.tree.version}" classId="${cls?.integerId ?? 0}" ascendClassId="${ascIndex}" classInternalId="${cls?.integerId ?? 0}" ascendancyInternalId="${esc(asc?.internalId || '')}" secondaryAscendClassId="0" nodes="${nodes.join(',')}" masteryEffects="">`);
+  const arbres = [];
+  const jeuxGemmes = [];
+  const objets = [];
+  const jeuxObjets = [];
+  let dernier = 0; // numéro du dernier objet écrit
+  etapes.forEach(({ titre, vue }, i) => {
+    const r = ecrireConfiguration(vue, data, { titre, id: i + 1, cls, asc, ascIndex, ensemble, dernier });
+    arbres.push(...r.arbre);
+    jeuxGemmes.push(...r.gemmes);
+    objets.push(...r.objets);
+    jeuxObjets.push(...r.equipement);
+    dernier = r.dernier;
+  });
+  out.push(`  <Tree activeSpec="${active}">`, ...arbres, '  </Tree>');
+  out.push(`  <Skills activeSkillSet="${active}" defaultGemLevel="normalMaximum" defaultGemQuality="0">`, ...jeuxGemmes, '  </Skills>');
+  out.push(`  <Items activeItemSet="${active}" weaponSet="${ensemble}">`, ...objets, ...jeuxObjets, '  </Items>');
+  out.push(`  <Notes>${esc([build.notes, ...etapesDe(build).filter((e) => e.note).map((e) => `${e.nom}\n${e.note}`)].filter(Boolean).join('\n\n'))}</Notes>`);
+  out.push('</PathOfBuilding2>');
+  return out.join('\n');
+}
+
+/** Un arbre, un jeu de gemmes et un jeu d'objets au format de Path of Building. dernier : numéro du dernier objet déjà écrit. */
+function ecrireConfiguration(build, data, { titre, id, cls, asc, ascIndex, ensemble, dernier }) {
+  const { graph } = data;
+  const nodes = [...graph.startNodes(build), ...build.tree.nodes];
+  const attrs = { Strength: [], Dexterity: [], Intelligence: [] };
+  for (const [n, a] of Object.entries(build.tree.attributes || {})) if (attrs[a] && build.tree.nodes.includes(Number(n))) attrs[a].push(n);
+  const commun = titre ? ` title="${esc(titre)}"` : '';
+  let out = [];
+  const arbre = out;
+  out.push(`    <Spec title="${esc(titre || build.name)}" treeVersion="${graph.tree.version}" classId="${cls?.integerId ?? 0}" ascendClassId="${ascIndex}" classInternalId="${cls?.integerId ?? 0}" ascendancyInternalId="${esc(asc?.internalId || '')}" secondaryAscendClassId="0" nodes="${nodes.join(',')}" masteryEffects="">`);
   if (build.tree.weaponSet1?.length) out.push(`      <WeaponSet1 nodes="${build.tree.weaponSet1.join(',')}"/>`);
   if (build.tree.weaponSet2?.length) out.push(`      <WeaponSet2 nodes="${build.tree.weaponSet2.join(',')}"/>`);
   if (build.tree.weaponSet3?.length) out.push(`      <WeaponSet3 nodes="${build.tree.weaponSet3.join(',')}"/>`);
   // les objets sont numérotés ici, dans l'ordre où ils sont écrits plus bas
-  const numeros = new Map([...SLOT_IDS, ...Object.keys(build.items).filter(estSlotJoyau)].filter((s) => build.items[s]).map((s, i) => [s, i + 1]));
+  const numeros = new Map([...SLOT_IDS, ...Object.keys(build.items).filter(estSlotJoyau)].filter((s) => build.items[s]).map((s, i) => [s, dernier + i + 1]));
   // une arme verrouillée à tous les Ensembles d'armes est un seul objet, dans plusieurs emplacements
   for (const s of numeros.keys()) if (ensembleDuSlot(s) > 1 && build.armesPartagees?.includes(slotEnsemble(s, 1)) && numeros.has(slotEnsemble(s, 1))) numeros.set(s, numeros.get(slotEnsemble(s, 1)));
   const joyaux = [...numeros].filter(([s]) => noeudDuSlot(s));
@@ -291,9 +378,8 @@ export function buildToPobXml(build, data, { ensemble = 1 } = {}) {
   out.push(`        <AttributeOverride strNodes="${attrs.Strength.join(',')}" dexNodes="${attrs.Dexterity.join(',')}" intNodes="${attrs.Intelligence.join(',')}"/>`);
   out.push('      </Overrides>');
   out.push('    </Spec>');
-  out.push('  </Tree>');
-  out.push('  <Skills activeSkillSet="1" defaultGemLevel="normalMaximum" defaultGemQuality="0">');
-  out.push('    <SkillSet id="1">');
+  const gemmes = (out = []);
+  out.push(`    <SkillSet id="${id}"${commun}>`);
   for (const s of build.skills) {
     const sets = s.ensembles?.length ? [1, 2, 3].map((n) => ` set${n}="${s.ensembles.includes(n)}"`).join('') : '';
     out.push(`      <Skill enabled="${s.enabled !== false}" includeInFullDPS="false" label="${esc(s.label || '')}" mainActiveSkill="1" mainActiveSkillCalcs="1"${sets}>`);
@@ -307,8 +393,7 @@ export function buildToPobXml(build, data, { ensemble = 1 } = {}) {
     out.push('      </Skill>');
   }
   out.push('    </SkillSet>');
-  out.push('  </Skills>');
-  out.push(`  <Items activeItemSet="1" weaponSet="${ensemble}">`);
+  const objets = (out = []);
   const slots = [];
   const ecrits = new Set();
   for (const [slot, n] of numeros) {
@@ -318,12 +403,10 @@ export function buildToPobXml(build, data, { ensemble = 1 } = {}) {
     // les joyaux de l'arbre sont dans <Sockets>
     if (!noeudDuSlot(slot)) slots.push(`      <Slot name="${esc(slot)}" itemId="${n}"/>`);
   }
-  out.push(`    <ItemSet id="1" title="Default" weaponSet="${ensemble}">`);
+  const equipement = (out = []);
+  out.push(`    <ItemSet id="${id}"${commun || ' title="Default"'} weaponSet="${ensemble}">`);
   out.push(...slots);
   if (data.objets) for (const { chasse, aug } of tatouagesDuBuild(build, data.objets)) out.push(`      <RuneSlot slotName="${esc(chasse.id)}" runeName="${esc(aug.nom.en)}"/>`);
   out.push('    </ItemSet>');
-  out.push('  </Items>');
-  out.push(`  <Notes>${esc(build.notes || '')}</Notes>`);
-  out.push('</PathOfBuilding2>');
-  return out.join('\n');
+  return { arbre, gemmes, objets, equipement, dernier: Math.max(dernier, ...numeros.values()) };
 }

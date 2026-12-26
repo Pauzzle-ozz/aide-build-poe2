@@ -19,6 +19,7 @@ import { specDe } from '@core/items-editeur.mjs';
 import { chassesJoyaux } from '@core/joyaux.mjs';
 import { equipementVerrouille, slotVerrouille } from '@core/equipement.mjs';
 import { estSlotEcuyer, SLOTS_ECUYER } from '@core/ecuyer.mjs';
+import { cleBuild } from '@core/etapes.mjs';
 import { chasseCorps } from '@core/tatouages.mjs';
 import EtatEcuyer from './equipement/EtatEcuyer.jsx';
 import Tatouages, { ChoixTatouage } from './equipement/Tatouages.jsx';
@@ -48,13 +49,14 @@ export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelect
   const [cote, setCote] = useState(null); // à côté de l'objet : null (sa carte), 'prefixe', 'suffixe' ou 'base'
   const [colle, setColle] = useState(''); // texte collé hors d'un champ
   const [serie, setSerie] = useState(0); // un autre objet dans la même case : l'éditeur repart de lui
+  const cle = cleBuild(build);
   const debloques = useMemo(() => unlockedSlots(build, data.graph), [build, data.graph]);
   const visible = (id) => slotShown(id, build, debloques, { special: membres });
   const alertes = useAlertes(data, build);
   const chasses = useMemo(() => chassesJoyaux(build, data), [build, data]);
 
   // sur ordinateur une case est toujours ouverte ; sur téléphone on commence par le mannequin
-  const defaut = useMemo(() => Object.keys(SLOT_LABEL).find((s) => build.items[s] && !estSlotEcuyer(s)) || 'Weapon 1', [build.id]);
+  const defaut = useMemo(() => Object.keys(SLOT_LABEL).find((s) => build.items[s] && !estSlotEcuyer(s)) || 'Weapon 1', [cle]);
   const tatoue = debloques.tatouages || Object.keys(build.tatouages || {}).length > 0; // Artiste martial : des Runes sur le corps
   const voulue = SLOT_LABEL[selectedSlot] || chasses.some((c) => c.slot === selectedSlot) || (tatoue && chasseCorps(selectedSlot)) ? selectedSlot : null;
   // une arme se montre toujours dans l'Ensemble d'armes tenu
@@ -69,9 +71,9 @@ export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelect
   const etape = mode === 'coller' ? 'choix' : !slot ? 'mannequin' : cote ? 'cote' : 'objet';
 
   // case choisie ici ou ailleurs (Claude, un lien) : on montre l'objet d'abord
-  const [vue, setVue] = useState(`${build.id}|${slot}`);
-  if (vue !== `${build.id}|${slot}`) {
-    setVue(`${build.id}|${slot}`);
+  const [vue, setVue] = useState(`${cle}|${slot}`);
+  if (vue !== `${cle}|${slot}`) {
+    setVue(`${cle}|${slot}`);
     setMode(null);
     setCote(null);
     if (MEMBRES.includes(slot)) setMembres(true);
@@ -79,7 +81,7 @@ export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelect
   }
   // de retour du wiki : la recette qu'on suivait
   useEffect(() => {
-    if (reprendreRecette(build.id, slot)) setCote('recette');
+    if (reprendreRecette(cle, slot)) setCote('recette');
     oublierRecette();
   }, []);
   useEffect(() => {
@@ -150,9 +152,9 @@ export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelect
   let contenu = null;
   const commun = { data, build, slot, doOps, showToast, mobile, retour, chasses, choisir, montrer, voirFiche, essayerEnBac };
   if (mode === 'coller') contenu = <ColleObjet key={`colle${serie}`} {...commun} slot={case_} texte={colle} visible={visible} equiper={equiper} annuler={() => setMode(null)} />;
-  else if (chasseCorps(slot)) contenu = <ChoixTatouage key={`${build.id}|${slot}`} {...commun} verrouille={verrouille} />;
+  else if (chasseCorps(slot)) contenu = <ChoixTatouage key={`${cle}|${slot}`} {...commun} verrouille={verrouille} />;
   else if (slot && verrouille) contenu = item ? <ObjetDuJeu {...commun} /> : <CaseVideDuJeu {...commun} />;
-  else if (slot && (!item || mode === 'changer')) contenu = <ChoixObjet key={`${build.id}|${slot}`} {...commun} equiper={equiper} annuler={item ? () => setMode(null) : null} />;
+  else if (slot && (!item || mode === 'changer')) contenu = <ChoixObjet key={`${cle}|${slot}`} {...commun} equiper={equiper} annuler={item ? () => setMode(null) : null} />;
   else if (slot) {
     const changerObjet = () => {
       setCote(null);
@@ -160,7 +162,7 @@ export default function ItemsPanel({ data, build, doOps, selectedSlot, setSelect
     };
     const editable = item.v === VERSION_OBJET && data.objets.bases.has(specDe(item).baseId);
     contenu = editable
-      ? <EditeurObjet key={`${build.id}|${slot}|${serie}`} {...commun} cote={cote} setCote={setCote} changerObjet={changerObjet} />
+      ? <EditeurObjet key={`${cle}|${slot}|${serie}`} {...commun} cote={cote} setCote={setCote} changerObjet={changerObjet} />
       : <ObjetAncien {...commun} changerObjet={changerObjet} />;
   }
   const large = mode || !item || verrouille || item.v !== VERSION_OBJET;

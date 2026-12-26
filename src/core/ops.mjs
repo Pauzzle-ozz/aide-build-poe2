@@ -5,7 +5,7 @@ import { accorderArmes, ensembleDuSlot, newId, nombreEnsembles, nomEmplacement, 
 import { avecMonstre, nomAvecMonstre } from './monstres.mjs';
 import { CHASSES_CORPS, effetTatouage, runesTatouables } from './tatouages.mjs';
 import { translateLines } from './items-text.mjs';
-import { armesParEnsemble, checkSkills } from './gems-logic.mjs';
+import { armesParEnsemble, checkSkills, isSupportGem } from './gems-logic.mjs';
 import { norm, matchScore } from './text.mjs';
 import { itemFromText } from './pob.mjs';
 import { casesEnPlus, restrictionSecondaire } from './combinaisons.mjs';
@@ -13,6 +13,8 @@ import { talentDeLigne } from './instillation.mjs';
 import { creerObjet, instillablesMax, trouverBase, trouverUnique, emplacementsBase, emplacementDeBase } from './items-model.mjs';
 import { lireTexteObjet, modsDepuisLignes } from './items-copie.mjs';
 import { equipementVerrouille, slotVerrouille } from './equipement.mjs';
+import { ajouterEtape, changerEtape, estEvolutif, ouvrirEtape, pourChaqueEtape, reprendrePrecedente, supprimerEtape } from './etapes.mjs';
+import { gemmePourNiveau, preparerEtapes } from './etapes-preparer.mjs';
 import { CLASSE_JOYAU, chasseDuSlot, chassesJoyaux, estSlotJoyau, genreChasse, noeudDuSlot, refusJoyau, slotJoyau } from './joyaux.mjs';
 
 const ATTR_ALIASES = {
@@ -221,7 +223,8 @@ function appliquer(data, build, op) {
       build.name = String(op.name || build.name).slice(0, 120);
       break;
     case 'setLevel':
-      build.level = Math.max(1, Math.min(100, Number(op.level) || 1));
+      if (estEvolutif(build)) changerEtape(build, null, { niveau: op.level });
+      else build.level = Math.max(1, Math.min(100, Number(op.level) || 1));
       break;
     case 'setClass': {
       const { cls, asc } = resolveClass(data, op.class);
@@ -235,7 +238,7 @@ function appliquer(data, build, op) {
       } else if (!asc && build.ascendancy && graph.ascById[build.ascendancy]?.classId !== cls.id) {
         build.ascendancy = null;
       }
-      result.dropped = graph.sanitize(build).dropped.length;
+      result.dropped = nettoyerArbres(graph, build);
       break;
     }
     case 'setAscendancy': {
@@ -246,7 +249,7 @@ function appliquer(data, build, op) {
         build.class = cls.id;
         build.ascendancy = asc.id;
       }
-      result.dropped = graph.sanitize(build).dropped.length;
+      result.dropped = nettoyerArbres(graph, build);
       break;
     }
     case 'allocate': {
@@ -331,7 +334,9 @@ function appliquer(data, build, op) {
       const gems = refs.map((r) => {
         const ref = typeof r === 'string' ? { name: r } : r;
         const gd = resolveGem(data, ref.gemId || ref.name);
-        const g = { gemId: gd.id, level: ref.level ?? op.level ?? gd.maxLevel ?? 20, quality: ref.quality ?? 0, enabled: true };
+        // d'un build évolutif, le niveau que la gemme peut avoir à cette étape
+        const max = estEvolutif(build) && !isSupportGem(gd) ? Math.min(gd.maxLevel ?? 20, gemmePourNiveau(build.level)) : gd.maxLevel ?? 20;
+        const g = { gemId: gd.id, level: ref.level ?? op.level ?? max, quality: ref.quality ?? 0, enabled: true };
         return ref.monstre ? avecMonstre(data, g, ref.monstre) : g;
       });
       const group = { id: newId(), label: op.label || '', enabled: op.enabled !== false, gems };
@@ -448,11 +453,36 @@ function appliquer(data, build, op) {
     case 'setNotes':
       build.notes = op.append ? `${build.notes || ''}${build.notes ? '\n\n' : ''}${op.notes}` : String(op.notes ?? '');
       break;
+    // ---------- Étapes d'un build évolutif (etapes.mjs)
+    case 'openStage':
+      result.etape = nomme(ouvrirEtape(build, op.etape));
+      break;
+    case 'addStage':
+      result.etape = nomme(ajouterEtape(build, op));
+      if (op.ouvrir) ouvrirEtape(build, result.etape.id);
+      break;
+    case 'updateStage':
+      result.etape = nomme(changerEtape(build, op.etape, op));
+      break;
+    case 'removeStage':
+      Object.assign(result, supprimerEtape(build, op.etape));
+      break;
+    case 'copyPreviousStage':
+      Object.assign(result, reprendrePrecedente(build, op.etape));
+      break;
+    case 'prepareStages':
+      result.preparees = preparerEtapes(data, build, { depuis: op.depuis, ecraser: !!op.ecraser });
+      break;
     default:
       throw new Error(`Opération inconnue : ${op.op}`);
   }
   return result;
 }
+
+const nomme = ({ id, nom, niveau }) => ({ id, nom, niveau });
+
+/** La classe ou l'ascendance a changé : retire des arbres (de toutes les étapes) ce qui ne tient plus. @returns le nombre de passifs tombés */
+const nettoyerArbres = (graph, build) => pourChaqueEtape(build, (b) => graph.sanitize(b).dropped.length).reduce((a, b) => a + b, 0);
 
 function resolveAllocatedByName(data, build, ref) {
   const key = norm(ref);

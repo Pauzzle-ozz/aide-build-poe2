@@ -13,8 +13,8 @@ import Joyaux from '../panels/equipement/Joyaux.jsx';
 import { MEMBRES, Porteurs, useOmbres } from '../panels/equipement/Mannequin.jsx';
 import { armesEnsemble, SLOT_LABEL } from '@core/build-model.mjs';
 import { placeEcuyer, SLOTS_ECUYER } from '@core/ecuyer.mjs';
+import { TON } from '../panels/equipement/commun.js';
 
-const TON = { UNIQUE: 'unique', RARE: 'rare', MAGIC: 'magic', NORMAL: 'normal' };
 const GROUPES = [
   ['Armure', ['Helmet', 'Body Armour', 'Gloves', 'Boots', 'Belt']],
   ['Bijoux', ['Amulet', 'Ring 1', 'Ring 2', 'Ring 3', "Prospero's Coin 1", "Prospero's Coin 2"]],

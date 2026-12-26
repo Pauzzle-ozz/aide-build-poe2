@@ -1,6 +1,7 @@
 import { Activity, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { TreeGraph } from '@core/tree-logic.mjs';
 import { norm } from '@core/text.mjs';
+import { estEvolutif } from '@core/etapes.mjs';
 import { indexerPassifs } from '@core/data-index.mjs';
 import { indexerObjets10, profiteDesLies, vueObjets } from '@core/items-model.mjs';
 import { brancherJoyaux, slotJoyau } from '@core/joyaux.mjs';
@@ -19,8 +20,10 @@ import TreeView from './components/TreeView.jsx';
 import Scene from './components/Scene.jsx';
 import Menu from './components/Menu.jsx';
 import Bandeau from './components/Bandeau.jsx';
+import { BarreEtapes } from './components/Etapes.jsx';
 import Icone from './components/Icone.jsx';
 import Markdown from './components/Markdown.jsx';
+import EtapesPanel from './panels/EtapesPanel.jsx';
 import ItemsPanel from './panels/ItemsPanel.jsx';
 import SkillsPanel from './panels/SkillsPanel.jsx';
 import StatsPanel from './panels/StatsPanel.jsx';
@@ -110,8 +113,10 @@ export default function App() {
   const buildRef = useRef(null);
   buildRef.current = build;
   const mobile = useIsMobile();
-  // une page qui n'existe que sur téléphone, ouverte sur un grand écran (fenêtre agrandie, adresse copiée)
-  const page = !mobile && pageParId.get(pageVoulue)?.tel ? 'builds' : pageVoulue;
+  // une page qui n'existe que sur téléphone, ouverte sur un grand écran (fenêtre agrandie, adresse copiée) ; les étapes d'un
+  // build qui n'en a pas (on vient d'en ouvrir un autre)
+  const voulue = pageParId.get(pageVoulue);
+  const page = !mobile && voulue?.tel ? 'builds' : voulue?.evolutif && build && !estEvolutif(build) ? 'tree' : pageVoulue;
   const pageRef = useRef(null);
   pageRef.current = page;
   const visitees = useRef(new Set()); // pages déjà ouvertes : elles gardent leur état (recherche, objet en cours…)
@@ -245,7 +250,7 @@ export default function App() {
     return () => window.removeEventListener('popstate', versAdresse);
   }, [showToast]);
 
-  /** Montre des passifs dans l'arbre : on y va, ils brillent quelques secondes, la vue se centre sur le premier (`ensemble` : au milieu de tous). */
+  /** Montre des passifs dans l'arbre : on y va, ils brillent quelques secondes, la vue se centre sur le premier (`ensemble` : au milieu de tous ; 'cadre' : de quoi les voir tous). */
   const montrer = useCallback((demandes, { zoom, duree = 8000, deblocage, ensemble } = {}) => {
     const ids = demandes.filter((id) => data.graph.aSaPlace(data.graph.node(id), buildRef.current));
     if (!ids.length) return showToast("L'arbre de ce build n'a pas ce Talent : il est à une autre classe, ou ne s'obtient que par instillation.");
@@ -326,11 +331,11 @@ export default function App() {
   }
 
   // --- Opérations sur le build
-  // pour : build visé, s'il n'est plus forcément celui qu'on regarde (changement envoyé après une pause)
-  const doOps = useCallback(async (ops, { quiet, pour = buildRef.current?.id } = {}) => {
+  // pour, etape : build visé, et son étape, s'ils ne sont plus forcément ceux qu'on regarde (changement envoyé après une pause)
+  const doOps = useCallback(async (ops, { quiet, pour = buildRef.current?.id, etape } = {}) => {
     if (!pour) return null;
     try {
-      const r = await post(`/api/builds/${pour}/ops`, { ops: Array.isArray(ops) ? ops : [ops], source: 'ui' });
+      const r = await post(`/api/builds/${pour}/ops`, { ops: Array.isArray(ops) ? ops : [ops], etape, source: 'ui' });
       if (buildRef.current?.id === pour) setBuild(r.build);
       const errs = r.results.flatMap((x) => x?.errors || []);
       if (errs.length && !quiet) showToast(errs.join(' · '), 'error');
@@ -413,7 +418,7 @@ export default function App() {
       if (document.querySelector('.modal-back')) return;
       if (k === 'ESCAPE') return aller('tree');
       const p = PAGES.find((x) => x.touche === k || ((k === 'L' || k === 'B') && x.id === 'library') || (k === '?' && x.id === 'help'));
-      if (p) {
+      if (p && !(p.evolutif && !estEvolutif(buildRef.current))) {
         e.preventDefault(); // évite que la lettre du raccourci s'écrive dans le champ de recherche de la page
         aller(p.id === pageRef.current ? 'tree' : p.id);
       }
@@ -453,6 +458,7 @@ export default function App() {
   const duBuild = PAGE_DU_BUILD.has(page);
   const ctx = { data, build, doOps, showToast, aller, montrer, switchBuild, builds, refreshList, setBuild, showReport: setRapport, prevenir, expliquer, voirAptitude, voirObjet, voirFiche: allerWiki, essayerEnBac, nouveauBuild, allerEspace, compte };
   const contenu = {
+    etapes: () => estEvolutif(build) && <EtapesPanel key={build.id} {...ctx} />,
     builds: () => <BuildsPanel {...ctx} premiereVisite={premiereVisite} depart={depart} departPris={departPris} retour={retourDe('builds')} />,
     items: () => <ItemsPanel {...ctx} selectedSlot={itemsSlot} setSelectedSlot={ouvrirCase} />,
     skills: () => <SkillsPanel {...ctx} demande={aptitudeVue} />,
@@ -495,6 +501,7 @@ export default function App() {
       {!mobile && <Menu page={page} wiki={wiki} allerWiki={allerWiki} aller={aller} allerEspace={allerEspace} data={data} build={build} connected={connected} showToast={showToast} compte={compte} />}
       <div className={`contenu ${duBuild && isSandbox(build) ? 'bac' : ''}`}>
       {duBuild && (mobile ? <HautBuild {...ctx} page={page} /> : <Bandeau {...ctx} />)}
+      {duBuild && !mobile && estEvolutif(build) && <BarreEtapes build={build} doOps={doOps} />}
       <div className="main">
         <Scene actif={page === 'tree'}>
           <TreeView

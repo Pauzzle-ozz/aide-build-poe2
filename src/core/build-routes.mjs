@@ -9,6 +9,8 @@ import { pobXmlToBuild, buildToPobXml, itemFromText } from './pob.mjs';
 import { resumerMigration } from './migration.mjs';
 import { garderBuild, nomImporte, planJeu } from './echanges.mjs';
 import { personnageVersBuild } from './personnage-poe.mjs';
+import { decrireEtapes, estEvolutif, ouvrirEtape, resumeEtapes, trouverEtape, vueEtape } from './etapes.mjs';
+import { versEvolutif, versUnique } from './etapes-preparer.mjs';
 
 /**
  * @param store  BuildStore (src/core/build-store.mjs)
@@ -22,6 +24,9 @@ export function buildRoutes({ store, data, pob, extraState = () => ({}) }) {
   const summary = (b, lang = 'fr', ensemble = 1) => summarizeBuild(b, { graph: data.graph, gemsById: data.gemsById, basesByName: data.basesByName, objets: data.objets, monstres: data.monstres, lang, ensemble });
   // classe de départ du bac à sable : id, ou nom FR/EN de classe ou d'ascendance
   const classId = (ref) => (ref ? resolveClass(data, ref).cls.id : undefined);
+
+  /** Le build, à l'étape demandée (?etape=) sans l'ouvrir ; sinon tel qu'il est. */
+  const aLEtape = (b, etape) => (etape ? vueEtape(b, trouverEtape(b, etape).id) : b);
 
   /** Range un import : nouveau build, ou mise à jour de celui qu'on a déjà (dans), en brouillon comme toute modification. */
   function ranger(req, { build, warnings, lien }) {
@@ -74,7 +79,7 @@ export function buildRoutes({ store, data, pob, extraState = () => ({}) }) {
     ['get', '/api/builds/:id', (req) => store.resolve(ref(req))],
     ['put', '/api/builds/:id', (req) => {
       const b = { ...body(req), id: req.params.id };
-      data.graph.sanitize(b);
+      store.nettoyer(b);
       // build existant : la modification part dans le brouillon (à valider)
       return store.exists(b.id) ? store.commit(normalizeBuild(b), { source: 'ui' }) : store.add(b, { source: 'ui' });
     }],
@@ -93,14 +98,34 @@ export function buildRoutes({ store, data, pob, extraState = () => ({}) }) {
       store.setActive(copy.id);
       return copy;
     }],
+    // ---------- Build évolutif (etapes.mjs) : ce que demande chaque étape, et les copies d'un type à l'autre
+    ['get', '/api/builds/:id/etapes', (req) => decrireEtapes(data, store.resolve(ref(req)), req.query?.lang === 'en' ? 'en' : 'fr')],
+    ['post', '/api/builds/:id/evolutif', (req) => {
+      const b = store.resolve(ref(req));
+      if (estEvolutif(b)) throw new Error('Ce build est déjà un build évolutif.');
+      const r = versEvolutif(data, b, { nom: body(req).name });
+      const copy = store.add(r.build, { source: body(req).source || 'ui' });
+      if (body(req).activate !== false) store.setActive(copy.id);
+      return { build: copy, etape: r.etape, preparees: r.faites };
+    }],
+    ['post', '/api/builds/:id/unique', (req) => {
+      const copy = store.add(versUnique(store.resolve(ref(req)), body(req).etape, { nom: body(req).name }), { source: body(req).source || 'ui' });
+      if (body(req).activate !== false) store.setActive(copy.id);
+      return copy;
+    }],
     ['get', '/api/builds/:id/summary', (req) => {
       const b = store.resolve(ref(req));
-      return { ...summary(b, req.query?.lang === 'en' ? 'en' : 'fr', [1, 2, 3].find((n) => n === Number(req.query?.ensemble))), sandbox: b.id === SANDBOX_ID, pending: !!b.pending, pendingChanges: b.pendingChanges || [], migration: resumerMigration(b.migration) };
+      return { ...summary(aLEtape(b, req.query?.etape), req.query?.lang === 'en' ? 'en' : 'fr', [1, 2, 3].find((n) => n === Number(req.query?.ensemble))), ...(estEvolutif(b) ? { etapes: resumeEtapes(b), etape: trouverEtape(b, req.query?.etape).nom } : {}), sandbox: b.id === SANDBOX_ID, pending: !!b.pending, pendingChanges: b.pendingChanges || [], migration: resumerMigration(b.migration) };
     }],
     // rapport de migration 0.5 → 1.0 lu (« J'ai compris ») ; le rapport reste consultable
     ['post', '/api/builds/:id/migration/vu', (req) => store.markMigrationSeen(store.resolveId(ref(req)))],
     // version enregistrée (sans le brouillon)
-    ['get', '/api/builds/:id/saved', (req) => store.get(store.resolveId(ref(req)))],
+    ['get', '/api/builds/:id/saved', (req) => {
+      const id = store.resolveId(ref(req));
+      const b = store.get(id);
+      store.ouvrirPareil(b, store.working(id)); // la même étape des deux côtés, pour comparer
+      return b;
+    }],
     // « Valider » : le brouillon devient la version enregistrée ; « Annuler » : on jette le brouillon
     ['post', '/api/builds/:id/validate', (req) => store.validate(store.resolveId(ref(req)))],
     ['post', '/api/builds/:id/discard', (req) => store.discard(store.resolveId(ref(req)))],
@@ -108,9 +133,15 @@ export function buildRoutes({ store, data, pob, extraState = () => ({}) }) {
     // Opérations (une ou plusieurs) sur un build
     ['post', '/api/builds/:id/ops', (req) => {
       const b = store.resolve(ref(req));
-      const ops = Array.isArray(body(req).ops) ? body(req).ops : [body(req)];
+      const { ops: liste, etape } = body(req);
+      const ops = Array.isArray(liste) ? liste : [body(req)];
       const results = [];
+      // changement envoyé après une pause : il va à l'étape où il a été fait, même si une autre s'est ouverte depuis
+      const ouverte = Array.isArray(liste) && etape && b.etape !== etape ? b.etape : null;
+      if (ouverte && !b.etapes?.some((e) => e.id === etape)) return { build: b, results };
+      if (ouverte) ouvrirEtape(b, etape);
       for (const op of ops) results.push(applyOp(data, b, op));
+      if (ouverte) ouvrirEtape(b, ouverte);
       const w = store.commit(b, { source: body(req).source || 'ui' });
       return { build: w, results };
     }],
@@ -133,7 +164,7 @@ export function buildRoutes({ store, data, pob, extraState = () => ({}) }) {
       return ranger(req, { build, warnings, lien: empreinte ? { personnage: String(empreinte), modifieLe: modifieLe || null } : null });
     }],
     // build au format du Planificateur de Build du jeu (l'outil local sait aussi le déposer dans le dossier du jeu)
-    ['get', '/api/builds/:id/jeu', (req) => planJeu(store.resolve(ref(req)), data)],
+    ['get', '/api/builds/:id/jeu', (req) => planJeu(store.resolve(ref(req)), data, { etape: req.query?.etape || null })],
     ['get', '/api/builds/:id/pob', async (req) => {
       const b = store.resolve(ref(req));
       const xml = buildToPobXml(b, data);

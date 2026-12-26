@@ -11,6 +11,7 @@ import { get, post, WEB } from '../api.js';
 import { SANDBOX_ID } from '../sandbox.js';
 import { useActionsBuild } from '../actions-build.js';
 import { resumeCompte } from '../compte.js';
+import { estEvolutif, ETAPES_TYPE, trouverEtape } from '@core/etapes.mjs';
 import { pressable } from '../a11y.js';
 import { useIsMobile } from '../mobile.js';
 import { useRetour } from '../tel/retour.jsx';
@@ -91,7 +92,8 @@ export default function BuildsPanel({ data, build, builds, aller, switchBuild, r
             const b = await actions.creer(choix);
             if (!b) return;
             setCreation(false);
-            aller('tree');
+            aller(estEvolutif(b) ? 'etapes' : 'tree');
+            if (estEvolutif(b)) return showToast(`« ${b.name} » est créé, avec ses ${b.etapes.length} étapes.`);
             showToast(`« ${b.name} » est créé. ${mobile ? 'Touchez' : 'Cliquez sur'} les passifs pour les prendre, en partant du point lumineux.`);
           }}
         />
@@ -107,7 +109,7 @@ export default function BuildsPanel({ data, build, builds, aller, switchBuild, r
             ))}
           </ul>
           {q && !liste.length && <p className="empty">Aucun build ne correspond à « {q} ».</p>}
-          {!builds.length && <Vide titre="Aucun build enregistré" action={<button className="btn principal" onClick={() => setCreation(true)}>Créer un build</button>}>Choisissez une classe, une ascendance et un niveau : l'arbre s'ouvre, prêt à remplir.</Vide>}
+          {!builds.length && <Vide titre="Aucun build enregistré" action={<button className="btn principal" onClick={() => setCreation(true)}>Créer un build</button>}>Choisissez une classe et une ascendance : il s'ouvre, prêt à remplir.</Vide>}
           {!mobile && <div className="builds-bac">
             <p><b>Bac à sable.</b> Un personnage libre pour tout essayer : arbre, gemmes, équipement à fabriquer. Vos builds ne changent pas.</p>
             <button className="btn" onClick={() => allerEspace('bac')}><Icone nom="fiole" taille={18} /> Ouvrir le bac à sable</button>
@@ -139,6 +141,7 @@ function Reprendre({ data, build, actions, aller, showReport, onJeu }) {
         <h2>{build.name}</h2>
         <p className="reprendre-qui">
           {asc ? `${asc.name} (${cls.name})` : cls?.name}, niveau {build.level}
+          {estEvolutif(build) && `, étape « ${trouverEtape(build).nom} »`}
           {build.pending && <span className="tag pending">non validé</span>}
         </p>
         <p>
@@ -153,6 +156,7 @@ function Reprendre({ data, build, actions, aller, showReport, onJeu }) {
         )}
         <div className="reprendre-actions">
           <button className="btn principal" onClick={() => aller('tree')}>Continuer</button>
+          {estEvolutif(build) && <button className="btn" onClick={() => aller('etapes')}>Voir ses étapes</button>}
           <button className="btn" onClick={() => onJeu(build)}>Envoyer dans le jeu</button>
           <MenuBuild b={build} actions={actions} aller={aller} showReport={showReport} />
         </div>
@@ -190,6 +194,7 @@ function MenuBuild({ b, actions, aller, showReport, onJeu }) {
           {b.pob && <button className="btn ghost" onClick={puis(() => aller('import'))}>Mettre à jour mon personnage</button>}
           {onJeu && <button className="btn ghost" onClick={puis(() => onJeu(b))}>Envoyer dans le jeu</button>}
           <button className="btn ghost" onClick={puis(() => actions.dupliquer(b))}>Dupliquer</button>
+          {!b.etapes && <button className="btn ghost" onClick={puis(async () => (await actions.enEvolutif(b)) && aller('etapes'))}>En faire un build évolutif</button>}
           <button className="btn ghost" onClick={puis(async () => (await actions.copierEnBac(b)) && aller('tree'))}>Copier dans le bac à sable</button>
           {b.migration && <button className="btn ghost" onClick={puis(async () => showReport(await get(`/api/builds/${b.id}`)))}>Ce qui a changé en 1.0</button>}
           <button className="btn ghost danger" onClick={puis(() => actions.supprimer(b))}>Supprimer</button>
@@ -206,7 +211,7 @@ function CarteBuild({ b, cls, asc, gemme, ouvert, onOuvrir, actions, aller, show
         <Portrait cls={cls} taille={60} />
         <div className="carte-build-texte">
           <div className="carte-build-nom">{b.name}</div>
-          <div className="muted">{asc?.name || cls?.name}, niveau {b.level}{gemme && <>, {gemme.name}</>}</div>
+          <div className="muted">{asc?.name || cls?.name}, {b.etapes ? `évolutif, ${b.etapes} étape${b.etapes > 1 ? 's' : ''}` : `niveau ${b.level}`}{gemme && <>, {gemme.name}</>}</div>
           <div className="carte-build-bas">
             {ouvert && <span className="tag ouvert">ouvert</span>}
             {b.pending && <span className="tag pending">non validé</span>}
@@ -220,18 +225,24 @@ function CarteBuild({ b, cls, asc, gemme, ouvert, onOuvrir, actions, aller, show
   );
 }
 
-const ETAPES = [
+const NIVEAUX = [
   [12, 'Début de campagne'],
   [65, 'Fin de campagne'],
   [80, 'Cartes'],
   [95, 'Fin de jeu'],
 ];
 
-/** Un nouveau build en trois choix : classe, ascendance, niveau. Le nom est proposé, on peut le changer. */
+const TYPES = [
+  { evolutif: true, nom: 'Build évolutif', texte: `Un seul build qui grandit avec vous, de l'Acte 1 à la fin de jeu. ${ETAPES_TYPE.length} étapes, chacune avec son arbre, ses gemmes et son équipement.` },
+  { evolutif: false, nom: 'Build unique', texte: "Un personnage à un seul niveau. Il n'évolue pas : pratique pour un build de fin de jeu, ou une idée à essayer." },
+];
+
+/** Un nouveau build en trois choix : classe, ascendance, puis évolutif ou unique (et son niveau). Le nom est proposé, on peut le changer. */
 function Creation({ data, depart, premiere, onAnnuler, onCreer, onImporter, onBac, onCompte }) {
   const { graph } = data;
   const [clsId, setCls] = useState(depart?.cls ?? null);
   const [ascId, setAsc] = useState(depart?.ascendancy ?? null);
+  const [evolutif, setEvolutif] = useState(!depart?.level); // un personnage choisi dans le wiki a déjà son niveau
   const [level, setLevel] = useState(depart?.level ?? 65);
   const [nom, setNom] = useState(null); // null : nom proposé
   const [occupe, setOccupe] = useState(false);
@@ -252,11 +263,11 @@ function Creation({ data, depart, premiere, onAnnuler, onCreer, onImporter, onBa
       onSubmit={async (e) => {
         e.preventDefault();
         setOccupe(true);
-        await onCreer({ name: (nom ?? propose).trim() || propose, cls: clsId, ascendancy: ascId, level });
+        await onCreer({ name: (nom ?? propose).trim() || propose, cls: clsId, ascendancy: ascId, level, evolutif });
         setOccupe(false);
       }}
     >
-      {premiere && <p className="creation-intro">Choisissez une classe, une ascendance et un niveau : l'arbre s'ouvre ensuite, prêt à remplir. Tout se change plus tard.</p>}
+      {premiere && <p className="creation-intro">Choisissez une classe, une ascendance et un type de build : il s'ouvre ensuite, prêt à remplir.</p>}
       <h2 id="cr-classe">Votre classe</h2>
       <div className="creation-classes" role="radiogroup" aria-labelledby="cr-classe">
         {graph.classes.map((c) => (
@@ -281,14 +292,24 @@ function Creation({ data, depart, premiere, onAnnuler, onCreer, onImporter, onBa
             </button>
           </div>
 
-          <h2>Son niveau</h2>
+          <h2 id="cr-type">Il évolue ?</h2>
+          <div className="creation-types" role="radiogroup" aria-labelledby="cr-type">
+            {TYPES.map((t) => (
+              <button type="button" key={t.nom} role="radio" aria-checked={evolutif === t.evolutif} className={`tuile-asc ${evolutif === t.evolutif ? 'on' : ''}`} onClick={() => setEvolutif(t.evolutif)}>
+                <span className="tuile-asc-texte"><b>{t.nom}</b><span>{t.texte}</span></span>
+              </button>
+            ))}
+          </div>
+          <p className="muted">Pour passer de l'un à l'autre plus tard, l'outil fait une copie : l'original ne change jamais.</p>
+
+          {!evolutif && <><h2>Son niveau</h2>
           <p className="muted">Il fixe les points de passif disponibles : {graph.pointsAvailable({ level, class: clsId, tree: { nodes: [] } }).passive} au niveau {level}.</p>
           <div className="creation-niveau">
-            {ETAPES.map(([n, mot]) => (
+            {NIVEAUX.map(([n, mot]) => (
               <button type="button" key={n} className={`btn ${level === n ? 'active' : ''}`} aria-pressed={level === n} onClick={() => setLevel(n)}>{mot} ({n})</button>
             ))}
             <label className="row">Autre <ChampNombre value={level} min={1} max={100} onChange={setLevel} aria-label="Niveau du personnage" /></label>
-          </div>
+          </div></>}
 
           <label className="champ creation-nom">
             <span>Nom du build</span>

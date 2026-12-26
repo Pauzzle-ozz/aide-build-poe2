@@ -9,6 +9,7 @@ import { pressable } from '../../a11y.js';
 import { img } from '../../api.js';
 import { norm } from '@core/text.mjs';
 import { creerObjet } from '@core/items-model.mjs';
+import { cleBuild } from '@core/etapes.mjs';
 import { dans, useEssais } from './commun.js';
 
 const VUS = 40;
@@ -84,7 +85,7 @@ export function ChoixInstille({ data, build, slot, d, pris, choisir }) {
       faire: () => (degats.de({ ...build, items: { ...build.items, [slot]: creerObjet(o, spec(t)) } })?.valeur || 0) - avant,
     })) : null;
   }, [parDegats, possibles, build, slot, d, calcul, degats?.cle, degats?.options]);
-  const { mesures, fini } = useParTranches(taches, `${build.id} ${suivie?.cle}`);
+  const { mesures, fini } = useParTranches(taches, `${cleBuild(build)} ${suivie?.cle}`);
   const ranges = parDegats && mesures.size ? [...possibles].sort((a, b) => (mesures.get(b.id) || 0) - (mesures.get(a.id) || 0)) : possibles;
   const vus = ranges.slice(0, nb);
   const cles = vus.map((t) => t.id).join();
@@ -94,7 +95,7 @@ export function ChoixInstille({ data, build, slot, d, pris, choisir }) {
     const e = degats?.ecart?.(build, { ...build, items: { ...build.items, [slot]: creerObjet(o, spec(t)) } }, { ensemble: degats.options.ensemble });
     return e ? [e] : [];
   };
-  const desDegats = useParTranches(useMemo(() => (suivie ? vus.map((t) => ({ cle: t.id, faire: () => ecartDe(t) })) : null), [cles, d, build, suivie?.cle, degats?.options]), `${build.id} ${suivie?.cle}`).mesures;
+  const desDegats = useParTranches(useMemo(() => (suivie ? vus.map((t) => ({ cle: t.id, faire: () => ecartDe(t) })) : null), [cles, d, build, suivie?.cle, degats?.options]), `${cleBuild(build)} ${suivie?.cle}`).mesures;
   return (
     <>
       <input className="input affixe-recherche" type="search" aria-label="Rechercher un Talent éminent ou un effet" placeholder="Rechercher : un nom, vie, feu, Armure…" value={q} onChange={(e) => { setQ(e.target.value); setNb(VUS); }} />

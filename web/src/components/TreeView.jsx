@@ -162,6 +162,7 @@ function TreeView({ tree, graph, sprites, build, onAscendance, onAllocate, onDea
     if (!c) return;
     const W = c.clientWidth;
     const H = c.clientHeight;
+    if (focusCmd.ensemble === 'cadre') return cadrer(focusCmd.highlight);
     let target = null;
     if (focusCmd.ensemble) { // au milieu de tout ce qui est montré
       const l = focusCmd.highlight.map((id) => tree.nodes[id]);
@@ -199,9 +200,10 @@ function TreeView({ tree, graph, sprites, build, onAscendance, onAllocate, onDea
     const [y0, y1] = [Math.min(...l.map((n) => n.y)), Math.max(...l.map((n) => n.y))];
     // la marche à suivre occupe la droite de l'écran (ordinateur) ou le bas (téléphone)
     const W = c.clientWidth - (mobile ? 0 : 400);
-    const H = c.clientHeight * (mobile ? 0.45 : 1);
+    const haut = mobile ? 0 : 70; // la recherche et les Ensembles d'armes
+    const H = c.clientHeight * (mobile ? 0.45 : 1) - haut;
     const s = Math.max(MIN_S, Math.min(0.22, W / (x1 - x0 + 1600), H / (y1 - y0 + 1600)));
-    glisser({ s, ox: W / 2 - ((x0 + x1) / 2) * s, oy: H / 2 - ((y0 + y1) / 2) * s });
+    glisser({ s, ox: W / 2 - ((x0 + x1) / 2) * s, oy: haut + H / 2 - ((y0 + y1) / 2) * s });
   }
 
   // --- Centre sur le départ de classe au premier affichage / changement de classe

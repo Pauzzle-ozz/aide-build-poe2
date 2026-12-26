@@ -8,6 +8,7 @@ import { aUnEcuyer, estSlotEcuyer } from './ecuyer.mjs';
 import { donneTatouages, tatouagesDuBuild } from './tatouages.mjs';
 import { donnePoings, enPoingsDePierre } from './poings.mjs';
 import { combinaisonsPermises } from './combinaisons.mjs';
+import { diffEtapes, estEvolutif, normaliserEtapes } from './etapes.mjs';
 
 // Emplacements d'équipement (identifiants de Path of Building). « debloque » : emplacement qui n'existe qu'avec un
 // passif (Bague 3, Ensemble d'armes n°3, Pièces de Prospéro, équipement de l'Écuyer) ou des emplacements de Charme en plus (Charmes 4 à 6) ;
@@ -179,18 +180,15 @@ function sansLignesTechniques(item) {
   if (!item.inconnues.length) delete item.inconnues;
 }
 
-export function normalizeBuild(b) {
-  const d = createBuild();
-  const out = { ...d, ...b };
-  // { ...build, id: undefined } (copie) : nouvel identifiant, jamais « undefined »
-  if (!out.id) out.id = d.id;
-  if (!out.createdAt) out.createdAt = d.createdAt;
-  out.tree = { ...d.tree, ...(b.tree || {}) };
+/** Remet d'aplomb l'arbre, les gemmes et l'équipement d'un build, ou d'une de ses étapes. L'objet donné est modifié. */
+export function normaliserContenu(out) {
+  const { tree } = createBuild();
+  out.tree = { ...tree, ...(out.tree || {}) };
   out.tree.nodes = [...new Set((out.tree.nodes || []).map(Number))];
   out.tree.attributes ||= {};
   out.tree.variants ||= {};
   for (const k of ['weaponSet1', 'weaponSet2', 'weaponSet3']) out.tree[k] = [...new Set((out.tree[k] || []).map(Number))];
-  out.skills = Array.isArray(b.skills) ? b.skills : [];
+  out.skills = Array.isArray(out.skills) ? out.skills : [];
   for (const s of out.skills) {
     s.id ||= newId();
     s.gems = Array.isArray(s.gems) ? s.gems : [];
@@ -199,13 +197,22 @@ export function normalizeBuild(b) {
     // ensembles : Ensembles d'armes avec lesquels l'aptitude s'utilise ; absent = tous
     if (!s.ensembles?.length) delete s.ensembles;
   }
-  out.items = b.items && typeof b.items === 'object' ? b.items : {};
+  out.items = out.items && typeof out.items === 'object' ? out.items : {};
   normaliserEquipement(out);
   for (const items of [out.items, out.equipement?.theorique?.items]) Object.values(items || {}).forEach(sansLignesTechniques);
-  if (!b.armesPartagees?.length) delete out.armesPartagees;
-  if (!Object.keys(b.tatouages || {}).length) delete out.tatouages;
-  out.level = Math.max(1, Math.min(100, Number(out.level) || 1));
+  if (!out.armesPartagees?.length) delete out.armesPartagees;
+  if (!Object.keys(out.tatouages || {}).length) delete out.tatouages;
   return out;
+}
+
+export function normalizeBuild(b) {
+  const d = createBuild();
+  const out = { ...d, ...b };
+  // { ...build, id: undefined } (copie) : nouvel identifiant, jamais « undefined »
+  if (!out.id) out.id = d.id;
+  if (!out.createdAt) out.createdAt = d.createdAt;
+  out.level = Math.max(1, Math.min(100, Number(out.level) || 1));
+  return normaliserEtapes(normaliserContenu(out));
 }
 
 /** Lignes de mods d'un objet équipé, dans la langue voulue */
@@ -356,8 +363,20 @@ export function diffBuilds(saved, draft) {
   const out = [];
   if (!saved || !draft) return out;
   if (saved.name !== draft.name) out.push('nom');
-  if (saved.level !== draft.level) out.push('niveau');
   if (saved.class !== draft.class || (saved.ascendancy || null) !== (draft.ascendancy || null)) out.push('classe / ascendance');
+  if (estEvolutif(saved) && estEvolutif(draft)) out.push(...diffEtapes(saved, draft));
+  else {
+    if (saved.level !== draft.level) out.push('niveau');
+    if (estEvolutif(saved) !== estEvolutif(draft)) out.push('étapes');
+    out.push(...diffContenu(saved, draft));
+  }
+  if ((saved.notes || '') !== (draft.notes || '')) out.push('notes');
+  return out;
+}
+
+/** Ce qui change dans l'arbre, les gemmes et l'équipement : « +3 passifs », « gemmes »… */
+export function diffContenu(saved, draft) {
+  const out = [];
   const A = new Set(saved.tree?.nodes || []);
   const B = new Set(draft.tree?.nodes || []);
   const added = [...B].filter((x) => !A.has(x)).length;
@@ -372,6 +391,5 @@ export function diffBuilds(saved, draft) {
   if (JSON.stringify(saved.skills || []) !== JSON.stringify(draft.skills || [])) out.push('gemmes');
   const equip = (b) => JSON.stringify([b.items || {}, b.armesPartagees || [], b.tatouages || {}, b.equipement?.actif || null]);
   if (equip(saved) !== equip(draft)) out.push('équipement');
-  if ((saved.notes || '') !== (draft.notes || '')) out.push('notes');
   return out;
 }

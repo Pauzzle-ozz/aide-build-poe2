@@ -26,11 +26,21 @@ export default function HelpPanel({ connected, aller, allerWiki, retour }) {
 
         <h2>Commencer</h2>
         <ol>
-          <li>Dans <button className="lien" onClick={() => aller('builds')}>Mes builds</button>, créez un build : classe, ascendance, niveau. Ou importez-en un depuis Path of Building.</li>
+          <li>Dans <button className="lien" onClick={() => aller('builds')}>Mes builds</button>, créez un build : classe, ascendance, puis évolutif ou unique. Ou importez-en un depuis Path of Building.</li>
           <li>Dans <button className="lien" onClick={() => aller('tree')}>Arbre</button>, {mobile ? 'touchez un passif, puis « Allouer »' : 'cliquez sur un passif'} : le chemin jusqu'à lui est pris avec.</li>
           <li>Dans <button className="lien" onClick={() => aller('skills')}>Gemmes</button>, choisissez une aptitude, puis ses soutiens. Dans <button className="lien" onClick={() => aller('items')}>{mobile ? 'Objets' : 'Équipement'}</button>, touchez une case vide : l'outil propose quoi y mettre. Choisissez une base, puis ses affixes et leurs Paliers.</li>
           <li>En haut de l'écran, « Valider » enregistre vos changements.</li>
         </ol>
+
+        <h2>Build évolutif ou build unique</h2>
+        <ul>
+          <li><b>Build évolutif</b> : un seul build, de l'Acte 1 à la fin de jeu. Il a une étape par acte, chacune avec son niveau, son arbre, ses gemmes et son équipement. {mobile ? 'Sous son nom, les flèches passent' : 'La ligne sous son nom passe'} d'une étape à l'autre, et toutes les pages montrent l'étape ouverte.</li>
+          <li><b>Build unique</b> : un personnage à un seul niveau. Il n'évolue pas.</li>
+          <li>« Vos étapes »{mobile && " (touchez le nom de l'étape)"} dit ce qui change d'une étape à la suivante : passifs à prendre ou à rendre, gemmes, objets, et les récompenses de quête à ne pas rater d'ici là. Vous pouvez y écrire vos conseils.</li>
+          <li><b>Préparer les étapes</b> : remplissez une étape avancée, et l'outil met dans celles d'avant ce que vous aurez déjà à leur niveau. C'est un point de départ : ajustez-le.</li>
+          <li>Une étape à commencer reprend celle d'avant, et la suit tant que vous n'y changez rien.</li>
+          <li>Pour passer d'un type à l'autre, {mobile ? 'touchez' : 'cliquez sur'} le nom du build : l'outil fait une copie, l'original ne change jamais.</li>
+        </ul>
 
         <h2>Les trois espaces</h2>
         <ul>
@@ -116,7 +126,7 @@ export default function HelpPanel({ connected, aller, allerWiki, retour }) {
         <h2>Avec le jeu</h2>
         <ul>
           <li><b>Importer mon personnage</b> (Mes builds) : votre personnage arrive avec son arbre, ses gemmes et son équipement, en passant par le programme gratuit Path of Building. <button className="lien" onClick={() => aller('import')}>Voir comment faire</button></li>
-          <li><b>Envoyer dans le jeu</b> : votre build s'affiche dans le Planificateur de Build du jeu, comme un guide. Il ne place aucun point à votre place.</li>
+          <li><b>Envoyer dans le jeu</b> : votre build s'affiche dans le Planificateur de Build du jeu, comme un guide. Il ne place aucun point à votre place. Un build évolutif part en un seul fichier avec toutes ses étapes, ou une seule à la fois.</li>
           {!mobile && <li>Un objet copié en jeu (Ctrl + C, souris dessus) se colle dans la page Équipement avec Ctrl + V. Vous pouvez ensuite changer ses affixes et ses runes.</li>}
         </ul>
 

@@ -12,6 +12,8 @@
 import { createBuild, normalizeBuild, newId, diffBuilds } from './build-model.mjs';
 import { estBuild05, migrerBuild, versionDonnees } from './migration.mjs';
 import { equipementCommence, normaliserEquipement, poserEquipement } from './equipement.mjs';
+import { creerEvolutif } from './etapes-preparer.mjs';
+import { estEvolutif, ouvrirEtape, pourChaqueEtape, trouverEtape, vueEtape } from './etapes.mjs';
 
 // Le bac à sable est un espace libre : il n'apparaît pas dans la liste des builds
 // (nom préfixé par « _ ») et ne modifie jamais un build enregistré.
@@ -73,6 +75,12 @@ export class BuildStore extends Emitter {
     return id === SANDBOX_ID;
   }
 
+  /** Retire des arbres (de toutes les étapes) les passifs inconnus ou qui ne tiennent plus. */
+  nettoyer(build) {
+    if (this.data) pourChaqueEtape(build, (b) => this.data.graph.sanitize(b));
+    return build;
+  }
+
   /** Lit un objet du support ; un build 0.5 est migré vers la 1.0 et réenregistré à sa première lecture. */
   read(name) {
     const raw = this.disk.read(name);
@@ -103,7 +111,7 @@ export class BuildStore extends Emitter {
         const migre = b.migration ? { migration: { depuis: b.migration.depuis, vu: !!b.migration.vu } } : {};
         // aptitude principale : la première gemme de la première compétence active
         const aptitude = b.skills?.find((s) => s.enabled !== false && s.gems?.[0])?.gems[0].gemId || null;
-        out.push({ id: b.id, name: b.name, class: b.class, ascendancy: b.ascendancy, level: b.level, aptitude, updatedAt: b.updatedAt, pending: this.hasDraft(b.id), ...(b.pob ? { pob: b.pob } : {}), ...migre });
+        out.push({ id: b.id, name: b.name, class: b.class, ascendancy: b.ascendancy, level: b.level, aptitude, updatedAt: b.updatedAt, pending: this.hasDraft(b.id), ...(estEvolutif(b) ? { etapes: b.etapes.length } : {}), ...(b.pob ? { pob: b.pob } : {}), ...migre });
       } catch {}
     }
     return out.sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
@@ -175,10 +183,19 @@ export class BuildStore extends Emitter {
       if (!draft.versionJeu && this.version()) draft.versionJeu = this.version();
       this.disk.write(this.draftKey(build.id), draft);
     }
+    // l'étape ouverte est ce qu'on regarde, pas une modification : la version enregistrée s'ouvre sur la même
+    if (this.ouvrirPareil(saved, draft)) this.disk.write(this.key(build.id), saved);
     const w = this.working(build.id);
     this.emit('build', { build: w, source });
     this.emit('list', this.list());
     return w;
+  }
+
+  /** Ouvre dans `build` l'étape ouverte dans `autre`, si elle y existe. @returns true si l'étape ouverte a changé */
+  ouvrirPareil(build, autre) {
+    if (!estEvolutif(build) || !estEvolutif(autre) || build.etape === autre.etape || !build.etapes.some((e) => e.id === autre.etape)) return false;
+    ouvrirEtape(build, autre.etape);
+    return true;
   }
 
   validate(id) {
@@ -198,9 +215,9 @@ export class BuildStore extends Emitter {
     return b;
   }
 
-  create(opts = {}, { source = 'ui' } = {}) {
-    const b = createBuild(opts);
-    if (this.data) this.data.graph.sanitize(b);
+  /** opts.evolutif : un build évolutif, avec ses étapes (etapes.mjs) ; sinon un build unique. */
+  create({ evolutif = false, ...opts } = {}, { source = 'ui' } = {}) {
+    const b = this.nettoyer(evolutif ? creerEvolutif(opts) : createBuild(opts));
     this.save(b, { source });
     this.emit('list', this.list());
     return b;
@@ -244,8 +261,7 @@ export class BuildStore extends Emitter {
 
   /** Range un build venu du compte (src/core/mon-compte.mjs) : version enregistrée, avec sa date, sans rien annoncer. */
   poser(build) {
-    const b = normalizeBuild(build);
-    if (this.data) this.data.graph.sanitize(b);
+    const b = this.nettoyer(normalizeBuild(build));
     delete b.sandbox;
     delete b.copiedFrom;
     b.updatedAt = build.updatedAt;
@@ -297,10 +313,13 @@ export class BuildStore extends Emitter {
   resetSandbox({ fromBuild = null, commence = false, cls = null, silent = false } = {}) {
     let b;
     if (fromBuild) {
-      const src = this.working(fromBuild);
+      const travail = this.working(fromBuild);
+      // d'un build évolutif, le bac à sable prend l'étape ouverte
+      const etape = estEvolutif(travail) ? trouverEtape(travail) : null;
+      const src = etape ? vueEtape(travail, etape.id) : travail;
       delete src.pending;
       delete src.pendingChanges;
-      b = { ...structuredClone(src), name: `Bac à sable (copie de « ${src.name} »)`, copiedFrom: src.id };
+      b = { ...structuredClone(src), name: `Bac à sable (copie de « ${src.name}${etape ? `, ${etape.nom}` : ''} »)`, copiedFrom: src.id };
       delete b.migration;
       delete b.pob;
       const theorique = commence && equipementCommence(src);
@@ -395,8 +414,7 @@ export class BuildStore extends Emitter {
         b.id = newId();
         b.name = `${b.name || 'Build'} (sauvegarde)`;
       }
-      const nb = normalizeBuild(b);
-      if (this.data) this.data.graph.sanitize(nb);
+      const nb = this.nettoyer(normalizeBuild(b));
       delete nb.sandbox;
       delete nb.copiedFrom;
       this.disk.write(this.key(nb.id), nb);

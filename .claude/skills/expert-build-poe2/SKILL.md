@@ -201,9 +201,18 @@ leveling : `references/progression.md`.
   joueur ; l'original reste intact). Idéal pour montrer une respec proposée dans l'arbre de l'interface.
   C'est aussi là qu'on essaie d'autres objets pour un personnage importé du jeu : son équipement ne se modifie pas.
 - **Construire** : pour un nouveau build ou un exemple, `creer_build` (ou `dupliquer_build`) plutôt que
-  modifier le build du joueur (sauf demande explicite). Un build par palier si la progression change beaucoup
-  (« Nom 1/4 — Niv. 1 à 15 », etc.), comme le joueur le fait déjà.
-  Puis `allouer_passifs`, `choisir_attributs`, `ajouter_competence`, `equiper_objet`, et `ecrire_notes` avec
+  modifier le build du joueur (sauf demande explicite). Deux types, à choisir à la création :
+  - **évolutif** (`type: evolutif`) : un seul build de l'Acte 1 à la fin de jeu, avec une étape par acte ; chacune a
+    son arbre, ses gemmes, son équipement et ses conseils. C'est le bon choix dès que la réponse couvre plus d'un
+    palier : jamais plusieurs builds pour le même personnage ;
+  - **unique** : un seul état, à un niveau donné (analyse d'un personnage, build de fin de jeu, variante).
+- **Remplir un build évolutif** (`etapes_build`) : remplis d'abord l'étape la plus avancée, puis `preparer` met dans
+  les précédentes ce qu'on peut déjà avoir à leur niveau. Ce n'est qu'un point de départ : `ouvrir` chaque étape et
+  corrige-la (l'aptitude de leveling n'est souvent pas celle de la fin, les soutiens et l'équipement non plus), puis
+  écris ses conseils (`modifier`, `conseils`) avec le signal pour passer à la suivante. `lister` montre ce qui change
+  d'une étape à l'autre : relis-le, un passif rendu coûte de l'or au joueur. Les autres outils agissent sur l'étape
+  ouverte. Pour un build unique existant, `convertir` en fait une copie évolutive ; l'original ne change pas.
+- **Outils de construction** : `allouer_passifs`, `choisir_attributs`, `ajouter_competence`, `equiper_objet`, et `ecrire_notes` avec
   l'explication des synergies et l'ordre de progression. Les modifications d'un build enregistré restent en
   **brouillon** jusqu'à ce que le joueur clique « Valider » : ne valide pas à sa place (`valider_modifications`
   seulement s'il le demande, ou pour un build que tu viens de créer à sa demande).

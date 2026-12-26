@@ -10,7 +10,7 @@ const LECTURE = [
 ];
 /** Change un brouillon, ajoute un build ou en ouvre un autre : rien n'est perdu. */
 const ECRITURE = [
-  'creer_build', 'ouvrir_build', 'modifier_build', 'dupliquer_build', 'allouer_passifs', 'choisir_variante', 'retirer_passifs',
+  'creer_build', 'ouvrir_build', 'modifier_build', 'etapes_build', 'dupliquer_build', 'allouer_passifs', 'choisir_variante', 'retirer_passifs',
   'choisir_attributs', 'reinitialiser_arbre', 'ajouter_competence', 'modifier_competence', 'retirer_competence', 'equiper_objet',
   'retirer_objet', 'ecrire_notes', 'importer_pob',
 ];

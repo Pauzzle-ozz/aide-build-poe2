@@ -50,7 +50,7 @@ export function normaliserEquipement(build) {
     build.equipement = { actif: 'jeu', ...autre(theorique, e.jeu) };
   } else if (e?.actif === 'jeu') build.equipement = { actif: 'jeu', ...(e.ecuyer ? { ecuyer: true } : {}), ...autre(e.theorique, build) };
   // théorique sans équipement du jeu à retrouver : un build ordinaire
-  else if (e?.actif !== 'theorique' && build.pob?.personnage) marquerEquipementDuJeu(build);
+  else if (e?.actif !== 'theorique' && build.pob?.personnage && !build.etapes) marquerEquipementDuJeu(build);
   return build;
 }
 

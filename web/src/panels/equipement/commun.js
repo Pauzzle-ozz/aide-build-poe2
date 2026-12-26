@@ -11,6 +11,9 @@ import { useEnsemble } from '../../ensemble.js';
 /** Bord de la colonne survolée : la carte d'un objet s'y colle (elle ne cache pas la liste) et suit la souris en hauteur. */
 export const bord = (e, cote = 'left') => e.currentTarget.closest('[data-bord]')?.getBoundingClientRect()[cote] ?? e.clientX;
 
+/** Rareté d'un objet -> couleur de son nom (rarete-…). */
+export const TON = { UNIQUE: 'unique', RARE: 'rare', MAGIC: 'magic', NORMAL: 'normal' };
+
 /** Nom d'une case, Châsses de Joyau comprises : « Casque », « Châsse de Joyau près de « … » ». */
 export const nomCase = (data, build, slot) => nomEmplacement(slot, { graph: data.graph, build });
 

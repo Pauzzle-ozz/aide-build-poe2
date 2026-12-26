@@ -7,9 +7,9 @@ import { ensembleDuSlot } from '@core/build-model.mjs';
 import { nombre, signe } from '@core/calc/fiche.mjs';
 import { gain, texteGain, unite } from '@core/calc/fiche-degats.mjs';
 import { estSlotEcuyer, GEMME_ECUYER } from '@core/ecuyer.mjs';
-import { nomCase } from './commun.js';
+import { cleBuild } from '@core/etapes.mjs';
+import { nomCase, TON } from './commun.js';
 
-const TON = { UNIQUE: 'unique', RARE: 'rare', MAGIC: 'magic', NORMAL: 'normal' };
 
 /** @param lui on regarde l'équipement de l'Écuyer : ce sont ses aptitudes à lui qui comptent */
 export default function ApportDegats({ data, build, slot, choisir, aller, lui }) {
@@ -32,7 +32,7 @@ export default function ApportDegats({ data, build, slot, choisir, aller, lui })
       return sans.parSeconde === total.parSeconde ? { delta: total.valeur - sans.valeur, g: gain(sans.valeur, total.valeur) } : null;
     },
   })) : null), [calcul, build, portes, suivie?.cle, options]);
-  const { mesures } = useParTranches(taches, `${build.id} ${suivie?.cle}`);
+  const { mesures } = useParTranches(taches, `${cleBuild(build)} ${suivie?.cle}`);
   if (!calcul || !d.liste?.length) return null;
   const choix = d.liste.filter((c) => !c.impossible && (!lui || c.par === GEMME_ECUYER));
   if (lui && !choix.length) return null;
