@@ -1314,7 +1314,7 @@ vérifiée contre PoB sur des builds de référence.
 - **En ligne le 26/12/2026** (`main` = 2b80ddf), contrôlé sur le vrai site avec un dossier simulé et un personnage inventé.
 - **Pas vérifié** : le choix du dossier dans le vrai Chrome de l'utilisateur, avec son Path of Building.
 
-### S37 — Recherche intelligente, annexes, écrire à l'IA, et deux corrections ✅ (27/12/2026, pas encore en ligne)
+### S37 — Recherche intelligente, annexes, écrire à l'IA, et deux corrections ✅ (27/12/2026)
 Cinq demandes de l'utilisateur, le même jour.
 
 1. **Recherche intelligente** (wiki, `#/wiki/recherche-intelligente`) : pour qui ne sait pas quoi écrire. « Je cherche un Unique, un affixe, un objet
@@ -1335,6 +1335,8 @@ Cinq demandes de l'utilisateur, le même jour.
 5. **Marché** : le prix s'affiche dans la monnaie où l'objet se vend d'ordinaire (Orbes divins, du chaos, exaltés, d'augmentation…), avec les cours de poe.ninja, relus toutes les
    dix minutes. Le marché officiel n'ouvre pas de recherche déjà remplie : le bouton copie le nom anglais et ouvre le marché. Le moins cher et la moyenne des
    cinq moins chers ne se calculent pas : GGG interdit de lire ses annonces par programme.
+- **En ligne le 27/12/2026** (`main` = d71e6cb), contrôlé sur le vrai site avec une IA simulée : recherche intelligente, annexe créée, réponse affichée, réponse donnée
+  site fermé puis reçue au retour, prix du marché, format téléphone. Avant l'envoi, 16 builds et versions de la version d'avant ouverts sans différence.
 - **Pas vérifié** : l'ouverture de la vraie application Claude, un vrai téléphone, le collage sur le marché officiel avec un compte.
 
 ### Plus tard — tes idées (B7)
