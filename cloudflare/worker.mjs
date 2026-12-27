@@ -12,7 +12,7 @@ import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/
 import { createMcpServer } from '../src/mcp/tools.mjs';
 import { EspaceCompte, repondreComptes } from './comptes.mjs';
 import { handleImg, handleMarche, handlePobUrl } from './handlers.mjs';
-import { Relais } from './relais.mjs';
+import { GARDE_MS, Relais } from './relais.mjs';
 import { lireGuide } from './skill.mjs';
 
 const JETON = '([a-f0-9]{32})';
@@ -23,7 +23,16 @@ const MCP = new RegExp(`^/mcp/${JETON}/?$`);
 export class SessionClaude extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
-    this.relais = new Relais({ pages: () => ctx.getWebSockets() });
+    const garde = ctx.storage;
+    const coffre = {
+      get: (cle) => garde.get(cle),
+      delete: (cle) => garde.delete(cle),
+      put: async (cle, valeur) => {
+        await garde.put(cle, valeur);
+        await garde.setAlarm(Date.now() + GARDE_MS); // rien n'est gardé plus longtemps
+      },
+    };
+    this.relais = new Relais({ pages: () => ctx.getWebSockets(), coffre });
     // les « ping » de la page reçoivent « pong » sans réveiller le relais
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
@@ -43,6 +52,11 @@ export class SessionClaude extends DurableObject {
 
   couper() {
     this.relais.couper();
+  }
+
+  /** Personne n'est revenu depuis longtemps : ce qui attendait est effacé. */
+  async alarm() {
+    await this.ctx.storage.deleteAll();
   }
 
   webSocketMessage(ws, message) {

@@ -1,7 +1,7 @@
 // Menu de gauche (ordinateur) : les trois espaces (votre build, le bac à sable, le wiki), les pages ou rubriques de celui qu'on regarde, avec le
 // nom du build ouvert et le bouton de son labo, la miniature de l'arbre, puis l'aide, la langue et la connexion à son IA.
 import { useEffect, useState } from 'react';
-import { ESPACES, espaceDe, MON_PERSONNAGE, nomDePage, pageParId, pagesDuBuild, RUBRIQUES, SANDBOX_ID } from '../adresse.js';
+import { ESPACES, espaceDe, nomDePage, PAGES_WIKI, pageParId, pagesDuBuild, RUBRIQUES, SANDBOX_ID } from '../adresse.js';
 import { estEssai } from '@core/essai-id.mjs';
 import { WEB } from '../api.js';
 import { useLang } from '../lang.jsx';
@@ -82,7 +82,7 @@ export default function Menu({ page, wiki, allerWiki, aller, allerEspace, data, 
       </>
     ),
     bac: () => pagesDuBuild(build).map((p) => pageDe(p, 'bac')),
-    wiki: () => [MON_PERSONNAGE, ...RUBRIQUES].map(rubrique),
+    wiki: () => [...PAGES_WIKI, ...RUBRIQUES].map(rubrique),
   };
 
   return (

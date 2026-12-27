@@ -5,54 +5,29 @@ import { RUBRIQUES, rubriqueParMot } from '../../adresse.js';
 import { useLang } from '../../lang.jsx';
 import { isTouchInput, useIsMobile } from '../../mobile.js';
 import Icone from '../../components/Icone.jsx';
-import PassiveIcon from '../../components/PassiveIcon.jsx';
-import { img } from '../../api.js';
 import { chercherWiki, lexiqueDe, nombreDe } from '../../wiki.js';
 import Compris from './Compris.jsx';
 import Entree, { LienWiki } from './Entree.jsx';
 import { VersMonPersonnage } from './MonPersonnage.jsx';
+import { VersRechercheIntelligente } from './RechercheIntelligente.jsx';
+import { ImageRubrique, useVitrine } from './vitrine.jsx';
 
 const PAR_RUBRIQUE = 6;
 
-/** Une image du jeu par rubrique. */
-function vitrine(data, build) {
-  const o = data.objets;
-  const cle = Object.values(data.tree.nodes).find((n) => n.type === 'keystone' && !n.ascendancy);
-  return {
-    passifs: cle && { passif: cle },
-    gemmes: data.gems.find((g) => /\/SkillGemSpark$/.test(g.id))?.iconUrl,
-    uniques: o.uniques.get('Temporalis')?.icone || data.items.uniques[0]?.iconUrl,
-    bases: data.items.bases.find((b) => b.itemClass === 'Two Hand Sword' && b.iconUrl)?.iconUrl,
-    affixes: o.artisanat?.get('CurrencyAddModToRare')?.icone,
-    artisanat: o.artisanat?.get('CurrencyModValues')?.icone || o.artisanatListe?.[0]?.icone,
-    augmentations: o.augmentationsListe?.[0]?.icone,
-    delire: o.artisanat?.get('DistilledEmotion7')?.icone,
-    ameliorations: o.uniques.get('Hinekoras_Will')?.icone,
-    ascendances: { portrait: data.graph.classById[build.class]?.background?.image },
-    zones: data.monde?.monnaies.get('Waystone')?.icone,
-    mecaniques: data.monde?.mecaniques.get('breche')?.icone,
-  };
-}
-
 function Rubriques({ data, build, ouvrir }) {
   const { lang } = useLang();
-  const images = useMemo(() => vitrine(data, build), [data, build.class]);
+  const images = useVitrine(data, build);
   return (
     <div className="wiki-rubriques">
-      {RUBRIQUES.map((r) => {
-        const image = images[r.mot];
-        return (
-          <LienWiki key={r.mot} rubrique={r.mot} ouvrir={ouvrir} className="wiki-rubrique">
-            <span className={`wiki-rubrique-image ${r.mot}`}>
-              {image?.passif ? <PassiveIcon node={image.passif} graph={data.graph} build={build} sprites={data.sprites} taille={56} cadre /> : image?.portrait ? <img className="portrait-liste" src={`/assets/${image.portrait}`} alt="" /> : typeof image === 'string' ? <img src={img(image)} alt="" /> : <Icone nom={r.icone} taille={34} />}
-            </span>
-            <span>
-              <span className="nom">{r.nom} <span className="muted small">{nombreDe(data, lang, r.mot).toLocaleString('fr-FR')}</span></span>
-              <span className="texte">{r.texte}</span>
-            </span>
-          </LienWiki>
-        );
-      })}
+      {RUBRIQUES.map((r) => (
+        <LienWiki key={r.mot} rubrique={r.mot} ouvrir={ouvrir} className="wiki-rubrique">
+          <ImageRubrique mot={r.mot} images={images} data={data} build={build} />
+          <span>
+            <span className="nom">{r.nom} <span className="muted small">{nombreDe(data, lang, r.mot).toLocaleString('fr-FR')}</span></span>
+            <span className="texte">{r.texte}</span>
+          </span>
+        </LienWiki>
+      ))}
     </div>
   );
 }
@@ -95,6 +70,8 @@ export default function Accueil({ data, build, perso, q, setQ, ouvrir, chercherD
           {resultats.map((r) => <button key={r.id} className="btn small" onClick={() => chercherDans(r.id, q)}>{rubriqueParMot.get(r.id).nom} <span className="muted">{r.resultats.length}</span></button>)}
         </div>
       )}
+      {/* rien d'écrit, ou rien de trouvé : des questions peuvent y mener */}
+      {(!cherche.trim() || !total) && <VersRechercheIntelligente ouvrir={ouvrir} />}
       {!cherche.trim() ? <><VersMonPersonnage data={data} perso={perso} ouvrir={ouvrir} /><Rubriques data={data} build={build} ouvrir={ouvrir} /></> : (
         resultats.map(({ id, resultats: l }) => (
           <section key={id} className="wiki-groupe">

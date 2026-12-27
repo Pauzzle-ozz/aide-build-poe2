@@ -227,7 +227,15 @@ button.recette-puce:hover { border-color: var(--gold); color: var(--gold-2); }
 .prix-valeur b { display: inline-block; color: var(--gold); font-size: 19px; font-weight: 700; font-variant-numeric: lining-nums tabular-nums; }
 .prix-valeur b::first-letter { text-transform: uppercase; }
 .prix-objet p { margin: 4px 0; }
-.prix-objet > .lien { display: inline-flex; align-items: center; margin-top: 4px; }
+.prix-objet summary { padding: 8px 0; color: var(--gold-2); cursor: pointer; }
+.prix-monnaies { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 2px 16px; margin: 2px 0 8px; padding: 0; list-style: none; font-variant-numeric: lining-nums tabular-nums; }
+.marche-officiel { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.marche-officiel h4 { margin: 0 0 6px; }
+.marche-officiel > .btn { margin-top: 6px; }
+.a-copier { display: flex; align-items: center; gap: 4px 10px; padding: 4px 4px 4px 10px; background: var(--panel-2); border-radius: var(--rayon); }
+.a-copier + .a-copier { margin-top: 4px; }
+.a-copier-texte { flex: 1; min-width: 0; overflow-wrap: anywhere; user-select: all; }
+.a-copier .btn { flex: none; }
 .objet-du-jeu .prix-objet { max-width: 560px; } /* comme la carte de l'objet, juste dessous */
 .choix-ligue { width: auto; max-width: 100%; }
 .prix-court { flex: none; color: var(--gold); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }

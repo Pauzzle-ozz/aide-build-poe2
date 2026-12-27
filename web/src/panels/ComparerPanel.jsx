@@ -5,14 +5,14 @@ import { empreinteBuild, idVrai } from '@core/essai.mjs';
 import { cleBuild, estEvolutif, trouverEtape } from '@core/etapes.mjs';
 import { ecarts, nombre, textesEcart } from '@core/calc/fiche.mjs';
 import { gain, texteGain, unite } from '@core/calc/fiche-degats.mjs';
-import { nomVersion, numeroLibre, VERSIONS_MAX } from '@core/versions.mjs';
+import { ANNEXES_MAX, estAnnexe, nomVersion, numeroLibre, sigleVersion } from '@core/versions.mjs';
 import { useActionsBuild } from '../actions-build.js';
 import { useCalcul } from '../calcul.js';
 import { useHoverCard } from '../components/HoverCard.jsx';
 import Page, { Vide } from '../components/Page.jsx';
 import { useDegats, useParTranches } from '../degats.js';
 import { useEnsemble } from '../ensemble.js';
-import { nomDeFace, versionsDe } from '../versions.js';
+import { deFace, nomDeFace, versionsDe } from '../versions.js';
 import { Carte, Gemmes, Objets, Passifs } from './Passage.jsx';
 
 const APTITUDES_MAX = 8;
@@ -24,8 +24,8 @@ export default function ComparerPanel({ data, build, builds, enFace, montrer, vo
   const { graph } = data;
   const { versions, lui, essai } = versionsDe(build, builds);
   const { faces, face, avant, diff } = enFace;
-  const nomme = (v) => (versions.length > 1 ? nomVersion(v) : 'Build principal');
-  const [ici, la] = [essai ? 'Labo' : lui ? nomVersion(lui) : build.name, nomme(faces.find((v) => v.id === enFace.id) || faces[0])];
+  const nomme = (v) => (estAnnexe(v) ? nomVersion(v) : 'Build principal');
+  const [ici, la] = [essai ? 'Labo' : lui ? nomme(lui) : build.name, nomme(faces.find((v) => v.id === enFace.id) || faces[0])];
   const aChange = useMemo(() => essai && face?.id === idVrai(build.id) && !!build.essaiDepuis && empreinteBuild(face) !== build.essaiDepuis, [essai, face, build.essaiDepuis]);
   const e = useMemo(() => diff && {
     id: 'comparer', p: diff.passage, vue: build, vueAvant: avant || build, niveau: build.level, commencee: true,
@@ -41,12 +41,12 @@ export default function ComparerPanel({ data, build, builds, enFace, montrer, vo
           <p><b>{ici}</b> <span className="muted">comparé à</span> {faces.length < 2 && <b>{la}</b>}</p>
           {faces.length > 1 && (
             <span className="segments" role="radiogroup" aria-label="Comparé à">
-              {faces.map((v) => <button key={v.id} role="radio" aria-checked={v.id === enFace.id} onClick={() => enFace.choisir(v.id)}>{nomVersion(v)}</button>)}
+              {faces.map((v) => <button key={v.id} role="radio" aria-checked={v.id === enFace.id} title={nomVersion(v)} aria-label={nomVersion(v)} onClick={() => enFace.choisir(v.id)}>{sigleVersion(v)}</button>)}
             </span>
           )}
           {estEvolutif(build) && <p className="muted">À l'étape « {trouverEtape(build).nom} ».</p>}
         </div>
-        {aChange && <p className="etapes-conseil">Le build principal a changé depuis ce labo. « Repartir du build principal », plus bas, en refait une copie.</p>}
+        {aChange && <p className="etapes-conseil">{nomDeFace(lui).replace(/^l/, 'L')} a changé depuis ce labo. « Repartir {deFace(lui)} », plus bas, en refait une copie.</p>}
         {!diff ? <p className="muted" role="status">Comparaison…</p> : diff.rien ? (
           <Vide titre={la === 'Build principal' ? 'Pareil au build principal' : `Pareil à « ${la} »`}>
             {essai ? "Changez l'arbre, les gemmes ou l'équipement dans le labo : ce que vous y gagnez s'affiche ici. Vous pouvez aussi le demander à votre IA : « cherche comment améliorer mon build, dans son labo »." : 'Ces deux versions contiennent la même chose.'}
@@ -134,10 +134,10 @@ function Chiffres({ avant, build, ici, la, calculAbsent }) {
 /** Ce qu'on peut faire de ce que contient le labo, avec ce que chaque choix change. */
 function Suite({ lui, versions, rien, actions }) {
   const plein = !numeroLibre(versions);
-  const nom = nomDeFace(lui, versions);
-  const deNom = versions.length > 1 ? `de ${nom}` : 'du build principal';
+  const nom = nomDeFace(lui);
+  const deNom = deFace(lui);
   const choix = [
-    ['Enregistrer comme nouvelle version', plein ? `Ce build a déjà ${VERSIONS_MAX} versions, le maximum : supprimez-en une d'abord.` : `Elle s'ajoute à côté ${versions.length > 1 ? `des ${versions.length} autres` : 'du build principal'}, sans rien remplacer. ${VERSIONS_MAX} versions au plus.`, actions.garderVersion, 'principal', rien || plein],
+    ['Enregistrer en annexe', plein ? `Ce build a déjà ${ANNEXES_MAX} annexes, le maximum : supprimez-en une d'abord.` : `Elle s'ajoute à côté du build principal${versions.length > 1 ? ' et de ses autres annexes' : ''}, sans rien remplacer. ${ANNEXES_MAX} annexes au plus.`, actions.garderVersion, 'principal', rien || plein],
     [`Remplacer ${nom}`, 'Il prend ce que contient le labo. Vous pourrez encore annuler avant de valider.', actions.appliquerEssai, '', rien],
     [`Repartir ${deNom}`, `Le labo redevient une copie ${deNom}, et perd ses changements.`, actions.recommencerEssai, ''],
   ];

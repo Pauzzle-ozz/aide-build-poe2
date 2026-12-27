@@ -2,7 +2,7 @@
 //   #/build/<id>/<page>     pages d'un build (arbre, équipement, gemmes, personnage, dégâts, notes)
 //   #/bac-a-sable/<page>    les mêmes pages, dans le bac à sable
 //   #/labo/<id>/<page>      les mêmes encore, dans le labo de ce build (son « essai » : src/core/essai-id.mjs)
-//   #/wiki/<rubrique>/<id>  wiki : son accueil, une rubrique, une fiche
+//   #/wiki/<rubrique>/<id>  wiki : son accueil, une rubrique, une fiche (Recherche intelligente : les réponses déjà données)
 //   #/<page>                les autres pages sans build (mes builds, aide, compte)
 // Les builds sont enregistrés dans ce navigateur (ou ce serveur local) : une adresse ne partage pas un build.
 // `votre` : nom de la page quand elle montre votre build ; `label` : son nom ailleurs (bac à sable, bouton…).
@@ -24,6 +24,7 @@ export const PAGES = [
   { id: 'stats', mot: 'personnage', label: 'Personnage', votre: 'Votre personnage', court: 'Perso', icone: 'char', touche: 'C' },
   { id: 'degats', mot: 'degats', label: 'Dégâts', votre: 'Vos dégâts', icone: 'degats', touche: 'D' },
   { id: 'notes', mot: 'notes', label: 'Notes', votre: 'Vos notes', icone: 'notes', touche: 'N' },
+  { id: 'discussion', mot: 'discussion', label: "Écrire à l'IA", icone: 'bulle', sous: 'notes' },
   { id: 'comparer', mot: 'comparer', label: 'Comparer', court: 'Écarts', icone: 'comparer', compare: true },
   { id: 'library', mot: 'wiki', label: 'Wiki', icone: 'book', touche: 'W', libre: true },
   { id: 'help', mot: 'aide', label: 'Aide', icone: 'help', touche: 'H', libre: true },
@@ -35,7 +36,7 @@ export const pageParId = new Map(PAGES.map((p) => [p.id, p]));
 /** Les pages d'un build : les mêmes pour le vôtre, dans son labo et dans le bac à sable. */
 export const PAGES_BUILD = PAGES.filter((p) => !p.libre);
 /** Celles de ce build : un build unique et le bac à sable n'ont pas d'étapes. comparable : il a de quoi se comparer (versions.js). */
-export const pagesDuBuild = (build, comparable) => PAGES_BUILD.filter((p) => (!p.evolutif || build.etapes) && (!p.compare || comparable));
+export const pagesDuBuild = (build, comparable) => PAGES_BUILD.filter((p) => !p.sous && (!p.evolutif || build.etapes) && (!p.compare || comparable));
 const parMot = new Map([...PAGES.map((p) => [p.mot, p]), ['bibliotheque', pageParId.get('library')]]);
 
 /** Rubriques du wiki. `court` : son nom dans le menu de gauche. `mot` sert partout d'identifiant : adresse, genre d'objet (src/core/obtention.mjs), listes. */
@@ -54,9 +55,12 @@ export const RUBRIQUES = [
   { mot: 'mecaniques', nom: 'Mécaniques', icone: 'portail', texte: "Brèche, Délire, Épreuves… et ce qu'on y gagne" },
   { mot: 'glossaire', nom: 'Glossaire', icone: 'mots', texte: 'Les mots du jeu et leur définition officielle' },
 ];
-/** Une page du wiki à part : elle ne contient rien à elle, elle choisit dans les rubriques. */
+/** Deux pages du wiki à part : elles ne contiennent rien à elles, elles choisissent dans les rubriques. */
+export const RECHERCHE = { mot: 'recherche-intelligente', nom: 'Recherche intelligente', icone: 'questions', texte: 'Vous ne savez pas quoi chercher ? Répondez à quelques questions, elles mènent aux bons articles.' };
 export const MON_PERSONNAGE = { mot: 'mon-personnage', nom: 'Mon personnage', icone: 'boussole', texte: 'Ce qui lui va à son niveau : gemmes, équipement, Uniques, Talents, et ce que l\'acte lui réserve' };
-export const rubriqueParMot = new Map([MON_PERSONNAGE, ...RUBRIQUES].map((r) => [r.mot, r]));
+export const PAGES_WIKI = [RECHERCHE, MON_PERSONNAGE];
+export const estPageWiki = (mot) => PAGES_WIKI.some((p) => p.mot === mot);
+export const rubriqueParMot = new Map([...PAGES_WIKI, ...RUBRIQUES].map((r) => [r.mot, r]));
 /** « Metadata/Items/Gems/SkillGemSpark » -> « SkillGemSpark » : assez pour reconnaître un article dans sa rubrique. */
 export const courtId = (id) => String(id).split('/').pop();
 export const ACCUEIL_WIKI = { rubrique: null, id: null };

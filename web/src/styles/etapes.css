@@ -52,8 +52,6 @@
 .etape-points { margin: 8px 0 0; }
 .etape-objets { margin: 0; padding: 0; list-style: none; }
 .etape-objets li { display: grid; grid-template-columns: 148px minmax(0, max-content) minmax(0, 1fr); align-items: baseline; gap: 0 12px; }
-.etape-conseils textarea { width: 100%; resize: vertical; }
-.etape-conseils .row { margin-top: 8px; }
 .etape-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 20px; }
 .etape-actions .row { margin-right: 10px; }
 .etapes-ajouter { margin: 14px 0 0 38px; }
@@ -93,7 +91,7 @@
   .etape-chose { min-height: 44px; }
   .etape-objets li { grid-template-columns: minmax(0, 1fr); padding: 6px 0; }
   .etape-objets li + li { border-top: 1px solid var(--line); }
-  .etape-actions .btn, .etapes-ajout .btn, .etape-conseils .btn { min-height: 44px; }
+  .etape-actions .btn, .etapes-ajout .btn, .texte-modifiable .btn { min-height: 44px; }
   .etape-actions .row { width: 100%; }
   .etapes-ajouter, .etapes-ajout { margin-left: 0; }
   .etapes-ajouter { width: 100%; justify-content: center; min-height: 48px; }

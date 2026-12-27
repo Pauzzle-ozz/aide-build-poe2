@@ -70,12 +70,15 @@ test('trois espaces : votre build, le bac à sable, le wiki', () => {
   assert.deepEqual([...vus].sort(), ESPACES.map((e) => e.id).sort());
   for (const p of PAGES_BUILD) {
     assert.deepEqual([espaceDe(p.id, 'abc'), espaceDe(p.id, SANDBOX_ID)], ['build', 'bac'], p.id);
-    if (!p.compare) assert.match(nomDePage(p.id, 'abc'), /^Vo(tre|s) /);
+    if (!p.compare && !p.sous) assert.match(nomDePage(p.id, 'abc'), /^Vo(tre|s) /);
     assert.equal(nomDePage(p.id, 'essai-abc'), nomDePage(p.id, SANDBOX_ID), "un labo n'est pas « votre » build");
     assert.equal(espaceDe(p.id, 'essai-abc'), 'build', 'il est rangé avec lui');
     assert.doesNotMatch(nomDePage(p.id, SANDBOX_ID), /^Vo(tre|s) /);
   }
   assert.equal(espaceDe('builds', SANDBOX_ID), 'build');
+  // « Écrire à l'IA » est un côté de la page Notes : elle a son adresse, le menu ne montre que Notes
+  assert.deepEqual(PAGES_BUILD.filter((p) => p.sous).map((p) => [p.id, p.sous]), [['discussion', 'notes']]);
+  assert.ok(!pagesDuBuild({ etapes: [] }, true).some((p) => p.sous));
   // la comparaison n'est au menu que d'un build qui a de quoi se comparer
   assert.deepEqual([true, false].map((oui) => pagesDuBuild({}, oui).some((p) => p.id === 'comparer')), [true, false]);
   assert.equal(nomDePage('library', 'abc'), 'Wiki');

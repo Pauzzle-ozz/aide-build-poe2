@@ -7,7 +7,7 @@
 
 /* ---------- Menu (ordinateur) */
 .menu {
-  flex: none; width: 212px; display: flex; flex-direction: column; gap: 2px;
+  flex: none; width: 228px; display: flex; flex-direction: column; gap: 2px;
   padding: 10px 10px 12px; background: var(--panel); border-right: 1px solid var(--line); overflow: hidden auto;
 }
 .menu-tete { display: flex; align-items: center; justify-content: space-between; min-height: 36px; padding-left: 10px; margin-bottom: 6px; }
@@ -34,7 +34,25 @@
 .build-ouvert { display: flex; flex-direction: column; gap: 7px; margin: 2px 0 6px; padding: 8px; background: var(--panel-2); border-radius: var(--rayon); }
 .build-ouvert > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 2px; color: var(--gold-2); font-size: var(--t-grand); line-height: 1.25; }
 .build-ouvert.labo > b { color: var(--bac); }
-.choix-de-version { width: 100%; min-height: 34px; padding-block: 2px; }
+.build-ouvert-annexe { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 2px; font-size: 15px; line-height: 1.2; }
+/* les versions d'un build : Principal, puis ses annexes i à v (BuildOuvert.jsx) */
+.rangee-versions { display: flex; gap: 2px; padding: 3px; border-radius: var(--rayon); background: var(--creux); }
+.rangee-versions button { position: relative; flex: 1 0 auto; min-width: 26px; min-height: 30px; padding: 0 4px; border: 0; border-radius: 4px; background: none; color: var(--text); font: inherit; font-size: 15px; cursor: pointer; transition: background .12s, color .12s; -webkit-tap-highlight-color: transparent; }
+.rangee-versions .annexe { font-family: Georgia, 'Times New Roman', serif; font-size: 17px; line-height: 1; } /* petits chiffres romains : la police des titres n'a que des capitales */
+.rangee-versions button:hover { background: var(--panel-3); color: var(--white); }
+.rangee-versions .on { background: var(--or-voile); color: var(--gold-2); font-weight: 700; box-shadow: inset 0 0 0 1px var(--gold-dim); }
+.labo .rangee-versions .on, .bac .rangee-versions .on { background: #5fae8c33; color: var(--bac); box-shadow: inset 0 0 0 1px #5fae8c; }
+.rangee-versions .plus { display: grid; place-items: center; flex: 0 0 26px; color: var(--text-dim); }
+.rangee-versions .pending-dot { position: absolute; top: 2px; right: 2px; width: 5px; height: 5px; }
+/* menu de gauche : à partir de trois annexes, elles ont leur ligne à elles */
+.build-ouvert .rangee-versions.longue { flex-wrap: wrap; }
+.build-ouvert .rangee-versions.longue button:first-child:not(.annexe) { flex-basis: 100%; }
+.build-ouvert .rangee-versions.longue .annexe { flex: 1 0 22px; min-width: 22px; padding: 0; }
+.build-ouvert .rangee-versions.longue .plus { flex: 0 0 22px; min-width: 22px; padding: 0; }
+.rangee-versions.debout { flex-direction: column; margin-bottom: 4px; }
+.rangee-versions.debout button { flex: none; width: 100%; overflow: hidden; }
+.rangee-versions.debout button:not(.annexe, .plus) { font-size: 0; }
+.rangee-versions.debout button:not(.annexe, .plus)::before { content: 'P'; font-size: 15px; font-weight: 700; }
 .bascule-labo { display: grid; grid-template-columns: 1fr 1fr; width: 100%; min-height: 36px; padding: 3px; border: 0; border-radius: var(--rayon); background: var(--creux); color: var(--text-dim); font: inherit; font-size: 15px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .bascule-labo > span { display: flex; align-items: center; justify-content: center; gap: 5px; border-radius: 4px; transition: background .12s, color .12s; }
 .bascule-labo > .on { background: var(--or-voile); color: var(--gold-2); font-weight: 700; }
@@ -44,7 +62,7 @@
 .icone-labo:hover { background: var(--panel-3); }
 .icone-labo.labo { background: #5fae8c33; box-shadow: inset 0 0 0 1px #5fae8c; }
 .menu-espace.wiki .menu-pages { gap: 0; }
-.menu:not(.replie) .menu-espace.wiki .menu-entree { gap: 9px; min-height: 34px; padding: 0 6px 0 8px; }
+.menu:not(.replie) .menu-espace.wiki .menu-entree { gap: 7px; min-height: 34px; padding: 0 2px 0 6px; }
 .menu-groupe { margin-top: 6px; }
 .menu-entree {
   position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 42px; padding: 0 10px;
@@ -91,7 +109,8 @@
   .menu:not(.replie):has(.build-ouvert) :is(.menu-entree, .menu-espace-tete) { min-height: 32px; }
   .menu .menu-espace + .menu-espace { margin-top: 4px; padding-top: 4px; }
   .build-ouvert { gap: 5px; margin-bottom: 3px; padding: 6px; }
-  .bascule-labo, .choix-de-version { min-height: 32px; }
+  .bascule-labo { min-height: 32px; }
+  .rangee-versions:not(.debout) button { min-height: 26px; }
 }
 /* le wiki a plus de rubriques qu'un build n'a de pages */
 @media (max-height: 1000px) {

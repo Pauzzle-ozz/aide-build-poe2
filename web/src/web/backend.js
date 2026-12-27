@@ -8,6 +8,7 @@
 import { BuildStore } from '@core/build-store.mjs';
 import { idVrai } from '@core/essai-id.mjs';
 import { buildRoutes, matchRoute } from '@core/build-routes.mjs';
+import { fichierDiscussion } from '@core/discussion.mjs';
 import { searchRoutes } from '@core/search-routes.mjs';
 import { makeGlossary } from '@core/glossary.mjs';
 import { indexData } from '@core/data-index.mjs';
@@ -226,6 +227,7 @@ function init() {
     store.on('build', ({ build, source }) => dispatch({ type: 'build', build, source }));
     store.on('list', (list) => dispatch({ type: 'list', list }));
     store.on('active', (id) => dispatch({ type: 'active', activeBuildId: id }));
+    store.on('discussion', (d) => dispatch({ type: 'discussion', ...d }));
     const compte = new MonCompte({ store, envoyer: envoyerAuCompte, verrou: unSeulOnglet, prevenir: (etat) => dispatch({ type: 'compte', etat }) });
 
     // builds modifiés dans un autre onglet : on rafraîchit la liste (et le build ouvert s'il est concerné)
@@ -235,6 +237,7 @@ function init() {
       const active = store.state.activeBuildId;
       try {
         if (name === MEMOIRE) return dispatch({ type: 'compte', etat: compte.etat() });
+        if (name.startsWith(fichierDiscussion(''))) return dispatch({ type: 'discussion', cle: name.slice(fichierDiscussion('').length) });
         dispatch({ type: 'list', list: store.list() });
         // le build ouvert, ou celui dont on regarde l'essai
         for (const id of new Set([active, idVrai(active)])) {

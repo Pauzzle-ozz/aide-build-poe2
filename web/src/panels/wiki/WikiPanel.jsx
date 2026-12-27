@@ -2,7 +2,7 @@
 // L'endroit où l'on est (accueil, rubrique, fiche) vient de l'adresse : « retour » du navigateur et liens marchent partout.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Page from '../../components/Page.jsx';
-import { adresseDe, courtId, MON_PERSONNAGE, rubriqueParMot } from '../../adresse.js';
+import { adresseDe, courtId, estPageWiki, MON_PERSONNAGE, rubriqueParMot } from '../../adresse.js';
 import { useLang } from '../../lang.jsx';
 import { useIsMobile } from '../../mobile.js';
 import { pile } from '../../tel/pile.js';
@@ -10,6 +10,7 @@ import WikiTel from '../../tel/WikiTel.jsx';
 import { trouverArticle } from '../../wiki.js';
 import Accueil from './Accueil.jsx';
 import MonPersonnage, { useMonPersonnage } from './MonPersonnage.jsx';
+import RechercheIntelligente from './RechercheIntelligente.jsx';
 import Rubrique from './Rubrique.jsx';
 
 /**
@@ -34,7 +35,7 @@ export default function WikiPanel({ wiki, allerWiki, demande, origineDe, ...ctx 
     if (demande) setRecherche(demande.q);
   }, [demande]);
   useEffect(() => {
-    const nom = (id && rubrique !== MON_PERSONNAGE.mot && trouverArticle(data, lang, rubrique, id)?.it.name) || rubriqueParMot.get(rubrique)?.nom;
+    const nom = (id && !estPageWiki(rubrique) && trouverArticle(data, lang, rubrique, id)?.it.name) || rubriqueParMot.get(rubrique)?.nom;
     document.title = `${nom ? `${nom}, wiki` : 'Wiki'} - Aide Build PoE2`;
   }, [data, lang, rubrique, id]);
 
@@ -82,10 +83,10 @@ export default function WikiPanel({ wiki, allerWiki, demande, origineDe, ...ctx 
       />
     );
   }
-  const page = rubrique === MON_PERSONNAGE.mot;
   return (
-    <Page titre={rubriqueParMot.get(rubrique)?.nom || 'Wiki'} className={`library ${rubrique && !page ? '' : 'accueil'}`}>
-      {page ? <MonPersonnage {...ctx} {...monPersonnage} /> : !rubrique ? <Accueil data={data} build={build} perso={perso} q={recherche} setQ={setRecherche} ouvrir={ouvrir} chercherDans={chercherDans} />
+    <Page titre={rubriqueParMot.get(rubrique)?.nom || 'Wiki'} className={`library ${rubrique && !estPageWiki(rubrique) ? '' : 'accueil'}`}>
+      {rubrique === MON_PERSONNAGE.mot ? <MonPersonnage {...ctx} {...monPersonnage} />
+        : estPageWiki(rubrique) ? <RechercheIntelligente data={data} build={build} chemin={id} ouvrir={ouvrir} /> : !rubrique ? <Accueil data={data} build={build} perso={perso} q={recherche} setQ={setRecherche} ouvrir={ouvrir} chercherDans={chercherDans} />
         : <Rubrique {...ctx} key={rubrique} {...dansRubrique} depuis={depuis} retour={depuis ? { nom: depuis.nom, revenir } : origineDe(cle)} />}
     </Page>
   );

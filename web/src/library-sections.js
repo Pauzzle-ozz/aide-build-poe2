@@ -345,7 +345,7 @@ export function augmentationSections(data, lang = 'fr') {
 
 export function glossarySections(data) {
   const termes = Object.entries(data.glossary?.entries || {})
-    .map(([id, e]) => ({ id, name: e.t, nameEn: e.tEn, d: e.d, maison: e.maison, frManquant: e.frManquant, description: texteSimple(e.d) }))
+    .map(([id, e]) => ({ id, name: e.t, nameEn: e.tEn, d: e.d, maison: e.maison, frManquant: e.frManquant, description: texteSimple(e.d), descriptionEn: texteSimple(e.dEn) }))
     .sort((a, b) => a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' }));
   const out = [{ id: 'glo', depth: 1, title: 'Glossaire officiel du jeu', hint: 'les mots soulignés dans les infobulles du jeu, avec leur définition', items: [] }];
   const parLettre = new Map();

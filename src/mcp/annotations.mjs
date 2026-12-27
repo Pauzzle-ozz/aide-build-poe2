@@ -6,13 +6,13 @@
 const LECTURE = [
   'guide_expert', 'etat_outil', 'ouvrir_interface', 'lister_builds', 'lire_build', 'rechercher_passifs', 'details_passif', 'apercu_chemin',
   'rechercher_gemmes', 'details_gemme', 'soutiens_compatibles', 'rechercher_objets', 'glossaire', 'verifier_texte', 'exporter_pob',
-  'naviguer_interface', 'afficher_message', 'prix_marche',
+  'naviguer_interface', 'afficher_message', 'prix_marche', 'lire_discussion',
 ];
 /** Change un brouillon, ajoute un build ou en ouvre un autre : rien n'est perdu. */
 const ECRITURE = [
   'creer_build', 'ouvrir_build', 'modifier_build', 'etapes_build', 'dupliquer_build', 'allouer_passifs', 'choisir_variante', 'retirer_passifs',
   'choisir_attributs', 'reinitialiser_arbre', 'ajouter_competence', 'modifier_competence', 'retirer_competence', 'equiper_objet',
-  'retirer_objet', 'ecrire_notes', 'importer_pob',
+  'retirer_objet', 'ecrire_notes', 'importer_pob', 'creer_annexe', 'repondre_discussion',
 ];
 /** Efface ou remplace quelque chose sans retour possible. */
 const SANS_RETOUR = ['supprimer_build', 'valider_modifications', 'annuler_modifications', 'bac_a_sable', 'labo_build'];

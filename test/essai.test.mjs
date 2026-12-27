@@ -7,7 +7,7 @@ import { buildRoutes, matchRoute } from '../src/core/build-routes.mjs';
 import { applyOp } from '../src/core/ops.mjs';
 import { marquerEquipementDuJeu } from '../src/core/equipement.mjs';
 import { comparerVersions, estEssai, etatEnFace, idEssai, idVrai } from '../src/core/essai.mjs';
-import { famille, familles, nomVersion, VERSIONS_MAX } from '../src/core/versions.mjs';
+import { ANNEXES_MAX, famille, familles, lireNumero, nomVersion, sigleVersion } from '../src/core/versions.mjs';
 import { MonCompte } from '../src/core/mon-compte.mjs';
 import { etapesDe, trouverEtape } from '../src/core/etapes.mjs';
 import { disqueMemoire } from './outils-mcp.mjs';
@@ -278,47 +278,76 @@ test('les routes : par l\'identifiant du build ou de l\'essai', async () => {
   assert.equal((await api('POST', `/api/builds/${id}/activate`)).activeBuildId, id);
   assert.equal((await api('POST', `/api/builds/${id}/essai/appliquer`)).build.level, 75);
   assert.equal((await api('DELETE', `/api/builds/${id}/essai`)).id, id);
-  await assert.rejects(api('GET', `/api/builds/${id}/comparer`), /ni labo ouvert, ni autre version/);
+  await assert.rejects(api('GET', `/api/builds/${id}/comparer`), /ni labo ouvert, ni annexe/);
 });
 
-/** Garde un essai qui change le niveau, comme nouvelle version. */
+/** Garde un essai qui change le niveau, comme nouvelle annexe. */
 const version = ({ store, changer }, id, level, nom) => {
   store.ouvrirEssai(id);
   changer(idEssai(id), { op: 'setLevel', level });
   return store.garderVersion(id, { nom });
 };
 
-test('versions : un essai gardé s\'ajoute au build, sans rien remplacer, cinq au plus', () => {
+test('annexes : un essai gardé s\'ajoute au build, sans rien remplacer, cinq au plus en plus du principal', () => {
   const x = depart();
   const { store, disque, id, essai } = x;
   const photo = JSON.stringify(disque.read(id));
   const v2 = version(x, id, 70);
-  assert.deepEqual([v2.name, v2.level, v2.versionDe, !!v2.pending], ['Mon Titan (Version 2)', 70, { build: id, n: 2 }, false]);
+  assert.deepEqual([v2.name, v2.level, v2.versionDe, !!v2.pending], ['Mon Titan (Annexe i)', 70, { build: id, n: 2 }, false]);
   assert.deepEqual([store.state.activeBuildId, store.exists(essai)], [v2.id, false], 'elle est ouverte, et l\'essai est devenu elle');
   assert.equal(JSON.stringify(disque.read(id)), photo);
 
-  // une version tirée d'une autre version est de la même famille
+  // une annexe tirée d'une autre annexe est de la même famille
   const v3 = version(x, v2.id, 80, 'Plus de Vie');
-  assert.deepEqual([v3.name, v3.versionDe], ['Mon Titan (Plus de Vie)', { build: id, n: 3, nom: 'Plus de Vie' }]);
-  version(x, id, 90);
-  version(x, id, 91);
-  assert.deepEqual(store.versions(v3.id).map(nomVersion), ['Version 1', 'Version 2', 'Plus de Vie', 'Version 4', 'Version 5']);
-  assert.equal(store.versions(id).length, VERSIONS_MAX);
-  assert.throws(() => version(x, id, 92), /déjà 5 versions/);
-  assert.equal(store.get(essai).level, 92, "l'essai refusé n'est pas perdu");
-  // une place se libère : elle reprend le numéro libre
+  assert.deepEqual([v3.name, v3.versionDe], ['Mon Titan (Annexe ii : Plus de Vie)', { build: id, n: 3, nom: 'Plus de Vie' }]);
+  for (const niveau of [90, 91, 92]) version(x, id, niveau);
+  assert.deepEqual(store.versions(v3.id).map(nomVersion), ['Principal', 'Annexe i', 'Annexe ii : Plus de Vie', 'Annexe iii', 'Annexe iv', 'Annexe v']);
+  assert.deepEqual(store.versions(v3.id).map(sigleVersion), ['Principal', 'i', 'ii', 'iii', 'iv', 'v']);
+  assert.equal(store.versions(id).length, ANNEXES_MAX + 1);
+  assert.throws(() => version(x, id, 93), /déjà 5 annexes/);
+  assert.equal(store.get(essai).level, 93, "l'essai refusé n'est pas perdu");
+  assert.throws(() => store.creerAnnexe(id), /déjà 5 annexes/);
+  // une place se libère : la nouvelle prend le numéro libre
   store.remove(v2.id);
-  assert.equal(store.garderVersion(id).name, 'Mon Titan (Version 2)');
+  assert.equal(store.garderVersion(id).name, 'Mon Titan (Annexe i)');
 });
 
-test('versions : chacune se modifie, se valide et s\'essaie de son côté', () => {
+test('annexe créée tout de suite : une copie du build avec son brouillon, ou de son labo, qui reste', () => {
+  const { store, disque, changer, id, essai } = depart();
+  changer(id, { op: 'setLevel', level: 61 });
+  const photo = JSON.stringify([disque.read(id), disque.read(`_brouillon-${id}`)]);
+  const a = store.creerAnnexe(id, { nom: ' Plus de Vie ' });
+  assert.deepEqual([a.name, a.level, !!a.pending, store.state.activeBuildId], ['Mon Titan (Annexe i : Plus de Vie)', 61, false, a.id]);
+  store.ouvrirEssai(id);
+  changer(essai, { op: 'setLevel', level: 75 });
+  const b = store.creerAnnexe(essai);
+  assert.deepEqual([b.level, b.versionDe, b.essaiDepuis], [75, { build: id, n: 3 }, undefined]);
+  assert.equal(store.get(essai).level, 75, 'le labo reste');
+  assert.equal(JSON.stringify([disque.read(id), disque.read(`_brouillon-${id}`)]), photo);
+  assert.throws(() => store.creerAnnexe(SANDBOX_ID), /bac à sable/);
+});
+
+test('annexe d\'un personnage importé : son équipement s\'y change', () => {
+  const { store, changer, id } = depart();
+  store.save(marquerEquipementDuJeu({ ...store.get(id), pob: { personnage: 'abc' } }));
+  const a = store.creerAnnexe(id);
+  assert.deepEqual([a.pob, a.equipement], [undefined, undefined]);
+  assert.equal(changer(a.id, { op: 'equip', slot: 'Weapon 1', base: HACHE }).items['Weapon 1'].baseId, HACHE);
+});
+
+test('le numéro d\'une annexe, comme on l\'écrit', () => {
+  const lus = { principal: 1, Principale: 1, 'build principal': 1, 'annexe i': 2, 'Annexe 1': 2, "l'annexe iv": 5, ii: 3, V: 6, 'annexe vi': null, 'annexe 6': null, 'annexe 0': null, 2: null, iiii: null, vie: null, titan: null };
+  for (const [texte, n] of Object.entries(lus)) assert.equal(lireNumero(texte), n, texte);
+});
+
+test('annexes : chacune se modifie, se valide et s\'essaie de son côté', () => {
   const x = depart();
   const { store, changer, id } = x;
   const v2 = version(x, id, 70);
   assert.deepEqual(changer(v2.id, { op: 'setLevel', level: 71 }).pendingChanges, ['niveau']);
   assert.equal(store.validate(v2.id).level, 71);
   assert.equal(store.working(id).level, 60);
-  assert.equal(store.ouvrirEssai(v2.id).build.name, 'Mon Titan (Version 2) (labo)');
+  assert.equal(store.ouvrirEssai(v2.id).build.name, 'Mon Titan (Annexe i) (labo)');
   assert.equal(store.get(idEssai(v2.id)).versionDe, undefined);
   changer(idEssai(v2.id), { op: 'setLevel', level: 75 });
   const { build } = store.appliquerEssai(v2.id);
@@ -328,31 +357,32 @@ test('versions : chacune se modifie, se valide et s\'essaie de son côté', () =
   assert.deepEqual(comparerVersions(graph, store.working(id), store.working(v2.id)).autres, ['niveau 60 à 75']);
 });
 
-test('versions : leur nom suit celui du build ; chacune peut avoir le sien', () => {
+test('annexes : leur nom suit celui du build ; chacune peut avoir le sien', () => {
   const x = depart();
   const { store, changer, id } = x;
   const v2 = version(x, id, 70);
   changer(id, { op: 'rename', name: 'Séisme' });
-  assert.equal(store.get(v2.id).name, 'Mon Titan (Version 2)', 'pas encore validé');
+  assert.equal(store.get(v2.id).name, 'Mon Titan (Annexe i)', 'pas encore validé');
   store.validate(id);
-  assert.equal(store.get(v2.id).name, 'Séisme (Version 2)');
-  assert.equal(store.list().find((b) => b.id === v2.id).name, 'Séisme (Version 2)');
+  assert.equal(store.get(v2.id).name, 'Séisme (Annexe i)');
+  assert.equal(store.list().find((b) => b.id === v2.id).name, 'Séisme (Annexe i)');
   const w = changer(v2.id, { op: 'rename', name: 'Tout en dégâts' });
-  assert.deepEqual([w.name, w.pendingChanges], ['Séisme (Tout en dégâts)', ['nom']]);
+  assert.deepEqual([w.name, w.pendingChanges], ['Séisme (Annexe i : Tout en dégâts)', ['nom']]);
   store.validate(v2.id);
   assert.equal(store.resolveId('Séisme'), id);
-  assert.equal(store.resolveId('Séisme (Tout en dégâts)'), v2.id);
+  assert.equal(store.resolveId('Séisme (Annexe i : Tout en dégâts)'), v2.id);
   store.setActive(v2.id);
-  assert.deepEqual([store.resolveId('version 1'), store.resolveId('Version 2')], [id, v2.id]);
-  assert.throws(() => store.resolveId('version 4'), /pas de version 4/);
+  assert.deepEqual([store.resolveId('principal'), store.resolveId('Annexe i'), store.resolveId('annexe 1'), store.resolveId('i')], [id, v2.id, v2.id, v2.id]);
+  assert.throws(() => store.resolveId('annexe iii'), /pas d'annexe iii/);
   // la première supprimée : les autres restent ensemble, avec leur nom
   const v3 = version(x, v2.id, 80);
   store.remove(id);
-  assert.deepEqual(store.versions(v3.id).map((v) => v.name), ['Séisme (Tout en dégâts)', 'Séisme (Version 3)']);
+  assert.deepEqual(store.versions(v3.id).map((v) => v.name), ['Séisme (Annexe i : Tout en dégâts)', 'Séisme (Annexe ii)']);
   assert.equal(store.enFace(v3.id), null);
+  assert.throws(() => store.resolveId('principal'), /plus de version principale/);
 });
 
-test('versions : rangées ensemble dans la liste ; en supprimer une en ouvre une autre', () => {
+test('annexes : rangées ensemble dans la liste ; en supprimer une en ouvre une autre', () => {
   const x = depart();
   const { store, id } = x;
   const autre = store.create({ name: 'Autre', class: 'Monk' }).id;
@@ -370,7 +400,7 @@ test('versions : rangées ensemble dans la liste ; en supprimer une en ouvre une
   assert.deepEqual(familles(store.list()).find((f) => f.cle === id).tete.id, v2.id);
 });
 
-test('versions d\'un personnage importé : la première reste celle du jeu, les autres sont libres', () => {
+test('annexes d\'un personnage importé : le principal reste celui du jeu, les annexes sont libres', () => {
   const x = depart();
   const { store, changer, id } = x;
   store.save(marquerEquipementDuJeu({ ...store.get(id), pob: { personnage: 'abc' } }));
@@ -418,13 +448,13 @@ test('une copie d\'une version est un build à part ; une sauvegarde garde les v
 
   const ailleurs = banc().store;
   assert.equal(ailleurs.restore(store.backup()).added, 3);
-  assert.deepEqual(ailleurs.versions(id).map((v) => v.name), ['Mon Titan', 'Mon Titan (Version 2)']);
+  assert.deepEqual(ailleurs.versions(id).map((v) => v.name), ['Mon Titan', 'Mon Titan (Annexe i)']);
   // changée depuis : la version de la sauvegarde s'ajoute à part, la famille ne grossit pas
   x.changer(v2.id, { op: 'setLevel', level: 72 });
   const avant = store.backup().map((b) => (b.id === v2.id ? { ...b, updatedAt: '2020-01-01T00:00:00.000Z' } : b));
   store.restore(avant);
   assert.equal(store.versions(id).length, 2);
-  assert.ok(store.list().some((b) => b.name === 'Mon Titan (Version 2) (sauvegarde)'));
+  assert.ok(store.list().some((b) => b.name === 'Mon Titan (Annexe i) (sauvegarde)'));
 });
 
 test('compte du site : les versions voyagent, l\'essai reste sur l\'appareil', async () => {
@@ -439,9 +469,9 @@ test('compte du site : les versions voyagent, l\'essai reste sur l\'appareil', a
     return { rev: 2, nombre: 2, pris: Object.fromEntries(corps.envois.map((e, i) => [e.build.id, i + 1])), refus: {}, changements: [] };
   };
   await new MonCompte({ store, envoyer }).entrer({ pseudo: 'Kami', motDePasse: 'une phrase de passe' });
-  assert.deepEqual(envois.map((b) => b.name).sort(), ['Mon Titan', 'Mon Titan (Version 2)']);
+  assert.deepEqual(envois.map((b) => b.name).sort(), ['Mon Titan', 'Mon Titan (Annexe i)']);
   // reçues sur un autre appareil, dans n'importe quel ordre
   const ailleurs = banc().store;
   for (const b of envois.reverse()) ailleurs.poser(b);
-  assert.deepEqual(famille(ailleurs.list(), { id }).map((v) => v.name), ['Mon Titan', 'Mon Titan (Version 2)']);
+  assert.deepEqual(famille(ailleurs.list(), { id }).map((v) => v.name), ['Mon Titan', 'Mon Titan (Annexe i)']);
 });

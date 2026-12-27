@@ -1,7 +1,7 @@
 // Prix du marché (src/core/marche.mjs, marche-routes.mjs) : ligues, prix des Uniques, recherche toute prête. Aucun test ne va sur Internet.
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { adressePrix, environ, lienMarche, ligueParDefaut, listeLigues, modeleLigne, montant, prixEquipement, prixUnique, tablePrix, trouverLigue, TYPES_PRIX } from '../src/core/marche.mjs';
+import { aChercher, adresseMarche, adressePrix, autresMonnaies, coursDivin, ligueParDefaut, listeLigues, modeleLigne, MONNAIES, montant, prixEquipement, prixUnique, tablePrix, trouverLigue, TYPE_COURS, TYPES_PRIX } from '../src/core/marche.mjs';
 import { marcheRoutes } from '../src/core/marche-routes.mjs';
 import { matchRoute } from '../src/core/build-routes.mjs';
 import { lireIdsMarche } from '../src/server/marche.mjs';
@@ -9,7 +9,8 @@ import { fauxPrix, ouvrirOutils } from './outils-mcp.mjs';
 
 const ids = lireIdsMarche();
 const ligues = listeLigues(['Conquerors of Wraeclast', 'HC Conquerors of Wraeclast', 'Standard', 'Hardcore', 'Early Access', 'HC Early Access']);
-const requete = (lien) => JSON.parse(new URL(lien).searchParams.get('q'));
+const TYPES = [TYPE_COURS, ...TYPES_PRIX];
+const COURS = { divine: 1, chaos: 1 / 25, exalted: 1 / 300, aug: 1 / 1500 };
 
 let banc;
 before(async () => void (banc = await ouvrirOutils()));
@@ -36,16 +37,19 @@ test('une ligue se retrouve comme on l\'écrit', () => {
   assert.throws(() => trouverLigue(ligues, 'Perandus'), /Ligue inconnue/);
 });
 
-test('adresses lues : la liste des ligues et six types d\'Uniques, rien d\'autre', () => {
+test('adresses lues : la liste des ligues, le cours des monnaies et six types d\'Uniques, rien d\'autre', () => {
   assert.match(adressePrix({ type: 'ligues' }), /^https:\/\/poe\.ninja\//);
   for (const type of TYPES_PRIX) assert.match(adressePrix({ type, ligue: 'HC Early Access' }), /league=HC%20Early%20Access&type=Unique/);
-  for (const d of [{}, { type: 'Currency', ligue: 'Standard' }, { type: 'UniqueWeapons' }, { type: 'UniqueWeapons', ligue: 'x&type=y' }, { type: 'UniqueWeapons', ligue: 'a'.repeat(80) }]) assert.equal(adressePrix(d), null);
+  assert.match(adressePrix({ type: TYPE_COURS, ligue: 'Standard' }), /exchange\/current\/overview\?league=Standard&type=Currency$/);
+  for (const d of [{}, { type: 'Runes', ligue: 'Standard' }, { type: 'UniqueWeapons' }, { type: 'UniqueWeapons', ligue: 'x&type=y' }, { type: 'UniqueWeapons', ligue: 'a'.repeat(80) }]) assert.equal(adressePrix(d), null);
 });
 
 test('prix : la même monnaie partout, et la bonne version de l\'Unique', async () => {
-  const lire = async (ligue) => tablePrix(await Promise.all(TYPES_PRIX.map((type) => fauxPrix({ type, ligue }))));
+  const lire = async (ligue) => tablePrix(await Promise.all(TYPES.map((type) => fauxPrix({ type, ligue }))));
   const t = await lire('Conquerors of Wraeclast');
-  assert.equal(t.exaltes, 300);
+  const proche = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} au lieu de ${b}`);
+  for (const [id, v] of Object.entries({ divine: 1, chaos: 0.04, exalted: 1 / 300, annul: 0.38, aug: 0.0007 })) proche(t.cours[id], v);
+  assert.equal(t.cours.scrap, undefined, 'pas une monnaie de vente');
   assert.equal(prixUnique(t, 'Mjölner', 'Torment Club').divins, 0.2);
   assert.equal(prixUnique(t, 'Mjölner', 'Runemastered Torment Club').divins, 2.9);
   assert.equal(prixUnique(t, 'Mjölner', 'Runeforged Torment Club').base, 'Torment Club', 'version sans annonce : celle de départ');
@@ -54,41 +58,42 @@ test('prix : la même monnaie partout, et la bonne version de l\'Unique', async 
   assert.equal(prixUnique(null, 'Mjölner', 'X'), null);
   // petite ligue où tout se compte en Orbes exaltés
   const hc = await lire('HC Conquerors of Wraeclast');
-  assert.ok(Math.abs(prixUnique(hc, 'Mjölner', 'Torment Club').divins - 0.2) < 1e-9);
-  assert.ok(Math.abs(hc.exaltes - 100) < 1e-9);
-  assert.deepEqual(await lire('Standard'), { exaltes: null, lignes: {} });
+  proche(prixUnique(hc, 'Mjölner', 'Torment Club').divins, 0.2);
+  for (const [id, v] of Object.entries({ divine: 1, exalted: 0.01, chaos: 0.1, aug: 0.0007 })) proche(hc.cours[id], v);
+  assert.deepEqual(await lire('Standard'), { cours: {}, lignes: {} });
 });
 
-test('montants : la monnaie que les joueurs emploient à ce prix-là', () => {
-  assert.deepEqual([[440, 300], [3.52, 300], [1, 300], [0.5, 300], [0.0034, 300], [0.001, 300]].map(([d, e]) => montant(d, e)), ['440 Orbes divins', '3,5 Orbes divins', '1 Orbe divin', '150 Orbes exaltés', '1 Orbe exalté', "moins d'un Orbe exalté"]);
-  assert.equal(environ(3.52, 300), 'environ 3,5 Orbes divins');
-  assert.equal(environ(0.001, 300), "moins d'un Orbe exalté");
+test('montants : la monnaie que les joueurs emploient à ce prix-là, et toutes les autres', () => {
+  assert.deepEqual([440, 3.52, 1, 0.5, 0.04, 0.02, 0.0034, 0.002, 0.0001].map((d) => montant(d, COURS)), ['440 Orbes divins', '3,5 Orbes divins', '1 Orbe divin', '13 Orbes du chaos', '1 Orbe du chaos', '6 Orbes exaltés', '1 Orbe exalté', "3 Orbes d'augmentation", "moins d'un Orbe d'augmentation"]);
+  // une ligue où l'Orbe exalté vaut plus que l'Orbe du chaos : l'ordre suit les cours
+  assert.equal(montant(0.5, { divine: 1, exalted: 0.2, chaos: 0.01 }), '2,5 Orbes exaltés');
+  assert.equal(montant(0.5, { divine: 1 }), '0,5 Orbe divin', 'sans autre cours');
+  assert.equal(montant(2, undefined), '2 Orbes divins');
+  assert.deepEqual(autresMonnaies(0.5, { ...COURS, annul: 0.38, mirror: 2300 }).map((m) => [m.texte, m.usuelle]), [['0,5 Orbe divin', true], ["1,3 Orbe d'annulation", false], ['150 Orbes exaltés', true], ["750 Orbes d'augmentation", true]]);
+  assert.equal(coursDivin(COURS), '25 Orbes du chaos, 300 Orbes exaltés');
+  assert.equal(coursDivin({}), null);
 });
 
-test('recherche officielle : un Unique par son nom, un Rare par ses affixes', () => {
+test('monnaies : leurs noms sont ceux du jeu', () => {
+  const duJeu = new Set([...banc.data.objets.artisanat.values()].map((a) => a.nom.fr));
+  for (const [nom] of Object.values(MONNAIES)) assert.ok(duJeu.has(nom), nom);
+});
+
+test('marché officiel : un Unique par son nom anglais, un Rare par sa base et ses affixes', () => {
   const [enCours] = ligues;
-  const u = lienMarche({ rarity: 'UNIQUE', nameEn: "Kaom's Heart", baseEn: 'Conqueror Plate' }, enCours, ids);
-  assert.ok(u.startsWith('https://pathofexile2.com/trade/search/poe2/Conquerors%20of%20Wraeclast?q='));
-  assert.deepEqual([requete(u).query.name, requete(u).query.type], ["Kaom's Heart", 'Conqueror Plate']);
+  assert.equal(adresseMarche(enCours), 'https://pathofexile2.com/trade/search/poe2/Conquerors%20of%20Wraeclast');
+  assert.equal(adresseMarche(ligues.find((l) => l.groupe === 'finie')), null, "le marché officiel n'a pas les ligues terminées");
+  assert.deepEqual(aChercher({ rarity: 'UNIQUE', nameEn: "Kaom's Heart", baseEn: 'Conqueror Plate' }, null), { nom: "Kaom's Heart", unique: true, affixes: [] });
 
-  const rare = { rarity: 'RARE', classe: 'Ring', baseEn: 'Sapphire Ring', explicits: ['+100 to maximum Life', '+40% to Fire Resistance', '+30% to Cold Resistance', 'Adds 10 to 20 Fire Damage to Attacks', 'Ligne que personne ne connaît 12'] };
-  const { query } = requete(lienMarche(rare, enCours, ids));
-  assert.equal(query.type, undefined, 'la base importe peu : on cherche une bague');
-  assert.equal(query.filters.type_filters.filters.category.option, 'accessory.ring');
-  assert.equal(query.stats[0].type, 'count');
-  assert.equal(query.stats[0].value.min, 3, 'la plupart des affixes, pas tous');
-  assert.deepEqual(query.stats[0].filters.map((f) => f.value.min), [80, 32, 24, 12]);
-  assert.ok(query.stats[0].filters.every((f) => /^explicit\.stat_\d+$/.test(f.id)));
+  const rare = { rarity: 'RARE', classe: 'Ring', baseEn: 'Sapphire Ring', explicits: ['+100 to maximum Life', '+40% to Fire Resistance', 'Adds 10 to 20 Fire Damage to Attacks', 'Ligne que personne ne connaît 12'] };
+  assert.deepEqual(aChercher(rare, ids), { nom: 'Sapphire Ring', unique: false, affixes: [
+    { texte: '# to maximum Life', min: 80 }, { texte: '#% to Fire Resistance', min: 32 }, { texte: 'Adds # to # Fire Damage to Attacks', min: 12 },
+  ] });
 
   // sur une armure, l'Armure est « locale » ; sur une bague, non
-  const armure = (classe) => requete(lienMarche({ rarity: 'MAGIC', classe, baseEn: 'X', explicits: ['50% increased Armour'] }, enCours, ids)).query.stats[0].filters[0].id;
-  assert.equal(armure('Body Armour'), `explicit.stat_${ids['#% increased armour (local)']}`);
-  assert.equal(armure('Ring'), `explicit.stat_${ids['#% increased armour']}`);
-  assert.notEqual(armure('Body Armour'), armure('Ring'));
-  // sans affixe : la base
-  assert.equal(requete(lienMarche({ rarity: 'NORMAL', classe: 'Ring', baseEn: 'Sapphire Ring', explicits: [] }, enCours, ids)).query.type, 'Sapphire Ring');
-  // le marché officiel n'a pas les ligues terminées
-  assert.equal(lienMarche(rare, ligues.find((l) => l.groupe === 'finie'), ids), null);
+  const armure = (classe) => aChercher({ rarity: 'MAGIC', classe, baseEn: 'X', explicits: ['50% increased Armour'] }, ids).affixes[0].texte;
+  assert.equal(armure('Body Armour'), '#% increased Armour (Local)');
+  assert.equal(armure('Ring'), '#% increased Armour');
 });
 
 test('la table du marché reconnaît les affixes courants', () => {
@@ -101,7 +106,7 @@ test('la table du marché reconnaît les affixes courants', () => {
 });
 
 test('équipement : somme des Uniques, les autres comptés à part', () => {
-  const t = { exaltes: 300, lignes: { A: [['B', 2, 50]], C: [['D', 0.5, 50]] } };
+  const t = { cours: COURS, lignes: { A: [['B', 2, 50]], C: [['D', 0.5, 50]] } };
   const u = (nameEn, baseEn) => ({ rarity: 'UNIQUE', nameEn, baseEn });
   const r = prixEquipement(t, { Helmet: u('C', 'D'), Belt: u('A', 'B'), Gloves: u('Z', 'Z'), 'Ring 1': { rarity: 'RARE' }, Boots: null });
   assert.equal(r.divins, 2.5);
@@ -116,19 +121,21 @@ test('source en panne : l\'ancien prix sert encore, sinon un message clair', asy
   const routes = marcheRoutes({ store: banc.store, data: banc.data, lire, lireIds: lireIdsMarche });
   const prix = (ligue) => { const h = matchRoute(routes, 'GET', '/api/marche/prix'); return h.handler({ params: {}, query: { ligue }, body: {} }); };
   await Promise.all([prix(), prix(), prix()]);
-  assert.equal(lectures, 1 + TYPES_PRIX.length, 'demandée trois fois, lue une seule');
+  assert.equal(lectures, 1 + TYPES.length, 'demandée trois fois, lue une seule');
   panne = true;
-  assert.equal((await prix()).exaltes, 300);
+  assert.equal((await prix()).cours.annul, 0.38);
   await assert.rejects(prix('Fate of the Vaal'), /ne répondent pas/);
   panne = false;
-  assert.equal((await prix('Fate of the Vaal')).exaltes, 300, 'on réessaie ensuite');
+  assert.equal((await prix('Fate of the Vaal')).cours.annul, 0.38, 'on réessaie ensuite');
 });
 
 test('outil d\'IA : un Unique, un équipement, une ligue sans prix', async () => {
   const lire = async (args) => { const r = await banc.appeler('prix_marche', args); assert.equal(r.erreur, false, r.texte); return r.json; };
   const kaom = await lire({ objet: 'Cœur de Kaom' });
-  assert.deepEqual([kaom.ligue, kaom.prix, kaom.annonces], ['Conquerors of Wraeclast', 'environ 150 Orbes exaltés', 280]);
-  assert.match(kaom.rechercheOfficielle, /^https:\/\/pathofexile2\.com\/trade/);
+  assert.deepEqual([kaom.ligue, kaom.prix, kaom.annonces], ['Conquerors of Wraeclast', '13 Orbes du chaos', 280]);
+  assert.deepEqual([kaom.aChercher, kaom.unOrbeDivin], ["Kaom's Heart", '25 Orbes du chaos, 300 Orbes exaltés']);
+  assert.ok(kaom.autresMonnaies.includes('150 Orbes exaltés'));
+  assert.match(kaom.marcheOfficiel, /^https:\/\/pathofexile2\.com\/trade/);
   assert.match((await lire({ objet: "Kaom's Heart", ligue: 'Fate of the Vaal' })).ligueFinie, /terminée/);
   assert.match((await lire({ objet: "Kaom's Heart", ligue: 'Standard' })).sansPrix, /Aucun prix publié/);
   assert.ok((await banc.appeler('prix_marche', { objet: 'Objet inventé' })).erreur);
@@ -138,7 +145,8 @@ test('outil d\'IA : un Unique, un équipement, une ligue sans prix', async () =>
   await banc.appeler('equiper_objet', { emplacement: 'Body Armour', unique: "Kaom's Heart" });
   await banc.appeler('equiper_objet', { emplacement: 'Ring 1', base: 'Bague de saphir', rarete: 'RARE', mods: ['+100 to maximum Life'] });
   const b = await lire({});
-  assert.deepEqual([b.etape, b.totalDesUniques], ['Fin de jeu', 'environ 150 Orbes exaltés']);
+  assert.deepEqual([b.etape, b.totalDesUniques], ['Fin de jeu', '13 Orbes du chaos']);
   assert.match(JSON.stringify(b.objets), /dépend des affixes/);
+  assert.deepEqual(b.objets.find((o) => o.rarete === 'RARE').affixesAChercher, ['# to maximum Life (au moins 80)']);
   assert.equal((await lire({ etape: 'Acte 1' })).totalDesUniques, 'aucun Unique équipé');
 });

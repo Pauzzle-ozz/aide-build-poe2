@@ -14,6 +14,7 @@ import { comparerVersions, estEssai, idEssai, idVrai } from './essai.mjs';
 import { nomVersion } from './versions.mjs';
 import { comparerValeurs } from './calc/comparer-builds.mjs';
 import { versEvolutif, versUnique } from './etapes-preparer.mjs';
+import { discussionRoutes } from './discussion.mjs';
 
 /**
  * @param store  BuildStore (src/core/build-store.mjs)
@@ -30,6 +31,31 @@ export function buildRoutes({ store, data, pob, extraState = () => ({}) }) {
 
   /** Le build, à l'étape demandée (?etape=) sans l'ouvrir ; sinon tel qu'il est. */
   const aLEtape = (b, etape) => (etape ? vueEtape(b, trouverEtape(b, etape).id) : b);
+
+  /** Le build raconté : ce qu'il contient, ses versions, ses étapes. */
+  const resumer = (b, { etape, lang, ensemble } = {}) => ({
+    ...summary(aLEtape(b, etape), lang === 'en' ? 'en' : 'fr', [1, 2, 3].find((n) => n === Number(ensemble))),
+    ...(estEvolutif(b) ? { etapes: resumeEtapes(b), etape: trouverEtape(b, etape).nom } : {}),
+    sandbox: b.id === SANDBOX_ID,
+    essaiDe: estEssai(b) ? store.get(idVrai(b.id)).name : null,
+    versions: store.versions(b.id).map((v) => ({ id: v.id, nom: nomVersion(v), ouverte: v.id === idVrai(b.id) })),
+    pending: !!b.pending,
+    pendingChanges: b.pendingChanges || [],
+    migration: resumerMigration(b.migration),
+  });
+
+  /** Ce que l'essai change à son build, ou une version à une autre, en mots et en chiffres. */
+  async function comparer(id, face, { lang: langue, ensemble } = {}) {
+    const lang = langue === 'en' ? 'en' : 'fr';
+    const [vrai, essai] = [store.working(face), store.working(id)];
+    const { avant, apres, passage, autres, etapes, rien } = comparerVersions(data.graph, vrai, essai);
+    const table = avant && !rien && (await data.chargerCalcul?.());
+    return {
+      nom: essai.name, essai: estEssai(id), avec: vrai.name, etape: estEvolutif(essai) ? trouverEtape(essai).nom : null, etapeAjoutee: !avant, rien, vraiAChange: estEssai(id) && store.vraiAChange(id),
+      ...nommerPassage(data, apres, passage, lang), autres, autresEtapes: etapes,
+      ...(table ? comparerValeurs(data, table, avant, apres, { ensemble: [1, 2, 3].find((n) => n === Number(ensemble)) }) : { valeurs: [], degats: [] }),
+    };
+  }
 
   /** Range un import : nouveau build, ou mise à jour de celui qu'on a déjà (dans), en brouillon comme toute modification. */
   function ranger(req, { build, warnings, lien }) {
@@ -76,25 +102,22 @@ export function buildRoutes({ store, data, pob, extraState = () => ({}) }) {
     // ---------- Essai d'un build (essai.mjs) ; :id est le build ou son essai
     ['post', '/api/builds/:id/essai', (req) => store.ouvrirEssai(store.resolveId(ref(req)), { recommencer: !!body(req).recommencer, source: body(req).source || 'ui' })],
     ['delete', '/api/builds/:id/essai', (req) => store.jeterEssai(store.resolveId(ref(req)))],
-    // l'essai devient une nouvelle version du build (versions.mjs)
+    // l'essai devient une annexe du build (versions.mjs)
     ['post', '/api/builds/:id/essai/version', (req) => store.garderVersion(store.resolveId(ref(req)), { nom: body(req).nom, source: body(req).source || 'ui' })],
+    // une annexe tout de suite, copie du build
+    ['post', '/api/builds/:id/annexe', (req) => store.creerAnnexe(store.resolveId(ref(req)), { nom: body(req).nom, source: body(req).source || 'ui' })],
     ['post', '/api/builds/:id/essai/appliquer', (req) => store.appliquerEssai(store.resolveId(ref(req)), { source: body(req).source || 'ui' })],
-    // ce que l'essai change à son build, ou une version à une autre, en mots et en chiffres : pour l'IA (l'interface a ses pages)
+    // pour l'IA (l'interface a ses pages)
     ['get', '/api/builds/:id/comparer', async (req) => {
       let id = store.resolveId(ref(req));
       if (store.hasEssai(id) && !req.query?.avec) id = idEssai(id);
       const face = req.query?.avec ? store.resolveId(req.query.avec) : store.enFace(id);
-      if (!face) throw new Error("Ce build n'a ni labo ouvert, ni autre version à laquelle le comparer.");
-      const lang = req.query?.lang === 'en' ? 'en' : 'fr';
-      const [vrai, essai] = [store.working(face), store.working(id)];
-      const { avant, apres, passage, autres, etapes, rien } = comparerVersions(data.graph, vrai, essai);
-      const table = avant && !rien && (await data.chargerCalcul?.());
-      return {
-        nom: essai.name, essai: estEssai(id), avec: vrai.name, etape: estEvolutif(essai) ? trouverEtape(essai).nom : null, etapeAjoutee: !avant, rien, vraiAChange: estEssai(id) && store.vraiAChange(id),
-        ...nommerPassage(data, apres, passage, lang), autres, autresEtapes: etapes,
-        ...(table ? comparerValeurs(data, table, avant, apres, { ensemble: [1, 2, 3].find((n) => n === Number(req.query?.ensemble)) }) : { valeurs: [], degats: [] }),
-      };
+      if (!face) throw new Error("Ce build n'a ni labo ouvert, ni annexe à laquelle le comparer.");
+      return comparer(id, face, req.query);
     }],
+
+    // ---------- La discussion avec son IA (discussion.mjs)
+    ...discussionRoutes({ store, bac: SANDBOX_ID, resumer: (id) => resumer(store.working(id)), comparer }),
 
     // ---------- Builds
     ['get', '/api/builds', () => store.list()],
@@ -139,10 +162,7 @@ export function buildRoutes({ store, data, pob, extraState = () => ({}) }) {
       if (body(req).activate !== false) store.setActive(copy.id);
       return copy;
     }],
-    ['get', '/api/builds/:id/summary', (req) => {
-      const b = store.resolve(ref(req));
-      return { ...summary(aLEtape(b, req.query?.etape), req.query?.lang === 'en' ? 'en' : 'fr', [1, 2, 3].find((n) => n === Number(req.query?.ensemble))), ...(estEvolutif(b) ? { etapes: resumeEtapes(b), etape: trouverEtape(b, req.query?.etape).nom } : {}), sandbox: b.id === SANDBOX_ID, essaiDe: estEssai(b) ? store.get(idVrai(b.id)).name : null, versions: store.versions(b.id).map((v) => ({ id: v.id, nom: nomVersion(v), ouverte: v.id === idVrai(b.id) })), pending: !!b.pending, pendingChanges: b.pendingChanges || [], migration: resumerMigration(b.migration) };
-    }],
+    ['get', '/api/builds/:id/summary', (req) => resumer(store.resolve(ref(req)), req.query)],
     // rapport de migration 0.5 → 1.0 lu (« J'ai compris ») ; le rapport reste consultable
     ['post', '/api/builds/:id/migration/vu', (req) => store.markMigrationSeen(store.resolveId(ref(req)))],
     // version enregistrée (sans le brouillon)

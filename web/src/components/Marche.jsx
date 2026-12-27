@@ -1,8 +1,8 @@
 // Prix du marché : celui d'un objet, celui de tout l'équipement, et la ligue où l'on regarde.
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { choisirLigue, reessayerPrix, useMarche } from '../marche.js';
 import { nomObjet, useLang } from '../lang.jsx';
-import { environ, lienMarche, montant, prixEquipement, prixUnique } from '@core/marche.mjs';
+import { aChercher, adresseMarche, autresMonnaies, montant, prixEquipement, prixUnique } from '@core/marche.mjs';
 import { nombre } from '@core/calc/fiche.mjs';
 import { nomCase, TON } from '../panels/equipement/commun.js';
 
@@ -24,40 +24,104 @@ export function ChoixLigue() {
 
 const Erreur = () => <p className="muted">Les prix ne répondent pas pour le moment. <button className="lien" onClick={reessayerPrix}>Réessayer</button></p>;
 const vide = (table) => !Object.keys(table.lignes).length;
+const heure = (table) => new Date(table.lu).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+const Ninja = () => <a className="lien" href="https://poe.ninja/poe2/economy" target="_blank" rel="noreferrer">poe.ninja</a>;
 
 /** Dans une liste d'Uniques : le prix seul, quand on le connaît. */
 export function PrixCourt({ nameEn, baseEn }) {
   const { table } = useMarche();
   const p = prixUnique(table, nameEn, baseEn);
-  return p && <span className="prix-court">{montant(p.divins, table.exaltes)}</span>;
+  return p && <span className="prix-court">{montant(p.divins, table.cours)}</span>;
 }
 
-/** Un objet : son prix si c'est un Unique, et la recherche toute prête sur le marché officiel. */
+/** « Copié » s'affiche un instant sur ce qui vient de l'être ; une copie refusée se dit aussi. */
+function useCopie() {
+  const [fait, setFait] = useState(null); // { texte, ok }
+  useEffect(() => {
+    if (!fait) return;
+    const t = setTimeout(() => setFait(null), 4000);
+    return () => clearTimeout(t);
+  }, [fait]);
+  const copier = (texte) => {
+    const dire = (ok) => setFait({ texte, ok });
+    if (!navigator.clipboard) return dire(false);
+    navigator.clipboard.writeText(texte).then(() => dire(true), () => dire(false));
+  };
+  return [fait, copier];
+}
+
+function ACopier({ texte, precision, fait, copier }) {
+  const lui = fait?.texte === texte && fait;
+  return (
+    <div className="a-copier">
+      <span className="a-copier-texte" translate="no">{texte}</span>
+      {precision && <span className="muted">{precision}</span>}
+      <button className="btn small" aria-label={`Copier « ${texte} »`} onClick={() => copier(texte)}>{!lui ? 'Copier' : lui.ok ? 'Copié' : 'Copie impossible'}</button>
+    </div>
+  );
+}
+
+/** Le marché officiel n'ouvre pas une recherche déjà remplie : on y va avec le nom anglais dans le presse-papiers. */
+function MarcheOfficiel({ item, ligue, ids }) {
+  const { nom, unique, affixes } = useMemo(() => aChercher(item, ids), [item, ids]);
+  const [fait, copier] = useCopie();
+  const adresse = adresseMarche(ligue);
+  if (!adresse) return ligue && <p className="muted">Le marché officiel ne propose {ligue.groupe === 'finie' ? 'plus' : 'pas'} cette ligue.</p>;
+  if (!nom) return null;
+  return (
+    <div className="marche-officiel">
+      <h4>{unique ? 'Le trouver sur le marché officiel' : 'Chercher des objets semblables sur le marché officiel'}</h4>
+      <ACopier texte={nom} fait={fait} copier={copier} />
+      <a className="btn principal" href={adresse} target="_blank" rel="noreferrer" onClick={() => copier(nom)}>Copier le nom et ouvrir le marché</a>
+      <p className="muted">Collez-le ensuite dans la barre de recherche du marché : elle attend le nom anglais. Il faut y être connecté.</p>
+      {affixes.length > 0 && (
+        <details>
+          <summary>Ses affixes, à ajouter aux filtres ({affixes.length})</summary>
+          {affixes.map((a) => <ACopier key={a.texte} texte={a.texte} precision={a.min ? `au moins ${nombre(a.min, a.min < 10 ? 1 : 0)}` : null} fait={fait} copier={copier} />)}
+        </details>
+      )}
+    </div>
+  );
+}
+
+/** Le prix d'un Unique : dans la monnaie où il se vend, dans les autres usuelles, et la liste entière si on la demande. */
+function Prix({ p, table, finie }) {
+  const autres = autresMonnaies(p.divins, table.cours);
+  const usuelles = autres.filter((m) => m.usuelle);
+  return (
+    <>
+      {usuelles.length > 0 && <p>Soit {usuelles.map((m) => m.texte).join(' ou ')}.</p>}
+      <p className="muted">
+        {finie ? 'Dernier prix connu, cette ligue est terminée. ' : ''}
+        Prix donné par <Ninja /> à {heure(table)}, d'après {p.peuSur ? `seulement ${p.annonces} annonce${p.annonces > 1 ? 's' : ''} : peu sûr.` : `${nombre(p.annonces)} annonces.`} Un exemplaire aux meilleures valeurs se vend plus cher.
+      </p>
+      {autres.length > usuelles.length && (
+        <details>
+          <summary>Dans toutes les monnaies</summary>
+          <ul className="prix-monnaies">{autres.map((m) => <li key={m.id}>{m.texte}</li>)}</ul>
+        </details>
+      )}
+    </>
+  );
+}
+
+/** Un objet : son prix si c'est un Unique, et de quoi le trouver sur le marché officiel. */
 export function PrixObjet({ item }) {
   const { ligue, table, ids, etat } = useMarche();
   const unique = item.rarity === 'UNIQUE';
   const p = unique ? prixUnique(table, item.nameEn, item.baseEn) : null;
-  const href = useMemo(() => (ligue && ids ? lienMarche(item, ligue, ids) : null), [item, ligue, ids]);
-  const finie = ligue?.groupe === 'finie';
   return (
     <section className="prix-objet" aria-label="Prix sur le marché">
       <div className="prix-tete">
         {!unique ? <span>Son prix dépend de ses affixes.</span>
-          : p ? <span className="prix-valeur"><b>{environ(p.divins, table.exaltes)}</b></span>
+          : p ? <span className="prix-valeur"><b>{montant(p.divins, table.cours)}</b></span>
             : etat === 'pret' ? <span>{vide(table) ? 'Personne ne publie les prix de cette ligue.' : 'Pas de prix connu dans cette ligue.'}</span>
               : etat === 'attente' ? <span className="muted" role="status">Lecture des prix…</span> : null}
         <ChoixLigue />
       </div>
       {unique && etat === 'erreur' && <Erreur />}
-      {p && (
-        <p className="muted">
-          {finie ? 'Dernier prix connu, cette ligue est terminée. ' : ''}
-          {p.peuSur ? `Seulement ${p.annonces} annonce${p.annonces > 1 ? 's' : ''} : prix peu sûr. ` : `D'après ${nombre(p.annonces)} annonces. `}
-          Un exemplaire aux meilleures valeurs se vend plus cher.
-        </p>
-      )}
-      {href ? <a className="lien" href={href} target="_blank" rel="noreferrer">{unique ? 'Voir les annonces sur le marché officiel' : 'Chercher des objets semblables sur le marché officiel'}</a>
-        : ligue && !ligue.officiel && <p className="muted">Le marché officiel ne propose {finie ? 'plus' : 'pas'} cette ligue.</p>}
+      {p && <Prix p={p} table={table} finie={ligue?.groupe === 'finie'} />}
+      <MarcheOfficiel key={item.nameEn || item.baseEn} item={item} ligue={ligue} ids={ids} />
     </section>
   );
 }
@@ -79,13 +143,13 @@ export function PrixEquipement({ data, build, slot, choisir }) {
         <p className="muted">Personne ne publie les prix de cette ligue.{ligue.officiel ? ' Ouvrez un objet pour le chercher sur le marché officiel.' : ''}</p>
       ) : (
         <>
-          {connus.length > 1 && <p className="apport-total"><b>{environ(r.divins, table.exaltes)}</b> pour vos {connus.length} Uniques</p>}
+          {connus.length > 1 && <p className="apport-total"><b>{montant(r.divins, table.cours)}</b> pour vos {connus.length} Uniques</p>}
           <ol>
             {r.objets.map(({ slot: s, item, prix }) => (
               <li key={s}>
                 <button className={s === slot ? 'on' : ''} aria-pressed={s === slot} onClick={() => choisir(s)}>
                   <span className="apport-nom"><span className={`rarete-${TON[item.rarity]}`}>{nomObjet(item, lang)}</span> <span className="muted">{nomCase(data, build, s)}</span></span>
-                  <b>{prix ? montant(prix.divins, table.exaltes) : <span className="muted">prix inconnu</span>}</b>
+                  <b>{prix ? montant(prix.divins, table.cours) : <span className="muted">prix inconnu</span>}</b>
                 </button>
               </li>
             ))}
@@ -94,7 +158,7 @@ export function PrixEquipement({ data, build, slot, choisir }) {
         </>
       ))}
       {r.autres > 0 && <p className="muted">{r.objets.length ? (r.autres > 1 ? `Les ${r.autres} autres objets ne sont pas des Uniques` : "L'autre objet n'est pas un Unique") : "Aucun Unique équipé"} : {r.autres > 1 || !r.objets.length ? 'leur prix dépend de leurs affixes. Ouvrez-en un' : 'son prix dépend de ses affixes. Ouvrez-le'} pour chercher des objets semblables.</p>}
-      <p className="muted prix-source">Estimations de <a className="lien" href="https://poe.ninja/poe2/economy" target="_blank" rel="noreferrer">poe.ninja</a>{table && etat === 'pret' ? `, lues à ${new Date(table.lu).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : ''}.</p>
+      <p className="muted prix-source">Prix donnés par <Ninja />{table && etat === 'pret' ? ` à ${heure(table)}` : ''}.</p>
     </section>
   );
 }

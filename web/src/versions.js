@@ -2,7 +2,7 @@
 // Règles : src/core/versions.mjs et src/core/essai.mjs.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { comparerVersions, estEssai, etatEnFace, idVrai } from '@core/essai.mjs';
-import { cleFamille, famille, nomVersion } from '@core/versions.mjs';
+import { cleFamille, estAnnexe, famille, sigleVersion } from '@core/versions.mjs';
 import { get } from './api.js';
 import { isSandbox } from './sandbox.js';
 
@@ -23,8 +23,10 @@ export const soucheDe = (build, builds) => {
   return lui ? cleFamille(lui) : idVrai(build.id);
 };
 
-/** « Le build principal » tant qu'il n'a qu'une version, sinon le nom de celle-ci. */
-export const nomDeFace = (v, versions) => (versions.length > 1 ? `« ${nomVersion(v)} »` : 'le build principal');
+/** Dans une phrase : « le build principal », « l'annexe ii ». */
+export const nomDeFace = (v) => (estAnnexe(v) ? `l'annexe ${sigleVersion(v)}` : 'le build principal');
+/** « du build principal », « de l'annexe ii ». */
+export const deFace = (v) => (estAnnexe(v) ? `de ${nomDeFace(v)}` : 'du build principal');
 
 /** Le nom du build en haut de l'écran : sans celui de la version, que le menu dit déjà. */
 export function nomEnTete(build, builds) {
@@ -34,7 +36,7 @@ export function nomEnTete(build, builds) {
   return essai ? `${premiere.name} (labo)` : premiere.name;
 }
 
-/** Les versions auxquelles on peut comparer ce build ; d'abord celle qu'on propose : le build d'un essai, sinon la première version. */
+/** Les versions auxquelles on peut comparer ce build ; d'abord celle qu'on propose : le build d'un essai, sinon le principal. */
 export function facesDe(build, builds) {
   const { versions, lui, essai } = versionsDe(build, builds);
   const autres = versions.filter((v) => v !== lui);

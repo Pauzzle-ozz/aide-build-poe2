@@ -2,18 +2,33 @@
 // sa recherche ; une fiche prend tout l'écran, et la flèche ramène d'où l'on vient. La liste reste dessous, là où on l'a laissée.
 import { useEffect, useRef, useState } from 'react';
 import { emotionsDe } from '@core/instillation.mjs';
-import { MON_PERSONNAGE, rubriqueParMot } from '../adresse.js';
+import { ecrireChemin, lireChemin } from '@core/wiki-questions.mjs';
+import { adresseDe, MON_PERSONNAGE, RECHERCHE, rubriqueParMot } from '../adresse.js';
 import { useLang } from '../lang.jsx';
 import Icone from '../components/Icone.jsx';
 import Accueil from '../panels/wiki/Accueil.jsx';
 import Compris from '../panels/wiki/Compris.jsx';
 import { Palette } from '../panels/wiki/Delire.jsx';
 import MonPersonnage from '../panels/wiki/MonPersonnage.jsx';
+import RechercheIntelligente from '../panels/wiki/RechercheIntelligente.jsx';
 import Fiche from '../panels/wiki/Fiche.jsx';
 import { Effacer, filtresPoses, ListesFiltres } from '../panels/wiki/Filtres.jsx';
 import { AIDES, Ailleurs, Manque, Sections, Sommaire } from '../panels/wiki/Rubrique.jsx';
 import { TOUT, useRubrique } from '../panels/wiki/rubrique-etat.js';
+import { pile } from './pile.js';
 import { Feuille, TeteSous } from './retour.jsx';
+
+/** La flèche ramène à la question d'avant ; à la première, à l'accueil du wiki. */
+function RechercheTel({ data, build, id, ouvrir, versAccueil }) {
+  const chemin = lireChemin(id);
+  const avant = () => pile.revenirA(adresseDe('library', null, { rubrique: RECHERCHE.mot, id: ecrireChemin(chemin.slice(0, -1)) }));
+  return (
+    <>
+      <TeteSous mot={chemin.length ? 'Avant' : 'Wiki'} revenir={chemin.length ? avant : versAccueil} titre={RECHERCHE.nom} />
+      <div className="page-corps"><RechercheIntelligente data={data} build={build} chemin={id} ouvrir={ouvrir} /></div>
+    </>
+  );
+}
 
 export default function WikiTel({ rubrique, recherche, setRecherche, monPersonnage, ...p }) {
   return (
@@ -23,7 +38,7 @@ export default function WikiTel({ rubrique, recherche, setRecherche, monPersonna
           <TeteSous mot="Wiki" revenir={p.versAccueil} titre={MON_PERSONNAGE.nom} />
           <div className="page-corps"><MonPersonnage data={p.data} build={p.build} montrer={p.montrer} nouveauBuild={p.nouveauBuild} {...monPersonnage} /></div>
         </>
-      ) : rubrique ? <RubriqueTel key={rubrique} rubrique={rubrique} {...p} /> : (
+      ) : rubrique === RECHERCHE.mot ? <RechercheTel data={p.data} build={p.build} id={p.id} ouvrir={p.ouvrir} versAccueil={p.versAccueil} /> : rubrique ? <RubriqueTel key={rubrique} rubrique={rubrique} {...p} /> : (
         <div className="page-corps">
           <h1 className="cache-lecteur">Wiki</h1>
           <Accueil data={p.data} build={p.build} perso={monPersonnage.perso} q={recherche} setQ={setRecherche} ouvrir={p.ouvrir} chercherDans={p.chercherDans} />

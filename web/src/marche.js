@@ -66,8 +66,19 @@ export function choisirLigue(id) {
 }
 export const reessayerPrix = () => demarrer();
 
+/** Tant qu'un prix est à l'écran, il est relu dès qu'il a dix minutes. */
+let minuterie = null;
+function abonner(f) {
+  abonnes.add(f);
+  minuterie ??= setInterval(() => document.visibilityState === 'visible' && demarrer(), 60_000);
+  return () => {
+    abonnes.delete(f);
+    if (!abonnes.size) minuterie = void clearInterval(minuterie);
+  };
+}
+
 export function useMarche() {
-  const etat = useSyncExternalStore((f) => (abonnes.add(f), () => abonnes.delete(f)), () => e);
+  const etat = useSyncExternalStore(abonner, () => e);
   useEffect(() => void demarrer(), []);
   return etat;
 }

@@ -6,14 +6,14 @@ import Icone from '../components/Icone.jsx';
 import ChampNombre from '../components/ChampNombre.jsx';
 import { JeuModal } from '../components/EchangePob.jsx';
 import { Portrait } from '../components/Bandeau.jsx';
+import { RangeeVersions } from '../components/BuildOuvert.jsx';
 import { GemIcon } from './SkillsPanel.jsx';
 import { get, post, WEB } from '../api.js';
 import { SANDBOX_ID } from '../sandbox.js';
 import { useActionsBuild } from '../actions-build.js';
 import { resumeCompte } from '../compte.js';
 import { estEvolutif, ETAPES_TYPE, trouverEtape } from '@core/etapes.mjs';
-import { idVrai } from '@core/essai-id.mjs';
-import { cleFamille, familles, nomVersion } from '@core/versions.mjs';
+import { cleFamille, familles } from '@core/versions.mjs';
 import { versionsDe } from '../versions.js';
 import { pressable } from '../a11y.js';
 import { useIsMobile } from '../mobile.js';
@@ -159,7 +159,7 @@ function Reprendre({ data, build, vrai, versions, ouvrir, actions, aller, showRe
             ))}
           </div>
         )}
-        <ChoixVersion versions={versions} buildId={build.id} ouvrir={ouvrir} />
+        <RangeeVersions versions={versions} ouvert={build.id} ouvrir={ouvrir} />
         <div className="reprendre-actions">
           <button className="btn principal" onClick={() => aller('tree')}>Continuer</button>
           {estEvolutif(build) && <button className="btn" onClick={() => aller('etapes')}>Voir ses étapes</button>}
@@ -168,18 +168,6 @@ function Reprendre({ data, build, vrai, versions, ouvrir, actions, aller, showRe
         </div>
       </div>
     </section>
-  );
-}
-
-/** Les versions d'un build, à ouvrir d'un clic ; rien s'il n'en a qu'une. Son labo, lui, s'ouvre depuis le menu. */
-function ChoixVersion({ versions, buildId, ouvrir }) {
-  if (versions.length < 2) return null;
-  return (
-    <div className="choix-version">
-      {versions.map((v) => (
-        <button key={v.id} className={`btn small ${v.id === idVrai(buildId) ? 'active' : ''}`} aria-current={v.id === idVrai(buildId) ? 'true' : undefined} aria-label={`Ouvrir ${v.name}`} onClick={() => ouvrir(v.id)}>{nomVersion(v)}</button>
-      ))}
-    </div>
   );
 }
 
@@ -214,8 +202,9 @@ function MenuBuild({ b, versions, actions, aller, showReport, onJeu, maj }) {
           <button className="btn ghost" onClick={puis(() => actions.dupliquer(b))}>Dupliquer</button>
           {!b.etapes && <button className="btn ghost" onClick={puis(async () => (await actions.enEvolutif(b)) && aller('etapes'))}>En faire un build évolutif</button>}
           <button className="btn ghost" onClick={puis(async () => (await actions.ouvrirEssai(b)) && aller('tree'))}>Ouvrir son labo</button>
+          <button className="btn ghost" onClick={puis(() => actions.nouvelleAnnexe(b))}>Créer une annexe</button>
           {b.migration && <button className="btn ghost" onClick={puis(async () => showReport(await get(`/api/builds/${b.id}`)))}>Ce qui a changé en 1.0</button>}
-          <button className="btn ghost danger" onClick={puis(() => actions.supprimer(b, { tout: true }))}>{versions.length > 1 ? `Supprimer, avec ses ${versions.length} versions` : 'Supprimer'}</button>
+          <button className="btn ghost danger" onClick={puis(() => actions.supprimer(b, { tout: true }))}>{versions.length > 1 ? `Supprimer, avec ${versions.length > 2 ? `ses ${versions.length - 1} annexes` : 'son annexe'}` : 'Supprimer'}</button>
         </div>
       )}
     </div>
@@ -238,7 +227,7 @@ function CarteBuild({ b, versions, cls, asc, gemme, ouvert, buildId, ouvrir, act
           </div>
         </div>
       </div>
-      <ChoixVersion versions={versions} buildId={buildId} ouvrir={ouvrir} />
+      <RangeeVersions versions={versions} ouvert={buildId} ouvrir={ouvrir} />
       <MenuBuild b={b} versions={versions} actions={actions} aller={aller} showReport={showReport} onJeu={onJeu} maj={maj} />
     </li>
   );

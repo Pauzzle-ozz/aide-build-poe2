@@ -1,11 +1,12 @@
-// Actions sur les builds (créer, dupliquer, renommer, supprimer, labo, versions, bac à sable, valider…), les mêmes partout :
+// Actions sur les builds (créer, dupliquer, renommer, supprimer, labo, annexes, bac à sable, valider…), les mêmes partout :
 // bandeau du personnage, pages « Mes builds » et « Comparer ». Chacune renvoie le build ouvert ensuite, ou null si on a renoncé.
 import { api, get, post } from './api.js';
 import { useDialog } from './components/Dialog.jsx';
 import { bacVide, isSandbox, openSandbox, resetSandbox, saveSandbox, SANDBOX_ID } from './sandbox.js';
 import { estEvolutif } from '@core/etapes.mjs';
 import { empreinteBuild, estEssai, idVrai } from '@core/essai.mjs';
-import { famille, NOM_VERSION_MAX, nomVersion, numeroLibre, VERSIONS_MAX } from '@core/versions.mjs';
+import { ANNEXES_MAX, estAnnexe, famille, NOM_VERSION_MAX, nomVersion, numeroLibre, sigleVersion } from '@core/versions.mjs';
+import { deFace, nomDeFace } from './versions.js';
 
 export function useActionsBuild({ build, setBuild, refreshList, showToast, doOps }) {
   const dialog = useDialog();
@@ -48,8 +49,9 @@ export function useActionsBuild({ build, setBuild, refreshList, showToast, doOps
     }),
     renommer: essayer(async () => {
       if (build.versionDe) {
-        const nom = await dialog.prompt('Nom de cette version :', nomVersion(build), { title: 'Renommer la version', okLabel: 'Renommer', max: NOM_VERSION_MAX, detail: 'Le nom du build, lui, se change depuis sa première version.' });
-        if (!nom || nom === nomVersion(build)) return null;
+        const actuel = build.versionDe.nom || '';
+        const nom = await dialog.prompt(`Ce que l'annexe ${sigleVersion(build)} a de particulier :`, actuel, { title: `Nommer l'annexe ${sigleVersion(build)}`, okLabel: 'Nommer', max: NOM_VERSION_MAX, exemple: 'Plus de Vie', detail: 'Le nom du build, lui, se change depuis le principal.' });
+        if (!nom || nom === actuel) return null;
         const r = await doOps({ op: 'rename', name: nom });
         refreshList();
         return r?.build;
@@ -60,14 +62,16 @@ export function useActionsBuild({ build, setBuild, refreshList, showToast, doOps
       refreshList();
       return r?.build;
     }),
-    // tout : le build et ses autres versions ; sinon, cette version seulement
+    // tout : le build et ses annexes ; sinon, cette version seulement
     supprimer: essayer(async (b = build, { tout = false } = {}) => {
       const versions = famille(await get('/api/builds'), b);
       const plusieurs = versions.length > 1;
       const parti = tout ? versions : [b];
+      const annexe = !tout && estAnnexe(b);
+      const n = versions.length - 1;
       const ok = await dialog.confirm(
-        tout && plusieurs ? `Supprimer définitivement « ${versions[0].name} » et ses ${versions.length} versions ?` : `Supprimer définitivement ${plusieurs ? 'cette version' : 'le build'}, « ${b.name} » ?`,
-        { title: plusieurs && !tout ? 'Supprimer la version' : 'Supprimer le build', okLabel: 'Supprimer', danger: true, detail: [plusieurs && !tout && 'Les autres versions ne changent pas.', parti.some((v) => v.essai) && "Son labo est supprimé avec."].filter(Boolean).join(' ') },
+        tout && plusieurs ? `Supprimer définitivement « ${versions[0].name} » et ${n > 1 ? `ses ${n} annexes` : 'son annexe'} ?` : `Supprimer définitivement ${annexe ? "l'annexe" : 'le build principal'}, « ${b.name} » ?`,
+        { title: annexe ? "Supprimer l'annexe" : 'Supprimer le build', okLabel: 'Supprimer', danger: true, detail: [plusieurs && !tout && (annexe ? 'Le build principal et ses autres annexes ne changent pas.' : 'Ses annexes restent.'), parti.some((v) => v.essai) && 'Son labo est supprimé avec.'].filter(Boolean).join(' ') },
       );
       if (!ok) return null;
       let r;
@@ -82,22 +86,23 @@ export function useActionsBuild({ build, setBuild, refreshList, showToast, doOps
     // --- labo (l'« essai » de src/core/essai.mjs) : une copie rangée avec le build, où rien ne compte
     ouvrirEssai: essayer(async (b = build) => {
       const r = await post(`/api/builds/${b.id}/essai`, {});
-      const nom = (await get(`/api/builds/${idVrai(b.id)}`)).name;
-      if (r.neuf) showToast(`Vous êtes dans le labo de « ${nom} » : une copie. Changez ce que vous voulez, le build principal ne bouge pas.`);
-      else if (r.aChange) showToast(`Le build principal a changé depuis ce labo. « Repartir du build principal », dans la page Comparer, en refait une copie.`);
+      const principal = await get(`/api/builds/${idVrai(b.id)}`);
+      const nom = principal.name;
+      if (r.neuf) showToast(`Vous êtes dans le labo de « ${nom} » : une copie. Changez ce que vous voulez, l'original ne bouge pas.`);
+      else if (r.aChange) showToast(`« ${nom} » a changé depuis ce labo. « Repartir ${deFace(principal)} », dans la page Comparer, en refait une copie.`);
       return ouvert(r.build);
     }),
-    /** Ce que contient le labo devient une nouvelle version du build. */
+    /** Ce que contient le labo devient une annexe du build, la suivante. */
     garderVersion: essayer(async () => {
-      const liste = await get('/api/builds');
-      const versions = famille(liste, liste.find((b) => b.id === idVrai(build.id)));
-      const n = numeroLibre(versions);
-      if (!n) throw new Error(`Ce build a déjà ${VERSIONS_MAX} versions, le maximum. Supprimez-en une, ou remplacez-en une par ce labo (page Comparer).`);
-      const nom = await dialog.prompt('Nom de cette version :', `Version ${n}`, { title: 'Enregistrer comme nouvelle version', okLabel: 'Enregistrer', max: NOM_VERSION_MAX, detail: `Elle s'ajoute à côté ${versions.length > 1 ? 'des autres, qui ne changent pas' : 'du build, qui ne change pas'}. Cinq versions au plus.` });
-      if (!nom) return null;
-      const b = await post(`/api/builds/${build.id}/essai/version`, { nom });
-      showToast(`« ${nomVersion(b)} » est enregistrée, et ouverte.`);
+      const b = await post(`/api/builds/${build.id}/essai/version`, {});
+      showToast(`${nomVersion(b)} : enregistrée, et ouverte. Rien d'autre n'a changé.`);
       return ouvert(b);
+    }),
+    /** Une annexe tout de suite : une copie du build, sans passer par le labo. */
+    nouvelleAnnexe: essayer(async (b = build) => {
+      const a = await post(`/api/builds/${b.id}/annexe`, {});
+      showToast(`${nomVersion(a)} : une copie, ouverte. Changez-la sans toucher au build principal.`);
+      return ouvert(a);
     }),
     /** Le build prend ce que contient le labo : un brouillon, à valider ou à annuler. */
     appliquerEssai: essayer(async () => {
@@ -109,15 +114,16 @@ export function useActionsBuild({ build, setBuild, refreshList, showToast, doOps
         importe && "L'équipement importé du jeu reste celui de votre personnage.",
         'Rien n\'est enregistré avant « Valider » : vous pourrez encore annuler.',
       ].filter(Boolean).join(' ');
-      if (!(await dialog.confirm(`Remplacer ce que contient « ${vrai.name} » par ce que contient le labo ?`, { title: 'Remplacer le build principal', okLabel: 'Remplacer', danger: !!change, detail }))) return null;
+      if (!(await dialog.confirm(`Remplacer ce que contient « ${vrai.name} » par ce que contient le labo ?`, { title: `Remplacer ce que contient ${nomDeFace(vrai)}`, okLabel: 'Remplacer', danger: !!change, detail }))) return null;
       const r = await post(`/api/builds/${build.id}/essai/appliquer`, {});
       showToast(`« ${vrai.name} » reprend votre labo${r.equipementGarde ? ", sauf l'équipement importé du jeu" : ''}. ${r.build.pending ? 'Vérifiez, puis « Valider » ou « Annuler ».' : ''}`.trim());
       return ouvert(r.build);
     }),
     recommencerEssai: essayer(async () => {
-      if (!(await dialog.confirm('Repartir du build principal, et perdre ce que vous avez changé dans le labo ?', { title: 'Repartir du build principal', okLabel: 'Repartir', danger: true, detail: "Pour garder ces changements, enregistrez-les d'abord comme nouvelle version." }))) return null;
+      const de = deFace(await get(`/api/builds/${idVrai(build.id)}`));
+      if (!(await dialog.confirm(`Repartir ${de}, et perdre ce que vous avez changé dans le labo ?`, { title: `Repartir ${de}`, okLabel: 'Repartir', danger: true, detail: "Pour garder ces changements, enregistrez-les d'abord en annexe." }))) return null;
       const r = await post(`/api/builds/${build.id}/essai`, { recommencer: true });
-      showToast('Le labo est de nouveau pareil au build principal.');
+      showToast(`Le labo est de nouveau une copie ${de}.`);
       return ouvert(r.build);
     }),
 
@@ -189,21 +195,23 @@ export function menuDuBuild({ build, versions, actions, vide, aller, echanger, m
   const etape = estEvolutif(build) && { mot: 'Copier cette étape comme build unique', faire: () => actions.enUnique() };
   if (isSandbox(build)) return [!vide && { mot: 'Vider le bac à sable', faire: actions.viderBac }, jeu, pob].filter(Boolean);
   if (estEssai(build)) {
+    const lui = versions.find((v) => v.id === idVrai(build.id)) || {};
     return [
-      { mot: 'Enregistrer comme nouvelle version', faire: actions.garderVersion },
-      { mot: versions.length > 1 ? 'Remplacer la version par ce labo' : 'Remplacer le build principal', faire: actions.appliquerEssai, titre: 'À valider ensuite : vous pourrez encore annuler' },
-      { mot: 'Repartir du build principal', faire: actions.recommencerEssai, titre: 'Le labo redevient une copie du build' },
+      { mot: 'Enregistrer en annexe', faire: actions.garderVersion },
+      { mot: `Remplacer ${nomDeFace(lui)}`, faire: actions.appliquerEssai, titre: 'À valider ensuite : vous pourrez encore annuler' },
+      { mot: `Repartir ${deFace(lui)}`, faire: actions.recommencerEssai, titre: 'Le labo en redevient une copie' },
       jeu,
       pob,
     ];
   }
   return [
-    { mot: versions.length > 1 && build.versionDe ? 'Renommer cette version' : 'Renommer', faire: actions.renommer },
+    { mot: build.versionDe ? 'Nommer cette annexe' : 'Renommer', faire: actions.renommer },
+    numeroLibre(versions) && { mot: 'Créer une annexe', faire: () => actions.nouvelleAnnexe(), titre: `Une copie rangée avec ce build, à changer sans y toucher (${ANNEXES_MAX} au plus)` },
     { mot: 'Dupliquer', faire: () => actions.dupliquer(), titre: 'Un autre build, à part' },
     etape || { mot: 'En faire un build évolutif', faire: async () => (await actions.enEvolutif()) && aller('etapes'), titre: 'Une copie, avec une étape par acte : ce build ne change pas' },
     jeu,
     { mot: build.pob ? 'Mettre à jour mon personnage' : 'Importer mon personnage', faire: () => (build.pob && mettreAJour ? mettreAJour() : aller('import')) },
     pob,
-    { mot: versions.length > 1 ? 'Supprimer cette version' : 'Supprimer', faire: () => actions.supprimer(), danger: true },
-  ];
+    { mot: build.versionDe ? 'Supprimer cette annexe' : 'Supprimer', faire: () => actions.supprimer(), danger: true },
+  ].filter(Boolean);
 }

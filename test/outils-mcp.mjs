@@ -34,9 +34,10 @@ export async function fauxPrix({ type, ligue }) {
   if (ligue === 'Standard') return { core: { rates: {}, primary: undefined }, lines: [] };
   const hc = ligue.startsWith('HC ');
   const ligne = (name, baseType, primaryValue, listingCount) => ({ name, baseType, primaryValue: hc ? primaryValue * 100 : primaryValue, listingCount, corrupted: false });
+  const monnaie = (id, primaryValue) => ({ id, primaryValue: hc ? primaryValue * 100 : primaryValue });
   return {
     core: hc ? { primary: 'exalted', rates: { divine: 0.01, chaos: 0.1 } } : { primary: 'divine', rates: { exalted: 300, chaos: 25 } },
-    lines: { UniqueArmours: [ligne("Kaom's Heart", 'Conqueror Plate', 0.5, 280)], UniqueWeapons: [ligne('Mjölner', 'Runemastered Torment Club', 2.9, 161), ligne('Mjölner', 'Torment Club', 0.2, 1746)], UniqueAccessories: [ligne('Mageblood', 'Utility Belt', 440, 4)] }[type] || [],
+    lines: { UniqueArmours: [ligne("Kaom's Heart", 'Conqueror Plate', 0.5, 280)], UniqueWeapons: [ligne('Mjölner', 'Runemastered Torment Club', 2.9, 161), ligne('Mjölner', 'Torment Club', 0.2, 1746)], Currency: [monnaie('divine', 1), monnaie('annul', 0.38), monnaie('aug', 0.0007), monnaie('scrap', 0.006)], UniqueAccessories: [ligne('Mageblood', 'Utility Belt', 440, 4)] }[type] || [],
   };
 }
 
@@ -81,5 +82,5 @@ export async function ouvrirOutils({ pob = nodePob, lireGuide = null, disque = n
     await client.close();
     await serveur.close();
   };
-  return { appeler, client, data, store, commandes, fermer };
+  return { appeler, api, client, data, store, commandes, fermer };
 }

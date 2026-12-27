@@ -5,7 +5,7 @@
 // Le support (« disk ») range des objets JSON sous un nom :
 //   read(nom) -> objet | null   write(nom, objet)   remove(nom)   has(nom)   names() -> [noms]
 // Un nom sans « _ » initial est un build enregistré ; « _etat », « _bac-a-sable »,
-// « _brouillon-<id> » et « _essai-<id> » sont internes. Chaque read() renvoie un objet neuf.
+// « _brouillon-<id> », « _essai-<id> » et « _discussion-<id> » (discussion.mjs) sont internes. Chaque read() renvoie un objet neuf.
 //
 // Un build enregistré par l'outil 0.5 (et son brouillon) est migré vers la 1.0 à sa première lecture, puis
 // réenregistré avec son rapport (src/core/migration.mjs) ; data.migration05 doit alors être chargé.
@@ -15,7 +15,8 @@ import { equipementCommence, normaliserEquipement, poserEquipement } from './equ
 import { creerEvolutif } from './etapes-preparer.mjs';
 import { estEvolutif, ouvrirEtape, pourChaqueEtape, trouverEtape, vueEtape } from './etapes.mjs';
 import { appliquerEssai, copierPourEssai, empreinteBuild, estEssai, idEssai, idVrai } from './essai.mjs';
-import { cleFamille, famille, nomVersion, numeroLibre, numeroVersion, VERSIONS_MAX } from './versions.mjs';
+import { fichierDiscussion } from './discussion.mjs';
+import { ANNEXES_MAX, cleFamille, famille, lireNumero, nomVersion, numeroLibre, numeroVersion } from './versions.mjs';
 
 // Le bac à sable est un espace libre : il n'apparaît pas dans la liste des builds
 // (nom préfixé par « _ ») et ne modifie jamais un build enregistré.
@@ -132,12 +133,14 @@ export class BuildStore extends Emitter {
     return this.nommer(normalizeBuild(raw));
   }
 
-  /** Une version porte le nom de la version 1 et le sien ; un essai, celui de son build. */
+  /** Une annexe porte le nom du principal et le sien ; un essai, celui de son build. */
   nommer(b) {
     if (estEssai(b)) b.name = `${this.get(idVrai(b.id)).name} (labo)`;
     else if (b.versionDe) {
       const premiere = this.exists(b.versionDe.build) && this.read(this.key(b.versionDe.build));
-      if (premiere) b.name = `${premiere.name} (${nomVersion(b)})`; // sinon, elle garde son dernier nom
+      // principal supprimé : elle garde le nom qu'il avait
+      const nom = premiere ? premiere.name : String(b.name).replace(/ \((?:Annexe [iv]+.*|[^()]*)\)$/, '');
+      b.name = `${nom} (${nomVersion(b)})`;
     }
     return b;
   }
@@ -154,11 +157,11 @@ export class BuildStore extends Emitter {
     const n = String(idOrName).toLowerCase();
     const liste = this.list();
     const exact = liste.find((b) => b.name.toLowerCase() === n);
-    // « Version 2 » : du build ouvert
-    const n2 = !exact && Number(/^version (\d)$/.exec(n)?.[1]);
+    // « annexe ii », « principal » : du build ouvert
+    const n2 = !exact && lireNumero(n);
     if (n2) {
       const v = this.versions(this.state.activeBuildId).find((x) => numeroVersion(x) === n2);
-      if (!v) throw new Error(`Ce build n'a pas de version ${n2}.`);
+      if (!v) throw new Error(n2 === 1 ? "Ce build n'a plus de version principale." : `Ce build n'a pas d'annexe ${nomVersion({ versionDe: { n: n2 } }).slice(7)}.`);
       return v.id;
     }
     // « Mon Titan (labo) », ou « labo » tout court : celui du build ouvert (« essai » : son premier nom)
@@ -290,6 +293,7 @@ export class BuildStore extends Emitter {
     // son essai part avec lui ; s'il était ouvert, une autre de ses versions prend sa place
     const essai = idEssai(id);
     const autre = this.versions(id).find((v) => v.id !== id);
+    if (!autre) this.disk.remove(fichierDiscussion(cleFamille(this.get(id))));
     this.disk.remove(this.key(essai));
     this.disk.remove(this.key(id));
     if (this.hasDraft(id)) this.disk.remove(this.draftKey(id));
@@ -359,7 +363,7 @@ export class BuildStore extends Emitter {
   }
 
   refuserEssai(id) {
-    if (estEssai(id)) throw new Error("Le labo n'a rien à valider ni à annuler : il ne compte pas. On peut en faire une nouvelle version du build, l'appliquer au build, ou repartir du build.");
+    if (estEssai(id)) throw new Error("Le labo n'a rien à valider ni à annuler : il ne compte pas. On peut en faire une annexe du build, l'appliquer au build, ou repartir du build.");
   }
 
   /**
@@ -393,27 +397,41 @@ export class BuildStore extends Emitter {
     return b ? famille(liste, b) : [];
   }
 
-  /** À quoi se compare un build : un essai, à son build ; une autre version, à la version 1. null : à rien. */
+  /** À quoi se compare un build : un essai, à son build ; une annexe, au principal. null : à rien. */
   enFace(id) {
     if (estEssai(id)) return idVrai(id);
     const de = this.get(id).versionDe?.build;
     return de && this.exists(de) ? de : null;
   }
 
-  /** L'essai devient une nouvelle version de son build, enregistrée et ouverte ; les autres ne changent pas. */
-  garderVersion(id, { nom = '', source = 'ui' } = {}) {
-    const vrai = idVrai(id);
-    const versions = this.versions(vrai);
-    const n = numeroLibre(versions);
-    if (!n) throw new Error(`Ce build a déjà ${VERSIONS_MAX} versions, le maximum. Supprimez-en une, ou appliquez le labo à celle dont il vient.`);
-    const { essaiDepuis, ...contenu } = this.get(idEssai(vrai));
+  /** Range un contenu comme nouvelle annexe de `vrai`, enregistrée et ouverte ; les autres versions ne changent pas. */
+  #annexer(vrai, contenu, { nom, source }) {
+    const n = numeroLibre(this.versions(vrai));
+    if (!n) throw new Error(`Ce build a déjà ${ANNEXES_MAX} annexes, le maximum. Supprimez-en une, ou remplacez-en une par ce que contient son labo.`);
     const sien = String(nom || '').trim();
-    const versionDe = { build: cleFamille(this.get(vrai)), n, ...(sien && sien !== `Version ${n}` ? { nom: sien } : {}) };
+    const versionDe = { build: cleFamille(this.get(vrai)), n, ...(sien ? { nom: sien } : {}) };
     const b = this.nommer(normalizeBuild(this.nettoyer({ ...contenu, id: newId(), createdAt: new Date().toISOString(), versionDe })));
     this.save(b, { source });
     this.setActive(b.id);
+    return b.id;
+  }
+
+  /** L'essai devient une nouvelle annexe de son build. */
+  garderVersion(id, { nom = '', source = 'ui' } = {}) {
+    const vrai = idVrai(id);
+    const { essaiDepuis, ...contenu } = this.get(idEssai(vrai));
+    const annexe = this.#annexer(vrai, contenu, { nom, source });
     this.jeterEssai(vrai);
-    return this.working(b.id);
+    return this.working(annexe);
+  }
+
+  /** Une nouvelle annexe, copie du build tel qu'on le travaille, ou de ce que contient son labo si c'est lui qu'on demande ; le labo reste. */
+  creerAnnexe(id, { nom = '', source = 'ui' } = {}) {
+    if (id === SANDBOX_ID) throw new Error("Le bac à sable n'a pas d'annexe : enregistrez-le d'abord comme build.");
+    const { essaiDepuis, ...contenu } = estEssai(id) ? this.get(id) : copierPourEssai(this.working(id));
+    const annexe = this.#annexer(idVrai(id), contenu, { nom, source });
+    this.emit('list', this.list());
+    return this.working(annexe);
   }
 
   /** Le build a-t-il changé depuis le début de son essai ? */

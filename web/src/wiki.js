@@ -74,7 +74,14 @@ export const contexteDe = (data, lang) => garde(data, 'contexte', () => ({
   classes: new Map(data.items.bases.map((b) => [b.itemClass, b.classPluralFr || b.classPluralEn || b.classFr])),
   categories: data.objets?.categoriesAug,
   affixeSur: (it, classes) => affixeSur(data.objets, it, classes, lang),
+  // la Recherche intelligente lit aussi d'où viennent les Uniques, les bases runeforgées et les classes
+  obtention: data.objets?.obtention,
+  bases: data.objets?.bases,
+  graph: data.graph,
 }));
+
+/** Ce que parcourt la Recherche intelligente (src/core/wiki-questions.mjs). */
+export const sourceDe = (data, lang) => garde(data, 'questions', () => ({ articles: (rubrique) => listeDe(data, lang, rubrique), ctx: contexteDe(data, lang) }));
 
 /** Combien d'articles d'une rubrique passent ces filtres, toutes classes comprises. */
 export const nombreAvec = (data, lang, rubrique, choix) => listeDe(data, lang, rubrique).filter((it) => passe(it, rubrique, choix, contexteDe(data, lang))).length;

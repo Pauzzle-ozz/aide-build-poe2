@@ -1314,8 +1314,31 @@ vérifiée contre PoB sur des builds de référence.
 - **En ligne le 26/12/2026** (`main` = 2b80ddf), contrôlé sur le vrai site avec un dossier simulé et un personnage inventé.
 - **Pas vérifié** : le choix du dossier dans le vrai Chrome de l'utilisateur, avec son Path of Building.
 
+### S37 — Recherche intelligente, annexes, écrire à l'IA, et deux corrections ✅ (27/12/2026, pas encore en ligne)
+Cinq demandes de l'utilisateur, le même jour.
+
+1. **Recherche intelligente** (wiki, `#/wiki/recherche-intelligente`) : pour qui ne sait pas quoi écrire. « Je cherche un Unique, un affixe, un objet
+   d'artisanat, un passif, une recette… », puis des questions qui dépendent de la réponse, jusqu'à dix articles ou moins. « Je ne sais pas » passe à la
+   question suivante, « Voir les articles » arrête là, chaque réponse donnée se change d'un clic. La recherche classique ne change pas.
+   - Environ 315 questions (`src/core/wiki-arbre.mjs`), dont celles sur les effets, communes à toutes les branches (`wiki-effets.mjs`) ; le moteur est
+     `wiki-questions.mjs`. Une question qui ne trierait rien est sautée ; « Autre chose » apparaît quand un article n'entre dans aucune réponse.
+   - Les réponses sont dans l'adresse : « retour » revient à la question d'avant.
+   - Essayé par les tests : tous les chemins sans « Je ne sais pas » (11 100 questions et arrivées), en français et en anglais. Aucun article oublié.
+2. **Principal et annexes** : les versions 2 à 5 deviennent les annexes **i, ii, iii, iv, v**, donc cinq en plus du principal. Une rangée sous le nom du build passe
+   de l'une à l'autre. Un labo gardé devient l'annexe suivante ; « Créer une annexe » s'en passe. Les versions déjà faites gardent leur contenu et leur nom.
+3. **Écrire à l'IA** (page Notes, second onglet) : le message part dans l'application Claude déjà écrit (`claude://claude.ai/new?q=`), et il est copié. Sur
+   téléphone, aucun lien officiel n'écrit le message : il est copié, à coller. L'IA lit la question et le build (`lire_discussion`), n'écrit que dans une annexe
+   (`creer_annexe`), et répond dans l'onglet (`repondre_discussion`). Pas de clé d'API : c'est l'abonnement du joueur.
+   - Site en veille ou fermé : la réponse attend sept jours au plus dans le relais. Le message copié contient tout le build, pour que l'IA réponde quand même.
+   - La discussion reste sur l'appareil ; elle ne part pas avec le compte.
+4. **« Rôle dans le build »** (gemmes) et conseils des étapes : le texte s'affiche en entier, avec un petit bouton « Modifier » (`components/TexteModifiable.jsx`).
+5. **Marché** : le prix s'affiche dans la monnaie où l'objet se vend d'ordinaire (Orbes divins, du chaos, exaltés, d'augmentation…), avec les cours de poe.ninja, relus toutes les
+   dix minutes. Le marché officiel n'ouvre pas de recherche déjà remplie : le bouton copie le nom anglais et ouvre le marché. Le moins cher et la moyenne des
+   cinq moins chers ne se calculent pas : GGG interdit de lire ses annonces par programme.
+- **Pas vérifié** : l'ouverture de la vraie application Claude, un vrai téléphone, le collage sur le marché officiel avec un compte.
+
 ### Plus tard — tes idées (B7)
-Les ajouter ici sous forme de sessions S37, S38… quand tu les donnes.
+Les ajouter ici sous forme de sessions S38, S39… quand tu les donnes.
 
 ---
 

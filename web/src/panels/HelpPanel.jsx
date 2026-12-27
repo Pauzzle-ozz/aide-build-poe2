@@ -42,12 +42,12 @@ export default function HelpPanel({ connected, aller, allerWiki, retour }) {
           <li>Pour passer d'un type à l'autre, {mobile ? 'touchez' : 'cliquez sur'} le nom du build : l'outil fait une copie, l'original ne change jamais.</li>
         </ul>
 
-        <h2>Le labo, et les versions d'un build</h2>
+        <h2>Le labo, et les annexes d'un build</h2>
         <ul>
           <li>Chaque build a son <b>labo</b> : une copie où vous changez tout ce que vous voulez, même l'équipement d'un personnage importé du jeu. Le <b>build principal</b>, lui, ne bouge pas.</li>
           <li>{mobile ? 'La fiole, en haut de l\'écran, fait passer' : 'Dans le menu de gauche, sous le nom du build ouvert, le bouton « Principal / Labo » fait passer'} de l'un à l'autre. Dans le labo, l'écran est vert, et l'écart avec le build principal s'affiche {mobile ? 'à côté de la Vie' : 'sous chaque chiffre du haut'}.</li>
           <li><b>{mobile ? 'Écarts' : 'Comparer'}</b> dit ce que le labo change : les dégâts de chaque aptitude, les valeurs du personnage, et les passifs, gemmes et objets à changer pour y arriver.</li>
-          <li><b>Nouvelle version</b> : le résultat vous plaît ? « Enregistrer » l'ajoute à votre build, sans rien remplacer. Un build peut avoir cinq versions, chacune avec son nom et son propre labo. {mobile ? 'Touchez le nom du build pour en changer.' : 'La liste, sous le nom du build, passe de l\'une à l\'autre.'}</li>
+          <li><b>Annexes</b> : le résultat vous plaît ? « Enregistrer » le garde à côté de votre build, sans rien remplacer. Un build a son <b>Principal</b>, et jusqu'à cinq annexes numérotées <b>i, ii, iii, iv, v</b>, chacune avec son propre labo. {mobile ? 'Leur rangée, sous le nom du build, passe' : 'Leur rangée, sous le nom du build ouvert, passe'} de l'une à l'autre. Pour partir d'une copie sans passer par le labo : « Créer une annexe », {mobile ? 'en touchant' : 'en cliquant sur'} le nom du build.</li>
           <li>Vous pouvez aussi demander à votre IA de chercher des améliorations dans le labo de votre build.</li>
         </ul>
 
@@ -61,6 +61,7 @@ export default function HelpPanel({ connected, aller, allerWiki, retour }) {
         <h2>Le wiki</h2>
         <ul>
           <li>La grande recherche de <button className="lien" onClick={() => allerWiki()}>son accueil</button> cherche partout à la fois : passifs, gemmes, objets, artisanat et mots du jeu, en français ou en anglais, par le nom ou par l'effet. Une faute de frappe est corrigée, et un mot de joueur est traduit : « shock » donne Électrocution.</li>
+          <li><button className="lien" onClick={() => allerWiki('recherche-intelligente')}>Recherche intelligente</button> : vous ne savez pas quoi écrire ? Dites ce que vous cherchez (un Unique, un affixe, un passif, une recette…), puis répondez aux questions, une à la fois, jusqu'aux bons articles. « Je ne sais pas » passe à la question suivante, et {mobile ? 'toucher' : 'cliquer sur'} une réponse déjà donnée permet de la changer.</li>
           <li><button className="lien" onClick={() => allerWiki('mon-personnage')}>Mon personnage</button> : choisissez une classe, une ascendance, une arme et un niveau. La page montre ce qui lui va à ce moment du jeu : les récompenses de l'acte à ne pas rater, les gemmes, l'équipement, les Uniques et les Talents. Elle part de votre build, sans jamais le modifier.</li>
           <li>« Sur votre build », sur la fiche d'un objet, d'une gemme, d'une Rune ou d'un Talent à instiller, dit où il irait et ce qu'il remplacerait. Un bouton le met en place et vous montre le résultat ; un autre le met d'abord dans le labo. À l'inverse, « Sa fiche dans le wiki » vous y mène depuis votre équipement, vos gemmes et l'arbre.</li>
           <li>Dans une rubrique, les filtres gardent un type d'objet, un acte, un niveau, un attribut ou une étiquette. Le nombre entre parenthèses dit combien il en restera.</li>
@@ -89,8 +90,9 @@ export default function HelpPanel({ connected, aller, allerWiki, retour }) {
           <li>Le jeu ne dit pas quelles sont les chances de chaque affixe. L'outil dit donc combien d'affixes différents peuvent tomber, sans inventer de pourcentage.</li>
           <li><b>Personnage importé du jeu</b> : son équipement reste tel quel. Pour essayer d'autres objets, ouvrez le labo du build : les vrais ne bougent pas.</li>
           <li>Sous les cases, l'outil montre ce que chaque objet apporte à vos dégâts.</li>
-          <li><b>Prix du marché</b> : chaque Unique affiche son prix approximatif, et la page donne le total de vos Uniques. Choisissez votre ligue à côté du prix : en cours, Standard, Hardcore ou terminée (dernier prix connu). Personne ne publie de prix pour Standard et Hardcore.</li>
-          <li><b>Objets Rares</b> : leur prix dépend de leurs affixes, et le jeu interdit de lire ses annonces automatiquement. L'outil ouvre donc pour vous, sur le marché officiel, une recherche déjà remplie d'objets semblables. Il faut y être connecté avec votre compte Path of Exile.</li>
+          <li><b>Prix du marché</b> : chaque Unique affiche son prix dans la monnaie où il se vend (Orbes divins, du chaos, exaltés, d'augmentation) et ce que cela fait dans les autres ; la page donne le total de vos Uniques. Ce sont les prix de poe.ninja, relus toutes les dix minutes. Choisissez votre ligue à côté du prix : en cours, Standard, Hardcore ou terminée (dernier prix connu). Personne ne publie de prix pour Standard et Hardcore.</li>
+          <li><b>Marché officiel</b> : il n'accepte pas de recherche déjà remplie. Le bouton copie le nom anglais de l'objet et ouvre le marché : il reste à le coller dans la barre de recherche. Il faut y être connecté avec votre compte Path of Exile.</li>
+          <li><b>Objets Rares</b> : leur prix dépend de leurs affixes, et le jeu interdit de lire ses annonces automatiquement. L'outil vous donne donc sa base et ses affixes en anglais, un par un, à copier dans les filtres du marché officiel.</li>
           <li><b>Écuyer</b> (Chevalier) : il a son propre équipement. Dans Équipement, passez de « Votre personnage » à « Votre Écuyer ». Il lui faut au moins une arme pour que ses dégâts se calculent.</li>
           <li><b>Amulette</b> : « Instiller un Talent éminent » lui fait attribuer un talent de l'arbre sans dépenser de point, et donne les trois Émotions liquides à utiliser.</li>
           <li><b>Artiste martial</b> : les Runes tatouées et les Poings de pierre se règlent aussi dans Équipement, dès que le passif est attribué.</li>
@@ -169,6 +171,16 @@ export default function HelpPanel({ connected, aller, allerWiki, retour }) {
         )}
         <h3>Ce que le site garde d'un compte</h3>
         <p>Votre pseudo, vos builds enregistrés et une empreinte de votre mot de passe. Le mot de passe lui-même ne quitte pas votre appareil. Un mot de passe oublié ne se retrouve donc pas. Vous pouvez supprimer votre compte quand vous voulez : tout est effacé.</p>
+
+        <h2>Écrire à votre IA</h2>
+        <ul>
+          <li>Dans <button className="lien" onClick={() => aller('notes')}>Notes</button>, l'onglet <button className="lien" onClick={() => aller('discussion')}>Écrire à l'IA</button> sert à lui poser une question sur votre build, ou à lui demander un changement.</li>
+          <li>« Envoyer à Claude » {mobile ? "copie votre message. Ouvrez Claude avec le bouton qui apparaît, collez le message dans une nouvelle conversation, envoyez-le, puis revenez ici" : "ouvre l'application Claude avec votre message déjà écrit : il ne reste qu'à l'envoyer. Il est aussi copié, pour le coller dans Claude sur le web, ou dans une autre IA"}. Rien n'est à payer en plus : c'est votre abonnement qui répond.</li>
+          <li>Votre IA reçoit la question avec tout le build : passifs, gemmes, équipement, et ce que ses annexes changent. Sa réponse s'affiche dans le même onglet.</li>
+          <li>Si elle modifie quelque chose, c'est dans une annexe. Votre build principal ne bouge pas.</li>
+          <li>Il faut d'abord l'avoir branchée, une fois pour toutes : la suite dit comment. La discussion reste sur cet appareil.</li>
+          {WEB && <li>Une réponse donnée pendant que le site est fermé ou en veille vous attend sept jours au plus : elle s'affiche quand vous le rouvrez.</li>}
+        </ul>
 
         <h2>Avec une IA : Claude, ChatGPT ou Gemini</h2>
         {WEB ? <IAEnLigne mobile={mobile} /> : <IAInstallee connected={connected} />}

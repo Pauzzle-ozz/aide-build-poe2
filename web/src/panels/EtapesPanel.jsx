@@ -8,7 +8,7 @@ import ChampNombre from '../components/ChampNombre.jsx';
 import { useDialog } from '../components/Dialog.jsx';
 import { useHoverCard } from '../components/HoverCard.jsx';
 import Icone from '../components/Icone.jsx';
-import Markdown from '../components/Markdown.jsx';
+import TexteModifiable from '../components/TexteModifiable.jsx';
 import Page from '../components/Page.jsx';
 import { Carte, Gemmes, Objets, Passifs, pluriel } from './Passage.jsx';
 import { Recompenses } from './wiki/Monde.jsx';
@@ -127,7 +127,7 @@ function Etape({ e, deplie, basculer, ouvrir, preparer, seule, dialog, doOps, ac
             </div>
             <div>
               <Recompenses titre="Récompenses de quête d'ici là" zones={zonesEntre(p.data.monde, e.avant?.niveau ?? 0, e.niveau)} ouZone data={p.data} build={p.build} montrer={p.montrer} voir={p.voirFiche} />
-              <Conseils e={e} doOps={doOps} />
+              <TexteModifiable key={e.id} className="etape-conseils" titre="Vos conseils" nom={`Conseils : ${e.nom}`} texte={e.note} ecrire="Écrire un conseil" enregistrer={(note) => doOps({ op: 'updateStage', etape: e.id, note })} />
             </div>
           </div>
           <div className="etape-actions">
@@ -141,26 +141,6 @@ function Etape({ e, deplie, basculer, ouvrir, preparer, seule, dialog, doOps, ac
         </div>
       )}
     </li>
-  );
-}
-
-/** Les conseils de l'étape : écrits par vous ou par votre IA. */
-function Conseils({ e, doOps }) {
-  const [texte, setTexte] = useState(null); // null : lecture
-  const finir = async () => {
-    if (texte.trim() !== e.note.trim() && !(await doOps({ op: 'updateStage', etape: e.id, note: texte }))) return;
-    setTexte(null);
-  };
-  return (
-    <section className="etape-conseils">
-      <h3>Vos conseils {texte == null && e.note && <button className="lien" onClick={() => setTexte(e.note)}>Modifier</button>}</h3>
-      {texte != null ? (
-        <div data-saisie="">
-          <textarea className="input" rows={6} aria-label={`Conseils : ${e.nom}`} value={texte} maxLength={4000} onChange={(ev) => setTexte(ev.target.value)} autoFocus />
-          <div className="row"><button className="btn small principal" onClick={finir}>Terminer</button><button className="btn small ghost" onClick={() => setTexte(null)}>Annuler</button></div>
-        </div>
-      ) : e.note ? <Markdown text={e.note} /> : <button className="btn small" onClick={() => setTexte('')}>Écrire un conseil</button>}
-    </section>
   );
 }
 

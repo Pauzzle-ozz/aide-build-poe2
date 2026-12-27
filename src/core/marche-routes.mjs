@@ -2,7 +2,7 @@
 // `lire({ type, ligue })` va chercher une réponse de poe.ninja : directement (src/server/marche.mjs) ou par la fonction /marche du site.
 import { etapesDe, trouverEtape, vueEtape } from './etapes.mjs';
 import { nomEmplacement } from './build-model.mjs';
-import { coursDivin, environ, lienMarche, ligueParDefaut, listeLigues, prixEquipement, prixUnique, tablePrix, trouverLigue, TYPES_PRIX } from './marche.mjs';
+import { aChercher, adresseMarche, autresMonnaies, coursDivin, ligueParDefaut, listeLigues, montant, prixEquipement, prixUnique, tablePrix, trouverLigue, TYPE_COURS, TYPES_PRIX } from './marche.mjs';
 import { trouverUnique } from './items-model.mjs';
 
 const MINUTE = 60_000;
@@ -33,19 +33,20 @@ export function marcheRoutes({ store, data, lire, lireIds }) {
   });
   const lesLigues = () => ligues('').catch(() => listeLigues(null));
   const table = memoire(10 * MINUTE, async (ligue) => {
-    const r = await Promise.allSettled(TYPES_PRIX.map((type) => lire({ type, ligue })));
+    const r = await Promise.allSettled([TYPE_COURS, ...TYPES_PRIX].map((type) => lire({ type, ligue })));
     const ok = r.filter((x) => x.status === 'fulfilled').map((x) => x.value);
-    if (!ok.length) throw new Error(INDISPONIBLE);
+    if (r.slice(1).every((x) => x.status === 'rejected')) throw new Error(INDISPONIBLE);
     return { ligue, lu: new Date().toISOString(), complet: ok.length === r.length, ...tablePrix(ok) };
   });
 
-  /** Ce qu'une IA lit : le prix en clair, et la recherche officielle. */
+  /** Ce qu'une IA lit : le prix en clair, dans les monnaies usuelles, et ce qu'il faut chercher sur le marché officiel. */
   const decrire = (t, l, ids, item) => {
     const p = item.rarity === 'UNIQUE' ? prixUnique(t, item.nameEn, item.baseEn) : null;
+    const { nom, affixes } = aChercher(item, ids);
     return {
-      ...(p ? { prix: environ(p.divins, t.exaltes), annonces: p.annonces, ...(p.peuSur ? { attention: "Très peu d'annonces : prix peu sûr." } : {}) }
+      ...(p ? { prix: montant(p.divins, t.cours), autresMonnaies: autresMonnaies(p.divins, t.cours).filter((m) => m.usuelle).map((m) => m.texte), annonces: p.annonces, ...(p.peuSur ? { attention: "Très peu d'annonces : prix peu sûr." } : {}) }
         : { prix: item.rarity === 'UNIQUE' ? 'pas de prix connu dans cette ligue' : 'pas de prix automatique : il dépend des affixes' }),
-      ...(l.officiel ? { rechercheOfficielle: lienMarche(item, l, ids) } : {}),
+      ...(l.officiel ? { aChercher: nom, ...(affixes.length ? { affixesAChercher: affixes.map((a) => `${a.texte}${a.min ? ` (au moins ${a.min})` : ''}`) } : {}) } : {}),
     };
   };
 
@@ -62,7 +63,8 @@ export function marcheRoutes({ store, data, lire, lireIds }) {
         ...(l.groupe === 'finie' ? { ligueFinie: 'Dernier prix connu : cette ligue est terminée.' } : {}),
         ...(Object.keys(t.lignes).length ? {} : { sansPrix: "Aucun prix publié pour les Uniques de cette ligue." }),
         source: `Estimations de poe.ninja, lues le ${new Date(t.lu).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })}`,
-        ...(t.exaltes ? { unOrbeDivin: coursDivin(t.exaltes) } : {}),
+        ...(coursDivin(t.cours) ? { unOrbeDivin: coursDivin(t.cours) } : {}),
+        ...(adresseMarche(l) ? { marcheOfficiel: adresseMarche(l) } : {}),
       };
       if (unique) {
         const u = trouverUnique(data.objets, unique);
@@ -77,7 +79,7 @@ export function marcheRoutes({ store, data, lire, lireIds }) {
         ...tete,
         build: b.name,
         ...(b.etapes ? { etape: (e || trouverEtape(b)).nom } : {}),
-        totalDesUniques: objets.length ? `${environ(divins, t.exaltes)}${sansPrix ? ` (${sansPrix} sans prix connu)` : ''}` : 'aucun Unique équipé',
+        totalDesUniques: objets.length ? `${montant(divins, t.cours)}${sansPrix ? ` (${sansPrix} sans prix connu)` : ''}` : 'aucun Unique équipé',
         objets: Object.entries(vue.items).filter(([, item]) => item).map(([slot, item]) => ({ emplacement: nomEmplacement(slot, { graph: data.graph, build: vue }), objet: item.name, rarete: item.rarity, ...decrire(t, l, ids, item) })),
       };
     }],

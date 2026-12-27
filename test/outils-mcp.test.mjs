@@ -48,7 +48,7 @@ test('un build complet par les outils (arbre, gemmes, objets, notes, Path of Bui
 
   // Objets
   await ok('rechercher_objets', { recherche: 'Grinceinture', limite: 2 });
-  assert.match((await ok('prix_marche', { objet: 'Cœur de Kaom' })).json.prix, /^environ /);
+  assert.match((await ok('prix_marche', { objet: 'Cœur de Kaom' })).json.prix, /^13 Orbes du chaos$/);
   await ok('rechercher_objets', { recherche: 'Vie', type: 'affixe', base: 'Tiare kamasienne', limite: 3 });
   await ok('equiper_objet', { emplacement: 'Ceinture', unique: 'La Grinceinture' });
 
@@ -158,13 +158,30 @@ test('labo d\'un build par les outils : on améliore une copie, le vrai build ne
   assert.match((await ok('labo_build', { action: 'ouvrir' })).texte, /Labo déjà commencé/);
   assert.match((await ok('lire_build', { build: 'Essai Moine (labo)' })).texte, /Volonté indomptable/);
   const copie = (await ok('labo_build', { action: 'enregistrer' })).json;
-  assert.equal(copie.nom, 'Essai Moine (Version 2)');
-  assert.match((await ok('lire_build')).texte, /VERSIONS de ce build : Version 1 \[id \w+\], Version 2 \[id \w+\] \(celle-ci\)/);
-  assert.match((await ok('labo_build', { action: 'comparer' })).texte, /« Essai Moine \(Version 2\) » comparé à « Essai Moine »[\s\S]*La Grinceinture/);
-  assert.match((await ok('labo_build', { action: 'comparer', build: 'version 1', avec: 'version 2' })).texte, /Équipement : Ceinture : rien/);
+  assert.equal(copie.nom, 'Essai Moine (Annexe i)');
+  assert.match((await ok('lire_build')).texte, /VERSIONS de ce build : Principal \[id \w+\], Annexe i \[id \w+\] \(celle-ci\)/);
+  assert.match((await ok('labo_build', { action: 'comparer' })).texte, /« Essai Moine \(Annexe i\) » comparé à « Essai Moine »[\s\S]*La Grinceinture/);
+  assert.match((await ok('labo_build', { action: 'comparer', build: 'principal', avec: 'annexe i' })).texte, /Équipement : Ceinture : rien/);
+
+  // la discussion : il écrit depuis le principal, l'IA lit tout, travaille dans une annexe et répond
+  await ok('ouvrir_build', { build: 'Principal' });
+  assert.match((await ok('lire_discussion')).texte, /Aucun message/);
+  await banc.api('POST', '/api/builds/active/discussion', { texte: 'Et si je prenais plus de Vie ?' });
+  const lue = (await ok('lire_discussion', { build: cree.id })).texte;
+  assert.match(lue, /depuis : Principal, .*\]\nEt si je prenais plus de Vie \?/);
+  assert.match(lue, new RegExp(`Ne modifie jamais mon build principal.*creer_annexe, build : ${cree.id}`));
+  assert.match(lue, /« Essai Moine \(Annexe i\) » comparé à « Essai Moine »[\s\S]*La Grinceinture[\s\S]*# Essai Moine[\s\S]*## Compétences/);
+  const annexe = (await ok('creer_annexe', { build: cree.id, nom: 'Plus de Vie' })).json;
+  assert.equal(annexe.nom, 'Essai Moine (Annexe ii : Plus de Vie)');
+  await ok('modifier_build', { niveau: 41 });
+  await ok('valider_modifications');
+  assert.match((await ok('repondre_discussion', { build: cree.id, texte: '**Oui** : la Vie compte plus que la crit.', annexe: annexe.id })).json.message, /page Notes/);
+  const { messages } = await banc.api('GET', '/api/builds/active/discussion');
+  assert.deepEqual(messages.map((m) => [m.de, m.annexe]), [['moi', undefined], ['ia', annexe.id]]);
+  assert.equal(JSON.stringify(banc.store.get(cree.id)), photo, 'le principal n\'a pas bougé');
 
   // le labo encore, appliqué cette fois au build lui-même
-  await ok('ouvrir_build', { build: 'Version 1' });
+  await ok('ouvrir_build', { build: 'Principal' });
   await ok('labo_build', { action: 'ouvrir' });
   await ok('allouer_passifs', { passifs: ['Volonté indomptable'] });
 

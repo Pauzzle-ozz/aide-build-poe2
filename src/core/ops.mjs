@@ -222,7 +222,7 @@ function appliquer(data, build, op) {
   switch (op.op) {
     case 'rename':
       if (estEssai(build)) throw new Error("Le labo porte le nom de son build : c'est lui qu'il faut renommer.");
-      // une autre version que la première : c'est son nom à elle qui change (« Version 2 »)
+      // une annexe : c'est son nom à elle qui change (« Annexe ii : Plus de Vie »)
       if (build.versionDe) build.versionDe = { ...build.versionDe, nom: String(op.name || '').trim() };
       else build.name = String(op.name || build.name).slice(0, 120);
       break;

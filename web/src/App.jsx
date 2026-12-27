@@ -32,6 +32,7 @@ import SkillsPanel from './panels/SkillsPanel.jsx';
 import StatsPanel from './panels/StatsPanel.jsx';
 import DegatsPanel from './panels/DegatsPanel.jsx';
 import NotesPanel from './panels/NotesPanel.jsx';
+import DiscussionPanel from './panels/DiscussionPanel.jsx';
 import ComparerPanel from './panels/ComparerPanel.jsx';
 import WikiPanel from './panels/wiki/WikiPanel.jsx';
 import HelpPanel from './panels/HelpPanel.jsx';
@@ -113,6 +114,7 @@ export default function App() {
   const [focusCmd, setFocusCmd] = useState(null);
   const [highlight, setHighlight] = useState(null);
   const [messages, setMessages] = useState([]);
+  const [nouvelle, setNouvelle] = useState(0); // la discussion avec l'IA a changé
   const [toast, setToast] = useState(null);
   const [search, setSearch] = useState('');
   const [wiki, setWiki] = useState(ACCUEIL_WIKI); // endroit du wiki : { rubrique, id }
@@ -315,9 +317,25 @@ export default function App() {
         // plusieurs builds retirés d'un coup : celui-ci a pu partir aussi, le message suivant dira lequel est ouvert
         if (msg.activeBuildId !== buildRef.current?.id) await get(`/api/builds/${msg.activeBuildId}`).then(setBuild, () => {});
       } else if (msg.type === 'compte') recevoirCompte(msg.etat);
+      else if (msg.type === 'discussion') {
+        setNouvelle((n) => n + 1);
+        if (msg.nouveau?.de === 'ia') annoncerReponse(msg);
+      }
       else if (msg.type === 'ui') handleUi(msg);
     }, setConnected);
   }, []);
+
+  /** L'IA a répondu dans la discussion : on le dit à qui ne la regarde pas. */
+  function annoncerReponse({ cle, nouveau }) {
+    const ouvert = buildRef.current;
+    const ici = ouvert && (ouvert.versionDe?.build || idVrai(ouvert.id)) === cle;
+    if (ici && pageRef.current === 'discussion' && document.visibilityState === 'visible') return;
+    const voir = async () => {
+      if (!ici) await switchBuild(nouveau.annexe || cle).catch(() => {});
+      aller('discussion');
+    };
+    setMessages((m) => [...m.filter((x) => x.id !== 'reponse').slice(-4), { id: 'reponse', title: nouveau.ia || 'Votre IA', text: 'J\'ai répondu à votre message, dans la page **Notes**.', voir }]);
+  }
 
   function handleUi(msg) {
     if (msg.action === 'message') {
@@ -486,6 +504,7 @@ export default function App() {
     stats: () => <StatsPanel {...ctx} valeur={valeur} calculAbsent={tableCalcul === false} />,
     degats: () => <DegatsPanel {...ctx} calculAbsent={tableCalcul === false} />,
     notes: () => <NotesPanel key={build.id} {...ctx} />,
+    discussion: () => <DiscussionPanel key={build.id} {...ctx} nouvelle={nouvelle} />,
     comparer: () => enFace && <ComparerPanel {...ctx} calculAbsent={tableCalcul === false} />,
     import: () => <ImportPanel {...ctx} retour={retourDe('import', 'builds')} />,
     library: () => <WikiPanel {...ctx} wiki={wiki} allerWiki={allerWiki} demande={rechercheWiki} origineDe={origineDe} />,

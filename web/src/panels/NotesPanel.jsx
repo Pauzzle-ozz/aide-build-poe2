@@ -5,6 +5,7 @@ import { nomDePage } from '../adresse.js';
 import Page, { Vide } from '../components/Page.jsx';
 import Markdown from '../components/Markdown.jsx';
 import { post } from '../api.js';
+import { OngletsNotes } from './DiscussionPanel.jsx';
 
 const MODELE = `# Le principe du build
 
@@ -21,7 +22,7 @@ Ce qui fait les dégâts, ce qui protège.
 -
 `;
 
-export default function NotesPanel({ build, setBuild, showToast }) {
+export default function NotesPanel({ build, setBuild, showToast, aller }) {
   const [texte, setTexte] = useState(null); // null : lecture
   const depart = useRef('');
   const garde = useRef(null); // dernier texte rejoint au brouillon par cette page
@@ -81,6 +82,7 @@ export default function NotesPanel({ build, setBuild, showToast }) {
         )
       }
     >
+      {texte == null && <OngletsNotes page="notes" aller={aller} />}
       {texte != null ? (
         <div data-saisie="">
           <textarea className="input notes" aria-label="Notes du build" value={texte} onChange={(e) => setTexte(e.target.value)} autoFocus />

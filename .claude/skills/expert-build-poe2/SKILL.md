@@ -205,7 +205,12 @@ leveling : `references/progression.md`.
   build au labo d'un clic. C'est là qu'on montre une respec, et qu'on essaie d'autres objets pour un personnage importé
   du jeu : son équipement ne se modifie nulle part ailleurs. Change une chose à la fois, puis « comparer » : le résultat
   dit ce que chaque piste rapporte et ce qu'elle coûte. Une piste qui plaît au joueur se garde avec « enregistrer »
-  (nouvelle version du build, 5 au plus) ; « appliquer » remplace le contenu du build : seulement s'il le demande.
+  (nouvelle annexe du build : i, ii, iii… cinq au plus, à côté du principal) ; « appliquer » remplace le contenu du build :
+  seulement s'il le demande.
+- **Le joueur t'écrit depuis l'outil** (page Notes, « Écrire à l'IA ») : `lire_discussion` donne sa question, le build tel
+  qu'il est et ce que ses annexes changent. Compare le principal avec l'annexe dont il parle, ou avec ce qu'il a écrit s'il
+  n'en a pas fait. Pour modifier quelque chose, `creer_annexe` d'abord : jamais dans le principal. Finis par
+  `repondre_discussion` : c'est là qu'il lit ta réponse.
 - **Une idée qui ne part d'aucun build** : `bac_a_sable`, un personnage libre.
 - **Construire** : pour un nouveau build ou un exemple, `creer_build` (ou `dupliquer_build`) plutôt que
   modifier le build du joueur (sauf demande explicite). Deux types, à choisir à la création :

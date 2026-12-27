@@ -39,7 +39,11 @@
   .tel-tete .icone-labo:has(span) .icone { color: var(--bac); }
   .feuille-ouvert { display: grid; gap: 10px; }
   .feuille-ouvert .bascule-labo { min-height: 48px; font-size: 16px; }
-  .feuille-ouvert .choix-de-version { min-height: 46px; }
+  .rangee-versions:not(.debout) button { min-height: 44px; font-size: 16px; }
+  .rangee-versions:not(.debout) .annexe { font-size: 19px; }
+  .rangee-versions .plus { flex-basis: 48px; }
+  .tel-versions { margin: 4px 10px 2px; padding: 2px; }
+  .tel-versions:not(.debout) button { min-height: 38px; }
   .tel-pages { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 0 4px; }
   .tel-pages:has(button:nth-child(7)) button { font-size: 13px; }
   .tel-pages button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-height: 48px; padding: 0; border: 0; background: none; color: var(--text-dim); font-size: 14px; line-height: 1.2; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -264,6 +268,20 @@
   .wiki-perso > img { width: 58px; height: 58px; }
   .wiki-perso .nom { font-size: 19px; }
   .wiki-perso .texte { display: none; }
+  .ri { padding-top: 14px; }
+  .ri h2 { font-size: 23px; }
+  .ri-reponses { margin-bottom: 14px; }
+  .ri-reponses .btn { min-height: 44px; }
+  .ri-options { gap: 8px; margin-top: 14px; }
+  .ri-option { min-height: 64px; padding: 8px 12px; gap: 12px; border-radius: 8px; }
+  .ri-image, .ri-option .wiki-rubrique-image { width: 44px; height: 46px; }
+  .ri-image img, .ri-option .wiki-rubrique-image img { max-width: 44px; max-height: 46px; }
+  .ri-image .portrait-liste, .ri-option .wiki-rubrique-image .portrait-liste, .ri-option .wiki-rubrique-image.gemmes img { width: 44px; height: 44px; }
+  .ri-texte .nom { font-size: 18px; }
+  .ri-options.lettres { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); }
+  .ri-pied .btn { flex: 1 1 auto; min-height: 50px; }
+  .ri-plus { width: 100%; min-height: 50px; }
+  .ri-entree-image { width: 58px; height: 58px; }
   .perso-choix { margin: 0 calc(-1 * var(--bord)); padding: 14px var(--bord) 10px; border-radius: 0; gap: 10px; }
   .perso-suit .btn { margin: 8px 0 0; display: block; }
   .perso-liste > span { flex: 0 0 88px; }
@@ -302,10 +320,21 @@
   .tel-haut:has(> .etape-tel) { flex-wrap: wrap; }
   .tel-haut:has(> .etape-tel) > .tel-tete { flex: 1 1 calc(100% - 360px); }
   .tel-haut > .etape-tel { order: 1; flex: 1 1 260px; }
+  .tel-versions { display: none; } /* pas la place : elles sont dans la feuille du build */
   .tree-search { order: 0; flex: 1 1 200px; }
   .tree-zoom { flex-direction: row; }
   .tree-points { flex-direction: row; gap: 14px; }
   .node-sheet { max-height: 92%; }
   .wiki-rubriques { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .cases-vides, .perso-rubrique { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* Écrire à son IA */
+@media (max-width: 820px), (pointer: coarse) and (max-height: 520px) {
+  .notes-onglets { display: flex; }
+  .notes-onglets button { flex: 1; min-height: 44px; }
+  .discussion-envoi { flex-direction: column; align-items: stretch; gap: 8px; }
+  .avis-ia { flex-wrap: wrap; }
+  .avis-ia p { flex: 1 1 200px; }
+  .avis-ia .btn { flex: 1 1 100%; }
 }

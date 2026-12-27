@@ -27,8 +27,7 @@
 .aptitude-reglages { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-top: 16px; }
 .aptitude-reglages label { display: inline-flex; align-items: center; gap: 8px; }
 .aptitude-reglages > p { flex: 1 1 100%; margin: 0; }
-.aptitude-role { flex: 1 1 280px; }
-.aptitude-role .input { flex: 1; min-width: 0; }
+.aptitude-role { margin-top: 14px; }
 /* ensembles avec lesquels l'aptitude sert : autant de cases à cocher que d'ensembles */
 .aptitude-ensembles { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 14px; }
 .aptitude-ensembles > span { flex: 1 0 100%; }
@@ -172,10 +171,9 @@ textarea.notes { width: 100%; min-height: 60vh; resize: vertical; line-height: 1
 .carte-build-bas { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; font-size: var(--t-petit); }
 .tag.ouvert { background: var(--or-voile); color: var(--gold-2); }
 /* les versions d'un build, à ouvrir depuis « Mes builds » */
-.choix-version { display: flex; flex-wrap: wrap; gap: 4px; }
-.reprendre .choix-version { margin-top: 16px; }
-.carte-build:has(.choix-version) { flex-wrap: wrap; }
-.carte-build .choix-version { order: 3; width: 100%; padding: 0 10px 10px 84px; }
+.reprendre .rangee-versions { width: fit-content; min-width: min(100%, 300px); margin-top: 16px; }
+.carte-build:has(.rangee-versions) { flex-wrap: wrap; }
+.carte-build .rangee-versions { order: 3; flex: 0 1 280px; margin: 0 10px 10px 84px; }
 .menu-build { position: relative; flex: none; }
 .menu-build-liste { position: absolute; z-index: 5; top: calc(100% + 2px); right: 0; display: flex; flex-direction: column; min-width: 230px; padding: 6px; background: var(--panel-3); border-radius: 6px; box-shadow: var(--ombre); }
 .menu-build-liste .btn { justify-content: flex-start; }
@@ -485,7 +483,7 @@ button.echange-objet:hover { border-color: var(--line-2); background: var(--pane
 .wiki-rubriques { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; }
 .wiki-rubrique { display: flex; align-items: center; gap: 16px; min-height: 104px; padding: 14px 16px; border: 1px solid transparent; border-radius: var(--rayon); background: var(--panel); color: var(--text); text-decoration: none; transition: background .12s, border-color .12s; }
 .wiki-rubrique:hover { background: var(--panel-2); border-color: var(--line-2); }
-.wiki-rubrique-image { flex: none; width: 64px; height: 72px; display: grid; place-items: center; color: var(--gold); }
+.wiki-rubrique-image { flex: none; width: 64px; height: 72px; display: grid; place-items: center; place-content: center; color: var(--gold); }
 .wiki-rubrique-image img { max-width: 64px; max-height: 72px; object-fit: contain; }
 .wiki-rubrique-image.gemmes img { width: 58px; height: 58px; border-radius: 50%; }
 .wiki-rubrique .nom, .wiki-rubrique .texte { display: block; }
@@ -623,3 +621,69 @@ button.echange-objet:hover { border-color: var(--line-2); background: var(--pane
 .lib-grid.passifs .lib-entry:has(.entree-note) { padding-right: 10px; }
 .lib-entry-texte:has(.entree-note) { flex: 1; }
 .entree-note { float: right; margin-left: 8px; color: var(--gold-dim); font-size: var(--t-petit); font-weight: 400; }
+
+/* ---------- Recherche intelligente : une question, ses réponses, puis les articles */
+.ri { max-width: 1240px; }
+.ri h2 { margin: 0; font-size: 28px; font-weight: 700; line-height: 1.2; color: var(--white); text-wrap: balance; }
+.ri h2:focus { outline: none; }
+.ri-aide { margin: 6px 0 0; line-height: 1.4; }
+.ri-reponses { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 4px; margin-bottom: 20px; }
+.ri-reponses > span { display: flex; align-items: center; }
+.ri-reponses > span::after { content: '›'; margin-left: 5px; color: var(--text-dim); }
+.ri-reponses .btn, .ri-pied .btn, .ri-tete .btn { text-decoration: none; }
+.ri-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px; margin-top: 18px; }
+.ri-options > span { display: grid; }
+.ri-option { display: flex; align-items: center; gap: 14px; min-height: 76px; padding: 10px 16px; border: 1px solid transparent; border-radius: var(--rayon); background: var(--panel); color: var(--text); text-decoration: none; transition: background .12s, border-color .12s; }
+.ri-option:hover { background: var(--panel-2); border-color: var(--gold-dim); }
+.ri-image, .ri-option .wiki-rubrique-image { flex: none; display: grid; place-items: center; width: 52px; height: 56px; color: var(--gold); }
+.ri-image img, .ri-option .wiki-rubrique-image img { max-width: 52px; max-height: 56px; object-fit: contain; }
+.ri-image .portrait-liste, .ri-option .wiki-rubrique-image .portrait-liste { width: 52px; height: 52px; }
+.ri-option .wiki-rubrique-image.gemmes img { width: 50px; height: 50px; }
+.ri-texte { flex: 1; min-width: 0; }
+.ri-texte > span { display: block; line-height: 1.25; }
+.ri-texte .nom { color: var(--white); font-size: 19px; font-weight: 600; }
+.ri-texte .texte { margin-top: 2px; color: var(--text-dim); }
+.ri-nombre { flex: none; font-variant-numeric: lining-nums tabular-nums; }
+.ri-options.lettres { grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 8px; }
+.lettres .ri-option { flex-direction: column; justify-content: center; gap: 0; min-height: 68px; padding: 6px; text-align: center; }
+.lettres .ri-texte { flex: none; }
+.lettres .ri-texte .nom { font-size: 22px; }
+.ri-pied { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.ri-tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 8px; }
+.ri .lib-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+.ri-plus { display: block; margin: 10px auto 0; }
+.lib-grid + .ri-aide, .ri-plus + .ri-aide { margin-top: 18px; }
+.ri-entree-image { flex: none !important; display: grid; place-items: center; width: 76px; height: 76px; border-radius: var(--rayon); background: var(--panel-2); color: var(--gold-2); }
+
+/* texte lu en entier, modifié sur demande (components/TexteModifiable.jsx) */
+.texte-modifiable h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.texte-modifiable h3 .btn { font-family: var(--font); letter-spacing: 0; text-transform: none; }
+.texte-modifiable textarea { width: 100%; resize: vertical; line-height: 1.5; }
+.texte-modifiable .row { margin-top: 8px; }
+.texte-modifiable .markdown { overflow-wrap: anywhere; }
+
+/* ---------- Écrire à son IA (page Notes) */
+.notes-onglets { margin-bottom: 18px; }
+.discussion .page-corps > * { max-width: 900px; }
+.discussion-ecrire textarea { display: block; width: 100%; resize: vertical; line-height: 1.5; }
+.discussion-envoi { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
+.discussion-envoi .btn { flex: none; }
+.discussion-suite { margin-top: 16px; padding: 14px 18px; background: var(--panel); border-left: 3px solid var(--claude); border-radius: var(--rayon); }
+.discussion-suite p { margin: 0 0 8px; }
+.discussion-suite ol { margin: 0 0 10px; padding-left: 22px; }
+.discussion-suite li + li { margin-top: 8px; }
+.discussion-suite > .btn { margin-left: -12px; }
+.avis-ia { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; padding: 12px 16px; background: var(--panel); border-radius: var(--rayon); }
+.avis-ia p { flex: 1; margin: 0; }
+.avis-ia > * { flex: none; }
+.discussion-fil { margin-top: 28px; }
+.propos { padding: 18px 0; border-top: 1px solid var(--line); }
+.propos h3 { margin: 0 0 6px; font-size: var(--t-grand); color: var(--white); }
+.propos h3 .muted { margin-left: 6px; font-size: 15px; font-weight: 400; }
+.propos-texte { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+.propos-ia { margin-top: 14px; padding: 14px 18px; background: var(--panel); border-left: 3px solid var(--claude); border-radius: var(--rayon); }
+.propos-ia h3 { color: var(--claude); }
+.propos-ia .markdown { overflow-wrap: anywhere; }
+.propos-ia > .btn { margin-top: 10px; }
+.propos-pied { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.propos-pied > .ghost { margin-left: auto; }

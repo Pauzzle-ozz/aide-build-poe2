@@ -104,6 +104,7 @@ export async function createApp({ disque, echanges, compte, envoyer, prix = lire
   store.on('build', ({ build, source }) => broadcast({ type: 'build', build, source }));
   store.on('list', (list) => broadcast({ type: 'list', list }));
   store.on('active', (id) => broadcast({ type: 'active', activeBuildId: id }));
+  store.on('discussion', (d) => broadcast({ type: 'discussion', ...d }));
 
   function attach(server) {
     const wss = new WebSocketServer({ server, path: '/ws' });

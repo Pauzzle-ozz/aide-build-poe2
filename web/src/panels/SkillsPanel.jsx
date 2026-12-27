@@ -5,6 +5,7 @@ import { nomDePage } from '../adresse.js';
 import Page from '../components/Page.jsx';
 import Icone from '../components/Icone.jsx';
 import ChampNombre from '../components/ChampNombre.jsx';
+import TexteModifiable from '../components/TexteModifiable.jsx';
 import { GemTooltip } from '../components/Tooltips.jsx';
 import { useHoverCard } from '../components/HoverCard.jsx';
 import { EffetGemme } from '../components/Ecarts.jsx';
@@ -384,7 +385,7 @@ export default function SkillsPanel({ data, build: enregistre, doOps, showToast,
               <div className={`gem-${g?.color || 'none'}`}>{nomAvecMonstre(data, s.gems[0], lang) || g?.name || s.gems[0]?.gemId}</div>
               <div className="muted ligne-aptitude-sous">
                 {s.enabled !== false && chiffres.get(s.id)?.valeur >= 0.5 && <span title={`Dégâts ${unite(chiffres.get(s.id))}, valeur théorique`}><b>{nombre(chiffres.get(s.id).valeur)}</b> Dégâts, </span>}
-                {[s.ensembles && `n°${s.ensembles.join(' et n°')}`, par ? `${suite}${suite ? ', par' : 'Par'} ${par}` : [s.label, suite].filter(Boolean).join(', ')].filter(Boolean).join(', ')}
+                {[s.ensembles && `n°${s.ensembles.join(' et n°')}`, par ? `${suite}${suite ? ', par' : 'Par'} ${par}` : [suite, s.label].filter(Boolean).join(', ')].filter(Boolean).join(', ')}
               </div>
             </div>
             {alertes > 0 && <span className="warn-badge" title={`${alertes} point${alertes > 1 ? 's' : ''} à revoir`}><Icone nom="alerte" taille={18} /></span>}
@@ -453,11 +454,13 @@ export default function SkillsPanel({ data, build: enregistre, doOps, showToast,
                 <label>Qualité <ChampNombre value={main?.quality ?? 0} min={0} max={40} onChange={(quality) => modifier(0, { quality })} /></label>
               </>
             )}
-            <label className="aptitude-role">
-              Rôle dans le build
-              <input className="input" key={choisie.label} placeholder="facultatif : dégâts sur les boss…" defaultValue={choisie.label} onBlur={(e) => e.target.value !== (choisie.label || '') && changer(choisie, { label: e.target.value })} />
-            </label>
           </div>
+          {/* un texte de l'IA peut être long : on le lit d'abord, en entier */}
+          <TexteModifiable
+            key={`role-${choisie.id}`} className="aptitude-role" titre="Rôle dans le build" nom={`Rôle dans le build : ${gd?.name || main?.gemId}`}
+            texte={choisie.label || ''} ecrire="Dire à quoi elle sert" exemple="Par exemple : dégâts sur les boss" rangs={4} max={2000}
+            enregistrer={(label) => changer(choisie, { label })}
+          />
           {capture && (
             <MonstreCapture
               data={data} gemme={main}

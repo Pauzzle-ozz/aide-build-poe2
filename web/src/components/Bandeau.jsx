@@ -1,5 +1,5 @@
 // Bandeau du personnage, en haut de toutes les pages d'un build : qui il est (nom, classe, niveau), ce qui lui reste
-// à dépenser, ses valeurs (Vie, Résistances…), et « Valider » / « Annuler ». Dans le labo d'un build : le garder comme version. Dans le bac
+// à dépenser, ses valeurs (Vie, Résistances…), et « Valider » / « Annuler ». Dans le labo d'un build : le garder en annexe. Dans le bac
 // à sable : vider, partir d'une copie, enregistrer comme build. Le téléphone a le sien (tel/Coquille.jsx).
 import { useEffect, useRef, useState } from 'react';
 import { questPointsForLevel } from '@core/tree-logic.mjs';
@@ -49,6 +49,9 @@ export function autresBuilds(build, builds, max) {
   const { lui } = versionsDe(build, builds);
   return familles(builds).filter((f) => !lui || f.cle !== cleFamille(lui)).slice(0, max);
 }
+
+/** « , 2 annexes », après ce qu'est un build. */
+export const annexesDe = (versions) => (versions.length > 1 ? `, ${versions.length - 1} annexe${versions.length > 2 ? 's' : ''}` : '');
 
 function Chiffre({ label, titre, valeur, sur, trop }) {
   return (
@@ -153,8 +156,8 @@ export default function Bandeau({ data, build, builds, doOps, showToast, refresh
           </>
         ) : essai ? (
           <>
-            <span className="bandeau-info bandeau-libre">{face && enFace.diff && !enFace.diff.rien ? `Écarts avec ${nomDeFace(face, versions)}` : 'Labo : votre build ne change pas.'}</span>
-            <button className="btn principal" disabled={!!enFace?.diff?.rien} title="Garder ce que contient le labo à côté du build, sans rien remplacer" onClick={() => actions.garderVersion()}>Enregistrer<span className="bandeau-libre">&nbsp;comme version</span></button>
+            <span className="bandeau-info bandeau-libre">{face && enFace.diff && !enFace.diff.rien ? `Écarts avec ${nomDeFace(face)}` : 'Labo : votre build ne change pas.'}</span>
+            <button className="btn principal" disabled={!!enFace?.diff?.rien} title="Garder ce que contient le labo à côté du build, sans rien remplacer" onClick={() => actions.garderVersion()}>Enregistrer<span className="bandeau-libre">&nbsp;en annexe</span></button>
           </>
         ) : build.pending ? (
           <>
@@ -190,7 +193,7 @@ export default function Bandeau({ data, build, builds, doOps, showToast, refresh
             <div key={cle} className="bandeau-menu-build" {...pressable(puis(() => (sandbox ? actions.copierEnBac(b) : switchBuild(b.id))))}>
               <Portrait cls={graph.classById[b.class]} taille={34} />
               <span className="bandeau-menu-nom">{b.name}</span>
-              <span className="muted">{(b.ascendancy && graph.ascById[b.ascendancy]?.name) || graph.classById[b.class]?.name}, niv. {b.level}{siennes.length > 1 && `, ${siennes.length} versions`}</span>
+              <span className="muted">{(b.ascendancy && graph.ascById[b.ascendancy]?.name) || graph.classById[b.class]?.name}, niv. {b.level}{annexesDe(siennes)}</span>
             </div>
           ))}
           {!sandbox && (

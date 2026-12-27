@@ -12,7 +12,7 @@ const chargerIA = () => (moduleIA ??= import.meta.env.MODE === 'web' ? import('.
 /** À l'ouverture du site : l'IA peut s'en servir sans que cette fenêtre ait été ouverte. */
 export const demarrerIA = () => chargerIA().then((m) => m.demarrer());
 
-function useIA() {
+export function useIA() {
   const [st, setSt] = useState(null);
   const [mod, setMod] = useState(null);
   useEffect(() => {
@@ -57,6 +57,26 @@ export default function BoutonIA({ showToast, aller }) {
       >
         <span className={`status-dot ${STATUT[statut].point}`} aria-hidden="true" /> ✦<span className="tb-label"> Votre IA</span>
       </button>
+      {open && <FenetreIA st={st} mod={mod} statut={statut} onClose={() => setOpen(false)} showToast={showToast} aller={aller} />}
+    </>
+  );
+}
+
+/** Là où l'on se sert de son IA : dit qu'elle n'est pas branchée, et ouvre la fenêtre qui la branche. Rien si tout va bien. */
+export function AvisIA({ showToast, aller }) {
+  const [st, mod] = useIA();
+  const [open, setOpen] = useState(false);
+  if (!st || (!open && st.actif && !st.remplace)) return null;
+  const statut = !st.actif ? 'arrete' : st.remplace ? 'remplace' : st.statut;
+  return (
+    <>
+      {!(st.actif && !st.remplace) && (
+        <div className="avis-ia">
+          <span className={`status-dot ${STATUT[statut].point}`} aria-hidden="true" />
+          <p>{st.actif ? 'Votre lien a changé : remplacez-le dans votre IA, sinon elle ne pourra ni lire votre build, ni vous répondre ici.' : "Votre IA n'est pas encore branchée à vos builds : sans cela, elle ne peut ni les lire, ni vous répondre ici."}</p>
+          <button className="btn principal" onClick={() => setOpen(true)}>Brancher votre IA</button>
+        </div>
+      )}
       {open && <FenetreIA st={st} mod={mod} statut={statut} onClose={() => setOpen(false)} showToast={showToast} aller={aller} />}
     </>
   );
