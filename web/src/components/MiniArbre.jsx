@@ -1,4 +1,4 @@
-// Miniature de l'arbre passif, dans le menu : tout l'arbre commun en gris, les passifs du build en or (ou dans la
+// Miniature de l'arbre passif, dans le menu et, en grand, sur l'accueil : tout l'arbre commun en gris, les passifs du build en or (ou dans la
 // couleur de leur Ensemble d'armes). C'est là que se range l'arbre quand on ouvre une autre page.
 import { useEffect, useRef } from 'react';
 import { WEAPON_SET_COLOR } from '../tree-style.js';
@@ -13,6 +13,7 @@ export default function MiniArbre({ tree, graph, build, taille }) {
     if (!c) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const px = Math.round(taille * dpr);
+    const trait = dpr * Math.max(1, taille / 330); // en grand, traits et points suivent un peu
     c.width = c.height = px;
     const k = px / (2 * BORD);
     const X = (n) => (n.x + BORD) * k;
@@ -23,7 +24,7 @@ export default function MiniArbre({ tree, graph, build, taille }) {
       f.width = f.height = px;
       const g = f.getContext('2d');
       g.strokeStyle = 'rgba(150, 150, 165, 0.26)';
-      g.lineWidth = 0.6 * dpr;
+      g.lineWidth = 0.6 * trait;
       g.beginPath();
       for (const e of tree.edges) {
         const a = tree.nodes[e.a];
@@ -43,7 +44,7 @@ export default function MiniArbre({ tree, graph, build, taille }) {
     if (depart) alloc.add(depart);
     const modes = graph.modes(build);
     const couleur = (id) => WEAPON_SET_COLOR[modes.get?.(id) ?? 0] || '#f0d8a0';
-    g.lineWidth = 1.6 * dpr;
+    g.lineWidth = 1.6 * trait;
     g.lineCap = 'round';
     for (const e of tree.edges) {
       if (!alloc.has(e.a) || !alloc.has(e.b)) continue;
@@ -61,7 +62,7 @@ export default function MiniArbre({ tree, graph, build, taille }) {
       if (!commun(n) || n.isQuestReward || (n.type === 'normal' && id !== depart)) continue;
       g.fillStyle = couleur(id);
       g.beginPath();
-      g.arc(X(n), Y(n), (id === depart ? 2.6 : n.type === 'keystone' ? 2.4 : 1.7) * dpr, 0, Math.PI * 2);
+      g.arc(X(n), Y(n), (id === depart ? 2.6 : n.type === 'keystone' ? 2.4 : 1.7) * trait, 0, Math.PI * 2);
       g.fill();
     }
   }, [tree, graph, build.tree, build.class, taille]);

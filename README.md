@@ -114,8 +114,8 @@ sont nommés dans la page Personnage.
 
 Menu du build (son nom, en haut) : créer, dupliquer, renommer, supprimer, exporter un code Path of Building.
 
-Les builds sont de simples fichiers JSON dans `builds/`. Avec un compte (page « Votre compte » : un pseudo et un mot de passe, sans adresse
-mail), les builds enregistrés sont aussi sur le site, et sur tous les appareils où l'on se connecte.
+Les builds sont de simples fichiers JSON dans `builds/`. Avec un compte (page « Créer un profil » : un pseudo et un mot de passe, sans
+adresse mail), les builds enregistrés sont aussi sur le site, et sur tous les appareils où l'on se connecte.
 
 **Valider** (en haut à droite) : les modifications d'un build enregistré sont écrites dans un brouillon
 (`builds/_brouillon-<id>.json`) et non dans le build lui-même. On peut quitter le build et revenir sans rien perdre ni rien changer :

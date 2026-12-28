@@ -5,6 +5,7 @@ import BoutonIA from '../components/ConnecterIA.jsx';
 import { LangueBouton } from '../components/Menu.jsx';
 import { WEB } from '../api.js';
 import { resumeCompte } from '../compte.js';
+import { estConnecte } from '../adresse.js';
 
 export default function MenuTel({ builds, aller, showToast, compte }) {
   const lien = (id, icone, mot, sous) => (
@@ -17,7 +18,7 @@ export default function MenuTel({ builds, aller, showToast, compte }) {
   return (
     <Page titre="Menu" className="menu-tel" libre>
       <div className="rangees">
-        {compte && lien('compte', 'compte', compte.pseudo || 'Se connecter', compte.pseudo ? resumeCompte(compte) : 'Retrouver vos builds sur tous vos appareils')}
+        {compte && lien('compte', 'compte', estConnecte(compte) ? compte.pseudo : 'Se connecter', compte.pseudo ? resumeCompte(compte) : 'Retrouver vos builds sur tous vos appareils')}
       </div>
       <div className="rangees">
         {lien('builds', 'builds', 'Mes builds', builds.length ? `${builds.length} build${builds.length > 1 ? 's' : ''}` : 'Créer votre premier build')}

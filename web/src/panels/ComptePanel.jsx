@@ -1,9 +1,12 @@
-// Page « Votre compte » : un pseudo et un mot de passe, pour retrouver ses builds enregistrés sur tous ses appareils.
+// Page « Votre compte », une fois connecté : où en sont ses builds, se déconnecter, changer de mot de passe, supprimer le compte.
+// Se connecter et créer son profil ont leurs pages : ConnexionPanel.jsx.
 import { useRef, useState } from 'react';
 import Page from '../components/Page.jsx';
 import Icone from '../components/Icone.jsx';
+import { Formulaire, MotDePasse } from '../components/FormulaireCompte.jsx';
 import { useDialog } from '../components/Dialog.jsx';
 import { post, WEB } from '../api.js';
+import { estConnecte } from '../adresse.js';
 import { resumeCompte } from '../compte.js';
 
 const s = (n) => (n > 1 ? 's' : '');
@@ -15,94 +18,11 @@ const RAISONS = {
   illisible: "il n'a pas pu être lu.",
 };
 
-export default function ComptePanel({ compte, recevoirCompte, showToast, aller, retour }) {
+export default function ComptePanel({ compte, recevoirCompte, showToast, retour }) {
   return (
     <Page titre="Votre compte" className="compte" libre retour={retour}>
-      {compte && (compte.pseudo && !compte.expire
-        ? <Connecte compte={compte} recevoir={recevoirCompte} showToast={showToast} />
-        : <Entree compte={compte} recevoir={recevoirCompte} showToast={showToast} aller={aller} />)}
+      {estConnecte(compte) && <Connecte compte={compte} recevoir={recevoirCompte} showToast={showToast} />}
     </Page>
-  );
-}
-
-/** Champ de mot de passe, avec de quoi vérifier ce qu'on tape. */
-function MotDePasse({ label, valeur, changer, nouveau, aide }) {
-  const [visible, setVisible] = useState(false);
-  return (
-    <label className="champ">
-      <span>{label}</span>
-      <span className="compte-mdp">
-        <input className="input" type={visible ? 'text' : 'password'} autoComplete={nouveau ? 'new-password' : 'current-password'} autoCapitalize="none" spellCheck={false} required value={valeur} onChange={(e) => changer(e.target.value)} />
-        <button type="button" className="btn" aria-pressed={visible} onClick={() => setVisible(!visible)}>{visible ? 'Cacher' : 'Voir'}</button>
-      </span>
-      {aide && <span className="muted">{aide}</span>}
-    </label>
-  );
-}
-
-/** Un formulaire qui dit son erreur sous ses champs. envoyer() lève une erreur à montrer. */
-function Formulaire({ bouton, attente = 'Un instant…', envoyer, danger, children }) {
-  const [occupe, setOccupe] = useState(false);
-  const [erreur, setErreur] = useState(null);
-  return (
-    <form
-      data-saisie=""
-      onSubmit={async (e) => {
-        e.preventDefault();
-        if (occupe) return;
-        setOccupe(true);
-        setErreur(null);
-        try {
-          await envoyer();
-        } catch (x) {
-          setErreur(x.message);
-        } finally {
-          setOccupe(false);
-        }
-      }}
-    >
-      {children}
-      {erreur && <p className="compte-erreur" role="alert">{erreur}</p>}
-      <button type="submit" className={`btn ${danger ? 'danger' : 'principal'}`} disabled={occupe}>{occupe ? attente : bouton}</button>
-    </form>
-  );
-}
-
-function Entree({ compte, recevoir, showToast, aller }) {
-  const [creer, setCreer] = useState(false);
-  const [pseudo, setPseudo] = useState(compte.pseudo || compte.dernier || '');
-  const [mdp, setMdp] = useState('');
-  const { ici } = compte;
-  const envoyer = async () => {
-    const e = await post(`/api/mon-compte/${creer ? 'creer' : 'entrer'}`, { pseudo, motDePasse: mdp });
-    recevoir(e);
-    showToast(creer ? `Votre compte « ${e.pseudo} » est créé.` : `Bonjour ${e.pseudo}. ${e.nombre ? `${e.nombre} build${s(e.nombre)} dans votre compte.` : 'Votre compte est encore vide.'}`);
-    if (e.nombre) aller('builds');
-  };
-  return (
-    <>
-      {compte.expire
-        ? <p className="compte-intro">Vous n'êtes plus connecté sur cet appareil : le mot de passe a changé, le compte a été supprimé, ou cela fait plus d'un an. Vos builds d'ici n'ont pas bougé.</p>
-        : <p className="compte-intro">Un pseudo et un mot de passe suffisent, sans adresse mail. Vos builds enregistrés vous suivent ensuite sur votre ordinateur et votre téléphone.</p>}
-      <div className="segments" role="radiogroup" aria-label="Avez-vous déjà un compte ?">
-        <button type="button" role="radio" aria-checked={!creer} onClick={() => setCreer(false)}>Se connecter</button>
-        <button type="button" role="radio" aria-checked={creer} onClick={() => setCreer(true)}>Créer un compte</button>
-      </div>
-      <Formulaire key={creer} bouton={creer ? 'Créer mon compte' : 'Se connecter'} attente={creer ? 'Création…' : 'Connexion…'} envoyer={envoyer}>
-        <label className="champ">
-          <span>Pseudo</span>
-          <input className="input" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} required maxLength={40} value={pseudo} onChange={(e) => setPseudo(e.target.value)} />
-          {creer && <span className="muted">De 3 à 20 lettres ou chiffres, avec « - » et « _ » si vous voulez.</span>}
-        </label>
-        <MotDePasse label="Mot de passe" valeur={mdp} changer={setMdp} nouveau={creer} aide={creer ? '8 caractères au moins.' : null} />
-        {creer && (
-          <p className="compte-note">
-            <b>Notez-le bien.</b> Sans adresse mail, personne ne peut vous rendre un mot de passe oublié. Prenez-en un qui ne sert nulle part ailleurs, surtout pas celui de votre compte Path of Exile.
-          </p>
-        )}
-        {ici > 0 && !compte.expire && <p className="muted">{ici > 1 ? `Les ${ici} builds de cet appareil rejoindront votre compte.` : 'Le build de cet appareil rejoindra votre compte.'}</p>}
-      </Formulaire>
-    </>
   );
 }
 

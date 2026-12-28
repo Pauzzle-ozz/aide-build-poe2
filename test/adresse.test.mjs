@@ -5,7 +5,7 @@ import './alias-core.mjs';
 import { SANDBOX_ID as ID_DU_COEUR } from '../src/core/build-store.mjs';
 import { loadData } from '../src/server/data.mjs';
 
-const { ACCUEIL_WIKI, ESPACES, MON_PERSONNAGE, PAGES, PAGES_BUILD, RUBRIQUES, SANDBOX_ID, adresseDe, courtId, espaceDe, lireAdresse, nomDePage, pagesDuBuild } = await import('../web/src/adresse.js');
+const { ACCUEIL_WIKI, ESPACES, MON_PERSONNAGE, PAGES, PAGES_BUILD, RUBRIQUES, SANDBOX_ID, adresseDe, courtId, espaceDe, estConnecte, lireAdresse, nomDePage, pageDArrivee, pageDuCompte, pagesDuBuild } = await import('../web/src/adresse.js');
 
 test('chaque page a une adresse qui se relit à l\'identique', () => {
   for (const id of ['abc123', 'essai-abc123', SANDBOX_ID]) {
@@ -82,4 +82,29 @@ test('trois espaces : votre build, le bac à sable, le wiki', () => {
   // la comparaison n'est au menu que d'un build qui a de quoi se comparer
   assert.deepEqual([true, false].map((oui) => pagesDuBuild({}, oui).some((p) => p.id === 'comparer')), [true, false]);
   assert.equal(nomDePage('library', 'abc'), 'Wiki');
+});
+
+test('chaque visite commence par l\'accueil, sauf si l\'adresse mène à une page qu\'un lien peut ouvrir', () => {
+  const arrivee = (hash, visite) => pageDArrivee(lireAdresse(hash), visite);
+  for (const hash of ['', '#/', '#/nimporte', '#/accueil', '#/mes-builds', '#/compte', '#/importer', '#/build/abc/arbre', '#/labo/abc/gemmes', '#/bac-a-sable/equipement']) {
+    assert.equal(arrivee(hash, true), 'accueil', hash);
+  }
+  for (const [hash, page] of [['#/wiki/gemmes/SkillGemSpark', 'library'], ['#/aide', 'help'], ['#/connexion', 'connexion'], ['#/creer-un-profil', 'profil']]) {
+    assert.equal(arrivee(hash, true), page, hash);
+  }
+  // page rechargée : on reste où l'on était ; sans adresse, c'est encore l'accueil
+  assert.equal(arrivee('#/build/abc/arbre', false), 'tree');
+  assert.equal(arrivee('#/mes-builds', false), 'builds');
+  assert.equal(arrivee('', false), 'accueil');
+});
+
+test('se connecter, créer un profil et « Votre compte » se remplacent selon qu\'on est connecté', () => {
+  const dehors = { pseudo: null, dernier: 'Kami' };
+  const dedans = { pseudo: 'Kami', expire: false };
+  const expire = { pseudo: 'Kami', expire: true };
+  assert.deepEqual([null, dehors, expire, dedans].map(estConnecte), [false, false, false, true]);
+  const pages = (compte) => ['connexion', 'profil', 'compte', 'accueil', 'tree', null].map((p) => pageDuCompte(p, compte));
+  assert.deepEqual(pages(dedans), ['compte', 'compte', 'compte', 'accueil', 'tree', null]);
+  for (const c of [dehors, expire]) assert.deepEqual(pages(c), ['connexion', 'profil', 'connexion', 'accueil', 'tree', null]);
+  assert.deepEqual(pages(null), ['connexion', 'profil', 'compte', 'accueil', 'tree', null], 'on ne sait pas encore : rien ne bouge');
 });

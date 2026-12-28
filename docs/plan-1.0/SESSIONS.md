@@ -1,7 +1,7 @@
 # Sessions de travail — passage à la 1.0
 
 > ✅ **Projet terminé et en ligne le 25/12/2026** : S1 à S28, U1, U2 et E1 à E9 sont faites et publiées (`main` et `passage-1.0` au même point).
-> Il n'y a plus de session marquée ▶. Une nouvelle idée devient une session S37, S38… (voir « Plus tard », B7).
+> Il n'y a plus de session marquée ▶. Une nouvelle idée devient une session S39, S40… (voir « Plus tard », B7).
 >
 > ⚠ Un envoi sur `main` publie le site aussitôt : toujours demander l'accord de l'utilisateur avant.
 
@@ -1339,8 +1339,22 @@ Cinq demandes de l'utilisateur, le même jour.
   site fermé puis reçue au retour, prix du marché, format téléphone. Avant l'envoi, 16 builds et versions de la version d'avant ouverts sans différence.
 - **Pas vérifié** : l'ouverture de la vraie application Claude, un vrai téléphone, le collage sur le marché officiel avec un compte.
 
+### S38 — Accueil, page de connexion, page de création de profil ✅ (29/12/2026)
+- **Demande** : une page d'accueil, une page de connexion, une page de création de profil ; chaque connexion, la première comprise, ouvre sur l'accueil.
+- **Fait** :
+  - **Accueil** (`#/accueil`) : reprendre son build (ou en créer un, importer son personnage), ses autres builds, son compte, puis le wiki, la recherche
+    intelligente et le bac à sable. À droite, l'arbre passif en grand, avec les Talents du build allumés. En tête du menu de gauche, et premier bouton de la
+    barre du bas sur téléphone.
+  - **Se connecter** (`#/connexion`) et **Créer un profil** (`#/creer-un-profil`) sont deux pages à part. Un profil, c'est toujours un pseudo et un mot de passe :
+    rien ne change dans les comptes ni sur le serveur. « Votre compte » (`#/compte`) ne sert plus qu'une fois connecté.
+  - Chaque visite commence par l'accueil, et on y revient après s'être connecté ou avoir créé son profil. Une page rechargée reste où elle était ; un lien
+    vers le wiki, l'aide, la connexion ou la création de profil s'ouvre directement.
+- **Modèle** : `pageDArrivee`, `pageDuCompte`, `estConnecte` (`web/src/adresse.js`), `nouvelleVisite` et `entrerCompte` (`App.jsx`), `panels/AccueilPanel.jsx`,
+  `panels/ConnexionPanel.jsx`, `components/FormulaireCompte.jsx`, `styles/accueil.css`. Une visite = un onglet (`sessionStorage`).
+- **Pas vérifié** : un vrai téléphone.
+
 ### Plus tard — tes idées (B7)
-Les ajouter ici sous forme de sessions S38, S39… quand tu les donnes.
+Les ajouter ici sous forme de sessions S39, S40… quand tu les donnes.
 
 ---
 

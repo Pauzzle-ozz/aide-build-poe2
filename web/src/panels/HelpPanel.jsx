@@ -17,7 +17,7 @@ export default function HelpPanel({ connected, aller, allerWiki, retour }) {
           <>
             <h2>Se déplacer sur téléphone</h2>
             <ul>
-              <li><b>En bas</b>, les endroits de l'outil : votre build, le bac à sable, le wiki et le menu.</li>
+              <li><b>En bas</b>, les endroits de l'outil : l'accueil, votre build, le bac à sable, le wiki et le menu.</li>
               <li><b>En haut</b> d'un build, ses six pages : arbre, objets, gemmes, personnage, dégâts et notes. Touchez son nom pour changer de niveau, de classe ou de build.</li>
               <li>La flèche en haut à gauche dit toujours où elle ramène. Le bouton « retour » de votre téléphone ferme d'abord ce qui est ouvert, puis revient à la page d'avant.</li>
             </ul>
@@ -25,6 +25,7 @@ export default function HelpPanel({ connected, aller, allerWiki, retour }) {
         )}
 
         <h2>Commencer</h2>
+        <p>Tout part de l'<button className="lien" onClick={() => aller('accueil')}>accueil</button> : vous y reprenez votre build, en créez un, ou allez dans le wiki.</p>
         <ol>
           <li>Dans <button className="lien" onClick={() => aller('builds')}>Mes builds</button>, créez un build : classe, ascendance, puis évolutif ou unique. Ou importez-en un depuis Path of Building.</li>
           <li>Dans <button className="lien" onClick={() => aller('tree')}>Arbre</button>, {mobile ? 'touchez un passif, puis « Allouer »' : 'cliquez sur un passif'} : le chemin jusqu'à lui est pris avec.</li>
@@ -161,7 +162,7 @@ export default function HelpPanel({ connected, aller, allerWiki, retour }) {
           <>
             <p>Dans ce navigateur, sur cet appareil, et dans votre compte si vous en avez un. Personne d'autre ne les voit.</p>
             <ul>
-              <li>Pour les avoir aussi sur un autre appareil, <button className="lien" onClick={() => aller('compte')}>créez un compte</button> : un pseudo et un mot de passe, sans adresse mail.</li>
+              <li>Pour les avoir aussi sur un autre appareil, <button className="lien" onClick={() => aller('profil')}>créez un profil</button> : un pseudo et un mot de passe, sans adresse mail.</li>
               <li>Sans compte, effacer les données de ce site les efface aussi : gardez une sauvegarde récente, depuis Mes builds.</li>
               <li>Pour en partager un, « Exporter vers PoB » (menu du build, en haut) donne un code à copier.</li>
             </ul>

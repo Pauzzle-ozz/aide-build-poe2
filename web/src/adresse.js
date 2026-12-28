@@ -3,7 +3,7 @@
 //   #/bac-a-sable/<page>    les mêmes pages, dans le bac à sable
 //   #/labo/<id>/<page>      les mêmes encore, dans le labo de ce build (son « essai » : src/core/essai-id.mjs)
 //   #/wiki/<rubrique>/<id>  wiki : son accueil, une rubrique, une fiche (Recherche intelligente : les réponses déjà données)
-//   #/<page>                les autres pages sans build (mes builds, aide, compte)
+//   #/<page>                les autres pages sans build (accueil, mes builds, aide, connexion, compte)
 // Les builds sont enregistrés dans ce navigateur (ou ce serveur local) : une adresse ne partage pas un build.
 // `votre` : nom de la page quand elle montre votre build ; `label` : son nom ailleurs (bac à sable, bouton…).
 // `court` : son nom sur les onglets du téléphone ; `tel` : page qui n'existe que là.
@@ -16,6 +16,7 @@ import { estEssai, idEssai, idVrai } from '@core/essai-id.mjs';
 export const SANDBOX_ID = 'bac-a-sable';
 
 export const PAGES = [
+  { id: 'accueil', mot: 'accueil', label: 'Accueil', icone: 'maison', libre: true },
   { id: 'builds', mot: 'mes-builds', label: 'Mes builds', icone: 'builds', touche: 'M', libre: true },
   { id: 'etapes', mot: 'etapes', label: 'Étapes', votre: 'Vos étapes', icone: 'paliers', touche: 'E', evolutif: true },
   { id: 'tree', mot: 'arbre', label: 'Arbre passif', votre: 'Votre arbre passif', court: 'Arbre', icone: 'tree', touche: 'P' },
@@ -29,6 +30,8 @@ export const PAGES = [
   { id: 'library', mot: 'wiki', label: 'Wiki', icone: 'book', touche: 'W', libre: true },
   { id: 'help', mot: 'aide', label: 'Aide', icone: 'help', touche: 'H', libre: true },
   { id: 'compte', mot: 'compte', label: 'Votre compte', icone: 'compte', libre: true },
+  { id: 'connexion', mot: 'connexion', label: 'Se connecter', icone: 'compte', libre: true, sous: 'compte' },
+  { id: 'profil', mot: 'creer-un-profil', label: 'Créer un profil', icone: 'compte', libre: true, sous: 'compte' },
   { id: 'import', mot: 'importer', label: 'Importer mon personnage', libre: true, sous: 'builds' },
   { id: 'menu', mot: 'menu', label: 'Menu', icone: 'menu', libre: true, tel: true },
 ];
@@ -73,7 +76,7 @@ export const ESPACES = [
 ];
 
 /** Pages qui ne sont d'aucun espace. */
-const SANS_ESPACE = ['help', 'menu', 'compte'];
+const SANS_ESPACE = ['accueil', 'help', 'menu', 'compte', 'connexion', 'profil'];
 
 /** Espace d'une page, pour le build ouvert ; null pour celles qui n'en ont pas (l'aide…). */
 export function espaceDe(page, buildId) {
@@ -98,6 +101,19 @@ export function adresseDe(page, buildId, wiki) {
   if (buildId === SANDBOX_ID) return `#/${SANDBOX_ID}/${p.mot}`;
   return `#/${estEssai(buildId) ? 'labo' : 'build'}/${encodeURIComponent(idVrai(buildId))}/${p.mot}`;
 }
+
+/** Pages qu'un lien peut ouvrir directement ; toutes les autres laissent la place à l'accueil quand on arrive sur le site. */
+const DIRECTES = new Set(['library', 'help', 'connexion', 'profil']);
+/** Page à montrer en arrivant. adresse : lireAdresse(…) ou null ; visite : le site vient d'être ouvert (false : page rechargée). */
+export const pageDArrivee = (adresse, visite) => (adresse && (!visite || DIRECTES.has(adresse.page)) ? adresse.page : 'accueil');
+
+/** La page du compte qui convient : se connecter ou créer un profil n'ont de sens que sans compte ouvert, « Votre compte » qu'avec. */
+export function pageDuCompte(page, compte) {
+  if (!compte) return page; // on ne sait pas encore
+  if (estConnecte(compte)) return page === 'connexion' || page === 'profil' ? 'compte' : page;
+  return page === 'compte' ? 'connexion' : page;
+}
+export const estConnecte = (compte) => !!compte?.pseudo && !compte.expire;
 
 const decoder = (s) => {
   try {

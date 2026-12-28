@@ -1,5 +1,6 @@
 // Icônes au trait de l'interface (menu, onglets du téléphone, boutons).
 const TRAITS = {
+  maison: <path d="M3.5 11.5 12 4l8.5 7.5M6 9.5V20h12V9.5M10 20v-6h4v6" />,
   tree: (
     <>
       <circle cx="12" cy="5" r="2.5" />

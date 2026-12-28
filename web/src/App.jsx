@@ -10,7 +10,7 @@ import { indexerMonde } from '@core/monde.mjs';
 import { ensembleDuSlot } from '@core/build-model.mjs';
 import { estEssai, idVrai } from '@core/essai-id.mjs';
 import { get, post, connectWs, WEB } from './api.js';
-import { ACCUEIL_WIKI, PAGES, PAGES_BUILD, pageParId, adresseDe, courtId, lireAdresse, nomDePage } from './adresse.js';
+import { ACCUEIL_WIKI, PAGES, PAGES_BUILD, pageParId, adresseDe, courtId, lireAdresse, nomDePage, pageDArrivee, pageDuCompte } from './adresse.js';
 import { useActionsBuild } from './actions-build.js';
 import { isSandbox, leaveSandbox } from './sandbox.js';
 import { soucheDe, useEnFace } from './versions.js';
@@ -27,6 +27,7 @@ import { BarreEtapes } from './components/Etapes.jsx';
 import Icone from './components/Icone.jsx';
 import Markdown from './components/Markdown.jsx';
 import EtapesPanel from './panels/EtapesPanel.jsx';
+import AccueilPanel from './panels/AccueilPanel.jsx';
 import ItemsPanel from './panels/ItemsPanel.jsx';
 import SkillsPanel from './panels/SkillsPanel.jsx';
 import StatsPanel from './panels/StatsPanel.jsx';
@@ -39,6 +40,7 @@ import HelpPanel from './panels/HelpPanel.jsx';
 import BuildsPanel from './panels/BuildsPanel.jsx';
 import ImportPanel from './panels/ImportPanel.jsx';
 import ComptePanel from './panels/ComptePanel.jsx';
+import { ConnexionPanel, ProfilPanel } from './panels/ConnexionPanel.jsx';
 import { BarreEspaces, HautBuild } from './tel/Coquille.jsx';
 import MenuTel from './tel/MenuTel.jsx';
 import RechercheArbre from './tel/RechercheArbre.jsx';
@@ -70,6 +72,18 @@ async function ouvrirBuild(id) {
     throw e;
   }
   return get(`/api/builds/${encodeURIComponent(id)}`);
+}
+
+/** Le site vient-il d'être ouvert dans cet onglet ? Une page rechargée, ou rendue par le téléphone après une pause, n'est pas une visite. */
+function nouvelleVisite() {
+  const CLE = 'aide-poe2-visite';
+  try {
+    const vue = sessionStorage.getItem(CLE);
+    sessionStorage.setItem(CLE, '1');
+    return !vue;
+  } catch {
+    return performance.getEntriesByType('navigation')[0]?.type !== 'reload';
+  }
 }
 
 /** Version en ligne : message affiché à l'arrivée si la mémoire du navigateur est bloquée */
@@ -128,19 +142,24 @@ export default function App() {
   const buildRef = useRef(null);
   buildRef.current = build;
   const mobile = useIsMobile();
+  const showToast = useCallback((text, kind = 'info') => {
+    setToast({ text, kind, id: Date.now() });
+  }, []);
+  const { compte, recevoirCompte } = useCompte(showToast);
+  const compteRef = useRef(null);
+  compteRef.current = compte;
+  const [entrant, setEntrant] = useState(false); // on se connecte : la page attend que ce soit fini
   // une page qui n'existe que sur téléphone, ouverte sur un grand écran (fenêtre agrandie, adresse copiée) ; les étapes d'un
   // build qui n'en a pas, la comparaison d'un build qui n'a rien en face (on vient d'en ouvrir un autre)
   const voulue = pageParId.get(pageVoulue);
-  const page = !mobile && voulue?.tel ? 'builds' : build && ((voulue?.evolutif && !estEvolutif(build)) || (voulue?.compare && !enFace)) ? 'tree' : pageVoulue;
+  const permise = entrant ? pageVoulue : pageDuCompte(pageVoulue, compte);
+  const page = !mobile && voulue?.tel ? 'builds' : build && ((voulue?.evolutif && !estEvolutif(build)) || (voulue?.compare && !enFace)) ? 'tree' : permise;
   const pageRef = useRef(null);
   pageRef.current = page;
   const visitees = useRef(new Set()); // pages déjà ouvertes : elles gardent leur état (recherche, objet en cours…)
   const remplacer = useRef(true); // la prochaine adresse remplace la précédente dans l'historique
   const origines = useRef(new Map()); // téléphone : d'où l'on a ouvert une page sans build, ou une fiche du wiki : { nom, adresse }
 
-  const showToast = useCallback((text, kind = 'info') => {
-    setToast({ text, kind, id: Date.now() });
-  }, []);
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(null), toast.kind === 'error' ? 6000 : 3000);
@@ -184,16 +203,17 @@ export default function App() {
         }
         setRaw({ tree, graph, gems, gemsById, basesByName, nodesByName: indexerPassifs(tree), items, objets, monstres: indexerMonstres(monstres), sprites, glossary, monde: indexerMonde(monde) });
         setBuilds(list);
-        // page et build demandés par l'adresse ; sinon l'arbre du dernier build ouvert, ou l'accueil s'il n'y a aucun build
+        // chaque visite commence par l'accueil, avec le build de l'adresse ou le dernier ouvert ; une page rechargée reste où elle était
         const adresse = lireAdresse(window.location.hash);
         let ouvert = null;
-        let arrivee = adresse?.page || (list.length ? 'tree' : 'builds');
+        const visite = nouvelleVisite();
+        let arrivee = pageDArrivee(adresse, visite);
         setPremiereVisite(!list.length);
         if (adresse?.wiki) setWiki(adresse.wiki);
         if (adresse?.buildId && adresse.buildId !== state.activeBuildId) {
           ouvert = await ouvrirBuild(adresse.buildId).catch(() => null);
           if (!ouvert) {
-            arrivee = 'builds';
+            if (!visite) arrivee = 'builds';
             showToast("Ce build n'existe pas dans cet outil.", 'error');
           }
         }
@@ -231,15 +251,30 @@ export default function App() {
   }, []);
   const aller = useCallback((id) => {
     if (!pageParId.has(id)) return;
+    id = pageDuCompte(id, compteRef.current);
     if (pageParId.get(id).libre && id !== 'library') noterOrigine(id);
     setPage(id);
   }, []);
+  /** Se connecter (« entrer ») ou créer son profil (« creer »), puis revenir à l'accueil. */
+  const entrerCompte = useCallback(async (action, champs) => {
+    setEntrant(true);
+    try {
+      const etat = await post(`/api/mon-compte/${action}`, champs);
+      recevoirCompte(etat);
+      setPage('accueil');
+      return etat;
+    } finally {
+      setEntrant(false);
+    }
+  }, [recevoirCompte]);
   // avant les effets des pages : ce qu'elles ouvrent prend sa place dans l'historique après elles (tel/pile.js)
   useLayoutEffect(() => {
     if (!page || !build) return;
-    pile.aller(adresseDe(page, build.id, wiki), remplacer.current);
+    // une page mise à la place d'une autre (se connecter, une fois connecté) prend aussi sa place dans l'historique
+    pile.aller(adresseDe(page, build.id, wiki), remplacer.current || permise !== pageVoulue);
     remplacer.current = false;
-  }, [page, build?.id, wiki]);
+    if (permise !== pageVoulue) setPage(permise);
+  }, [page, permise !== pageVoulue, build?.id, wiki]);
   useEffect(() => {
     if (!page || !build || page === 'library') return; // le wiki donne lui-même le nom de sa fiche
     const nom = nomDePage(page, build.id);
@@ -296,7 +331,6 @@ export default function App() {
     setPage('items');
   }, [ouvrirCase]);
 
-  const { compte, recevoirCompte } = useCompte(showToast);
   useEffect(() => {
     demarrerIA();
   }, []);
@@ -497,6 +531,7 @@ export default function App() {
   const duBuild = PAGE_DU_BUILD.has(page);
   const ctx = { maj, data, build, doOps, showToast, aller, montrer, switchBuild, builds, refreshList, setBuild, showReport: setRapport, prevenir, expliquer, voirAptitude, voirObjet, voirFiche: allerWiki, essayer, enFace, nouveauBuild, allerEspace, compte };
   const contenu = {
+    accueil: () => <AccueilPanel {...ctx} allerWiki={allerWiki} />,
     etapes: () => estEvolutif(build) && <EtapesPanel key={build.id} {...ctx} />,
     builds: () => <BuildsPanel {...ctx} premiereVisite={premiereVisite} depart={depart} departPris={departPris} retour={retourDe('builds')} />,
     items: () => <ItemsPanel {...ctx} selectedSlot={itemsSlot} setSelectedSlot={ouvrirCase} />,
@@ -509,7 +544,9 @@ export default function App() {
     import: () => <ImportPanel {...ctx} retour={retourDe('import', 'builds')} />,
     library: () => <WikiPanel {...ctx} wiki={wiki} allerWiki={allerWiki} demande={rechercheWiki} origineDe={origineDe} />,
     help: () => <HelpPanel connected={connected} aller={aller} allerWiki={allerWiki} retour={retourDe('help', 'menu')} />,
-    compte: () => <ComptePanel compte={compte} recevoirCompte={recevoirCompte} showToast={showToast} aller={aller} retour={retourDe('compte', 'menu')} />,
+    compte: () => <ComptePanel compte={compte} recevoirCompte={recevoirCompte} showToast={showToast} retour={retourDe('compte', 'menu')} />,
+    connexion: () => <ConnexionPanel compte={compte} ici={builds.length} entrer={entrerCompte} showToast={showToast} aller={aller} retour={retourDe('connexion', 'accueil')} />,
+    profil: () => <ProfilPanel ici={builds.length} entrer={entrerCompte} showToast={showToast} aller={aller} retour={retourDe('profil', 'accueil')} />,
     menu: () => <MenuTel {...ctx} />,
   };
 

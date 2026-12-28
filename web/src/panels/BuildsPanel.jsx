@@ -1,4 +1,4 @@
-// Page « Mes builds » : l'accueil. Reprendre le build ouvert, en ouvrir un autre, en créer un en trois choix,
+// Page « Mes builds ». Reprendre le build ouvert, en ouvrir un autre, en créer un en trois choix,
 // importer, sauvegarder.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Page, { Vide } from '../components/Page.jsx';
@@ -31,7 +31,7 @@ export default function BuildsPanel({ data, build, builds, aller, switchBuild, r
   useEffect(() => {
     refreshList();
   }, []);
-  // un build vient d'arriver (créé ou importé) : l'accueil montre la liste, plus le formulaire
+  // un build vient d'arriver (créé ou importé) : la page montre la liste, plus le formulaire
   useEffect(() => {
     if (builds.length) setCreation(false);
   }, [builds.length]);
@@ -380,7 +380,7 @@ function Sauvegarde({ refreshList, showToast, vide, compte, aller }) {
         <>
           <h2>Sur tous vos appareils</h2>
           <p>{compte.pseudo ? `${compte.pseudo} : ${resumeCompte(compte)}.` : 'Avec un compte, un pseudo et un mot de passe, vos builds enregistrés vous suivent sur votre ordinateur et votre téléphone.'}</p>
-          <button className="btn" onClick={() => aller('compte')}><Icone nom="compte" taille={18} /> {compte.pseudo && !compte.expire ? 'Votre compte' : 'Se connecter ou créer un compte'}</button>
+          <button className="btn" onClick={() => aller('compte')}><Icone nom="compte" taille={18} /> {compte.pseudo && !compte.expire ? 'Votre compte' : 'Se connecter ou créer un profil'}</button>
         </>
       )}
       <h2>Sauvegarde</h2>

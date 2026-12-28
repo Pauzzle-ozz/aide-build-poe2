@@ -10,9 +10,10 @@
   flex: none; width: 228px; display: flex; flex-direction: column; gap: 2px;
   padding: 10px 10px 12px; background: var(--panel); border-right: 1px solid var(--line); overflow: hidden auto;
 }
-.menu-tete { display: flex; align-items: center; justify-content: space-between; min-height: 36px; padding-left: 10px; margin-bottom: 6px; }
-.menu-marque { font-weight: 700; color: var(--text); white-space: nowrap; }
-.menu-pli { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: var(--rayon); background: none; color: var(--text-dim); cursor: pointer; }
+.menu-tete { flex: none; display: flex; align-items: center; gap: 4px; min-height: 36px; margin-bottom: 4px; }
+.menu-tete .menu-entree { flex: 1; min-width: 0; min-height: 36px; color: var(--white); font-weight: 700; }
+.menu-tete .menu-entree.on { color: var(--gold-2); }
+.menu-pli { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: var(--rayon); background: none; color: var(--text-dim); cursor: pointer; }
 .menu-pli:hover { background: var(--panel-3); color: var(--white); }
 /* les trois espaces : leur nom en tête, les pages de celui qu'on regarde dessous */
 .menu-espace + .menu-espace { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
@@ -83,8 +84,9 @@
 .menu-direct { display: inline-flex; align-items: center; gap: 7px; color: var(--text-dim); font-size: 15px; }
 .menu-pied .ia-btn { padding: 2px 10px; }
 .menu.replie { width: 64px; }
-.menu.replie .menu-marque, .menu.replie .menu-mot { display: none; }
-.menu.replie .menu-tete { justify-content: center; padding: 0; }
+.menu.replie .menu-mot { display: none; }
+.menu.replie .menu-tete { flex-direction: column; }
+.menu.replie .menu-tete .menu-entree { flex: none; }
 .menu.replie .menu-entree, .menu.replie .menu-espace-tete { justify-content: center; padding: 0; }
 .menu.replie .menu-pages { margin-left: 0; padding-left: 0; border-left: 0; }
 .menu.replie .mini-arbre { padding: 0; }

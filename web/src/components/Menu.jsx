@@ -1,7 +1,7 @@
-// Menu de gauche (ordinateur) : les trois espaces (votre build, le bac à sable, le wiki), les pages ou rubriques de celui qu'on regarde, avec le
+// Menu de gauche (ordinateur) : l'accueil, les trois espaces (votre build, le bac à sable, le wiki), les pages ou rubriques de celui qu'on regarde, avec le
 // nom du build ouvert et le bouton de son labo, la miniature de l'arbre, puis l'aide, la langue et la connexion à son IA.
 import { useEffect, useState } from 'react';
-import { ESPACES, espaceDe, nomDePage, PAGES_WIKI, pageParId, pagesDuBuild, RUBRIQUES, SANDBOX_ID } from '../adresse.js';
+import { ESPACES, espaceDe, nomDePage, PAGES_WIKI, estConnecte, pageParId, pagesDuBuild, RUBRIQUES, SANDBOX_ID } from '../adresse.js';
 import { estEssai } from '@core/essai-id.mjs';
 import { WEB } from '../api.js';
 import { useLang } from '../lang.jsx';
@@ -88,7 +88,7 @@ export default function Menu({ page, wiki, allerWiki, aller, allerEspace, data, 
   return (
     <nav className={`menu ${replie ? 'replie' : ''}`} aria-label="Pages">
       <div className="menu-tete">
-        <span className="menu-marque">Aide Build PoE2</span>
+        {entree(pageParId.get('accueil'), 'Accueil', () => aller('accueil'))}
         <button className="menu-pli" onClick={basculer} aria-expanded={!replie} aria-label={replie ? 'Déplier le menu' : 'Replier le menu'} title={replie ? 'Déplier le menu' : 'Replier le menu'}>
           <Icone nom={replie ? 'deplier' : 'replier'} taille={18} />
         </button>
@@ -117,7 +117,7 @@ export default function Menu({ page, wiki, allerWiki, aller, allerEspace, data, 
         <MiniArbre tree={data.tree} graph={data.graph} build={build} taille={replie ? 44 : 148} />
       </button>
       <div className="menu-groupe">
-        {entree(pageParId.get('compte'), (compte?.pseudo && !compte.expire && compte.pseudo) || 'Se connecter', () => aller('compte'))}
+        {entree(pageParId.get('compte'), estConnecte(compte) ? compte.pseudo : 'Se connecter', () => aller('compte'))}
         {entree(pageParId.get('help'), 'Aide', () => aller('help'))}
       </div>
       <div className="menu-pied">

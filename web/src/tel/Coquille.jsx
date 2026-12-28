@@ -1,4 +1,4 @@
-// Téléphone : ce qui entoure les pages. En bas, les trois espaces et le menu, toujours les mêmes. En haut d'un build ou du
+// Téléphone : ce qui entoure les pages. En bas, l'accueil, les trois espaces et le menu, toujours les mêmes. En haut d'un build ou du
 // bac à sable, son nom et ses six pages : tout est à un toucher. Toucher le nom ouvre la feuille du build.
 import { useState } from 'react';
 import { ESPACES, espaceDe, nomDePage, pageParId, PAGES_BUILD, SANDBOX_ID } from '../adresse.js';
@@ -21,15 +21,15 @@ import { Feuille } from './retour.jsx';
 
 /** Les étapes ont leur propre ligne, au-dessus. */
 const ONGLETS = PAGES_BUILD.filter((p) => !p.evolutif && !p.sous);
-const DESTINATIONS = [...ESPACES.map((e) => ({ ...e, court: e.id === 'build' ? 'Mon build' : e.nom })), { id: 'menu', nom: 'Menu', court: 'Menu', icone: 'menu' }];
+const DESTINATIONS = [{ id: 'accueil', nom: 'Accueil', court: 'Accueil', icone: 'maison' }, ...ESPACES.map((e) => ({ ...e, court: e.id === 'build' ? 'Mon build' : e.nom })), { id: 'menu', nom: 'Menu', court: 'Menu', icone: 'menu' }];
 
 /** Barre du bas. Toucher l'endroit où l'on est déjà ramène à son début. */
 export function BarreEspaces({ page, build, aller, allerEspace }) {
-  const ici = espaceDe(page, build.id) || 'menu';
+  const ici = page === 'accueil' ? page : espaceDe(page, build.id) || 'menu';
   return (
     <nav className="barre-espaces" aria-label="Espaces">
       {DESTINATIONS.map((d) => (
-        <button key={d.id} className={`vers-${d.id} ${ici === d.id ? 'on' : ''}`} aria-current={ici === d.id ? 'true' : undefined} aria-label={d.nom} onClick={() => (d.id === 'menu' ? aller('menu') : allerEspace(d.id))}>
+        <button key={d.id} className={`vers-${d.id} ${ici === d.id ? 'on' : ''}`} aria-current={ici === d.id ? 'true' : undefined} aria-label={d.nom} onClick={() => (pageParId.has(d.id) ? aller(d.id) : allerEspace(d.id))}>
           <Icone nom={d.icone} taille={24} />
           <span>{d.court}</span>
         </button>
