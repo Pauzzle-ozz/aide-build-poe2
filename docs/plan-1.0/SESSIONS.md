@@ -1351,6 +1351,8 @@ Cinq demandes de l'utilisateur, le même jour.
     vers le wiki, l'aide, la connexion ou la création de profil s'ouvre directement.
 - **Modèle** : `pageDArrivee`, `pageDuCompte`, `estConnecte` (`web/src/adresse.js`), `nouvelleVisite` et `entrerCompte` (`App.jsx`), `panels/AccueilPanel.jsx`,
   `panels/ConnexionPanel.jsx`, `components/FormulaireCompte.jsx`, `styles/accueil.css`. Une visite = un onglet (`sessionStorage`).
+- **En ligne le 29/12/2026** (`main` = ea534ca), contrôlé sur le vrai site : arrivée sur l'accueil, profil créé, déconnexion, mauvais mot de passe, reconnexion ;
+  compte d'essai supprimé.
 - **Pas vérifié** : un vrai téléphone.
 
 ### Plus tard — tes idées (B7)
