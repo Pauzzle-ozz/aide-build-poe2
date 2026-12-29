@@ -1384,6 +1384,9 @@ Cinq demandes de l'utilisateur, le même jour.
 - **Corrigé au passage** : dans une fiche, deux blocs avaient la même clé React ; en changeant d'objet, l'ancien restait affiché.
 - **Pas vérifié** : un vrai téléphone ; combien de Qualité donne chaque utilisation (aucune source sûre, donc aucun chiffre).
 
+- **En ligne** : S39 et S40 publiées le 29/12/2026 (`main` = e0ed235), avec l'accord de l'utilisateur. Contrôlé sur le vrai site : les 23 rayons de prix, la fiche
+  d'un sceptre, le passage du wiki au marché, et la largeur d'un téléphone.
+
 ### Plus tard — tes idées (B7)
 Les ajouter ici sous forme de sessions S41, S42… quand tu les donnes.
 
