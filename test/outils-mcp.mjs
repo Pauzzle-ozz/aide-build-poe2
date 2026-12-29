@@ -12,7 +12,7 @@ import { buildRoutes, matchRoute } from '../src/core/build-routes.mjs';
 import { searchRoutes } from '../src/core/search-routes.mjs';
 import { makeGlossary } from '../src/core/glossary.mjs';
 import { marcheRoutes } from '../src/core/marche-routes.mjs';
-import { lireIdsMarche } from '../src/server/marche.mjs';
+import { lireIdsMarche, lireNomsMarche } from '../src/server/marche.mjs';
 
 let donnees = null;
 
@@ -34,10 +34,16 @@ export async function fauxPrix({ type, ligue }) {
   if (ligue === 'Standard') return { core: { rates: {}, primary: undefined }, lines: [] };
   const hc = ligue.startsWith('HC ');
   const ligne = (name, baseType, primaryValue, listingCount) => ({ name, baseType, primaryValue: hc ? primaryValue * 100 : primaryValue, listingCount, corrupted: false });
-  const monnaie = (id, primaryValue) => ({ id, primaryValue: hc ? primaryValue * 100 : primaryValue });
+  const monnaie = (id, primaryValue, vendus = 1000) => ({ id, primaryValue: hc ? primaryValue * 100 : primaryValue, volumePrimaryValue: vendus * (hc ? primaryValue * 100 : primaryValue) });
+  const semaine = (l, ...jours) => ({ ...l, sparkline: { totalChange: jours.at(-1), data: jours } });
   return {
+    items: {
+      Currency: [['divine', 'Divine Orb'], ['annul', 'Orb of Annulment'], ['aug', 'Orb of Augmentation'], ['scrap', "Armourer's Scrap"]],
+      UncutGems: [['g19', 'Uncut Skill Gem (Level 19)'], ['g20', 'Uncut Skill Gem (Level 20)']],
+      Ritual: [['p', 'Omen of Whittling']],
+    }[type]?.map(([id, name]) => ({ id, name })),
     core: hc ? { primary: 'exalted', rates: { divine: 0.01, chaos: 0.1 } } : { primary: 'divine', rates: { exalted: 300, chaos: 25 } },
-    lines: { UniqueArmours: [ligne("Kaom's Heart", 'Conqueror Plate', 0.5, 280)], UniqueWeapons: [ligne('Mjölner', 'Runemastered Torment Club', 2.9, 161), ligne('Mjölner', 'Torment Club', 0.2, 1746)], Currency: [monnaie('divine', 1), monnaie('annul', 0.38), monnaie('aug', 0.0007), monnaie('scrap', 0.006)], UniqueAccessories: [ligne('Mageblood', 'Utility Belt', 440, 4)] }[type] || [],
+    lines: { UniqueArmours: [ligne("Kaom's Heart", 'Conqueror Plate', 0.5, 280)], UniqueWeapons: [ligne('Mjölner', 'Runemastered Torment Club', 2.9, 161), ligne('Mjölner', 'Torment Club', 0.2, 1746)], UncutGems: [semaine(monnaie('g19', 0.02), 0, null, -10, -50), monnaie('g20', 3.5)], Ritual: [monnaie('p', 0.7, 4)], PrecursorTablets: ['Normal', 'Magic', 'Rare'].map((variant, i) => ({ ...ligne('Breach Tablet', undefined, 0.1 * (i + 1), 200), variant })), UniqueTablets: [ligne('Season of the Hunt', 'Expedition Tablet', 2, 30)], Currency: [semaine(monnaie('divine', 1), 5, -20, -40), monnaie('annul', 0.38), monnaie('aug', 0.0007), monnaie('scrap', 0.006)], UniqueAccessories: [ligne('Mageblood', 'Utility Belt', 440, 4)] }[type] || [],
   };
 }
 
@@ -52,7 +58,7 @@ export async function ouvrirOutils({ pob = nodePob, lireGuide = null, disque = n
   const routes = [
     ...buildRoutes({ store, data, pob, extraState: () => ({ uiClients: 1 }) }),
     ...searchRoutes({ store, data, glossary }),
-    ...marcheRoutes({ store, data, lire: fauxPrix, lireIds: lireIdsMarche }),
+    ...marcheRoutes({ store, data, lire: fauxPrix, lireIds: lireIdsMarche, lireNoms: lireNomsMarche }),
     ['post', '/api/ui', (req) => (commandes.push(req.body), { ok: true, uiClients: 1 })],
   ];
   const api = async (method, url, body) => {

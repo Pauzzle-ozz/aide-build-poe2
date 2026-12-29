@@ -8,7 +8,7 @@ import { useIsMobile } from '../mobile.js';
 const REPO = 'https://github.com/Pauzzle-ozz/aide-build-poe2';
 const Lien = ({ href, children }) => <a href={href} target="_blank" rel="noreferrer">{children}</a>;
 
-export default function HelpPanel({ connected, aller, allerWiki, retour }) {
+export default function HelpPanel({ connected, aller, allerWiki, allerMarche, retour }) {
   const mobile = useIsMobile();
   return (
     <Page titre="Aide" className="etroite aide" libre retour={retour}>
@@ -52,11 +52,12 @@ export default function HelpPanel({ connected, aller, allerWiki, retour }) {
           <li>Vous pouvez aussi demander à votre IA de chercher des améliorations dans le labo de votre build.</li>
         </ul>
 
-        <h2>Les trois espaces</h2>
+        <h2>Les quatre espaces</h2>
         <ul>
           <li><b>Votre build</b> : votre personnage, importé du jeu ou créé ici. Son arbre, son équipement, ses gemmes, ses valeurs et ses dégâts.</li>
           <li><b>Bac à sable</b> : les mêmes pages, avec un personnage libre, à part de vos builds. Pour tester des changements sur un build que vous avez, prenez plutôt son labo.</li>
           <li><b>Wiki</b> : tous les passifs, les gemmes, les objets, l'artisanat, les zones et les mécaniques du jeu. Pour un objet ou une gemme, il dit comment l'obtenir et où il irait dans votre build.</li>
+          <li><b>Marché</b> : combien coûte un objet en ce moment.</li>
         </ul>
 
         <h2>Le wiki</h2>
@@ -77,6 +78,15 @@ export default function HelpPanel({ connected, aller, allerWiki, retour }) {
           {!mobile && <li>Chaque fiche a sa propre adresse : le bouton « retour » du navigateur marche, et un clic avec Ctrl l'ouvre dans un autre onglet.</li>}
         </ul>
 
+        <h2>Le marché</h2>
+        <ul>
+          <li>Écrivez le nom d'un objet, en français ou en anglais : <button className="lien" onClick={() => allerMarche()}>le marché</button> donne son prix en Orbes divins, en Orbes du chaos et en Orbes exaltés. La monnaie dans laquelle il se vend d'ordinaire est en doré.</li>
+          <li>On y trouve les monnaies, les Essences, les Runes, les gemmes, les Présages, les Fragments, les Tablettes et les Uniques. {mobile ? 'Touchez' : 'Cliquez sur'} un objet pour voir sa semaine et ses autres versions.</li>
+          <li>Dans le wiki, la fiche d'un objet donne son prix, et « Voir sur le marché » vous y mène.</li>
+          <li>Les prix viennent de poe.ninja, qui les renouvelle toutes les dix minutes ; l'heure affichée est la leur. Choisissez votre ligue en haut de la page. Standard et Hardcore n'ont que très peu de prix ; une ligue terminée garde les derniers connus, ou aucun.</li>
+          <li>« +20 % en 7 jours, compté en Orbes divins » : l'objet vaut plus d'Orbes divins qu'il y a une semaine. Si l'Orbe divin a baissé pendant ce temps, l'objet n'a pas forcément monté pour vous.</li>
+        </ul>
+
         <h2>L'arbre</h2>
         <ul>
           {!mobile && <li><b>À la souris</b> : glissez pour vous déplacer, molette pour zoomer. Survoler un passif montre le chemin et son coût, cliquer le prend ou le retire. Un clic droit sur un passif d'attribut déjà pris choisit Force, Dextérité ou Intelligence.</li>}
@@ -91,7 +101,7 @@ export default function HelpPanel({ connected, aller, allerWiki, retour }) {
           <li>Le jeu ne dit pas quelles sont les chances de chaque affixe. L'outil dit donc combien d'affixes différents peuvent tomber, sans inventer de pourcentage.</li>
           <li><b>Personnage importé du jeu</b> : son équipement reste tel quel. Pour essayer d'autres objets, ouvrez le labo du build : les vrais ne bougent pas.</li>
           <li>Sous les cases, l'outil montre ce que chaque objet apporte à vos dégâts.</li>
-          <li><b>Prix du marché</b> : chaque Unique affiche son prix dans la monnaie où il se vend (Orbes divins, du chaos, exaltés, d'augmentation) et ce que cela fait dans les autres ; la page donne le total de vos Uniques. Ce sont les prix de poe.ninja, relus toutes les dix minutes. Choisissez votre ligue à côté du prix : en cours, Standard, Hardcore ou terminée (dernier prix connu). Personne ne publie de prix pour Standard et Hardcore.</li>
+          <li><b>Prix du marché</b> : chaque Unique affiche son prix dans la monnaie où il se vend (Orbes divins, du chaos, exaltés, d'augmentation) et ce que cela fait dans les autres ; la page donne le total de vos Uniques. Ce sont les prix de poe.ninja, relus toutes les dix minutes. Choisissez votre ligue à côté du prix : en cours, Standard, Hardcore ou terminée (dernier prix connu). Personne ne publie le prix des Uniques en Standard et en Hardcore.</li>
           <li><b>Marché officiel</b> : il n'accepte pas de recherche déjà remplie. Le bouton copie le nom anglais de l'objet et ouvre le marché : il reste à le coller dans la barre de recherche. Il faut y être connecté avec votre compte Path of Exile.</li>
           <li><b>Objets Rares</b> : leur prix dépend de leurs affixes, et le jeu interdit de lire ses annonces automatiquement. L'outil vous donne donc sa base et ses affixes en anglais, un par un, à copier dans les filtres du marché officiel.</li>
           <li><b>Écuyer</b> (Chevalier) : il a son propre équipement. Dans Équipement, passez de « Votre personnage » à « Votre Écuyer ». Il lui faut au moins une arme pour que ses dégâts se calculent.</li>
@@ -190,7 +200,7 @@ export default function HelpPanel({ connected, aller, allerWiki, retour }) {
         <ul>
           <li>Passifs, gemmes, objets, définitions et textes français : les fichiers du jeu, version 1.0. Un texte que le jeu n'a pas encore traduit est signalé « Traduction non officielle ».</li>
           <li>Positions de l'arbre et liste des uniques : <Lien href="https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2">Path of Building Community (PoE2)</Lien>. Icônes : <Lien href="https://poe2db.tw/fr/">poe2db.tw</Lien>.</li>
-          <li>Prix des Uniques : estimations de <Lien href="https://poe.ninja/poe2/economy">poe.ninja</Lien>.</li>
+          <li>Prix du marché : estimations de <Lien href="https://poe.ninja/poe2/economy">poe.ninja</Lien>.</li>
           <li>Pour débuter dans le jeu : <Lien href="https://kami-labs.fr/path-of-exile-2/guide-debutant-path-of-exile-2/">le guide de Kami Labs</Lien>.</li>
           <li>Code de l'outil : <Lien href={REPO}>GitHub</Lien>.</li>
         </ul>

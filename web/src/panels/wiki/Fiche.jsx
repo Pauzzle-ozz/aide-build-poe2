@@ -1,10 +1,9 @@
 // Fiche d'un article du wiki : son image, ce qu'il fait, comment l'obtenir, et de quoi l'essayer.
-import { useMemo } from 'react';
 import { PassiveTooltip, ItemTooltip, GemTooltip, ArtisanatTooltip } from '../../components/Tooltips.jsx';
 import PassiveIcon from '../../components/PassiveIcon.jsx';
 import { NonOfficiel } from '../../components/NonOfficiel.jsx';
 import Obtention from '../../components/Obtention.jsx';
-import { PrixObjet } from '../../components/Marche.jsx';
+import { PrixFiche } from '../../components/Marche.jsx';
 import { AffixesDeBase, FicheAffixe } from './Affixes.jsx';
 import Compatibles from './Compatibles.jsx';
 import GemmeNiveaux from './GemmeNiveaux.jsx';
@@ -18,6 +17,7 @@ import { img } from '../../api.js';
 import { gemClassLabel } from '../../gem-classes.js';
 import { itemLevel } from '@core/wiki-filtres.mjs';
 import { aPartirDe } from '@core/obtention.mjs';
+import { seVend } from '@core/marche-articles.mjs';
 import { defenceLabel, garantiesDe } from '../../library-sections.js';
 import { chercherWiki, sousTypes, trouverArticle } from '../../wiki.js';
 import { useLang } from '../../lang.jsx';
@@ -26,12 +26,13 @@ import { useLang } from '../../lang.jsx';
  * choisirEmotions(ids) : montrer les recettes de ces émotions ; chercherDans(rubrique, q, filtres) : ouvrir une liste déjà filtrée ;
  * depuis : la fiche d'où l'on vient, { rubrique, id } ; classe : le type d'objet choisi dans les filtres. */
 export default function Fiche({ rubrique, article, cls, dist, voir, choisirEmotions, chercherDans, depuis, classe, ...ctx }) {
-  const { data, build, doOps, montrer } = ctx;
+  const { data, build, doOps, montrer, voirPrix } = ctx;
   const { graph } = data;
   const { L, lang } = useLang();
   const { it, sec } = article;
   const comment = <Obtention data={data} genre={rubrique} id={it.id} voir={voir} />;
-  const monde = { ...ctx, it, sec, voir, chercherDans };
+  const prix = seVend(rubrique, it) && <PrixFiche key={it.id} rubrique={rubrique} it={it} voirPrix={voirPrix} />;
+  const monde = { ...ctx, it, sec, voir, chercherDans, prix };
   if (rubrique === 'glossaire') {
     return (
       <>
@@ -109,6 +110,7 @@ export default function Fiche({ rubrique, article, cls, dist, voir, choisirEmoti
         <div className="lib-where">{sec?.title || "Objet d'artisanat"}</div>
         {it.iconUrl && <div className="lib-image"><img className="artisanat" src={img(it.iconUrl)} alt="" /></div>}
         <ArtisanatTooltip objet={it} donne={donne} conditions={conditions} />
+        {prix}
         {comment}
         <AffixesGarantis data={data} it={it} voir={voir} />
         {instille > 0 && (
@@ -140,6 +142,7 @@ export default function Fiche({ rubrique, article, cls, dist, voir, choisirEmoti
         <div className="lib-where">{o.typesAug.find((t) => t.id === it.type)?.nom[lang]}</div>
         {it.iconUrl && <div className="lib-image"><img className="artisanat" src={img(it.iconUrl)} alt="" /></div>}
         <ArtisanatTooltip objet={it} donne={donne} conditions={conditions} />
+        {prix}
         <PontAugmentation {...ctx} aug={it} />
         <OuEnchasser data={data} it={it} chercherDans={chercherDans} />
         {comment}
@@ -152,6 +155,7 @@ export default function Fiche({ rubrique, article, cls, dist, voir, choisirEmoti
         <div className="lib-where">{gemClassLabel(it, graph)}{it.tier ? `, Palier ${it.tier}` : ''}</div>
         {it.iconUrl && <div className="lib-image"><img className="gemme" src={img(it.iconUrl)} alt="" /></div>}
         <GemTooltip gem={it} floating={false} />
+        {prix}
         {it.obtention !== 'indisponible' && (it.kind === 'support' || it.kind === 'lineage' ? <PontSoutien {...ctx} gemme={it} /> : <PontAptitude {...ctx} gemme={it} />)}
         {it.grantedBy && graph.ascById[it.grantedBy] && <div className="row wrap suites"><button className="btn small" onClick={() => voir('ascendances', it.grantedBy)}>Voir l'ascendance : {graph.ascById[it.grantedBy].name}</button></div>}
         <GemmeNiveaux gemme={it} build={build} />
@@ -171,7 +175,7 @@ export default function Fiche({ rubrique, article, cls, dist, voir, choisirEmoti
       </div>
       {it.iconUrl && <div className="lib-image"><img src={img(it.iconUrl)} alt="" /></div>}
       <ItemTooltip item={unique ? { ...it, rarity: 'UNIQUE', implicitsFr: it.implicits, explicitsFr: it.explicits } : { ...it, rarity: 'NORMAL' }} floating={false} showEn />
-      {unique && <PrixDeFiche key={it.id} it={it} />}
+      {prix}
       {base && <PontObjet {...ctx} unique={unique ? it.id : undefined} base={unique ? undefined : it.id} />}
       {unique && <AmeliorerUnique data={data} id={it.id} voir={voir} />}
       {comment}
@@ -180,10 +184,4 @@ export default function Fiche({ rubrique, article, cls, dist, voir, choisirEmoti
       {base && <AffixesDeBase key={it.id} data={data} base={base} voir={voir} seulement={unique ? ['corruption'] : undefined} />}
     </>
   );
-}
-
-/** Le prix de l'Unique d'une fiche. */
-function PrixDeFiche({ it }) {
-  const item = useMemo(() => ({ rarity: 'UNIQUE', nameEn: it.nameEn, baseEn: it.baseEn }), [it]);
-  return <PrixObjet item={item} />;
 }

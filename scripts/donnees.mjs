@@ -184,9 +184,9 @@ async function main() {
 
   if (veut('marche')) {
     console.log('Identifiants du marché officiel...');
-    const { ids, _sans } = buildMarche();
-    enregistrer('marche.json', { ids });
-    console.log(`  ${Object.keys(ids).length} lignes d'affixes reconnues ; ${_sans.length} que le marché n'a pas`);
+    const { ids, noms, _sans } = buildMarche();
+    enregistrer('marche.json', { ids, noms });
+    console.log(`  ${Object.keys(ids).length} lignes d'affixes reconnues ; ${_sans.length} que le marché n'a pas ; ${Object.keys(noms).length} noms d'Uniques sans fiche`);
     if (demandes.every((d) => d === 'marche')) return console.log('Terminé (data/meta.json inchangé).');
   }
 

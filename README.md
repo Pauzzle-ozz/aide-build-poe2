@@ -72,7 +72,7 @@ bibliothèques Steam ; sinon, indiquez le dossier avec la variable `POE2_DIR` (P
 
 ## Ce que fait l'interface
 
-L'outil a trois espaces, séparés dans le menu :
+L'outil a quatre espaces, séparés dans le menu :
 
 - **Votre build** : le personnage importé du jeu, ou le build qu'on crée. Votre arbre passif, votre équipement, vos gemmes, votre
   personnage, vos dégâts, vos notes. À la création, on choisit un **build évolutif** (un seul build avec ses étapes, de l'Acte 1 à la
@@ -81,10 +81,12 @@ L'outil a trois espaces, séparés dans le menu :
 - **Bac à sable** : les mêmes pages, libres : n'importe quelle classe, n'importe quel équipement, à fabriquer comme on veut. Rien n'y
   touche à un build.
 - **Wiki** : tous les passifs, gemmes, uniques, bases, affixes (avec leurs Paliers), objets d'artisanat et Augmentations, avec la façon de les obtenir.
+- **Marché** : le prix de chaque objet en ce moment, en Orbes divins, du chaos et exaltés, ligue par ligue, avec ce qu'il a fait en sept jours. Une recherche, douze
+  rayons (monnaies, Essences, Runes, gemmes, Uniques…), et depuis chaque fiche du wiki, « Voir sur le marché ». Prix de poe.ninja, relus toutes les dix minutes.
 
 Chaque page a sa propre adresse (« retour » du navigateur marche) ; hors de l'arbre, celui-ci se range en miniature dans le menu.
 
-Sur téléphone, le site prend une autre forme, faite pour le doigt : quatre endroits en bas de l'écran (Mon build, Bac à sable, Wiki, Menu),
+Sur téléphone, le site prend une autre forme, faite pour le doigt : six endroits en bas de l'écran (Accueil, Mon build, Bac à sable, Wiki, Marché, Menu),
 un écran à la fois, et le bouton « retour » qui ferme ce qui est ouvert.
 
 | Raccourci | Page |
@@ -99,6 +101,7 @@ un écran à la fois, et le bouton « retour » qui ferme ce qui est ouvert.
 | (menu) | Comparer, dans le labo ou une annexe : les valeurs des deux côtés, ce qui change (passifs, gemmes, objets), et quoi faire de ces changements |
 | `N` | Notes du build (Markdown), modifiées sur place ; le texte est gardé dans le brouillon dès qu'on quitte la page. Second onglet, **Écrire à l'IA** : une question sur le build part dans Claude avec tout ce qu'il contient, et la réponse revient dans l'onglet ; ce qu'elle change va dans une annexe |
 | `W` | Wiki. Son accueil a une grande recherche dans tout le jeu à la fois, en français ou en anglais, et ses treize rubriques ; elle corrige les fautes de frappe et comprend les mots des joueurs (« shock », « crit », « vol de vie »). **Recherche intelligente** (`#/wiki/recherche-intelligente`) : pour qui ne sait pas quoi écrire, une question à la fois (« je cherche un Unique », « à porter où ? », « que donne-t-il ? »…), jusqu'aux articles ; les questions sont dans `src/core/wiki-arbre.mjs`. **Mon personnage** (`#/wiki/mon-personnage`) part du build ouvert, ou d'une classe, d'une ascendance, d'une arme et d'un niveau au choix, et montre ce qui lui va à ce moment du jeu : récompenses de l'acte, gemmes à graver, bases à porter, Uniques, Talents, et tout ce qui arrive dans l'acte. **Sur votre build** : la fiche d'un objet, d'une gemme, d'une Augmentation, d'un Talent à instiller ou d'une ascendance dit où il irait dans le build ouvert et ce qu'il remplacerait, puis le met en place (ou l'essaie dans le bac à sable) ; l'équipement, les gemmes et l'arbre mènent en retour à leurs fiches. Chaque rubrique a ses filtres : type d'objet, acte ou niveau, attributs, étiquettes, thème. Chaque fiche a son adresse (`#/wiki/gemmes/…`) : elle s'ouvre dans un autre onglet et se garde en favori. Une rubrique est rangée par personnage : choisissez une classe (portraits en haut) et tout est trié pour elle, avec un sommaire cliquable. **Passifs** : ses ascendances, puis l'arbre commun trié par distance depuis son départ (et par thème). **Gemmes** : sa famille officielle par palier (aptitudes 1→13, esprit 4→14), ses aptitudes d'ascendance, puis les soutiens communs par couleur et palier. **Affixes** : chaque affixe du jeu, avec ses Paliers sur chaque type d'objet, le niveau d'objet demandé et ce qui permet de l'avoir ; la fiche d'une base donne l'inverse, tous les affixes qu'elle peut avoir. **Artisanat** : orbes, Essences, Présages, os, Catalyseurs…, ce que chacun fait, ce qu'il garantit selon l'objet et comment l'obtenir. **Recettes de Délire** : tout ce que donnent les Émotions liquides ; cliquez sur celles que vous avez pour voir les Talents éminents qu'elles instillent sur une amulette (18 n'existent que là) et ce qu'elles font sur un joyau. **Uniques à améliorer** : les échanges secrets et l'Enclume de Vérisium, avec la Carte, les étapes, et si l'objet doit être équipé ou seulement dans l'inventaire. **Uniques / Bases** : ses armes, les armures adaptées à ses attributs (par emplacement et type de défense, triées par niveau), puis bijoux, flacons et charmes communs, et enfin les autres armes |
+| `T` | Marché (`#/marche`) : ce que vaut un Orbe divin, les prix d'un rayon, et la fiche d'un objet : son prix dans les trois monnaies, sa semaine, ses autres niveaux, raretés ou bases, et le nom anglais à coller sur le marché officiel. Un objet Rare n'a pas de cours : son prix dépend de ses affixes |
 | `H` | Aide + branchement de votre IA |
 
 **Importer mon personnage** (page Mes builds) : l'outil ouvre [Path of Building PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases),

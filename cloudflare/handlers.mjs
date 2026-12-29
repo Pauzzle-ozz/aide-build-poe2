@@ -54,7 +54,8 @@ export async function handlePobUrl(request) {
 
 /**
  * /marche?type=ligues, ou /marche?type=UniqueWeapons&ligue=<nom> : relaie les prix publiés par poe.ninja, que le navigateur ne peut pas
- * lire directement. Gardés dix minutes pour tout le monde ; la réponse passe telle quelle, sans être lue ici.
+ * lire directement. Gardés pour tout le monde jusqu'à ce qu'il en ait de nouveaux, dix minutes au plus ; la réponse passe telle quelle, sans
+ * être lue ici. « X-Prix-Du » : l'heure où poe.ninja l'a faite, d'après son âge dans ses propres caches.
  */
 export async function handleMarche(request, waitUntil) {
   const p = new URL(request.url).searchParams;
@@ -66,7 +67,14 @@ export async function handleMarche(request, waitUntil) {
   if (hit) return hit;
   const r = await fetch(url, { headers: { 'User-Agent': 'build-planner/1.0' } }).catch(() => null);
   if (!r?.ok) return json({ error: 'Les prix ne répondent pas pour le moment.' }, 502);
-  const res = new Response(r.body, { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=600' } });
+  const age = Number(r.headers.get('age')) || 0;
+  const res = new Response(r.body, {
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': `public, max-age=${Math.max(60, 600 - age)}`,
+      'X-Prix-Du': new Date(Date.now() - age * 1000).toISOString(),
+    },
+  });
   waitUntil(cache.put(key, res.clone()));
   return res;
 }

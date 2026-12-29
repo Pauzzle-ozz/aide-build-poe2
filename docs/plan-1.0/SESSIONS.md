@@ -1355,8 +1355,22 @@ Cinq demandes de l'utilisateur, le même jour.
   compte d'essai supprimé.
 - **Pas vérifié** : un vrai téléphone.
 
+### S39 — Le marché, quatrième espace (29/12/2026)
+- **Demande** : un espace à part, « Marché » : on y met un objet et on sait ce qu'il coûte en Orbes exaltés, divins et du chaos, au cours du moment ; depuis
+  le wiki, un bouton y mène.
+- **Fait** :
+  - `#/marche` (touche `T`) : la recherche, ce que vaut un Orbe divin, douze rayons, environ 1 500 articles. La fiche d'un objet donne son prix dans les
+    trois monnaies, sa courbe des sept derniers jours, ses autres niveaux, raretés ou bases, le nom anglais pour le marché officiel, et sa fiche du wiki.
+  - Dans le wiki : monnaies, objets d'artisanat, Augmentations, soutiens de Lignage, Uniques et bases montrent leur prix et « Voir sur le marché ».
+  - `prix_marche` (IA) répond pour n'importe quel objet, plus seulement pour les Uniques.
+- **Source** : poe.ninja, qui renouvelle ses prix toutes les dix minutes ; l'heure affichée est la sienne. GGG interdit de lire son marché par programme : aucun
+  appel n'y est fait. Un objet Rare ou Magique n'a pas de cours. Standard et Hardcore ont peu de prix, une ligue terminée souvent aucun.
+- **Modèle** : `src/core/marche.mjs` (`RAYONS`, `tableBourse`, `troisPrix`), `src/core/marche-articles.mjs`, routes `/api/marche/bourse` et `/api/marche/lire`,
+  `web/src/marche.js` (deux lectures : Uniques, et tout le reste), `panels/marche/`, `styles/marche.css`. Noms français des Uniques sans fiche : `data/marche.json`.
+- **Pas vérifié** : un vrai téléphone.
+
 ### Plus tard — tes idées (B7)
-Les ajouter ici sous forme de sessions S39, S40… quand tu les donnes.
+Les ajouter ici sous forme de sessions S41, S42… quand tu les donnes.
 
 ---
 

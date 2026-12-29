@@ -1,0 +1,135 @@
+/* Le marché : une recherche, le cours des monnaies, les prix d'un rayon et la fiche d'un objet. Le téléphone : à la fin, et telephone.css */
+.marche .page-actions .choix-ligue { min-height: 40px; }
+.page.marche > .page-tete { max-width: calc(1240px + 56px); } /* la ligue s'arrête où s'arrête la recherche */
+.page.marche > .page-corps { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; }
+.marche-recherche { flex: none; width: 100%; max-width: 1240px; }
+.marche-recherche .input { height: 54px; font-size: 20px; }
+
+.marche-cours { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; margin: 12px 2px 14px; }
+.marche-cours p { margin: 0; }
+.marche-cours p:empty { display: none; }
+.marche-egal { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: var(--t-grand); }
+.marche-egal > span { display: inline-flex; align-items: center; gap: 6px; }
+.marche-egal i { margin-right: 6px; color: var(--text-dim); font-style: normal; }
+.marche-egal b { color: var(--white); font-variant-numeric: lining-nums tabular-nums; }
+.icone-monnaie { flex: none; width: 24px; height: 24px; object-fit: contain; }
+
+/* la liste à gauche, la fiche à droite : chacune défile de son côté */
+.marche-corps { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); max-width: 1240px; width: 100%; }
+.marche-corps.avec-fiche { grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); gap: 24px; }
+.marche-liste { container-type: inline-size; min-height: 0; overflow: auto; padding: 0 4px 32px 0; }
+.marche-detail { position: relative; min-height: 0; overflow: auto; padding: 0 4px 32px 0; }
+.marche-fermer { position: absolute; top: 6px; right: 10px; z-index: 1; }
+
+.marche-table { width: 100%; border-collapse: collapse; font-variant-numeric: lining-nums tabular-nums; }
+.marche-table + .marche-table { margin-top: 26px; }
+.marche-table caption, .marche-titre { padding: 4px 0 6px; margin: 0; color: var(--white); font-family: var(--font); font-size: 21px; font-weight: 700; text-align: left; }
+.marche-table caption .muted, .marche-titre .muted { margin-left: 4px; font-size: var(--t); font-weight: 400; }
+.marche-table thead th { position: sticky; top: 0; z-index: 1; padding: 0; background: var(--bg); box-shadow: inset 0 -1px var(--line); color: var(--text-dim); font-weight: 400; text-align: right; }
+.marche-table thead th:first-child { text-align: left; }
+.marche-table thead :is(button, th > span) { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; width: 100%; min-height: 38px; padding: 0 10px; border: 0; background: none; color: inherit; font: inherit; line-height: 1.15; }
+.marche-table thead th:first-child :is(button, span) { justify-content: flex-start; }
+.marche-table thead button { cursor: pointer; }
+.marche-table thead button:hover { color: var(--white); }
+.marche-table thead button.on { color: var(--gold-2); }
+.marche-table tbody tr { border-bottom: 1px solid var(--line); cursor: pointer; }
+.marche-table tbody tr:hover { background: var(--panel); }
+.marche-table tbody tr.on { background: var(--or-voile); }
+.marche-table tbody th { padding: 0; font-weight: 400; text-align: left; }
+.marche-table tbody th a { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px 10px; color: var(--white); text-decoration: none; }
+.marche-table td { padding: 4px 10px; color: var(--text-dim); text-align: right; white-space: nowrap; }
+.marche-table td.usuelle { color: var(--gold-2); font-weight: 700; }
+.marche-table .marche-prix { width: 16%; }
+.marche-table .marche-semaine { width: 150px; }
+.marche-table td.marche-semaine { color: var(--text); }
+.marche-courbe { margin-right: 10px; vertical-align: middle; }
+.marche-courbe path, .marche-jours path { fill: none; stroke: var(--text-dim); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.marche-courbe circle { fill: var(--white); }
+/* liste étroite : l'image de la monnaie suffit, son nom reste pour les lecteurs d'écran */
+@container (max-width: 900px) { .marche-mot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+@container (max-width: 720px) {
+  .marche-courbe { display: none; }
+  .marche-table .marche-prix { width: 13%; }
+  .marche-table .marche-semaine { width: 84px; }
+}
+
+.marche-image { flex: none; display: grid; place-items: center; width: 38px; height: 38px; color: var(--text-dim); }
+.marche-image img { max-width: 38px; max-height: 38px; object-fit: contain; }
+.marche-nom { min-width: 0; }
+.marche-nom > span { display: block; line-height: 1.25; overflow-wrap: anywhere; }
+.marche-nom .muted { font-size: var(--t-petit); }
+.marche .nom-unique { color: var(--unique); }
+
+/* ---------- La fiche d'un objet */
+.marche-fiche { padding: 18px 20px 20px; border-radius: 6px; background: var(--panel); }
+.marche-fiche-tete { display: flex; align-items: center; gap: 16px; padding-right: 40px; }
+.marche-fiche-tete .marche-image { width: 64px; height: 72px; }
+.marche-fiche-tete .marche-image img { max-width: 64px; max-height: 72px; }
+.marche-fiche-tete h2 { margin: 0; color: var(--white); font-size: 23px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.marche-fiche-tete p { margin: 2px 0 0; line-height: 1.25; }
+.trois-prix { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 18px 0 10px; padding: 0; list-style: none; }
+.trois-prix li { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 6px 10px; border-radius: var(--rayon); background: var(--panel-2); text-align: center; line-height: 1.2; }
+.trois-prix .icone-monnaie { width: 34px; height: 34px; }
+.trois-prix b { color: var(--white); font-size: 22px; font-variant-numeric: lining-nums tabular-nums; }
+.trois-prix .usuelle { background: var(--or-voile); box-shadow: inset 0 0 0 1px var(--gold-dim); }
+.trois-prix .usuelle b { color: var(--gold-2); }
+.trois-prix span { font-size: var(--t-petit); }
+.marche-alerte { display: flex; align-items: center; gap: 8px; color: var(--alerte); }
+.marche-fiche section { margin-top: 18px; }
+.marche-fiche h3 { margin: 0 0 6px; color: var(--white); font-size: var(--t-grand); font-weight: 700; }
+.marche-jours svg { display: block; width: 100%; max-width: 460px; height: auto; touch-action: pan-y; }
+.marche-jours path { stroke: var(--text); stroke-width: 2; }
+.marche-jours line { stroke: var(--line-2); }
+.marche-jours circle { fill: var(--white); stroke: var(--panel); stroke-width: 2; }
+.marche-jours p { margin: 2px 0 0; }
+.marche-versions { margin: 0; padding: 0; list-style: none; }
+.marche-versions a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; padding: 2px 8px; margin: 0 -8px; border-radius: var(--rayon); color: var(--text); text-decoration: none; }
+.marche-versions a:hover { background: var(--panel-2); }
+.marche-versions b { color: var(--gold); font-weight: 500; text-align: right; font-variant-numeric: lining-nums tabular-nums; }
+.marche-suites { margin-top: 16px; }
+
+/* sur une fiche du wiki : le prix, et le chemin vers le marché */
+.prix-fiche { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 12px; padding: 8px 8px 8px 14px; background: var(--panel); border-radius: var(--rayon); text-align: left; }
+.prix-fiche p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; flex: 1 1 170px; margin: 0; }
+.prix-fiche .prix-court { font-size: var(--t-grand); white-space: normal; }
+.prix-fiche .prix-court::first-letter { text-transform: uppercase; }
+a.btn { text-decoration: none; }
+
+/* lignes simples : le téléphone, et les bases d'une recherche */
+.marche-ligne { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 10px; border-bottom: 1px solid var(--line); color: var(--white); text-decoration: none; }
+.marche-ligne:hover { background: var(--panel); }
+.marche-ligne.on { background: var(--or-voile); }
+.marche-ligne .marche-nom { flex: 1; }
+.marche-ligne-prix { flex: none; max-width: 46%; text-align: right; line-height: 1.25; font-variant-numeric: lining-nums tabular-nums; }
+.marche-ligne-prix > * { display: block; }
+.marche-ligne-prix b { color: var(--gold-2); font-weight: 700; }
+.marche-bases { margin-top: 22px; }
+.marche-bases p { margin: 0 0 4px; }
+
+/* fenêtre étroite : la fiche passe au-dessus de la liste */
+@media (max-width: 1180px) and (min-width: 821px) {
+  .page.marche > .page-corps { display: block; overflow: auto; padding-bottom: 32px; }
+  .marche-corps.avec-fiche { grid-template-columns: minmax(0, 1fr); }
+  .marche-corps.avec-fiche .marche-detail { order: -1; }
+  .marche-liste, .marche-detail { overflow: visible; }
+  .marche-table thead th { position: static; }
+}
+@media (max-width: 820px), (pointer: coarse) and (max-height: 520px) {
+  .page.marche-tel > .page-corps { display: block; overflow-y: auto; padding-top: calc(12px + env(safe-area-inset-top)); padding-bottom: 28px; }
+  .marche-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .marche-tete h1 { margin: 0; font-family: var(--font-title); font-weight: 600; font-size: 24px; color: var(--white); }
+  .marche-tete .choix-ligue { flex: 0 1 220px; min-width: 0; }
+  .marche-recherche .input { height: 52px; font-size: 18px; }
+  .marche-cours { gap: 4px; margin: 4px 2px 12px; }
+  .marche-egal { gap: 2px 8px; font-size: var(--t); }
+  .marche-egal .icone-monnaie { width: 20px; height: 20px; }
+  .marche-egal i { margin-right: 2px; }
+  .marche-rayons { position: sticky; top: 60px; z-index: 2; margin: 0 calc(-1 * var(--bord)) 8px; padding: 4px var(--bord); background: var(--bg); }
+  .marche-ligne { min-height: 60px; margin: 0 calc(-1 * var(--bord)); padding: 6px var(--bord); }
+  .marche-lignes + .marche-titre, section + section > .marche-titre { margin-top: 20px; }
+  .marche-fiche { padding: 0; background: none; }
+  .marche-fiche-tete { padding-right: 0; }
+  .marche-versions a { min-height: 48px; }
+  .marche-suites .btn, .prix-fiche .btn { width: 100%; min-height: 48px; justify-content: center; }
+  .prix-fiche { padding: 12px 14px; }
+}

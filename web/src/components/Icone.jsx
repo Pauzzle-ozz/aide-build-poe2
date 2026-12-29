@@ -137,6 +137,29 @@ const TRAITS = {
       <path d="M12 7.5a4.5 4.5 0 1 1-4.5 4.5M12 12h.1" />
     </>
   ),
+  // le marché et ses rayons
+  balance: <path d="M12 4v16M8 20h8M4.5 7h15M4.5 7 2 13.5a2.7 2.7 0 0 0 5 0zM19.5 7 17 13.5a2.7 2.7 0 0 0 5 0z" />,
+  pieces: (
+    <>
+      <ellipse cx="12" cy="6" rx="7" ry="2.8" />
+      <path d="M5 6v6c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8V6M5 12v6c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-6" />
+    </>
+  ),
+  essence: <path d="M12 3c.8 3.6 5.5 5.8 5.5 11a5.5 5.5 0 0 1-11 0c0-2.4 1.1-4 2.4-5 .2 1.7.9 2.5 1.9 2.8C10.4 8.8 10.7 5.5 12 3z" />,
+  rituel: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 6l5.2 9H6.8z" />
+    </>
+  ),
+  abysse: <path d="M3 5h5l3 5-3 4 4 6M21 5h-6l1 4-3 4 4 7" />,
+  cle: (
+    <>
+      <circle cx="8" cy="8" r="4.5" />
+      <path d="M11.2 11.2 20 20M15.5 15.5l2.5-2.5M18.5 18.5l2-2" />
+    </>
+  ),
+  tablette: <path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h3" />,
   croix: <path d="M6 6l12 12M18 6 6 18" />,
   plus: <path d="M12 5v14M5 12h14" />,
   alerte: (

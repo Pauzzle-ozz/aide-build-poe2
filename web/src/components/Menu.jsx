@@ -1,8 +1,9 @@
-// Menu de gauche (ordinateur) : l'accueil, les trois espaces (votre build, le bac à sable, le wiki), les pages ou rubriques de celui qu'on regarde, avec le
+// Menu de gauche (ordinateur) : l'accueil, les quatre espaces (votre build, le bac à sable, le wiki, le marché), les pages, rubriques ou rayons de celui qu'on regarde, avec le
 // nom du build ouvert et le bouton de son labo, la miniature de l'arbre, puis l'aide, la langue et la connexion à son IA.
 import { useEffect, useState } from 'react';
 import { ESPACES, espaceDe, nomDePage, PAGES_WIKI, estConnecte, pageParId, pagesDuBuild, RUBRIQUES, SANDBOX_ID } from '../adresse.js';
 import { estEssai } from '@core/essai-id.mjs';
+import { RAYONS } from '@core/marche.mjs';
 import { WEB } from '../api.js';
 import { useLang } from '../lang.jsx';
 import Icone from './Icone.jsx';
@@ -30,7 +31,8 @@ export function LangueBouton() {
   );
 }
 
-export default function Menu({ page, wiki, allerWiki, aller, allerEspace, data, build, builds, actions, switchBuild, comparable, connected, showToast, compte }) {
+/** rayon : celui que montre le marché ; null pendant une recherche, qui les parcourt tous. */
+export default function Menu({ page, wiki, allerWiki, rayon, allerMarche, aller, allerEspace, data, build, builds, actions, switchBuild, comparable, connected, showToast, compte }) {
   // replié par choix, ou tout seul sur un écran étroit tant qu'on n'a rien choisi
   const [choix, setChoix] = useState(lire);
   const [etroit, setEtroit] = useState(() => window.matchMedia(ETROIT).matches);
@@ -67,8 +69,8 @@ export default function Menu({ page, wiki, allerWiki, aller, allerEspace, data, 
     </button>
   );
   const pageDe = (p, espaceId) => entree(p, nomDePage(p.id, espaceId === 'bac' ? SANDBOX_ID : build.id === SANDBOX_ID ? null : build.id), () => allerEspace(espaceId, p.id));
-  const rubrique = (r) => (
-    <button key={r.mot} className={`menu-entree ${wiki.rubrique === r.mot ? 'on' : ''}`} aria-current={wiki.rubrique === r.mot ? 'page' : undefined} aria-label={r.nom} title={replie ? r.nom : undefined} onClick={() => allerWiki(r.mot)}>
+  const rubrique = (r, ouverte, ouvrir) => (
+    <button key={r.mot} className={`menu-entree ${ouverte === r.mot ? 'on' : ''}`} aria-current={ouverte === r.mot ? 'page' : undefined} aria-label={r.nom} title={replie ? r.nom : undefined} onClick={() => ouvrir(r.mot)}>
       <Icone nom={r.icone} />
       <span className="menu-mot">{r.court || r.nom}</span>
     </button>
@@ -82,7 +84,8 @@ export default function Menu({ page, wiki, allerWiki, aller, allerEspace, data, 
       </>
     ),
     bac: () => pagesDuBuild(build).map((p) => pageDe(p, 'bac')),
-    wiki: () => [...PAGES_WIKI, ...RUBRIQUES].map(rubrique),
+    wiki: () => [...PAGES_WIKI, ...RUBRIQUES].map((r) => rubrique(r, wiki.rubrique, allerWiki)),
+    marche: () => RAYONS.map((r) => rubrique(r, rayon, allerMarche)),
   };
 
   return (

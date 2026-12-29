@@ -11,7 +11,7 @@ test('chaque page a une adresse qui se relit à l\'identique', () => {
   for (const id of ['abc123', 'essai-abc123', SANDBOX_ID]) {
     for (const p of PAGES) {
       const a = adresseDe(p.id, id);
-      assert.deepEqual(lireAdresse(a), { page: p.id, buildId: p.libre ? null : id, ...(p.id === 'library' ? { wiki: ACCUEIL_WIKI } : {}) }, a);
+      assert.deepEqual(lireAdresse(a), { page: p.id, buildId: p.libre ? null : id, ...(p.id === 'library' ? { wiki: ACCUEIL_WIKI } : p.id === 'marche' ? { marche: null } : {}) }, a);
     }
   }
   assert.equal(new Set(PAGES.map((p) => p.mot)).size, PAGES.length);
@@ -64,7 +64,15 @@ test('wiki : l\'identifiant court suffit à reconnaître un article dans sa rubr
   }
 });
 
-test('trois espaces : votre build, le bac à sable, le wiki', () => {
+test('marché : une adresse par rayon et par objet', () => {
+  assert.equal(adresseDe('marche', 'x'), '#/marche');
+  assert.equal(adresseDe('marche', null, 'essences'), '#/marche/essences');
+  assert.equal(adresseDe('marche', null, 'Metadata/Items/Currency/CurrencyModValues'), '#/marche/CurrencyModValues');
+  for (const lieu of ['essences', 'Temporalis', 'SkillGemUncut-20', 'Mjölner']) assert.deepEqual(lireAdresse(adresseDe('marche', null, lieu)), { page: 'marche', buildId: null, marche: lieu });
+  assert.equal(lireAdresse('#/marche/%E0%A4%A').page, 'marche', 'adresse abîmée : on reste au marché');
+});
+
+test('quatre espaces : votre build, le bac à sable, le wiki, le marché', () => {
   assert.equal(SANDBOX_ID, ID_DU_COEUR);
   const vus = new Set(PAGES.flatMap((p) => [espaceDe(p.id, 'abc'), espaceDe(p.id, SANDBOX_ID)]).filter(Boolean));
   assert.deepEqual([...vus].sort(), ESPACES.map((e) => e.id).sort());
@@ -89,7 +97,7 @@ test('chaque visite commence par l\'accueil, sauf si l\'adresse mène à une pag
   for (const hash of ['', '#/', '#/nimporte', '#/accueil', '#/mes-builds', '#/compte', '#/importer', '#/build/abc/arbre', '#/labo/abc/gemmes', '#/bac-a-sable/equipement']) {
     assert.equal(arrivee(hash, true), 'accueil', hash);
   }
-  for (const [hash, page] of [['#/wiki/gemmes/SkillGemSpark', 'library'], ['#/aide', 'help'], ['#/connexion', 'connexion'], ['#/creer-un-profil', 'profil']]) {
+  for (const [hash, page] of [['#/wiki/gemmes/SkillGemSpark', 'library'], ['#/marche/Temporalis', 'marche'], ['#/aide', 'help'], ['#/connexion', 'connexion'], ['#/creer-un-profil', 'profil']]) {
     assert.equal(arrivee(hash, true), page, hash);
   }
   // page rechargée : on reste où l'on était ; sans adresse, c'est encore l'accueil

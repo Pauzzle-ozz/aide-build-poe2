@@ -30,7 +30,7 @@ function useAReprendre(build, builds) {
   return bac ? (lu && lu.id === dernier?.id ? lu : null) : build;
 }
 
-export default function AccueilPanel({ data, build, builds, aller, allerWiki, allerEspace, switchBuild, nouveauBuild, compte }) {
+export default function AccueilPanel({ data, build, builds, aller, allerWiki, allerMarche, allerEspace, switchBuild, nouveauBuild, compte }) {
   const { graph } = data;
   const sien = useAReprendre(build, builds);
   const connecte = estConnecte(compte);
@@ -118,6 +118,7 @@ export default function AccueilPanel({ data, build, builds, aller, allerWiki, al
         <div className="accueil-portes">
           {porte('book', 'Wiki', 'Passifs, gemmes, objets et zones du jeu, et comment les obtenir.', () => allerWiki())}
           {porte(RECHERCHE.icone, RECHERCHE.nom, 'Vous ne savez pas quoi chercher ? Quelques questions y mènent.', () => allerWiki(RECHERCHE.mot))}
+          {porte('balance', 'Marché', 'Le prix de chaque objet en ce moment, en Orbes divins, du chaos et exaltés.', () => allerMarche())}
           {porte('seau', 'Bac à sable', 'Un personnage libre pour tout essayer. Vos builds ne changent pas.', () => allerEspace('bac'))}
           {builds.length > 0 ? porte('importer', 'Importer mon personnage', 'Reprendre ici le personnage que vous jouez.', () => aller('import')) : porte('help', 'Aide', "Comment se servir de l'outil, dans l'ordre où on en a besoin.", () => aller('help'))}
         </div>

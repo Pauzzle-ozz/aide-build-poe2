@@ -1,4 +1,4 @@
-// Téléphone : ce qui entoure les pages. En bas, l'accueil, les trois espaces et le menu, toujours les mêmes. En haut d'un build ou du
+// Téléphone : ce qui entoure les pages. En bas, l'accueil, les quatre espaces et le menu, toujours les mêmes. En haut d'un build ou du
 // bac à sable, son nom et ses six pages : tout est à un toucher. Toucher le nom ouvre la feuille du build.
 import { useState } from 'react';
 import { ESPACES, espaceDe, nomDePage, pageParId, PAGES_BUILD, SANDBOX_ID } from '../adresse.js';

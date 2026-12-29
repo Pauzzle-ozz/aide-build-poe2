@@ -1,10 +1,12 @@
 // Prix du marché (src/core/marche.mjs, marche-routes.mjs) : ligues, prix des Uniques, recherche toute prête. Aucun test ne va sur Internet.
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { aChercher, adresseMarche, adressePrix, autresMonnaies, coursDivin, ligueParDefaut, listeLigues, modeleLigne, MONNAIES, montant, prixEquipement, prixUnique, tablePrix, trouverLigue, TYPE_COURS, TYPES_PRIX } from '../src/core/marche.mjs';
+import { aChercher, adresseMarche, adressePrix, autresMonnaies, coursDivin, ligueParDefaut, listeLigues, modeleLigne, MONNAIES, montant, pourcent, precis, prixEquipement, prixUnique, RAYONS, rayonDeType, tableBourse, tablePrix, tendanceEnClair, troisPrix, trouverLigue, TYPE_COURS, TYPES_BOURSE, TYPES_PRIX } from '../src/core/marche.mjs';
+import { articleParId, articlesDuMarche, autresVersions, ficheParId, seVend } from '../src/core/marche-articles.mjs';
 import { marcheRoutes } from '../src/core/marche-routes.mjs';
 import { matchRoute } from '../src/core/build-routes.mjs';
-import { lireIdsMarche } from '../src/server/marche.mjs';
+import { lireIdsMarche, lireNomsMarche } from '../src/server/marche.mjs';
+import { handleMarche } from '../cloudflare/handlers.mjs';
 import { fauxPrix, ouvrirOutils } from './outils-mcp.mjs';
 
 const ids = lireIdsMarche();
@@ -37,11 +39,13 @@ test('une ligue se retrouve comme on l\'écrit', () => {
   assert.throws(() => trouverLigue(ligues, 'Perandus'), /Ligue inconnue/);
 });
 
-test('adresses lues : la liste des ligues, le cours des monnaies et six types d\'Uniques, rien d\'autre', () => {
+test('adresses lues : la liste des ligues et les types d\'objets du marché, rien d\'autre', () => {
   assert.match(adressePrix({ type: 'ligues' }), /^https:\/\/poe\.ninja\//);
   for (const type of TYPES_PRIX) assert.match(adressePrix({ type, ligue: 'HC Early Access' }), /league=HC%20Early%20Access&type=Unique/);
   assert.match(adressePrix({ type: TYPE_COURS, ligue: 'Standard' }), /exchange\/current\/overview\?league=Standard&type=Currency$/);
-  for (const d of [{}, { type: 'Runes', ligue: 'Standard' }, { type: 'UniqueWeapons' }, { type: 'UniqueWeapons', ligue: 'x&type=y' }, { type: 'UniqueWeapons', ligue: 'a'.repeat(80) }]) assert.equal(adressePrix(d), null);
+  assert.match(adressePrix({ type: 'Runes', ligue: 'Standard' }), /exchange\/current\/overview\?league=Standard&type=Runes$/);
+  assert.match(adressePrix({ type: 'PrecursorTablets', ligue: 'Standard' }), /stash\/current\/item\/overview/);
+  for (const d of [{}, { type: 'Builds', ligue: 'Standard' }, { type: 'Runes' }, { type: 'UniqueWeapons' }, { type: 'UniqueWeapons', ligue: 'x&type=y' }, { type: 'UniqueWeapons', ligue: 'a'.repeat(80) }]) assert.equal(adressePrix(d), null);
 });
 
 test('prix : la même monnaie partout, et la bonne version de l\'Unique', async () => {
@@ -118,7 +122,7 @@ test('source en panne : l\'ancien prix sert encore, sinon un message clair', asy
   let panne = false;
   let lectures = 0;
   const lire = async (d) => { lectures++; if (panne) throw new Error('coupé'); return fauxPrix(d); };
-  const routes = marcheRoutes({ store: banc.store, data: banc.data, lire, lireIds: lireIdsMarche });
+  const routes = marcheRoutes({ store: banc.store, data: banc.data, lire, lireIds: lireIdsMarche, lireNoms: lireNomsMarche });
   const prix = (ligue) => { const h = matchRoute(routes, 'GET', '/api/marche/prix'); return h.handler({ params: {}, query: { ligue }, body: {} }); };
   await Promise.all([prix(), prix(), prix()]);
   assert.equal(lectures, 1 + TYPES.length, 'demandée trois fois, lue une seule');
@@ -149,4 +153,103 @@ test('outil d\'IA : un Unique, un équipement, une ligue sans prix', async () =>
   assert.match(JSON.stringify(b.objets), /dépend des affixes/);
   assert.deepEqual(b.objets.find((o) => o.rarete === 'RARE').affixesAChercher, ['# to maximum Life (au moins 80)']);
   assert.equal((await lire({ etape: 'Acte 1' })).totalDesUniques, 'aucun Unique équipé');
+});
+
+// ---------------------------------------------------------------- L'espace « Marché »
+
+const lireBourse = async (ligue = 'Conquerors of Wraeclast') => tableBourse(await Promise.all(TYPES_BOURSE.map(async (type) => ({ type, reponse: await fauxPrix({ type, ligue }) }))));
+const lesArticles = async () => articlesDuMarche({
+  data: banc.data, noms: lireNomsMarche(), bourse: await lireBourse(),
+  table: tablePrix(await Promise.all(TYPES.map((type) => fauxPrix({ type, ligue: 'Conquerors of Wraeclast' })))),
+});
+
+test('rayons : chaque type une seule fois, des mots qui ne se confondent pas avec un objet', () => {
+  const types = RAYONS.flatMap((r) => r.types.map(([t]) => t));
+  assert.equal(new Set(types).size, types.length);
+  assert.equal(rayonDeType.size, types.length);
+  assert.deepEqual([...TYPES_BOURSE, ...TYPES_PRIX].sort(), [...types].sort());
+  for (const { mot } of RAYONS) assert.match(mot, /^[a-z]+$/);
+});
+
+test('articles : un nom français, une fiche du wiki, un identifiant à lui, qui a toujours une majuscule ou un tiret bas', async () => {
+  const articles = await lesArticles();
+  assert.equal(new Set(articles.map((a) => a.id)).size, articles.length);
+  for (const a of articles) assert.match(a.id, /[A-Z_]/, a.id);
+  const parNom = (fr) => articles.filter((a) => a.nom.fr === fr);
+  const [divin] = parNom('Orbe divin');
+  assert.deepEqual([divin.rayon, divin.wiki.rubrique, divin.divins, divin.semaine], ['monnaies', 'artisanat', 1, { tendance: -40, courbe: [5, -20, -40], repere: undefined }]);
+  assert.equal(parNom('Orbe divin').length, 1);
+  assert.equal(articles.find((a) => a.nom.en === 'Omen of Whittling').peuSur, true, 'quatre ventes');
+
+  // un Unique du wiki sans prix y est aussi, une base runomaîtrisée est une version de son Unique
+  const mjolner = articles.filter((a) => a.nom.en === 'Mjölner');
+  assert.deepEqual(mjolner.map((a) => [a.divins, !!a.secondaire]), [[0.2, false], [2.9, true]]);
+  assert.deepEqual(autresVersions(articles, mjolner[0]), [mjolner[1]]);
+  assert.ok(articles.some((a) => a.unique && a.divins === null));
+  // vendue sans avoir de fiche : son nom français vient de la table du marché
+  const tablette = articles.find((a) => a.nom.en === 'Season of the Hunt');
+  assert.deepEqual([tablette.nom.fr, tablette.rayon, tablette.wiki], ['Saison de la chasse', 'tablettes', undefined]);
+});
+
+test('niveaux et raretés : autant d\'articles, d\'une même famille ; la fiche du wiki mène au plus cher', async () => {
+  const articles = await lesArticles();
+  const gemme = articles.find((a) => a.nom.en === 'Uncut Skill Gem' && a.niveau === 20);
+  assert.equal(gemme.precision.fr, 'niveau 20');
+  assert.equal(gemme.id, `${gemme.famille}-20`);
+  assert.deepEqual(autresVersions(articles, gemme).map((a) => a.niveau), [19]);
+  assert.equal(articleParId(articles, gemme.famille), gemme);
+  assert.equal(articleParId(articles, `${gemme.famille}-19`).niveau, 19);
+  assert.equal(articleParId(articles, 'Inconnu'), null);
+  assert.deepEqual(articles.filter((a) => a.nom.en === 'Breach Tablet').map((a) => a.precision.fr), ['Normale', 'Magique', 'Rare']);
+  // personne ne la vend, mais elle a une fiche
+  assert.equal(ficheParId(banc.data, 'CurrencyIdentification').rubrique, 'artisanat');
+  assert.equal(ficheParId(banc.data, 'Inconnu'), null);
+  assert.deepEqual([seVend('gemmes', { kind: 'lineage' }), seVend('gemmes', { kind: 'active' }), seVend('passifs', {})], [true, false, false]);
+});
+
+test('trois prix : divin, chaos, exalté, et celui dans lequel l\'objet se vend', () => {
+  assert.deepEqual(troisPrix(0.5, COURS).map((p) => [p.valeur, p.nom, p.usuelle]), [['0,5', 'Orbe divin', false], ['12,5', 'Orbes du chaos', true], ['150', 'Orbes exaltés', false]]);
+  assert.deepEqual(troisPrix(2, { divine: 1 }).map((p) => p.valeur), ['2', null, null]);
+  assert.deepEqual([3137, 16.74, 0.5, 0.0027, 0.00001].map(precis), ['3\u202f137', '16,7', '0,5', '0,0027', 'moins de 0,0001']);
+  assert.equal(pourcent(-8.4), '−8\u00a0%');
+  assert.equal(tendanceEnClair({ tendance: 67, repere: 'divine' }), '+67\u00a0% en 7 jours, compté en Orbes divins');
+});
+
+test('une réponse arrivée en partie se dit, et la Bourse a sa route', async () => {
+  const lire = async (d) => { if (d.type === 'Runes') throw new Error('coupé'); return fauxPrix(d); };
+  const routes = marcheRoutes({ store: banc.store, data: banc.data, lire, lireIds: lireIdsMarche, lireNoms: lireNomsMarche });
+  const r = await matchRoute(routes, 'GET', '/api/marche/bourse').handler({ params: {}, query: {}, body: {} });
+  assert.equal(r.complet, false);
+  assert.ok(r.articles.some((a) => a.en === 'Divine Orb') && Number.isFinite(Date.parse(r.lu)));
+});
+
+test('outil d\'IA : une monnaie, un objet à plusieurs niveaux, une base, un nom approché', async () => {
+  const lire = async (objet) => (await banc.appeler('prix_marche', { objet })).json;
+  assert.deepEqual([(await lire('Orbe divin')).objet, (await lire('Orbe divin')).prix], ['Orbe divin', '1 Orbe divin']);
+  assert.equal((await lire("Gemme d'aptitude brute")).objets.length, 2);
+  assert.equal((await lire("Gemme d'aptitude brute (niveau 20)")).prix, '3,5 Orbes divins');
+  assert.match((await lire('Bague de saphir')).prix, /dépend des affixes/);
+  const proches = await lire('gemme brute niveau 19');
+  assert.match(proches.aucunObjetDeCeNom, /plus proches/);
+  assert.deepEqual(proches.objets.map((o) => o.objet), ["Gemme d'aptitude brute (niveau 19)"]);
+});
+
+test('en ligne : une réponse se garde jusqu\'aux prix suivants, avec l\'heure où elle a été faite', async () => {
+  const [avantFetch, avantCaches] = [globalThis.fetch, globalThis.caches];
+  const garde = new Map();
+  let age = 480;
+  globalThis.fetch = async () => new Response('{}', { headers: { age: String(age) } });
+  globalThis.caches = { default: { match: async (k) => garde.get(k.url)?.clone(), put: async (k, r) => void garde.set(k.url, r) } };
+  try {
+    const demander = (type) => handleMarche(new Request(`https://site.test/marche?type=${type}&ligue=Standard`), () => {});
+    const r = await demander('Runes');
+    assert.match(r.headers.get('cache-control'), /max-age=120$/);
+    assert.ok(Math.abs(Date.now() - Date.parse(r.headers.get('x-prix-du')) - 480_000) < 5000);
+    age = 3000;
+    assert.match((await demander('Essences')).headers.get('cache-control'), /max-age=60$/, 'toujours un peu');
+    assert.equal((await demander('Builds')).status, 400);
+  } finally {
+    globalThis.fetch = avantFetch;
+    globalThis.caches = avantCaches;
+  }
 });

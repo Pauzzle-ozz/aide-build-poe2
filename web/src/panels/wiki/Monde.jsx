@@ -318,7 +318,7 @@ export function FicheMecanique({ it, data, build, voir, montrer }) {
 
 // ---------------------------------------------------------------- Monnaies
 
-export function FicheMonnaie({ it, sec, data, voir }) {
+export function FicheMonnaie({ it, sec, data, voir, prix }) {
   const { lang } = useLang();
   const m = data.monde;
   const x = it.monnaie;
@@ -335,6 +335,7 @@ export function FicheMonnaie({ it, sec, data, voir }) {
       {it.iconUrl && <div className="lib-image"><img className="artisanat" src={img(it.iconUrl)} alt="" /></div>}
       <ArtisanatTooltip objet={{ ...it, description: texte }} conditions={conditions} />
       {x.ambiance && <p className="ambiance">{x.ambiance[lang]}</p>}
+      {prix}
       {mecaniques.length > 0 && (
         <section className="obtention">
           <h3>À quoi il se rattache</h3>

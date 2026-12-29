@@ -16,6 +16,7 @@ import { pobSourceUrl } from '@core/pob-source.mjs';
 import { estBuild05 } from '@core/migration.mjs';
 import { indexerMonde } from '@core/monde.mjs';
 import { INDISPONIBLE, marcheRoutes } from '@core/marche-routes.mjs';
+import { dater } from '@core/marche.mjs';
 import { CHEMIN as MON_COMPTE, ErreurCompte, HORS_LIGNE, MEMOIRE, mesRoutes, MonCompte } from '@core/mon-compte.mjs';
 
 const PREFIX = 'aide-build-poe2:';
@@ -183,8 +184,11 @@ const unSeulOnglet = (fn) => (navigator.locks ? navigator.locks.request(`${PREFI
 async function lirePrix({ type, ligue }) {
   const r = await fetch(`/marche?${new URLSearchParams({ type, ...(ligue ? { ligue } : {}) })}`).catch(() => null);
   if (!r?.ok) throw new Error(INDISPONIBLE);
-  return r.json();
+  const du = Date.parse(r.headers.get('X-Prix-Du'));
+  return dater(await r.json(), du ? (Date.now() - du) / 1000 : 0);
 }
+let fichierMarche = null;
+const lireMarche = () => (fichierMarche ??= fetchJson('/data/marche.json').catch((e) => { fichierMarche = null; throw e; }));
 
 // ------------------------------------------------------------ démarrage
 let ready = null;
@@ -251,7 +255,7 @@ function init() {
       ...searchRoutes({ store, data, glossary }),
       ...mesRoutes(compte),
       ['post', `${MON_COMPTE}/lien`, (req) => compte.lienIA(req.body)], // seulement en ligne : l'outil local a son propre serveur MCP
-      ...marcheRoutes({ store, data, lire: lirePrix, lireIds: async () => (await fetchJson('/data/marche.json')).ids }),
+      ...marcheRoutes({ store, data, lire: lirePrix, lireIds: async () => (await lireMarche()).ids, lireNoms: async () => (await lireMarche()).noms }),
       // commandes d'interface envoyées par Claude (centrer l'arbre, ouvrir une page, afficher un message)
       ['post', '/api/ui', (req) => {
         dispatch({ type: 'ui', ...(req.body || {}) });

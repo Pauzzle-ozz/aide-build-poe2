@@ -1,4 +1,4 @@
-/* La version téléphone : un écran à la fois, tout à portée du pouce. En bas, les trois espaces et le menu, toujours là ; en
+/* La version téléphone : un écran à la fois, tout à portée du pouce. En bas, l'accueil, les espaces et le menu, toujours là ; en
    haut, le build et ses pages, ou d'où l'on vient. Même requête que MOBILE_MQ (mobile.js). */
 @media (max-width: 820px), (pointer: coarse) and (max-height: 520px) {
   :root { --mnav-h: calc(60px + env(safe-area-inset-bottom)); --mnav-w: 0px; --bord: 14px; }

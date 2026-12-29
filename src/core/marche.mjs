@@ -1,18 +1,42 @@
-// Le marché : prix des Uniques, ligue par ligue et dans toutes les monnaies, et ce qu'il faut chercher sur le marché officiel pour n'importe quel objet.
+// Le marché : prix des Uniques et de tout ce qui s'échange par piles (monnaies, Essences, Runes, Fragments…), ligue par ligue et dans toutes les
+// monnaies, et ce qu'il faut chercher sur le marché officiel pour n'importe quel objet. Les articles du marché : marche-articles.mjs.
 //
-// Prix : estimations publiées par poe.ninja (Uniques seulement). Le site du jeu interdit de lire ses annonces par un programme : pour un objet
+// Prix : estimations publiées par poe.ninja, renouvelées toutes les dix minutes. Le site du jeu interdit de lire ses annonces par un programme : pour un objet
 // Rare, dont le prix dépend des affixes, le joueur regarde lui-même sur le marché officiel. Ce site ne lit pas non plus une recherche mise dans son
 // adresse (vérifié le 27/12/2026) : on donne donc le nom anglais et les affixes à y coller.
 // Sans module Node : navigateur, serveur, fonctions Cloudflare et outils d'IA. Lecture des prix : marche-routes.mjs.
-import { nombre } from './calc/fiche.mjs';
+import { nombre, signe } from './calc/fiche.mjs';
 
 export const TYPES_PRIX = ['UniqueWeapons', 'UniqueArmours', 'UniqueAccessories', 'UniqueJewels', 'UniqueFlasks', 'UniqueCharms'];
 /** Le cours des monnaies, publié à part. */
 export const TYPE_COURS = 'Currency';
+/**
+ * Les rayons du marché, dans l'ordre du menu. types : [ce que poe.ninja publie, son titre dans le rayon].
+ * `mot` est dans l'adresse, en minuscules : l'identifiant d'un article a toujours une majuscule ou un tiret bas (marche-articles.mjs).
+ */
+export const RAYONS = [
+  { mot: 'monnaies', nom: 'Monnaies', icone: 'pieces', types: [['Currency', 'Monnaies']] },
+  { mot: 'essences', nom: 'Essences', icone: 'essence', types: [['Essences', 'Essences']] },
+  { mot: 'runes', nom: 'Runes, Noyaux, Idoles', icone: 'rune', types: [['Runes', 'Runes'], ['SoulCores', "Noyaux d'âme"], ['Idols', 'Idoles']] },
+  { mot: 'gemmes', nom: 'Gemmes', icone: 'gem', types: [['LineageSupportGems', 'Soutiens de Lignage'], ['UncutGems', 'Gemmes brutes']] },
+  { mot: 'rituel', nom: 'Rituel et Présages', icone: 'rituel', types: [['Ritual', 'Rituel et Présages']] },
+  { mot: 'delire', nom: 'Délire', icone: 'goutte', types: [['Delirium', 'Émotions liquides']] },
+  { mot: 'breche', nom: 'Brèche', icone: 'portail', types: [['Breach', 'Brèche et Catalyseurs']] },
+  { mot: 'abysse', nom: 'Abysse', icone: 'abysse', types: [['Abyss', 'Abysse']] },
+  { mot: 'expedition', nom: 'Expédition', icone: 'marteau', types: [['Expedition', 'Expédition'], ['Verisium', 'Vérisium']] },
+  { mot: 'fragments', nom: 'Fragments et clés', icone: 'cle', types: [['Fragments', 'Fragments et clés']] },
+  { mot: 'tablettes', nom: 'Tablettes', icone: 'tablette', types: [['PrecursorTablets', 'Tablettes'], ['UniqueTablets', 'Tablettes Uniques']] },
+  { mot: 'uniques', nom: 'Uniques', icone: 'unique', types: [['UniqueWeapons', 'Armes'], ['UniqueArmours', 'Armures'], ['UniqueAccessories', 'Bijoux et ceintures'], ['UniqueJewels', 'Joyaux'], ['UniqueFlasks', 'Flacons'], ['UniqueCharms', 'Charmes'], ['UniqueSanctumRelics', 'Reliques']] },
+];
+export const rayonDeType = new Map(RAYONS.flatMap((r) => r.types.map(([type]) => [type, r])));
+/** Ce que le marché lit en plus des Uniques. */
+export const TYPES_BOURSE = [...rayonDeType.keys()].filter((t) => !TYPES_PRIX.includes(t));
+/** Vendu par annonces (un prix demandé) ; tout le reste s'échange par piles, contre des monnaies. */
+const parAnnonces = (type) => type.startsWith('Unique') || type === 'PrecursorTablets';
 const API_PRIX = 'https://poe.ninja/poe2/api/economy/';
 const MARCHE = 'https://pathofexile2.com/trade/search/poe2/';
-/** En dessous, une seule annonce mal placée change tout. */
-const PEU_D_ANNONCES = 10;
+/** En dessous de dix, une seule annonce mal placée change tout. */
+export const peuSur = (nombreDeVentes) => nombreDeVentes < 10;
 
 // ---------------------------------------------------------------- Ligues
 
@@ -57,45 +81,99 @@ export function trouverLigue(ligues, texte) {
  */
 export function adressePrix({ type, ligue: nom }) {
   if (type === 'ligues') return `${API_PRIX}leagues`;
-  if (![TYPE_COURS, ...TYPES_PRIX].includes(type) || !/^[\w' ()-]{1,60}$/.test(nom || '')) return null;
-  return `${API_PRIX}${type === TYPE_COURS ? 'exchange/current' : 'stash/current/item'}/overview?league=${encodeURIComponent(nom)}&type=${type}`;
+  if (!rayonDeType.has(type) || !/^[\w' ()-]{1,60}$/.test(nom || '')) return null;
+  return `${API_PRIX}${parAnnonces(type) ? 'stash/current/item' : 'exchange/current'}/overview?league=${encodeURIComponent(nom)}&type=${type}`;
+}
+
+/** Note sur une réponse l'heure où poe.ninja l'a faite. age : secondes passées dans ses caches (en-tête « Age »). */
+export const dater = (reponse, age) => (Array.isArray(reponse) ? reponse : { ...reponse, du: new Date(Date.now() - (Number(age) || 0) * 1000).toISOString() });
+/** L'heure la plus ancienne de ces réponses : le prix affiché n'est jamais plus vieux que ce qu'on en dit. */
+export const heureDesPrix = (reponses) => reponses.map((r) => r?.du).filter(Boolean).sort()[0] || new Date().toISOString();
+
+// ---------------------------------------------------------------- Lecture des prix
+
+/** Une réponse dit sa monnaie (l'Orbe divin le plus souvent, l'Orbe exalté dans les petites ligues) : ce qu'elle vaut en Orbes divins, ou null. */
+const enDivinsDe = ({ primary, rates } = {}) => (primary === 'divine' ? 1 : rates?.divine) || null;
+
+/** Le cours des monnaies que donnent ces réponses : { monnaie: ce qu'elle vaut en Orbes divins }. */
+function coursDe(reponses) {
+  const cours = {};
+  for (const r of reponses) {
+    const { primary, rates = {} } = r?.core || {};
+    const enDivins = enDivinsDe(r?.core);
+    if (!enDivins) continue;
+    cours.divine = 1;
+    if (primary in MONNAIES) cours[primary] ??= enDivins;
+    for (const [id, pour] of Object.entries(rates)) if (id in MONNAIES && pour > 0) cours[id] ??= enDivins / pour;
+    for (const l of r.lines || []) if (!l.name && l.id in MONNAIES && l.id !== 'divine' && l.primaryValue > 0) cours[l.id] ??= l.primaryValue * enDivins;
+  }
+  return cours;
+}
+
+/** Les sept derniers jours : { tendance: écart en %, courbe: écart de chaque jour, repere: la monnaie où il est compté }, ou null. */
+function semaine(l, { primary, secondary } = {}) {
+  const s = l.sparkline || l.sparkLine;
+  const courbe = (s?.data || []).map((x) => (Number.isFinite(x) ? x : null));
+  if (courbe.filter((x) => x !== null).length < 2 || !Number.isFinite(s.totalChange)) return null;
+  // la monnaie de compte ne peut pas se compter en elle-même : poe.ninja la donne dans la suivante
+  return { tendance: s.totalChange, courbe, repere: l.id === primary ? secondary : primary };
 }
 
 // ---------------------------------------------------------------- Prix des Uniques
 
 /**
  * Les réponses de poe.ninja, réduites à ce qui sert.
- * @returns { cours, lignes } : cours = { monnaie: ce qu'elle vaut en Orbes divins } ; lignes = nom anglais → [[base, prix en Orbes divins, annonces]]
+ * @returns { cours, lignes } : cours = { monnaie: ce qu'elle vaut en Orbes divins } ; lignes = nom anglais → [[base, prix en Orbes divins, annonces, semaine]]
  */
 export function tablePrix(reponses) {
   const lignes = {};
-  const cours = {};
   for (const r of reponses) {
-    const { primary, rates = {} } = r?.core || {};
-    // chaque réponse dit sa monnaie : l'Orbe divin le plus souvent, l'Orbe exalté dans les petites ligues
-    const enDivins = primary === 'divine' ? 1 : rates.divine;
+    const enDivins = enDivinsDe(r?.core);
     if (!enDivins) continue;
-    cours.divine = 1;
-    if (primary in MONNAIES) cours[primary] ??= enDivins;
-    for (const [id, pour] of Object.entries(rates)) if (id in MONNAIES && pour > 0) cours[id] ??= enDivins / pour;
-    for (const l of r.lines || []) {
-      if (!(l.primaryValue > 0) || l.corrupted) continue;
-      if (l.name) (lignes[l.name] ||= []).push([l.baseType || '', l.primaryValue * enDivins, l.listingCount || 0]);
-      else if (l.id in MONNAIES && l.id !== 'divine') cours[l.id] ??= l.primaryValue * enDivins;
-    }
+    const ici = (r.lines || []).filter((l) => l.name && l.primaryValue > 0);
+    // un exemplaire corrompu a son propre prix ; on ne le prend que pour un Unique qui l'est toujours (Mégalomane)
+    const intacts = new Set(ici.filter((l) => !l.corrupted).map((l) => l.name));
+    for (const l of ici) if (!l.corrupted || !intacts.has(l.name)) (lignes[l.name] ||= []).push([l.baseType || '', l.primaryValue * enDivins, l.listingCount || 0, semaine(l, r.core)]);
   }
-  return { cours, lignes };
+  return { cours: coursDe(reponses), lignes };
 }
 
-const sansForge = (base) => String(base || '').replace(/^(Runeforged|Runemastered) /, '');
+/**
+ * Tout ce que le marché montre en plus des Uniques de l'équipement.
+ * @param reponses [{ type, reponse }]
+ * @returns { cours, articles: [{ type, en, base?, rarete?, divins, nombre, semaine }] } ; nombre : annonces, ou exemplaires échangés
+ */
+export function tableBourse(reponses) {
+  const articles = [];
+  for (const { type, reponse: r } of reponses) {
+    const enDivins = enDivinsDe(r?.core);
+    if (!enDivins) continue;
+    const noms = new Map((r.items || []).map((i) => [i.id, i.name]));
+    for (const l of r.lines || []) {
+      const en = l.name || noms.get(l.id);
+      if (!en || !(l.primaryValue > 0) || l.corrupted) continue;
+      articles.push({
+        type, en, divins: l.primaryValue * enDivins,
+        ...(l.baseType && l.baseType !== en ? { base: l.baseType } : {}),
+        ...(l.variant ? { rarete: l.variant } : {}),
+        nombre: Math.round(l.listingCount ?? (l.volumePrimaryValue || 0) / l.primaryValue),
+        semaine: semaine(l, r.core),
+      });
+    }
+  }
+  return { cours: coursDe(reponses.map((x) => x.reponse)), articles };
+}
+
+/** La base d'un objet runeforgé ou runomaîtrisé, avant l'Enclume. */
+export const sansForge = (base) => String(base || '').replace(/^(Runeforged|Runemastered) /, '');
 
 /** Prix d'un Unique (noms anglais), ou null. Le même Unique runeforgé vaut souvent bien plus : on suit la base de l'objet. */
 export function prixUnique(table, nomEn, baseEn) {
   const l = table?.lignes[nomEn];
   if (!l?.length) return null;
   const trouve = l.find(([b]) => b === baseEn) || l.find(([b]) => b === sansForge(baseEn)) || l.find(([b]) => b === sansForge(b)) || l[0];
-  const [base, divins, annonces] = trouve;
-  return { base, divins, annonces, peuSur: annonces < PEU_D_ANNONCES };
+  const [base, divins, annonces, jours] = trouve;
+  return { base, divins, annonces, peuSur: peuSur(annonces), semaine: jours };
 }
 
 /** Les monnaies dans lesquelles un objet se vend : identifiant de poe.ninja → [nom, au pluriel]. Noms du jeu (data/artisanat.json). */
@@ -128,7 +206,9 @@ export const MONNAIES = {
 const USUELLES = ['divine', 'chaos', 'exalted', 'aug'];
 
 const arrondi = (v) => nombre(v, v < 10 ? 1 : 0);
-const enMonnaie = (v, id) => `${arrondi(v)} ${MONNAIES[id][v >= 2 ? 1 : 0]}`;
+/** « Orbe divin », « Orbes divins » : selon le nombre. */
+export const nomMonnaie = (id, v) => MONNAIES[id][v >= 2 ? 1 : 0];
+const enMonnaie = (v, id) => `${arrondi(v)} ${nomMonnaie(id, v)}`;
 /** La monnaie usuelle de ce prix-là. */
 function monnaieDe(divins, cours) {
   const connues = USUELLES.filter((id) => cours?.[id]).sort((a, b) => cours[b] - cours[a]);
@@ -147,6 +227,26 @@ export function autresMonnaies(divins, cours) {
   return Object.keys(MONNAIES).filter((id) => cours?.[id] && id !== sienne && divins / cours[id] >= 0.1).sort((a, b) => cours[b] - cours[a])
     .map((id) => ({ id, texte: enMonnaie(divins / cours[id], id), usuelle: USUELLES.includes(id) }));
 }
+/** Les trois monnaies dans lesquelles on lit un prix au marché, de la plus chère à la moins chère d'ordinaire. */
+export const TROIS = ['divine', 'chaos', 'exalted'];
+/** Un nombre assez précis pour se lire à toutes les tailles : « 3 137 », « 16,7 », « 0,0027 ». */
+export function precis(v) {
+  if (v < 0.0001) return 'moins de 0,0001';
+  return nombre(v, v >= 100 ? 0 : v >= 10 ? 1 : v >= 0.1 ? 2 : v >= 0.01 ? 3 : 4);
+}
+/** « +67 % en 7 jours, compté en Orbes divins » : un prix ne monte ou ne descend que par rapport à une monnaie. */
+export const tendanceEnClair = (s) => `${pourcent(s.tendance)} en 7 jours${s.repere in MONNAIES ? `, compté en ${MONNAIES[s.repere][1]}` : ''}`;
+/** « +67 % », « −8 % », « 0 % ». */
+export const pourcent = (v) => `${signe(v, Math.abs(v) < 1 ? 1 : 0)}\u00a0%`;
+/** Un prix dans les trois monnaies : [{ id, nom, valeur: texte ou null si son cours est inconnu, usuelle: celle où l'objet se vend }]. */
+export function troisPrix(divins, cours) {
+  const sienne = monnaieDe(divins, cours);
+  return TROIS.map((id) => {
+    const v = cours?.[id] ? divins / cours[id] : null;
+    return { id, nom: nomMonnaie(id, v), valeur: v === null ? null : precis(v), usuelle: id === sienne };
+  });
+}
+
 /** Ce que vaut un Orbe divin en ce moment dans cette ligue : « 24 Orbes du chaos, 355 Orbes exaltés ». */
 export const coursDivin = (cours) => autresMonnaies(1, cours).filter((m) => m.usuelle && m.id !== 'aug').map((m) => m.texte).join(', ') || null;
 

@@ -7,6 +7,7 @@ import { indexerObjets10, profiteDesLies, vueObjets } from '@core/items-model.mj
 import { brancherJoyaux, slotJoyau } from '@core/joyaux.mjs';
 import { indexerMonstres } from '@core/monstres.mjs';
 import { indexerMonde } from '@core/monde.mjs';
+import { RAYONS } from '@core/marche.mjs';
 import { ensembleDuSlot } from '@core/build-model.mjs';
 import { estEssai, idVrai } from '@core/essai-id.mjs';
 import { get, post, connectWs, WEB } from './api.js';
@@ -36,6 +37,7 @@ import NotesPanel from './panels/NotesPanel.jsx';
 import DiscussionPanel from './panels/DiscussionPanel.jsx';
 import ComparerPanel from './panels/ComparerPanel.jsx';
 import WikiPanel from './panels/wiki/WikiPanel.jsx';
+import MarchePanel from './panels/marche/MarchePanel.jsx';
 import HelpPanel from './panels/HelpPanel.jsx';
 import BuildsPanel from './panels/BuildsPanel.jsx';
 import ImportPanel from './panels/ImportPanel.jsx';
@@ -132,6 +134,9 @@ export default function App() {
   const [toast, setToast] = useState(null);
   const [search, setSearch] = useState('');
   const [wiki, setWiki] = useState(ACCUEIL_WIKI); // endroit du wiki : { rubrique, id }
+  const [marche, setMarche] = useState(null); // endroit du marché : un rayon, un objet, ou null
+  const [rayon, setRayon] = useState(RAYONS[0].mot); // le rayon que montre sa liste
+  const [prixCherche, setPrixCherche] = useState(''); // ce qu'on y cherche : reste écrit quand on ouvre un résultat et qu'on en revient
   const [rechercheWiki, setRechercheWiki] = useState(null); // recherche que l'IA montre dans le wiki
   const [itemsSlot, setItemsSlot] = useState(null);
   const [valeur, setValeur] = useState(null); // valeur du personnage dont on montre la provenance
@@ -210,6 +215,7 @@ export default function App() {
         let arrivee = pageDArrivee(adresse, visite);
         setPremiereVisite(!list.length);
         if (adresse?.wiki) setWiki(adresse.wiki);
+        if (adresse?.marche) setMarche(adresse.marche);
         if (adresse?.buildId && adresse.buildId !== state.activeBuildId) {
           ouvert = await ouvrirBuild(adresse.buildId).catch(() => null);
           if (!ouvert) {
@@ -249,10 +255,19 @@ export default function App() {
     setWiki({ rubrique, id: id == null ? null : courtId(id) });
     setPage('library');
   }, []);
+  /** Changer d'endroit dans le marché. Ses monnaies n'ont qu'une adresse, celle du marché : « retour » les reconnaît. */
+  const changerMarche = useCallback((endroit) => setMarche(endroit && endroit !== RAYONS[0].mot ? courtId(endroit) : null), []);
+  /** Aller au marché : à un rayon, à un objet, ou à ses monnaies (`null`). */
+  const allerMarche = useCallback((endroit = null) => {
+    if (pageRef.current !== 'marche') noterOrigine(endroit && `marche/${courtId(endroit)}`);
+    setPrixCherche('');
+    changerMarche(endroit);
+    setPage('marche');
+  }, []);
   const aller = useCallback((id) => {
     if (!pageParId.has(id)) return;
     id = pageDuCompte(id, compteRef.current);
-    if (pageParId.get(id).libre && id !== 'library') noterOrigine(id);
+    if (pageParId.get(id).libre && id !== 'library' && id !== 'marche') noterOrigine(id);
     setPage(id);
   }, []);
   /** Se connecter (« entrer ») ou créer son profil (« creer »), puis revenir à l'accueil. */
@@ -271,12 +286,12 @@ export default function App() {
   useLayoutEffect(() => {
     if (!page || !build) return;
     // une page mise à la place d'une autre (se connecter, une fois connecté) prend aussi sa place dans l'historique
-    pile.aller(adresseDe(page, build.id, wiki), remplacer.current || permise !== pageVoulue);
+    pile.aller(adresseDe(page, build.id, page === 'marche' ? marche : wiki), remplacer.current || permise !== pageVoulue);
     remplacer.current = false;
     if (permise !== pageVoulue) setPage(permise);
-  }, [page, permise !== pageVoulue, build?.id, wiki]);
+  }, [page, permise !== pageVoulue, build?.id, wiki, marche]);
   useEffect(() => {
-    if (!page || !build || page === 'library') return; // le wiki donne lui-même le nom de sa fiche
+    if (!page || !build || page === 'library' || page === 'marche') return; // ils donnent eux-mêmes le nom de leur fiche
     const nom = nomDePage(page, build.id);
     document.title = pageParId.get(page).libre ? `${nom} - Aide Build PoE2` : `${nom}, ${isSandbox(build) ? 'bac à sable' : build.name} - Aide Build PoE2`;
   }, [page, build?.id, build?.name]);
@@ -294,6 +309,7 @@ export default function App() {
         }
       }
       if (adresse.wiki) setWiki(adresse.wiki);
+      if (adresse.page === 'marche') setMarche(adresse.marche);
       setPage(adresse.page);
     };
     window.addEventListener('popstate', versAdresse);
@@ -434,7 +450,7 @@ export default function App() {
   }, [rapport]);
   const switchBuild = useCallback(async (id) => setBuild(await ouvrirBuild(id)), []);
 
-  // --- Trois espaces : votre build, le bac à sable, le wiki
+  // --- Quatre espaces : votre build, le bac à sable, le wiki, le marché
   const actions = useActionsBuild({ build, setBuild, refreshList, showToast, doOps });
   // reprendre le personnage du jeu ; ensuite on le voit, avec « Valider » en haut
   const maj = useMiseAJour({ graph: data?.graph, build, setBuild, refreshList, showToast, prevenir, actif: !!data && !mobile, aFini: () => PAGE_DU_BUILD.has(pageRef.current) || aller('tree') });
@@ -442,6 +458,7 @@ export default function App() {
   if (PAGE_DU_BUILD.has(page)) derniere.current = page;
   const allerEspace = async (espace, id = derniere.current) => {
     if (espace === 'wiki') return pageRef.current === 'library' ? allerWiki() : aller('library'); // déjà dans le wiki : son accueil
+    if (espace === 'marche') return pageRef.current === 'marche' ? allerMarche() : aller('marche');
     if (PAGE_DU_BUILD.has(id)) {
       const bac = isSandbox(buildRef.current);
       if (espace === 'bac' && !bac && !(await actions.ouvrirBac())) return;
@@ -529,9 +546,9 @@ export default function App() {
   /** Où ramène la flèche d'une page sans build : d'où l'on vient, sinon la page qui la range. */
   const retourDe = (id, parent) => origineDe(id) || (parent && { nom: pageParId.get(parent).label, revenir: () => pile.revenirA(adresseDe(parent, build.id)) });
   const duBuild = PAGE_DU_BUILD.has(page);
-  const ctx = { maj, data, build, doOps, showToast, aller, montrer, switchBuild, builds, refreshList, setBuild, showReport: setRapport, prevenir, expliquer, voirAptitude, voirObjet, voirFiche: allerWiki, essayer, enFace, nouveauBuild, allerEspace, compte };
+  const ctx = { maj, data, build, doOps, showToast, aller, montrer, switchBuild, builds, refreshList, setBuild, showReport: setRapport, prevenir, expliquer, voirAptitude, voirObjet, voirFiche: allerWiki, voirPrix: allerMarche, essayer, enFace, nouveauBuild, allerEspace, compte };
   const contenu = {
-    accueil: () => <AccueilPanel {...ctx} allerWiki={allerWiki} />,
+    accueil: () => <AccueilPanel {...ctx} allerWiki={allerWiki} allerMarche={allerMarche} />,
     etapes: () => estEvolutif(build) && <EtapesPanel key={build.id} {...ctx} />,
     builds: () => <BuildsPanel {...ctx} premiereVisite={premiereVisite} depart={depart} departPris={departPris} retour={retourDe('builds')} />,
     items: () => <ItemsPanel {...ctx} selectedSlot={itemsSlot} setSelectedSlot={ouvrirCase} />,
@@ -543,7 +560,8 @@ export default function App() {
     comparer: () => enFace && <ComparerPanel {...ctx} calculAbsent={tableCalcul === false} />,
     import: () => <ImportPanel {...ctx} retour={retourDe('import', 'builds')} />,
     library: () => <WikiPanel {...ctx} wiki={wiki} allerWiki={allerWiki} demande={rechercheWiki} origineDe={origineDe} />,
-    help: () => <HelpPanel connected={connected} aller={aller} allerWiki={allerWiki} retour={retourDe('help', 'menu')} />,
+    marche: () => <MarchePanel data={data} endroit={marche} rayon={rayon} setRayon={setRayon} q={prixCherche} setQ={setPrixCherche} aller={changerMarche} voirFiche={allerWiki} origineDe={origineDe} />,
+    help: () => <HelpPanel connected={connected} aller={aller} allerWiki={allerWiki} allerMarche={allerMarche} retour={retourDe('help', 'menu')} />,
     compte: () => <ComptePanel compte={compte} recevoirCompte={recevoirCompte} showToast={showToast} retour={retourDe('compte', 'menu')} />,
     connexion: () => <ConnexionPanel compte={compte} ici={builds.length} entrer={entrerCompte} showToast={showToast} aller={aller} retour={retourDe('connexion', 'accueil')} />,
     profil: () => <ProfilPanel ici={builds.length} entrer={entrerCompte} showToast={showToast} aller={aller} retour={retourDe('profil', 'accueil')} />,
@@ -576,7 +594,7 @@ export default function App() {
     <DegatsCtx.Provider value={degats}>
     <TermsProvider data={data} page={page} onWiki={allerWiki} onNode={termNode}>
     <div className="app">
-      {!mobile && <Menu page={page} wiki={wiki} allerWiki={allerWiki} aller={aller} allerEspace={allerEspace} data={data} build={build} builds={builds} actions={actions} switchBuild={switchBuild} comparable={!!enFace} connected={connected} showToast={showToast} compte={compte} />}
+      {!mobile && <Menu page={page} wiki={wiki} allerWiki={allerWiki} rayon={prixCherche.trim() ? null : rayon} allerMarche={allerMarche} aller={aller} allerEspace={allerEspace} data={data} build={build} builds={builds} actions={actions} switchBuild={switchBuild} comparable={!!enFace} connected={connected} showToast={showToast} compte={compte} />}
       <div className={`contenu ${duBuild && (isSandbox(build) || estEssai(build)) ? 'bac' : ''}`}>
       {duBuild && (mobile ? <HautBuild {...ctx} page={page} /> : <Bandeau {...ctx} />)}
       {duBuild && !mobile && estEvolutif(build) && <BarreEtapes build={build} doOps={doOps} />}

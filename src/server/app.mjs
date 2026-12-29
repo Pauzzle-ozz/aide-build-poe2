@@ -16,7 +16,7 @@ import { creerCompte, routesCompte } from './compte-poe.mjs';
 import { creerMonCompte } from './mon-compte.mjs';
 import { versionCode } from './version.mjs';
 import { marcheRoutes } from '../core/marche-routes.mjs';
-import { lireIdsMarche, lirePrix } from './marche.mjs';
+import { lireIdsMarche, lireNomsMarche, lirePrix } from './marche.mjs';
 
 /** disque, echanges, compte, envoyer, prix : remplacés dans les tests (sinon : dossier builds/, Path of Building et le jeu de cet
  *  ordinateur, site de Path of Exile, comptes du site en ligne, poe.ninja). */
@@ -78,7 +78,7 @@ export async function createApp({ disque, echanges, compte, envoyer, prix = lire
   for (const [method, route, handler] of searchRoutes({ store, data, glossary })) app[method](route, wrap((req) => handler(req)));
 
   // ---------- Prix du marché, par ligue (routes partagées avec la version en ligne)
-  for (const [method, route, handler] of marcheRoutes({ store, data, lire: prix, lireIds: lireIdsMarche })) app[method](route, wrap((req) => handler(req)));
+  for (const [method, route, handler] of marcheRoutes({ store, data, lire: prix, lireIds: lireIdsMarche, lireNoms: lireNomsMarche })) app[method](route, wrap((req) => handler(req)));
 
   // ---------- Commandes d'interface (Claude -> navigateur)
   app.post('/api/ui', wrap((req) => {

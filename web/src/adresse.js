@@ -3,6 +3,7 @@
 //   #/bac-a-sable/<page>    les mêmes pages, dans le bac à sable
 //   #/labo/<id>/<page>      les mêmes encore, dans le labo de ce build (son « essai » : src/core/essai-id.mjs)
 //   #/wiki/<rubrique>/<id>  wiki : son accueil, une rubrique, une fiche (Recherche intelligente : les réponses déjà données)
+//   #/marche/<endroit>      marché : un rayon (« essences »), ou un objet (« Temporalis »)
 //   #/<page>                les autres pages sans build (accueil, mes builds, aide, connexion, compte)
 // Les builds sont enregistrés dans ce navigateur (ou ce serveur local) : une adresse ne partage pas un build.
 // `votre` : nom de la page quand elle montre votre build ; `label` : son nom ailleurs (bac à sable, bouton…).
@@ -28,6 +29,7 @@ export const PAGES = [
   { id: 'discussion', mot: 'discussion', label: "Écrire à l'IA", icone: 'bulle', sous: 'notes' },
   { id: 'comparer', mot: 'comparer', label: 'Comparer', court: 'Écarts', icone: 'comparer', compare: true },
   { id: 'library', mot: 'wiki', label: 'Wiki', icone: 'book', touche: 'W', libre: true },
+  { id: 'marche', mot: 'marche', label: 'Marché', icone: 'balance', touche: 'T', libre: true },
   { id: 'help', mot: 'aide', label: 'Aide', icone: 'help', touche: 'H', libre: true },
   { id: 'compte', mot: 'compte', label: 'Votre compte', icone: 'compte', libre: true },
   { id: 'connexion', mot: 'connexion', label: 'Se connecter', icone: 'compte', libre: true, sous: 'compte' },
@@ -68,11 +70,12 @@ export const rubriqueParMot = new Map([...PAGES_WIKI, ...RUBRIQUES].map((r) => [
 export const courtId = (id) => String(id).split('/').pop();
 export const ACCUEIL_WIKI = { rubrique: null, id: null };
 
-/** Les trois espaces de l'outil : votre build, le bac à sable (un personnage libre) et le wiki du jeu. */
+/** Les quatre espaces de l'outil : votre build, le bac à sable (un personnage libre), le wiki du jeu et le marché (les prix). */
 export const ESPACES = [
   { id: 'build', nom: 'Votre build', icone: 'votre' },
   { id: 'bac', nom: 'Bac à sable', icone: 'seau' },
   { id: 'wiki', nom: 'Wiki', icone: 'book' },
+  { id: 'marche', nom: 'Marché', icone: 'balance' },
 ];
 
 /** Pages qui ne sont d'aucun espace. */
@@ -81,6 +84,7 @@ const SANS_ESPACE = ['accueil', 'help', 'menu', 'compte', 'connexion', 'profil']
 /** Espace d'une page, pour le build ouvert ; null pour celles qui n'en ont pas (l'aide…). */
 export function espaceDe(page, buildId) {
   if (page === 'library') return 'wiki';
+  if (page === 'marche') return 'marche';
   if (SANS_ESPACE.includes(page)) return null;
   if (pageParId.get(page)?.libre) return 'build'; // mes builds, importer
   return buildId === SANDBOX_ID ? 'bac' : 'build';
@@ -92,18 +96,19 @@ export const nomDePage = (id, buildId) => {
   return (buildId !== SANDBOX_ID && !estEssai(buildId) && p.votre) || p.label;
 };
 
-/** Adresse d'une page, pour le build donné ; wiki : { rubrique, id }, l'endroit du wiki. */
-export function adresseDe(page, buildId, wiki) {
+/** Adresse d'une page, pour le build donné. lieu : l'endroit du wiki, { rubrique, id }, ou celui du marché, un rayon ou un objet. */
+export function adresseDe(page, buildId, lieu) {
   const p = pageParId.get(page);
   if (!p) return '#/mes-builds';
-  if (page === 'library' && wiki?.rubrique) return `#/${p.mot}/${wiki.rubrique}${wiki.id != null ? `/${encodeURIComponent(courtId(wiki.id))}` : ''}`;
+  if (page === 'library' && lieu?.rubrique) return `#/${p.mot}/${lieu.rubrique}${lieu.id != null ? `/${encodeURIComponent(courtId(lieu.id))}` : ''}`;
+  if (page === 'marche' && lieu) return `#/${p.mot}/${encodeURIComponent(courtId(lieu))}`;
   if (p.libre || !buildId) return `#/${p.mot}`;
   if (buildId === SANDBOX_ID) return `#/${SANDBOX_ID}/${p.mot}`;
   return `#/${estEssai(buildId) ? 'labo' : 'build'}/${encodeURIComponent(idVrai(buildId))}/${p.mot}`;
 }
 
 /** Pages qu'un lien peut ouvrir directement ; toutes les autres laissent la place à l'accueil quand on arrive sur le site. */
-const DIRECTES = new Set(['library', 'help', 'connexion', 'profil']);
+const DIRECTES = new Set(['library', 'marche', 'help', 'connexion', 'profil']);
 /** Page à montrer en arrivant. adresse : lireAdresse(…) ou null ; visite : le site vient d'être ouvert (false : page rechargée). */
 export const pageDArrivee = (adresse, visite) => (adresse && (!visite || DIRECTES.has(adresse.page)) ? adresse.page : 'accueil');
 
@@ -122,7 +127,7 @@ const decoder = (s) => {
     return null;
   }
 };
-/** Adresse → { page, buildId, wiki? } ; null si elle ne désigne aucune page connue. */
+/** Adresse → { page, buildId, wiki?, marche? } ; null si elle ne désigne aucune page connue. */
 export function lireAdresse(hash) {
   const parts = String(hash || '').replace(/^#\/?/, '').split('/').filter(Boolean);
   if (parts[0] === SANDBOX_ID) parts.unshift('build');
@@ -139,5 +144,6 @@ export function lireAdresse(hash) {
     const rubrique = rubriqueParMot.has(parts[1]) ? parts[1] : null;
     return { page: p.id, buildId: null, wiki: { rubrique, id: rubrique && parts[2] ? decoder(parts[2]) : null } };
   }
+  if (p?.id === 'marche') return { page: p.id, buildId: null, marche: parts[1] ? decoder(parts[1]) : null };
   return p ? { page: p.id, buildId: null } : null;
 }

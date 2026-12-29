@@ -149,8 +149,8 @@ Détails, formules et valeurs repères : `references/theorie-defenses.md`.
 ### Étape G — Équipement
 Pour chaque emplacement : 2-3 stats prioritaires dans l'ordre, et les uniques qui *activent* le moteur
 (`rechercher_objets`). Donne toujours une version budget et dis à partir de quand l'unique cher devient rentable :
-`prix_marche` donne le prix approximatif d'un unique, ou de tout l'équipement d'un build, dans la ligue du joueur (demande-la
-si elle change la réponse). Cite la ligue et dis « environ ». Un objet Rare n'a pas de prix automatique : donne la
+`prix_marche` donne le prix approximatif de tout ce qui s'échange (unique, monnaie, Essence, Rune, gemme brute, soutien de Lignage…),
+ou de tout l'équipement d'un build, dans la ligue du joueur (demande-la si elle change la réponse). Cite la ligue et dis « environ ». Un objet Rare n'a pas de prix automatique : donne la
 recherche officielle que l'outil renvoie, sans inventer de montant.
 
 ## 3. Évaluer une synergie (grille à appliquer à chaque proposition)
