@@ -165,6 +165,9 @@
   .paliers button::before { height: 10px; }
   .affixe-palier .muted { min-width: 0; }
   .affixe-curseurs input { min-height: 44px; max-width: none; }
+  .ameliorer-familles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ameliorer-familles button { padding: 8px; }
+  .ameliorer-corps .affixes-liens button, .lien-affixe { min-height: 44px; }
   .objet-reglages input[type='checkbox'] { width: 24px; height: 24px; }
   .choix-grille { grid-template-columns: minmax(0, 1fr); }
 

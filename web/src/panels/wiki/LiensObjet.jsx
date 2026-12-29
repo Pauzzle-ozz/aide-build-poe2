@@ -1,28 +1,11 @@
 // Wiki : d'une fiche d'objet aux autres (base ↔ Uniques, Enclume de Vérisium, Augmentations, affixes). Règles : src/core/wiki-fiches.mjs.
-import { etendue, famillesDeGarantie, nomClasse } from '@core/wiki-affixes.mjs';
-import { augmentationsDeBase, forgesDeBase, parEmplacement, uniquesDeBase } from '@core/wiki-fiches.mjs';
+import { etendue, famillesDeGarantie } from '@core/wiki-affixes.mjs';
+import { forgesDeBase, parEmplacement, uniquesDeBase } from '@core/wiki-fiches.mjs';
 import { Puce } from '../../components/Obtention.jsx';
 import { useLang } from '../../lang.jsx';
 import { ClassesObjets } from './Affixes.jsx';
 
-const pluriel = (nom, n) => (n < 2 ? nom : { Rune: 'Runes', "Noyau d'âme": "Noyaux d'âme", Idole: 'Idoles', 'Œil abyssal': 'Yeux abyssaux', 'Brume figée': 'Brumes figées' }[nom] || nom);
 const puce = (genre, x, lang) => ({ genre, id: x.id, nom: x.nom[lang] || x.nom.fr, icone: x.icone });
-
-/** Ce qu'on peut enchâsser dans un objet : le compte par sorte, et la liste avec l'effet sur ce type d'objet. */
-export function Enchasser({ data, base, unique, chercherDans }) {
-  const { lang } = useLang();
-  const o = data.objets;
-  const sortes = augmentationsDeBase(o, base, { unique });
-  if (!sortes.length) return null;
-  const nom = nomClasse(o, base.classe, lang);
-  return (
-    <section className="obtention">
-      <h3>À enchâsser dedans</h3>
-      <p>{sortes.map((s) => `${s.nombre} ${pluriel(s.nom[lang], s.nombre)}`).join(', ')}.</p>
-      <button className="btn small" onClick={() => chercherDans('augmentations', '', { pour: base.classe })}>Voir leur effet : {nom}</button>
-    </section>
-  );
-}
 
 /** Sur la fiche d'une base : les Uniques qui l'ont, et ce qu'elle devient à l'Enclume. */
 export function LiensDeBase({ data, base, voir }) {

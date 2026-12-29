@@ -14,6 +14,7 @@ import { classFamilies, obtainable } from '../../gem-classes.js';
 import { useLang } from '../../lang.jsx';
 import { CLASS_WEAPONS, groupTitle, mainAttrs } from '../../library-sections.js';
 import { articlesDe } from '../../wiki.js';
+import { BienLUtiliser } from './AmeliorerObjet.jsx';
 import { PontAscendance } from './Ponts.jsx';
 
 const ATTRIBUTS = { str: 'Force', dex: 'Dextérité', int: 'Intelligence' };
@@ -336,6 +337,7 @@ export function FicheMonnaie({ it, sec, data, voir, prix }) {
       <ArtisanatTooltip objet={{ ...it, description: texte }} conditions={conditions} />
       {x.ambiance && <p className="ambiance">{x.ambiance[lang]}</p>}
       {prix}
+      <BienLUtiliser objet={x} />
       {mecaniques.length > 0 && (
         <section className="obtention">
           <h3>À quoi il se rattache</h3>

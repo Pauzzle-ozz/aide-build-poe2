@@ -9,6 +9,7 @@ import { affixesPossibles, nomAccorde, DOMAINES } from './items-logic.mjs';
 import { CLASSE_JOYAU, estSlotJoyau } from './joyaux.mjs';
 import { obtention, obtentionTexte } from './obtention.mjs';
 import { ameliorationTexte } from './ameliorations.mjs';
+import { ameliorerTexte, usageDe } from './ameliorer-objet.mjs';
 import { CATEGORIES, espritMonstre, gemmeAMonstre, monstresPour } from './monstres.mjs';
 
 /**
@@ -54,24 +55,36 @@ function searchItemParts(data, { kind, q, base: ref, genre, niveau, limit }) {
 }
 
 /** Objets d'artisanat : ce qu'ils font, comment on les obtient, et ce que donnent trois exemplaires. */
+/** Le premier résultat porte-t-il exactement le nom cherché ? Lui seul reçoit alors sa fiche complète (longue). */
+const estCherche = (q, i, ...noms) => i === 0 && !!q && noms.some((n) => n && norm(n) === norm(q));
+
 function searchArtisanat(data, q, limit) {
   return data.objets.artisanatListe
     .map((a) => [q ? matchScore(q, a.nom.fr, a.nom.en || '', a.texte.fr) : 1, a])
     .filter(([s]) => s > 0)
     .sort((x, y) => y[0] - x[0])
     .slice(0, limit)
-    .map(([, a]) => {
+    .map(([, a], i) => {
       const sert = obtention(data, 'artisanat', a.id)?.sert;
+      const usage = estCherche(q, i, a.nom.fr, a.nom.en) && usageDe(a);
       return {
         id: a.id,
         nom: a.nom.fr,
         nomAnglais: a.nom.en,
         effet: a.texte.fr,
         commentObtenir: obtentionTexte(data, 'artisanat', a.id),
+        ...(usage ? { bienLUtiliser: { sur: usage.sur, combienDeFois: `${usage.fois}. ${usage.pourquoi}`, refuseSi: usage.refus, conseils: usage.conseils } } : {}),
         ...(sert ? { troisExemplairesDonnent: sert === 'hasard' ? 'un autre au hasard, du même genre' : sert.nom } : {}),
         ...nonOfficiel(a.maison),
       };
     });
+}
+
+/** Châsses, Qualité, niveau, ordre des orbes et refus d'une base ou d'un Unique. */
+function artisanatTexte(data, kind, id) {
+  const o = data.objets;
+  const base = o.bases.get(kind === 'base' ? id : o.uniques.get(id)?.base);
+  return base && ameliorerTexte(data, base, { unique: kind === 'base' ? null : id });
 }
 
 /** Parties d'un texte traduites par le projet (le jeu les affiche en anglais), pour que Claude puisse le dire. */
@@ -315,7 +328,7 @@ export function searchRoutes({ store, data, glossary }) {
         .filter(([s]) => s > 0)
         .sort((a, b) => b[0] - a[0] || (a[1].level || 0) - (b[1].level || 0))
         .slice(0, limit)
-        .map(([, it]) => ({
+        .map(([, it], i) => ({
           id: it.id,
           nom: it.name,
           nomAnglais: it.nameEn,
@@ -329,6 +342,7 @@ export function searchRoutes({ store, data, glossary }) {
           ...(it.variantes ? { variantes: it.variantes } : {}),
           commentObtenir: obtentionTexte(data, kind === 'base' ? 'bases' : 'uniques', it.id),
           ...(kind !== 'base' && ameliorationTexte(data.objets, it.id).length ? { commentAmeliorer: ameliorationTexte(data.objets, it.id) } : {}),
+          ...(estCherche(q, i, it.name, it.nameEn) ? { artisanatDeCetObjet: artisanatTexte(data, kind, it.id) } : {}),
           ...nonOfficiel(it.maison),
         }));
     }],

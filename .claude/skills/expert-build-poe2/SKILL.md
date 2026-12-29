@@ -190,6 +190,9 @@ leveling : `references/progression.md`.
 
 - **Vérifier avant de recommander** : `rechercher_passifs`, `details_passif`, `rechercher_gemmes`,
   `details_gemme`, `soutiens_compatibles`, `rechercher_objets`. Accepte FR et EN.
+- **Améliorer ou fabriquer un objet** : `rechercher_objets` avec son nom exact (type base ou unique) donne
+  « artisanatDeCetObjet » (Châsses, Qualité, niveau d'objet, ordre des orbes, refus) ; avec le nom d'une monnaie
+  (type artisanat), « bienLUtiliser ». Appuie-toi dessus plutôt que sur ta mémoire.
 - **Lire un build** : `lister_builds` puis `lire_build` (points, attributs, Talents charnières et éminents, gemmes,
   équipement, stats cumulées, notes). Si `lire_build` affiche « BUILD MIGRÉ de la 0.5 », le build a été
   converti automatiquement : partez de son rapport (passifs « à replacer », effets modifiés en 1.0, gemmes

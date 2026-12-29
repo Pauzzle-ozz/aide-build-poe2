@@ -1,7 +1,7 @@
 # Sessions de travail — passage à la 1.0
 
 > ✅ **Projet terminé et en ligne le 25/12/2026** : S1 à S28, U1, U2 et E1 à E9 sont faites et publiées (`main` et `passage-1.0` au même point).
-> Il n'y a plus de session marquée ▶. Une nouvelle idée devient une session S39, S40… (voir « Plus tard », B7).
+> Il n'y a plus de session marquée ▶. Une nouvelle idée devient une session S41, S42… (voir « Plus tard », B7).
 >
 > ⚠ Un envoi sur `main` publie le site aussitôt : toujours demander l'accord de l'utilisateur avant.
 
@@ -1368,6 +1368,21 @@ Cinq demandes de l'utilisateur, le même jour.
 - **Modèle** : `src/core/marche.mjs` (`RAYONS`, `tableBourse`, `troisPrix`), `src/core/marche-articles.mjs`, routes `/api/marche/bourse` et `/api/marche/lire`,
   `web/src/marche.js` (deux lectures : Uniques, et tout le reste), `panels/marche/`, `styles/marche.css`. Noms français des Uniques sans fiche : `data/marche.json`.
 - **Pas vérifié** : un vrai téléphone.
+
+### S40 — « Améliorer cet objet » dans le wiki (29/12/2026)
+- **Demande** : sur la fiche de chaque objet, une rubrique qui dit comment l'améliorer : combien de fois un orbe marche dessus, comment bien le fabriquer, les
+  bonnes pratiques, et ce que les joueurs ne savent pas. Son exemple : un second Orbe d'artificier refusé sur un sceptre à 20% de Qualité.
+- **Fait** :
+  - Bases et Uniques : six familles en tuiles, chacune avec sa réponse (« 1 Châsse », « 20% »…) : Bien le fabriquer, Châsses, Qualité, Niveau de l'objet, Ce qui va
+    dessus (selon l'état : Normal, Magique, Rare, Unique, Corrompu), Refus et pièges. Un Unique qui peut évoluer garde « Le rendre plus puissant ».
+  - Monnaies et Présages : « Bien l'utiliser » (sur quoi, combien de fois, quand le jeu refuse). Gemmes : « Améliorer cette gemme ». Augmentations : « Avant de l'enchâsser ».
+  - IA : `rechercher_objets` donne la même chose pour l'objet cherché par son nom exact (`artisanatDeCetObjet`, `bienLUtiliser`).
+- **Sources** : fichiers du jeu 1.0.1 (bases, modes d'emploi des monnaies, glossaire, messages de refus au mot près dans les deux langues). Ce que le jeu n'écrit pas est
+  marqué « relevé par des joueurs » : la Qualité monte plus vite sur un objet Normal, les résultats de l'Orbe vaal, l'Orbe d'artificier sur un Sceptre (son texte ne le cite pas).
+- **Modèle** : `src/core/ameliorer-objet.mjs` (une seule table `REGLES` pour la fiche d'un objet et celle d'une monnaie), `panels/wiki/AmeliorerObjet.jsx`, styles dans
+  `pages.css`, `test/ameliorer-objet.test.mjs`. Nouvelle monnaie : lui donner une règle, sinon un test échoue.
+- **Corrigé au passage** : dans une fiche, deux blocs avaient la même clé React ; en changeant d'objet, l'ancien restait affiché.
+- **Pas vérifié** : un vrai téléphone ; combien de Qualité donne chaque utilisation (aucune source sûre, donc aucun chiffre).
 
 ### Plus tard — tes idées (B7)
 Les ajouter ici sous forme de sessions S41, S42… quand tu les donnes.

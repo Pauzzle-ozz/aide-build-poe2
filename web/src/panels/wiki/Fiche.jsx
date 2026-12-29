@@ -9,8 +9,9 @@ import Compatibles from './Compatibles.jsx';
 import GemmeNiveaux from './GemmeNiveaux.jsx';
 import { AussiDansLeWiki, Definition, FicheActe, FicheAscendance, FicheClasse, FicheMecanique, FicheMonnaie, FicheZone, HorsArbre } from './Monde.jsx';
 import { FicheTalent } from './Delire.jsx';
-import { AmeliorerUnique, FicheFacon, FicheForge } from './Ameliorer.jsx';
-import { AffixesGarantis, BaseDeUnique, Enchasser, LiensDeBase, OuEnchasser } from './LiensObjet.jsx';
+import { FicheFacon, FicheForge } from './Ameliorer.jsx';
+import { AmeliorerGemme, AmeliorerObjet, AvantDEnchasser, BienLUtiliser } from './AmeliorerObjet.jsx';
+import { AffixesGarantis, BaseDeUnique, LiensDeBase, OuEnchasser } from './LiensObjet.jsx';
 import { RecetteInstillation } from '../equipement/Instillation.jsx';
 import { PontAptitude, PontAugmentation, PontInstillation, PontObjet, PontSoutien } from './Ponts.jsx';
 import { img } from '../../api.js';
@@ -31,7 +32,7 @@ export default function Fiche({ rubrique, article, cls, dist, voir, choisirEmoti
   const { L, lang } = useLang();
   const { it, sec } = article;
   const comment = <Obtention data={data} genre={rubrique} id={it.id} voir={voir} />;
-  const prix = seVend(rubrique, it) && <PrixFiche key={it.id} rubrique={rubrique} it={it} voirPrix={voirPrix} />;
+  const prix = seVend(rubrique, it) && <PrixFiche key={`prix-${it.id}`} rubrique={rubrique} it={it} voirPrix={voirPrix} />;
   const monde = { ...ctx, it, sec, voir, chercherDans, prix };
   if (rubrique === 'glossaire') {
     return (
@@ -111,6 +112,7 @@ export default function Fiche({ rubrique, article, cls, dist, voir, choisirEmoti
         {it.iconUrl && <div className="lib-image"><img className="artisanat" src={img(it.iconUrl)} alt="" /></div>}
         <ArtisanatTooltip objet={it} donne={donne} conditions={conditions} />
         {prix}
+        <BienLUtiliser objet={o.artisanat.get(it.id)} />
         {comment}
         <AffixesGarantis data={data} it={it} voir={voir} />
         {instille > 0 && (
@@ -145,6 +147,7 @@ export default function Fiche({ rubrique, article, cls, dist, voir, choisirEmoti
         {prix}
         <PontAugmentation {...ctx} aug={it} />
         <OuEnchasser data={data} it={it} chercherDans={chercherDans} />
+        <AvantDEnchasser data={data} it={it} />
         {comment}
       </>
     );
@@ -158,8 +161,9 @@ export default function Fiche({ rubrique, article, cls, dist, voir, choisirEmoti
         {prix}
         {it.obtention !== 'indisponible' && (it.kind === 'support' || it.kind === 'lineage' ? <PontSoutien {...ctx} gemme={it} /> : <PontAptitude {...ctx} gemme={it} />)}
         {it.grantedBy && graph.ascById[it.grantedBy] && <div className="row wrap suites"><button className="btn small" onClick={() => voir('ascendances', it.grantedBy)}>Voir l'ascendance : {graph.ascById[it.grantedBy].name}</button></div>}
+        <AmeliorerGemme data={data} gemme={it} voir={voir} />
         <GemmeNiveaux gemme={it} build={build} />
-        <Compatibles key={it.id} data={data} gemme={it} voir={voir} />
+        <Compatibles key={`soutiens-${it.id}`} data={data} gemme={it} voir={voir} />
         {comment}
       </>
     );
@@ -177,11 +181,10 @@ export default function Fiche({ rubrique, article, cls, dist, voir, choisirEmoti
       <ItemTooltip item={unique ? { ...it, rarity: 'UNIQUE', implicitsFr: it.implicits, explicitsFr: it.explicits } : { ...it, rarity: 'NORMAL' }} floating={false} showEn />
       {prix}
       {base && <PontObjet {...ctx} unique={unique ? it.id : undefined} base={unique ? undefined : it.id} />}
-      {unique && <AmeliorerUnique data={data} id={it.id} voir={voir} />}
+      {base && <AmeliorerObjet key={`ameliorer-${it.id}`} data={data} base={base} unique={unique ? it.id : null} voir={voir} chercherDans={chercherDans} />}
       {comment}
       {unique ? <BaseDeUnique data={data} unique={it} voir={voir} /> : <LiensDeBase data={data} base={base} voir={voir} />}
-      {base && <Enchasser data={data} base={base} unique={unique} chercherDans={chercherDans} />}
-      {base && <AffixesDeBase key={it.id} data={data} base={base} voir={voir} seulement={unique ? ['corruption'] : undefined} />}
+      {base && <AffixesDeBase key={`affixes-${it.id}`} data={data} base={base} voir={voir} seulement={unique ? ['corruption'] : undefined} />}
     </>
   );
 }

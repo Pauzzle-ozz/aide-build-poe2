@@ -81,6 +81,8 @@ L'outil a quatre espaces, séparés dans le menu :
 - **Bac à sable** : les mêmes pages, libres : n'importe quelle classe, n'importe quel équipement, à fabriquer comme on veut. Rien n'y
   touche à un build.
 - **Wiki** : tous les passifs, gemmes, uniques, bases, affixes (avec leurs Paliers), objets d'artisanat et Augmentations, avec la façon de les obtenir.
+  Sur la fiche d'un objet, « Améliorer cet objet » : combien d'Orbes d'artificier il accepte, sa Qualité, le niveau d'objet à viser, ce qu'on utilise dessus
+  et combien de fois, dans quel ordre, et pourquoi le jeu refuse. Une monnaie a « Bien l'utiliser », une gemme « Améliorer cette gemme ».
 - **Marché** : le prix de chaque objet en ce moment, en Orbes divins, du chaos et exaltés, ligue par ligue, avec ce qu'il a fait en sept jours. Une recherche, douze
   rayons (monnaies, Essences, Runes, gemmes, Uniques…), et depuis chaque fiche du wiki, « Voir sur le marché ». Prix de poe.ninja, relus toutes les dix minutes.
 

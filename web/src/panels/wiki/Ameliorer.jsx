@@ -129,14 +129,14 @@ export function FicheForge({ it, data, voir }) {
 }
 
 /** Dans la fiche d'un Unique : comment l'améliorer, avec un bouton vers les étapes. */
-export function AmeliorerUnique({ data, id, voir }) {
+export function AmeliorerUnique({ data, id, voir, sansTitre }) {
   const { lang } = useLang();
   const o = data.objets;
   const a = ameliorationsDe(o, id);
   if (!a) return null;
   return (
     <section className="obtention">
-      <h3>L'améliorer</h3>
+      {!sansTitre && <h3>L'améliorer</h3>}
       <ul>
         {a.facons.map((f) => (
           <li key={f.id}>
