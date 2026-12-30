@@ -478,7 +478,7 @@ export default function SkillsPanel({ data, build: enregistre, doOps, showToast,
               )}
               <ChiffreDegats
                 fiche={fiche} ensemble={cible.ensemble !== degats.options.ensemble && cible.ensemble}
-                pourquoi={<PourquoiDegats key={cible.cle} fiche={fiche} nom={degats.nomDe(cible)} build={build} options={optionsFiche} voir={voir} />}
+                pourquoi={<PourquoiDegats fiche={fiche} nom={degats.nomDe(cible)} build={build} options={optionsFiche} voir={voir} />}
               />
             </div>
           ) : muette && (!capture || main?.monstre) ? (
