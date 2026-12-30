@@ -4,6 +4,7 @@ import { Fragment, useMemo } from 'react';
 import { nomDePage } from '../adresse.js';
 import Page, { Vide } from '../components/Page.jsx';
 import { Aide, Alterations, ChiffreDegats, Etapes, Gain, Hypotheses, NonComptes } from '../components/FicheDegats.jsx';
+import PourquoiDegats from '../components/PourquoiDegats.jsx';
 import { insecables } from '../components/Markdown.jsx';
 import { GemIcon } from './SkillsPanel.jsx';
 import { nombre } from '@core/calc/fiche.mjs';
@@ -118,7 +119,10 @@ export default function DegatsPanel({ data, build, aller, montrer, voirObjet, vo
             <Fragment key={fiche.cle}>
               <header className="degats-tete">
                 <h2>{d.nomDe(suivie)}</h2>
-                <ChiffreDegats fiche={fiche} ensemble={suivie.ensemble !== options.ensemble && suivie.ensemble} />
+                <ChiffreDegats
+                  fiche={fiche} ensemble={suivie.ensemble !== options.ensemble && suivie.ensemble}
+                  pourquoi={<PourquoiDegats fiche={fiche} nom={d.nomDe(suivie)} build={build} options={reglagesFiche} voir={voir} />}
+                />
                 <button className="btn" onClick={() => d.garderRepere(fiche)} title="Retient cet état : la page montrera ensuite ce que vos changements apportent">{d.repere ? 'Prendre cet état comme repère' : 'Garder comme repère'}</button>
               </header>
               {d.repere && <Comparaison repere={d.repere} fiche={fiche} oublier={() => d.garderRepere(null)} />}

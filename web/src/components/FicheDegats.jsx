@@ -15,11 +15,11 @@ export const PETIT = 0.05; // en % : en dessous, on dit « aucun effet »
 export const Gain = ({ g }) => (g == null ? null : <b className={`degats-gain ${g >= PETIT ? 'gain' : g <= -PETIT ? 'perte' : ''}`}>{texteGain(g)}</b>);
 const majuscule = (t) => t[0].toUpperCase() + t.slice(1);
 
-/** Le chiffre, contre qui, et les faits qui le résument (une Touche, la vitesse, le coût…). children : sous le chiffre. */
-export function ChiffreDegats({ fiche, ensemble, children }) {
+/** Le chiffre, contre qui, et les faits qui le résument (une Touche, la vitesse, le coût…). pourquoi : le bouton qui l'explique ; children : sous le chiffre. */
+export function ChiffreDegats({ fiche, ensemble, pourquoi, children }) {
   return (
     <>
-      <p className="degats-chiffre"><b>{fiche.chiffre.texte}</b> <span>Dégâts {fiche.chiffre.unite}, <em>valeur théorique</em></span></p>
+      <p className="degats-chiffre"><b>{fiche.chiffre.texte}</b> <span>Dégâts {fiche.chiffre.unite}, <em>valeur théorique</em></span> {pourquoi}</p>
       <p className="muted">{majuscule(`contre ${fiche.contre}`)}{ensemble && `, avec l'Ensemble d'armes n°${ensemble}`}</p>
       {children}
       <dl className="degats-faits">{fiche.faits.map((f) => <div key={f.id}><dt>{f.nom}</dt><dd>{f.texte}</dd></div>)}</dl>

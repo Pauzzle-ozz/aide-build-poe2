@@ -105,6 +105,27 @@
 .remplacer p { margin: 8px 0; }
 .gem-picker-tri { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
 
+/* ---------- « Pourquoi ce chiffre ? » (PourquoiDegats.jsx) */
+.degats-chiffre > .btn { align-self: center; margin: 4px 0; }
+.pourquoi { outline: 0; }
+.pourquoi > .muted { margin: 0 0 10px; }
+.pourquoi .markdown { max-width: 70ch; line-height: 1.5; }
+.pourquoi .markdown p { margin: 0 0 10px; }
+.pourquoi .markdown strong { color: var(--white); }
+.pourquoi > .segments { margin: 8px 0 14px; }
+.degats-fiche.pourquoi section { margin-top: 0; }
+.degats-fiche.pourquoi h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 22px 0 4px; padding-bottom: 4px; border-bottom: 1px solid var(--line-2); }
+.pourquoi-total { color: var(--text-dim); font-size: 15px; font-weight: 400; }
+.pourquoi-liste { margin: 0; padding: 0; list-style: none; }
+.pourquoi-liste li > * { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 12px; width: calc(100% + 16px); margin: 0 -8px; padding: 7px 8px 8px; border: 0; border-radius: var(--rayon); background: none; color: var(--text); font: inherit; text-align: left; }
+.pourquoi-liste li > button { cursor: pointer; }
+.pourquoi-liste li > button:hover { background: var(--panel-3); }
+.pourquoi-nom { color: var(--white); overflow-wrap: anywhere; }
+.pourquoi-nom .muted { font-size: 15px; }
+.pourquoi-par { grid-column: 1 / -1; font-size: 15px; }
+.pourquoi-liste .degats-barre { grid-column: 1 / -1; height: 4px; margin-top: 2px; }
+.degats-barre.perte i { background: var(--perte); }
+
 
 @media (max-width: 1340px) {
   .degats-colonnes { grid-template-columns: minmax(0, 1fr) 310px; gap: 20px 28px; }

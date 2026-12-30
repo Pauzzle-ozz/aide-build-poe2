@@ -555,7 +555,7 @@ function etapesTouches({ env, apt, r }, cadre, { out, poser: poserValeur }) {
 }
 
 /** « 1,2 fois par seconde », « une fois toutes les 14 s ». */
-const rythme = (v) => (v >= 0.5 ? `${nombre(v, 2)} fois par seconde` : v > 1e-3 ? `une fois toutes les ${v > 0.01 ? `${nombre(1 / v, 1)} s` : `${nombre(1 / v / 60, 1)} min`}` : 'presque jamais');
+export const rythme = (v) => (v >= 0.5 ? `${nombre(v, 2)} fois par seconde` : v > 1e-3 ? `une fois toutes les ${v > 0.01 ? `${nombre(1 / v, 1)} s` : `${nombre(1 / v / 60, 1)} min`}` : 'presque jamais');
 
 /** Ce qui déclenche l'aptitude, et à quelle fréquence : des phrases, ou null si le joueur la lance lui-même. */
 function expliquerDeclenchement(d, { catalogue, lang, data }) {

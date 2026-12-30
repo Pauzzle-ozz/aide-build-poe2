@@ -1387,8 +1387,17 @@ Cinq demandes de l'utilisateur, le même jour.
 - **En ligne** : S39 et S40 publiées le 29/12/2026 (`main` = e0ed235), avec l'accord de l'utilisateur. Contrôlé sur le vrai site : les 23 rayons de prix, la fiche
   d'un sceptre, le passage du wiki au marché, et la largeur d'un téléphone.
 
+### S41 — « Pourquoi ce chiffre ? » (30/12/2026)
+- **Demande** : à côté des dégâts théoriques d'une gemme, un bouton qui ouvre une petite fenêtre : pourquoi elle en fait autant, tout ce qui agit dessus, et un petit texte.
+- **Fait** : le bouton est sur les pages Gemmes et Dégâts. La fenêtre donne quelques phrases (la base, ce qui fait monter ou baisser le chiffre, la cadence, l'Ennemi), puis
+  au choix « Ce qui agit dessus » (gemme et soutiens, équipement, passifs, autres aptitudes, situation du combat, le plus fort d'abord) ou « Étape par étape ».
+  Un clic mène au passif, à l'objet ou à la gemme.
+- **Mesure** : ce que chacun apporte est le même calcul, refait sans lui (environ 10 ms chacun, moins d'une seconde pour un build). Un effet indirect est donc compté aussi.
+- **Modèle** : `src/core/calc/pourquoi.mjs` (`raconter`, `acteurs`, `apport`), `components/PourquoiDegats.jsx`, styles dans `degats.css`, `test/calcul-pourquoi.test.mjs`.
+- **Pas vérifié** : un vrai téléphone (seulement son format).
+
 ### Plus tard — tes idées (B7)
-Les ajouter ici sous forme de sessions S41, S42… quand tu les donnes.
+Les ajouter ici sous forme de sessions S42, S43… quand tu les donnes.
 
 ---
 

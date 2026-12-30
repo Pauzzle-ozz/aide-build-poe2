@@ -11,6 +11,7 @@ import { useHoverCard } from '../components/HoverCard.jsx';
 import { EffetGemme } from '../components/Ecarts.jsx';
 import Obtention from '../components/Obtention.jsx';
 import { Aide, Alterations, ChiffreDegats, Etapes, Hypotheses, NonComptes, PETIT } from '../components/FicheDegats.jsx';
+import PourquoiDegats from '../components/PourquoiDegats.jsx';
 import { img } from '../api.js';
 import { armesParEnsemble, checkSkills, enchassables, ensemblesAptitude, isSupportGem as estSoutien, peutSoutenirGroupe, supportRequirements } from '@core/gems-logic.mjs';
 import { GEMME_ECUYER, SLOTS_ECUYER } from '@core/ecuyer.mjs';
@@ -475,7 +476,10 @@ export default function SkillsPanel({ data, build: enregistre, doOps, showToast,
                   {parties.map((c) => <option key={c.cle} value={c.cle}>{degats.nomDe(c)}</option>)}
                 </select>
               )}
-              <ChiffreDegats fiche={fiche} ensemble={cible.ensemble !== degats.options.ensemble && cible.ensemble} />
+              <ChiffreDegats
+                fiche={fiche} ensemble={cible.ensemble !== degats.options.ensemble && cible.ensemble}
+                pourquoi={<PourquoiDegats key={cible.cle} fiche={fiche} nom={degats.nomDe(cible)} build={build} options={optionsFiche} voir={voir} />}
+              />
             </div>
           ) : muette && (!capture || main?.monstre) ? (
             <p className="aptitude-degats muted">{muette.impossible}</p>
